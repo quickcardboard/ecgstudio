@@ -10,7 +10,7 @@ let V = [];
 if (stage === 'all') V = JSON.parse(fs.readFileSync(process.argv[5])); else for (let i = 0; i < N; i++) { const p = { ...BASE }; for (const [k, a] of Object.entries(space)) p[k] = pick(a, rnd); V.push(p); }
 const res = [];
 async function one(p) {
-  const g = await sh(['-e', `const fs=require('fs'),LH=require('./src/engine.js');if(process.env.TV2)LH.setDefaultTorso2(require(process.env.TV2));const A=new LH.Anatomy(JSON.parse(fs.readFileSync('src/anatomy.json')),{});const M=new LH.Model(A,${JSON.stringify(p)});let ok=true;for(const b of [null,'LAF','LPF']){const S=new LH.Sim(M,{seed:1});if(b)S.setBlock(b,'complete');S.run(3000);const v=S.log.vent;if(v.length<3||v.some(x=>x.last-x.on>200))ok=false;}console.log(ok?'ok':'re')`]);
+  const g = await sh(['-e', `const fs=require('fs'),LH=require(__dirname + '/../../src/engine.js');if(process.env.TV2)LH.setDefaultTorso2(require(process.env.TV2));const A=new LH.Anatomy(JSON.parse(fs.readFileSync('src/anatomy.json')),{});const M=new LH.Model(A,${JSON.stringify(p)});let ok=true;for(const b of [null,'LAF','LPF']){const S=new LH.Sim(M,{seed:1});if(b)S.setBlock(b,'complete');S.run(3000);const v=S.log.vent;if(v.length<3||v.some(x=>x.last-x.on>200))ok=false;}console.log(ok?'ok':'re')`]);
   if (g.trim() !== 'ok') { res.push({ p, reentry: true }); return; }
   const fc = JSON.parse((await sh(['tools/fullcheck.js', JSON.stringify(p)], { CS_LITE: '1', NOISCH: '1' })).trim().split('\n').pop());
   const q = { ...p, ecgGain: +(0.0143 * fc.gain / 0.0192).toFixed(5) };

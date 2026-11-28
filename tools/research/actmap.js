@@ -1,7 +1,7 @@
 // Activation-time analysis of the last ventricular beat
-const fs = require('fs'); const LH = require('../src/engine.js');
+const fs = require('fs'); const LH = require('../../src/engine.js');
 const params = process.argv[2] ? JSON.parse(process.argv[2]) : {};
-const A = new LH.Anatomy(JSON.parse(fs.readFileSync(__dirname + '/../src/anatomy.json')));
+const A = new LH.Anatomy(JSON.parse(fs.readFileSync(__dirname + '/../../src/anatomy.json')));
 const M = new LH.Model(A, params); const S = new LH.Sim(M, { seed: 1 });
 S.run(+(process.env.RUN || 2150));
 const vb = S.log.vent[S.log.vent.length - 1]; const t0 = vb.on;

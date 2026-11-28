@@ -7,7 +7,7 @@
 // appended to out-dir/evals.jsonl, a generation summary to out-dir/log.txt.
 const { fork } = require('child_process'); const fs = require('fs'); const path = require('path');
 if (process.argv[2] === '--worker') {
-  const { evaluate } = require(process.env.EVAL || './cstune.js');
+  const { evaluate } = require(process.env.EVAL || '../cstune.js');
   process.on('message', ({ id, p }) => { let r; try { r = evaluate(p); } catch (e) { r = { score: 1e9, err: String(e) }; } process.send({ id, p, ...r }); });
   return;
 }

@@ -1,7 +1,7 @@
 // Early QRS samples (every 5 ms from onset) in chosen leads, normal vs old infarct, with the
 // checker's Q/QS measures.   [MLAD_F=0.22] node tools/earlyqrs.js '{params}' site [leads]
-const fs = require('fs'); const LH = require('../src/engine.js');
-const JA = JSON.parse(fs.readFileSync(__dirname + '/../src/anatomy.json'));
+const fs = require('fs'); const LH = require('../../src/engine.js');
+const JA = JSON.parse(fs.readFileSync(__dirname + '/../../src/anatomy.json'));
 const P = JSON.parse(process.argv[2] || '{}'), SITE = process.argv[3] || 'mLAD', SH = (process.argv[4] || 'V1,V2,V3,V4,II,III').split(',');
 const { lv = LH.hypertrophyOptions({}).anatomy.lvWallLayers, rv = 0, ...mp } = P;
 const A = new LH.Anatomy(JA, { lvWallLayers: lv, rvWallLayers: rv }), M = new LH.Model(A, mp), br = M.coronary.branches;
