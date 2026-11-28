@@ -40,7 +40,7 @@ anatomy = (src / 'anatomy.json').read_text()
 assert '</script' not in anatomy
 html = html.replace('/*__ANATOMY__*/', anatomy, 1)
 # limb leads: the solved torso's LA/LL reciprocity fields (limbTorso2); the older cylinder field
-# (torso_leadfield.json) stays in src/ for Node experiments and is not shipped
+# (tools/data/torso_leadfield.json) is kept for experiments and is not shipped
 torso = (src / 'torso_limb.json').read_text()
 assert '</script' not in torso
 html = html.replace('/*__TORSO__*/', torso, 1)
@@ -103,7 +103,7 @@ self.onmessage = (e) => {
 ''')
 t = with_logo((src / 'training.html').read_text()).replace('{{AUTHOR}}', htmlmod.escape(site['author'])).replace('{{VERSION}}', datetime.date.today().isoformat() + (f' ({rev})' if rev else ''))
 t = t.replace('{{CONTACT_HIDDEN}}', '' if cf else ' hidden')
-t = t.replace('{{PREMIUM}}', '1' if site.get('premium') else '0')   # (premium for everyone: docs/PREMIUM_PLAN.md)
+t = t.replace('{{PREMIUM}}', '1' if site.get('premium') else '0')   # (premium for everyone: docs/APP.md)
 t = t.replace('{{REPORT_FORM}}', htmlmod.escape(site.get('reportForm', '').strip()))   # (Google Form prefill link: problem reports)
 for key, text in (('/*__INAPP__*/', inapp), ('/*__VOCAB__*/', json.dumps((src / 'training_vocab.txt').read_text())),
                   ('/*__ANATOMY__*/', anatomy), ('/*__TORSO__*/', torso), ('/*__WORKER__*/', worker),

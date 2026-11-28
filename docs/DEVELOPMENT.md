@@ -1,8 +1,11 @@
 # ECG Studio development notes
 
-Model choices, validation results and per-round revision notes.
+Model choices, validation results and per-round revision notes: the full history, oldest first. **Do not read it through.**
+The current model, validation baselines and known limitations are in `CLAUDE.md`, the current state in `docs/HANDOFF.md`.
+Search this file for a topic, a parameter or a round ("Round 68", "claude/round-3 round 2"); the newest rounds are at the end.
+Every change adds a section at the end (`Round N` on `milestone-1`; `<branch> round N` on a feature branch).
 
-## Status: milestone 4 (arrhythmias) on top of milestones 1–3
+## Milestones 1–4 (October 2026; historical: much of this model has changed since)
 
 | Area | Done |
 |---|---|
@@ -3522,3 +3525,23 @@ phones unchanged.
 - (round 4) The opened rhythm reading (phones and tablets) drops down over the ECG as a panel (shadow, its own scrolling,
   up to 75% of the pane) instead of growing into it: the pane keeps the closed reading's height at its top (`--interpH`),
   so the ECG keeps its size and place (it squeezed a phone's lead strips to a sliver; the author). A tap outside closes it.
+
+## claude/cleanup round 1: documents and code tidied for handoff (2026-11-28)
+
+A review of what a new session reads and of unused code; no behaviour changes (every validation output identical, below).
+- **Documents.** `CLAUDE.md` rewritten: current build, a code map, the validation set with today's baselines (reader 55/57,
+  scorecard 61/66, fullcheck iErr 1 / axErr 5.67), two traps found this month (the app's heart is `hypertrophyOptions({})`,
+  not the plain anatomy most quick tools use; `Object.assign(S.P, …)` changes the shared model), how to work with the
+  author. `docs/HANDOFF.md` rewritten for 2026-11-28 (it still described 2026-11-10: Training "as is" unmerged, reader
+  47/57, app 0.1.0). New: `docs/APP.md` (the app's state, releases, signing, billing, testing purchases: the current parts of
+  the app and premium plans), `docs/VIDEO_TOOLS.md` (the video commands and lessons, from the handoff), `tools/README.md`.
+  Finished plans (`APP_PLAN`, `PREMIUM_PLAN`, `TUTORIAL_PLAN`, `PLAY_LISTING`, `GEN_EXCLUSIONS`) and unreferenced images
+  moved to `docs/archive/`. `docs/TRAINING_TEXT.md` regenerated (the new rhythms); `docs/SIMULATOR_TEXT.md`'s rhythm table
+  brought up to date (escape rhythms, the SA node slider, asystole, ventricular standstill); this file's opening "Status"
+  section marked historical, with a note on how to use the file. README: the facts brought up to date.
+- **Code.** Removed: `Sim.clearBlocks`, the unused `fascs` (engine), `voxCentroid`, `avStep` and the old AV tap-cycle table
+  (app; `setAV(0)` became `clearAV()`), and the unused parameters `matClMin`/`matClMax`. The engine no longer loads the old
+  cylinder torso field in Node: with `limbTorso2` it had no effect (largest difference in any lead, any sample: 0); its file
+  was an identical duplicate of `tools/data/torso_leadfield.json` and is removed from `src/`.
+- **Tools.** 16 one-off research tools nothing referred to moved to `tools/research/` (paths rewritten and checked; one,
+  `fibresearch.js`, was broken and now resolves). The batch 6 reading key saved to `tools/data/reading/batch6_keys.json`.

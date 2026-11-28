@@ -214,7 +214,6 @@
     afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2,   // AF ventricular response: mean rate, ±fraction of RR
     afQtGap: -100, afQtJitter: 80, afJoinToQrs: 40,   // AF: the next conducted QRS no earlier than the last beat's T end (qtEnd) plus afQtGap and a random 0–afQtJitter (on the T's last tail at most, as in fast AF); the lower AV node to QRS onset (ms)
     flutterRingSlow: 1.1, flutterIsthmusSlow: 2.8, flutterGateTol: 0.03, flutterRadius: 25, flutterBachmannSlow: 40,
-    matClMin: 380, matClMax: 640,
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
     vtCl: 330,
     tdpCl: 230, tdpSteps: 16,   // torsades: cycle length (ms, ±8%) and beats per full turn of the axis
@@ -791,7 +790,6 @@
 
       // ---- Purkinje networks: sparse nodes over the endocardium (not basal)
       // each LV Purkinje node belongs to the territory of the nearer fascicle
-      const fascs = [this.laf, this.lpf].concat(this.lsf.length ? [this.lsf] : []);
       // LPF supplies the inferior/posterior wall (rotational UVC between
       // lpfTerrLo and lpfTerrHi); LAF the anterior and lateral walls; an
       // optional septal fascicle takes the mid-septum.
@@ -1801,7 +1799,6 @@
       }
       this._applyAvn();
     }
-    clearBlocks() { for (const s of Object.keys(this.blocks)) this.setBlock(s, null); }
     // AF with a rapid ventricular response: sympathetic tone shortens AV-nodal refractoriness, so the node can follow
     // 130–180/min (refractoriness scaled by (100 / rate)^afAvnRvrExp above 100/min; sinus rhythm and slower AF unchanged)
     _afAvnScale() {
@@ -3123,12 +3120,10 @@
 
   const LEADS = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'];
 
-  // Bounded-torso limb-lead fields (tools/torso_leadfield.py). Bundled next to
-  // the engine in Node; the browser page passes the embedded copy in.
+  // The cylinder torso's limb-lead fields (tools/torso_leadfield.py, tools/data/torso_leadfield.json): superseded by the
+  // solved torso (limbTorso2, below; the output is identical without it), so none by default. Experiments can pass one in
+  // (setDefaultTorso, or P.torsoField).
   let DEFAULT_TORSO = null;
-  if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {
-    try { DEFAULT_TORSO = require(__dirname + '/torso_leadfield.json'); } catch (e) { DEFAULT_TORSO = null; }
-  }
   const setDefaultTorso = (tf) => { DEFAULT_TORSO = tf; };
   // solved torso volume conductor for the chest leads' local field (chestTorso; tools/torso_v2.py)
   let DEFAULT_TORSO2 = null;

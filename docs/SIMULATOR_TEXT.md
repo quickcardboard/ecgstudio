@@ -1,7 +1,7 @@
 # Simulator diagnosis text
 
 The analysis the simulator shows above the ECG (`interpret()`, `structFindings()`, `ischFindings()` in `src/app.js`),
-trimmed on 2026-11-18 to the findings alone: no mechanism, criteria or advice (those are in the Learn tab), and no
+trimmed on 2026-11-18 to the findings alone (rhythm table updated 2026-11-28: escape rhythms, SA node slider, asystole): no mechanism, criteria or advice (those are in the Learn tab), and no
 measured values (those are in the measurement chips).
 The first line is the **rhythm**; below it the **measurement chips**, then the **findings**, one per line.
 ‹Angle quotes› are filled from the ECG; [square brackets] appear only when that applies.
@@ -12,6 +12,8 @@ The first line is the **rhythm**; below it the **measurement chips**, then the *
 |---|---|
 | While a new rhythm settles | Acquiring… |
 | Ventricular fibrillation | Ventricular fibrillation |
+| No QRS for 6 s, no P waves | Asystole (sinus arrest, no escape rhythm) |
+| No QRS for 6 s, P waves go on | P waves with no QRS: ventricular standstill (complete AV block, no escape rhythm) |
 | Adenosine, nothing conducted | Transient AV block (adenosine) |
 | Atrial fibrillation | Atrial fibrillation with ‹slow / controlled / rapid› ventricular response |
 | AF over an accessory pathway | Pre-excited atrial fibrillation |
@@ -22,14 +24,15 @@ The first line is the **rhythm**; below it the **measurement chips**, then the *
 | Torsades | Torsades de pointes |
 | AVNRT | AVNRT |
 | AVRT | Orthodromic AVRT |
-| Sinus arrest | Sinus arrest with ‹junctional / ventricular› escape rhythm |
-| Complete AV block | Complete AV block[ (bilateral bundle branch block) / (trifascicular block)] with ‹junctional / ventricular / idioventricular› escape rhythm |
-| Sinus pause | Sinus rhythm with sinus pause[ and junctional escape beats] |
-| SA exit block | Sinus rhythm with 2nd-degree SA exit block |
+| Sinus arrest | Sinus arrest with ‹escape rhythm, below› |
+| Complete AV block | Complete AV block[ (bilateral bundle branch block) / (trifascicular block)] with ‹escape rhythm, below› |
+| Recurrent sinus pauses (SA node slider, severe) | Sinus rhythm with recurrent sinus pauses[ and junctional / ventricular escape beats] |
+| One sinus pause (Training, old links) | Sinus rhythm with sinus pause[ and junctional escape beats] |
+| SA exit block (SA node slider, mild / moderate) | Sinus rhythm with 2nd-degree SA exit block (‹4:3 / 3:2›) |
 | Wenckebach | Sinus rhythm with 2nd-degree AV block, Mobitz I (Wenckebach) |
 | 2:1 block | Sinus rhythm with 2:1 AV block |
 | Mobitz II | Sinus rhythm with 2nd-degree AV block, Mobitz II |
-| Junctional / ventricular escape | Junctional escape rhythm / Ventricular escape rhythm |
+| An escape rhythm alone, or the ‹escape rhythm› above (by the escape rate set) | junctional escape rhythm (≤ 60) / accelerated junctional rhythm (61–100) / junctional tachycardia (> 100); ventricular escape rhythm (≤ 40) / accelerated idioventricular rhythm (> 40) |
 | Sinus | Normal sinus rhythm / Sinus bradycardia / Sinus tachycardia |
 
 Added when they apply: … with 1st-degree AV block · ; right bundle branch block (and the other bundle and fascicular

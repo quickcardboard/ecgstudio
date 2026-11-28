@@ -1059,7 +1059,6 @@
   function buildOverlays() {
     const layer = $('labels');
     const Cv = M.center, V3 = (p) => new THREE.Vector3(p[0], p[1], p[2]);
-    const voxCentroid = (f) => { const s = [0, 0, 0]; let n = 0; for (let c = 0; c < A.n; c++) if (f(c)) { s[0] += A.pos[3 * c]; s[1] += A.pos[3 * c + 1]; s[2] += A.pos[3 * c + 2]; n++; } return n ? s.map((x) => x / n) : null; };
     const farthest = (f, d) => {
       let best = -1, bs = -Infinity; const l = Math.hypot(...d);
       for (let c = 0; c < A.n; c++) { if (!f(c)) continue; const sc = ((A.pos[3 * c] - Cv[0]) * d[0] + (A.pos[3 * c + 1] - Cv[1]) * d[1] + (A.pos[3 * c + 2] - Cv[2]) * d[2]) / l; if (sc > bs) { bs = sc; best = c; } }
@@ -3360,7 +3359,6 @@ body.only .chips { margin-top: 0; }
 
   // gestures on the heart
   const ARR_NAME = { flutter: 'Atrial flutter', af: 'Atrial fibrillation', vt: 'Ventricular tachycardia', vf: 'Ventricular fibrillation' };
-  const AV_CYCLE = [null, ['AVN', 'first'], ['AVN', 'wenckebach'], ['AVN', 'two-to-one'], ['HIS', 'mobitz2'], ['AVN', 'complete'], ['HIS', 'complete']];
   const avTaps = { n: 0, timer: 0, last: 0, commit: null };
   let lastEmpty = null;
   function rayAt(x, y) {
@@ -3395,13 +3393,9 @@ body.only .chips { margin-top: 0; }
     S.setBlock(site, type, (m && m[2]) || {});
     autoTab('blocks');   // (tablets held sideways; nothing on phones)
   }
-  function avStep() {
-    const a = S.blocks.AVN, h = S.blocks.HIS;
-    return Math.max(0, AV_CYCLE.findIndex((e) => e && (e[0] === 'AVN' ? a && !h && a.type === e[1] : h && !a && h.type === e[1])));
-  }
-  function setAV(i) {
+  // (AVNRT and AVRT from taps start with normal AV conduction)
+  function clearAV() {
     S.setBlock('AVN', null); S.setBlock('HIS', null);
-    const e = AV_CYCLE[i]; if (e) setBlockFrom(e[0], e[1]);
     renderBlockList(); interpret(true);
   }
   function conductionTap(site, x, y, now) {
@@ -3413,7 +3407,7 @@ body.only .chips { margin-top: 0; }
       avTaps.commit = () => {
         clearTimeout(avTaps.timer);
         const n = avTaps.n; avTaps.n = 0;
-        if (n >= 3) { setAV(0); startRhythm('avnrt'); syncRate(); interpret(); buzz(40); flash(x, y, 'Inducing AVNRT'); return; }
+        if (n >= 3) { clearAV(); startRhythm('avnrt'); syncRate(); interpret(); buzz(40); flash(x, y, 'Inducing AVNRT'); return; }
         showAvSliders(x, y);   // (one or two taps: the AV node and His–Purkinje sliders)
       };
       avTaps.timer = setTimeout(avTaps.commit, DOUBLE_MS);
@@ -3468,7 +3462,7 @@ body.only .chips { margin-top: 0; }
       const n = apTaps.n; apTaps.n = 0;
       if (n < 3) { flash(x, y, 'Accessory pathway: three quick taps start AVRT'); return; }
       const moved = S.apLocation !== 'left-lateral';                  // (the model induces AVRT over a left lateral pathway)
-      setAV(0); startRhythm('avrt'); syncRate(); interpret(); buzz(40);
+      clearAV(); startRhythm('avrt'); syncRate(); interpret(); buzz(40);
       flash(x, y, moved ? 'Inducing orthodromic AVRT (left lateral pathway)' : 'Inducing orthodromic AVRT');
     }, DOUBLE_MS);
   }

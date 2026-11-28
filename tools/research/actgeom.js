@@ -2,9 +2,9 @@
 // cells whose local propagation is mainly transmural, and the mean propagation direction (torso frame:
 // X left, Y superior, Z anterior). With a site, the cells that die in that old infarct are reported too.
 //   node tools/actgeom.js '{params}' [site]     BLOCK=LBB,... applies conduction blocks; ZSPLIT=1 splits regions into base/mid
-const fs = require('fs'); const LH = require('../src/engine.js');
+const fs = require('fs'); const LH = require('../../src/engine.js');
 const LV0 = LH.hypertrophyOptions({}).anatomy.lvWallLayers;
-const JA = JSON.parse(fs.readFileSync(__dirname + '/../src/anatomy.json'));
+const JA = JSON.parse(fs.readFileSync(__dirname + '/../../src/anatomy.json'));
 const P = JSON.parse(process.argv[2] || '{}'), SITE = process.argv[3];
 const { lv = LV0, rv = 0, ...mp } = P;
 const A = new LH.Anatomy(JA, { lvWallLayers: lv, rvWallLayers: rv }), M = new LH.Model(A, mp), br = M.coronary.branches, n = M.nVox;

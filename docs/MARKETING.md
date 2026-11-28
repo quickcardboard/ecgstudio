@@ -45,7 +45,7 @@ people who teach and learn ECGs. Cost: none except time.
   ramps, events and captions are tables at the top of the script. Upload it to YouTube (unlisted is fine) and paste the
   link into Play Console → Store listing → Video.
 - "Recipe for disaster" TikTok (19.6 s, portrait): `node tools/promo_vf.js <outdir>` (~25 min). Commands and lessons for all
-  the video tools: `docs/HANDOFF.md`, "Marketing and video tools".
+  the video tools: `docs/VIDEO_TOOLS.md`.
 
 ## Why this is the right first step
 
@@ -194,6 +194,6 @@ simulators), Product Hunt, Indie Hackers, the free-resource threads of r/medical
 "awesome" lists of medical-education tools. Not Wikipedia: self-promotion there is removed.
 
 **Later**: once the Android app is public, put "ECG simulator", "EKG" and "12-lead" in its title and short description
-(drafts in `docs/PLAY_LISTING.md`), and link the store page from the site. A poster at a medical-education or EMS
+(as submitted: `docs/archive/PLAY_LISTING.md`), and link the store page from the site. A poster at a medical-education or EMS
 conference, or a short paper (MedEdPORTAL, JMIR Medical Education), gives lasting credibility with search engines and AI
 assistants alike.

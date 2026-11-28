@@ -1,6 +1,6 @@
 // Local refinement around a parameter set: node tools/fasclocal.js <seed> <count> '<base JSON>'
-const evaluate = require('./fascsearch.js');
-const LH = require('../src/engine.js');
+const evaluate = require('../fascsearch.js');
+const LH = require('../../src/engine.js');
 const rnd = LH.rng(+process.argv[2]), N = +process.argv[3], base = JSON.parse(process.argv[4]);
 const jitter = { heartRotation: 6, heartPitch: 8, sigmaRatio: 1.5, lafPhi: 0.25, lafZ: 0.08, lpfPhi: 0.25, lpfZ: 0.06, lbbSplitZ: 0.05,
   lpfTerrLo: 0.2, lpfTerrHi: 0.2, lpfApexZ: 0.08, purkCrossSlow: 3, cvBundle: 0.4, cvPurkinje: 0.4, purkZmaxLV: 0.03, fascConnectFrac: 0.1, rbbSeptalDelay: 3,
