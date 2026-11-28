@@ -1,4 +1,4 @@
-// The interactive tutorial (docs/TUTORIAL_PLAN.md). Learn by doing: each step dims the page except its target, which
+// The interactive tutorial (docs/archive/TUTORIAL_PLAN.md). Learn by doing: each step dims the page except its target, which
 // gets a pulsing ring and a one-line card; the step moves on when its result shows (a PVC, an occlusion, a block, the
 // full ECG), however the user got there. Next appears after a few seconds if the user is stuck, and does the step for
 // them; Skip is always there.

@@ -175,7 +175,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
   // sharing from a module (src/inapp.js): files are written to the app's cache, then the system share sheet
   const plugin = (n) => CAP && CAP.isNativePlatform && CAP.isNativePlatform() && (CAP.Plugins[n] || (CAP.registerPlugin && CAP.registerPlugin(n)));
   const SharePlugin = plugin('Share'), FsPlugin = plugin('Filesystem');
-  // Store billing (Google Play on Android, the App Store on iOS; docs/PREMIUM_PLAN.md): one-time products, by module id →
+  // Store billing (Google Play on Android, the App Store on iOS; docs/APP.md): one-time products, by module id →
   // store product id (the same ids in the Play Console and App Store Connect). The shell owns the purchases; the modules get
   // what this account owns ('ents', with the local prices and the store's name), and ask to buy ('buy') or to restore
   // ('restore'). What is owned is kept on the phone too, for starts without a connection. A debug build (the marker file

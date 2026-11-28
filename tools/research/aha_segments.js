@@ -1,6 +1,6 @@
 // Coronary territories vs the AHA 17-segment typical assignment: node tools/aha_segments.js ['{params}']
 // share of each AHA wall supplied by each main artery
-const fs=require('fs'),LH=require(__dirname + '/../src/engine.js');const A=new LH.Anatomy(JSON.parse(fs.readFileSync(__dirname + '/../src/anatomy.json')));const M=new LH.Model(A,JSON.parse(process.argv[2]||'{}'));const C=M.coronary;
+const fs=require('fs'),LH=require(__dirname + '/../../src/engine.js');const A=new LH.Anatomy(JSON.parse(fs.readFileSync(__dirname + '/../../src/anatomy.json')));const M=new LH.Model(A,JSON.parse(process.argv[2]||'{}'));const C=M.coronary;
 const names=['anteroseptal','anterior','anterolateral','inferolateral','inferior','inferoseptal'],AHA={anteroseptal:'LAD',anterior:'LAD',anterolateral:'LCx',inferolateral:'LCx',inferior:'RCA',inferoseptal:'RCA'};
 const sec=(ph)=>{const d=((ph%(2*Math.PI))+2*Math.PI)%(2*Math.PI)*180/Math.PI;return names[Math.min(5,Math.floor(d/60))];};
 const tab={};for(let c=0;c<A.n;c++){if(A.label[c]!==1||A.zuvc[c]<0)continue;const n=C.voxNode[c];if(n<0)continue;let br=C.nodes[n].branch;if(br==='PDA')br='RCA';const z=A.zuvc[c];

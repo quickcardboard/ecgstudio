@@ -1,8 +1,8 @@
 // Purkinje breakthroughs per LV region (normal sinus beat): junctions whose muscle cell is activated
 // by the Purkinje node (within 1 ms of node time + pmjAntero), their mean time from QRS onset, and the
 // endocardial activation time of the region by apicobasal band.   node tools/purkbreak.js '{params}'
-const fs = require('fs'); const LH = require('../src/engine.js');
-const JA = JSON.parse(fs.readFileSync(__dirname + '/../src/anatomy.json'));
+const fs = require('fs'); const LH = require('../../src/engine.js');
+const JA = JSON.parse(fs.readFileSync(__dirname + '/../../src/anatomy.json'));
 const P = JSON.parse(process.argv[2] || '{}'); const { lv = LH.hypertrophyOptions({}).anatomy.lvWallLayers, rv = 0, ...mp } = P;
 const A = new LH.Anatomy(JA, { lvWallLayers: lv, rvWallLayers: rv }), M = new LH.Model(A, mp), n = M.nVox;
 const RN = ['sept', 'ant', 'lat', 'lat', 'inf', 'sept'];

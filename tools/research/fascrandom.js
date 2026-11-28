@@ -1,6 +1,6 @@
 // Random search over left-bundle anatomy: node tools/fascrandom.js <seed> <count> [baseJSON]
-const evaluate = require('./fascsearch.js');
-const LH = require('../src/engine.js');
+const evaluate = require('../fascsearch.js');
+const LH = require('../../src/engine.js');
 const rnd = LH.rng(+process.argv[2]), N = +process.argv[3];
 const base = process.argv[4] ? JSON.parse(process.argv[4]) : {};
 const U = (a, b) => +(a + (b - a) * rnd()).toFixed(2);

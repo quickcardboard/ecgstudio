@@ -367,7 +367,7 @@
     }
     if (score < 0.8 && i < 0) st.reviews.push({ id: item.id, recipe: item.recipe, title: itemTitle(item.key), box: 0, due: Date.now() + DAY });
   }
-  // ------------------------------------------------------------------ premium (docs/PREMIUM_PLAN.md)
+  // ------------------------------------------------------------------ premium (docs/APP.md, "Billing")
   // The simulator and the daily ECG are free; Train, practice by skill and Reviews are unlocked by one purchase. While
   // the switch is off (the default until billing is ready) everything stays as before: nothing locked, the daily ECG not
   // rated. A preview turns it on for this device: ?premium=1 in the address (?premium=0 turns it off).

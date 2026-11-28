@@ -1,6 +1,6 @@
 // V4/V5/V6 similarity per scenario (Round 47): waveform correlation over one beat, ST at J+80 and T peak (mm).
 // node tools/chestsim.js   (MP='{...}' engine parameters, TORSO=<solved torso json> for the limb/chest field)
-const fs=require('fs');const P=__dirname+'/../';const LH=require(P+'src/engine.js');LH.setDefaultTorso(null);LH.setDefaultTorso2(require(process.env.TORSO||(P+'src/torso_limb.json')));
+const fs=require('fs');const P=__dirname+'/../../';const LH=require(P+'src/engine.js');LH.setDefaultTorso(null);LH.setDefaultTorso2(require(process.env.TORSO||(P+'src/torso_limb.json')));
 const M=new LH.Model(new LH.Anatomy(JSON.parse(fs.readFileSync(P+'src/anatomy.json'))),JSON.parse(process.env.MP||'{}'));const br=M.coronary.branches,L=LH.LEADS;
 const site={pLAD:br.LAD[0],mLAD:br.LAD[Math.round(br.LAD.length*0.22)],pLCx:br.LCx[0],pRCA:br.RCA[0],mRCA:br.RCA[Math.round(br.RCA.length*0.45)]};
 const cases=[['normal',null,0],...Object.keys(site).flatMap(k=>[[k+' 1h',k,1],[k+' 48h',k,48],[k+' 30d',k,720]])];

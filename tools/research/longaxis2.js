@@ -1,6 +1,6 @@
 // long-axis tilt (degrees below horizontal, frontal-plane angle) for given orientation params
-const fs = require('fs'); const LH = require('../src/engine.js');
-const A = new LH.Anatomy(JSON.parse(fs.readFileSync(__dirname + '/../src/anatomy.json')));
+const fs = require('fs'); const LH = require('../../src/engine.js');
+const A = new LH.Anatomy(JSON.parse(fs.readFileSync(__dirname + '/../../src/anatomy.json')));
 module.exports = (p) => {
   const M = new LH.Model(A, p);
   let apex = [0, 0, 0], n = 0; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.zuvc[c] >= 0 && A.zuvc[c] < 0.04 && A.epi[c]) { const q = M.toTorso(A.p(c)); apex = apex.map((v, i) => v + q[i]); n++; }

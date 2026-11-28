@@ -969,7 +969,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-11-28 (431f044).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-11-28 (9d9ed8b).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1014,7 +1014,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-11-28 (431f044).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-11-28 (9d9ed8b).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -2368,7 +2368,6 @@ THE SOFTWARE.
     afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2,   // AF ventricular response: mean rate, ±fraction of RR
     afQtGap: -100, afQtJitter: 80, afJoinToQrs: 40,   // AF: the next conducted QRS no earlier than the last beat's T end (qtEnd) plus afQtGap and a random 0–afQtJitter (on the T's last tail at most, as in fast AF); the lower AV node to QRS onset (ms)
     flutterRingSlow: 1.1, flutterIsthmusSlow: 2.8, flutterGateTol: 0.03, flutterRadius: 25, flutterBachmannSlow: 40,
-    matClMin: 380, matClMax: 640,
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
     vtCl: 330,
     tdpCl: 230, tdpSteps: 16,   // torsades: cycle length (ms, ±8%) and beats per full turn of the axis
@@ -2945,7 +2944,6 @@ THE SOFTWARE.
 
       // ---- Purkinje networks: sparse nodes over the endocardium (not basal)
       // each LV Purkinje node belongs to the territory of the nearer fascicle
-      const fascs = [this.laf, this.lpf].concat(this.lsf.length ? [this.lsf] : []);
       // LPF supplies the inferior/posterior wall (rotational UVC between
       // lpfTerrLo and lpfTerrHi); LAF the anterior and lateral walls; an
       // optional septal fascicle takes the mid-septum.
@@ -3955,7 +3953,6 @@ THE SOFTWARE.
       }
       this._applyAvn();
     }
-    clearBlocks() { for (const s of Object.keys(this.blocks)) this.setBlock(s, null); }
     // AF with a rapid ventricular response: sympathetic tone shortens AV-nodal refractoriness, so the node can follow
     // 130–180/min (refractoriness scaled by (100 / rate)^afAvnRvrExp above 100/min; sinus rhythm and slower AF unchanged)
     _afAvnScale() {
@@ -5277,12 +5274,10 @@ THE SOFTWARE.
 
   const LEADS = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'];
 
-  // Bounded-torso limb-lead fields (tools/torso_leadfield.py). Bundled next to
-  // the engine in Node; the browser page passes the embedded copy in.
+  // The cylinder torso's limb-lead fields (tools/torso_leadfield.py, tools/data/torso_leadfield.json): superseded by the
+  // solved torso (limbTorso2, below; the output is identical without it), so none by default. Experiments can pass one in
+  // (setDefaultTorso, or P.torsoField).
   let DEFAULT_TORSO = null;
-  if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {
-    try { DEFAULT_TORSO = require(__dirname + '/torso_leadfield.json'); } catch (e) { DEFAULT_TORSO = null; }
-  }
   const setDefaultTorso = (tf) => { DEFAULT_TORSO = tf; };
   // solved torso volume conductor for the chest leads' local field (chestTorso; tools/torso_v2.py)
   let DEFAULT_TORSO2 = null;
@@ -6464,7 +6459,6 @@ THE SOFTWARE.
   function buildOverlays() {
     const layer = $('labels');
     const Cv = M.center, V3 = (p) => new THREE.Vector3(p[0], p[1], p[2]);
-    const voxCentroid = (f) => { const s = [0, 0, 0]; let n = 0; for (let c = 0; c < A.n; c++) if (f(c)) { s[0] += A.pos[3 * c]; s[1] += A.pos[3 * c + 1]; s[2] += A.pos[3 * c + 2]; n++; } return n ? s.map((x) => x / n) : null; };
     const farthest = (f, d) => {
       let best = -1, bs = -Infinity; const l = Math.hypot(...d);
       for (let c = 0; c < A.n; c++) { if (!f(c)) continue; const sc = ((A.pos[3 * c] - Cv[0]) * d[0] + (A.pos[3 * c + 1] - Cv[1]) * d[1] + (A.pos[3 * c + 2] - Cv[2]) * d[2]) / l; if (sc > bs) { bs = sc; best = c; } }
@@ -8765,7 +8759,6 @@ body.only .chips { margin-top: 0; }
 
   // gestures on the heart
   const ARR_NAME = { flutter: 'Atrial flutter', af: 'Atrial fibrillation', vt: 'Ventricular tachycardia', vf: 'Ventricular fibrillation' };
-  const AV_CYCLE = [null, ['AVN', 'first'], ['AVN', 'wenckebach'], ['AVN', 'two-to-one'], ['HIS', 'mobitz2'], ['AVN', 'complete'], ['HIS', 'complete']];
   const avTaps = { n: 0, timer: 0, last: 0, commit: null };
   let lastEmpty = null;
   function rayAt(x, y) {
@@ -8800,13 +8793,9 @@ body.only .chips { margin-top: 0; }
     S.setBlock(site, type, (m && m[2]) || {});
     autoTab('blocks');   // (tablets held sideways; nothing on phones)
   }
-  function avStep() {
-    const a = S.blocks.AVN, h = S.blocks.HIS;
-    return Math.max(0, AV_CYCLE.findIndex((e) => e && (e[0] === 'AVN' ? a && !h && a.type === e[1] : h && !a && h.type === e[1])));
-  }
-  function setAV(i) {
+  // (AVNRT and AVRT from taps start with normal AV conduction)
+  function clearAV() {
     S.setBlock('AVN', null); S.setBlock('HIS', null);
-    const e = AV_CYCLE[i]; if (e) setBlockFrom(e[0], e[1]);
     renderBlockList(); interpret(true);
   }
   function conductionTap(site, x, y, now) {
@@ -8818,7 +8807,7 @@ body.only .chips { margin-top: 0; }
       avTaps.commit = () => {
         clearTimeout(avTaps.timer);
         const n = avTaps.n; avTaps.n = 0;
-        if (n >= 3) { setAV(0); startRhythm('avnrt'); syncRate(); interpret(); buzz(40); flash(x, y, 'Inducing AVNRT'); return; }
+        if (n >= 3) { clearAV(); startRhythm('avnrt'); syncRate(); interpret(); buzz(40); flash(x, y, 'Inducing AVNRT'); return; }
         showAvSliders(x, y);   // (one or two taps: the AV node and His–Purkinje sliders)
       };
       avTaps.timer = setTimeout(avTaps.commit, DOUBLE_MS);
@@ -8873,7 +8862,7 @@ body.only .chips { margin-top: 0; }
       const n = apTaps.n; apTaps.n = 0;
       if (n < 3) { flash(x, y, 'Accessory pathway: three quick taps start AVRT'); return; }
       const moved = S.apLocation !== 'left-lateral';                  // (the model induces AVRT over a left lateral pathway)
-      setAV(0); startRhythm('avrt'); syncRate(); interpret(); buzz(40);
+      clearAV(); startRhythm('avrt'); syncRate(); interpret(); buzz(40);
       flash(x, y, moved ? 'Inducing orthodromic AVRT (left lateral pathway)' : 'Inducing orthodromic AVRT');
     }, DOUBLE_MS);
   }
@@ -9280,7 +9269,7 @@ body.only .chips { margin-top: 0; }
 
 </script>
 <script>
-// The interactive tutorial (docs/TUTORIAL_PLAN.md). Learn by doing: each step dims the page except its target, which
+// The interactive tutorial (docs/archive/TUTORIAL_PLAN.md). Learn by doing: each step dims the page except its target, which
 // gets a pulsing ring and a one-line card; the step moves on when its result shows (a PVC, an occlusion, a block, the
 // full ECG), however the user got there. Next appears after a few seconds if the user is stuck, and does the step for
 // them; Skip is always there.

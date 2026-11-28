@@ -13,17 +13,18 @@ no data leaves the device.
 
 - **Rhythms:** sinus rhythm at any rate, PACs and PVCs (click anywhere on the
   heart to pace an ectopic beat), atrial fibrillation and flutter, ectopic atrial rhythm, MAT,
-  junctional and ventricular escape, AVNRT, AVRT and WPW pre-excitation, ventricular
-  tachycardia and fibrillation.
-- **Conduction blocks:** first-, second- (Wenckebach and Mobitz II) and third-degree AV block,
+  junctional and ventricular escape (at any rate, or none), AVNRT, AVRT and WPW pre-excitation,
+  ventricular tachycardia, torsades de pointes and fibrillation.
+- **Conduction blocks:** sinus node disease (SA exit block, pauses, arrest), first-, second- (Wenckebach and Mobitz II)
+  and third-degree AV block,
   right and left bundle branch block, left anterior and posterior fascicular block. Click the
   conduction system in 3D to cut it anywhere.
 - **Ischemia and infarction:** occlude the LAD, LCx or RCA at proximal, mid or distal sites (or
   click an artery), then scrub through time to follow hyperacute T waves, ST elevation and
   reciprocal depression, Q-wave formation and T-wave inversion. Subendocardial ischemia,
   posterior and right-ventricular involvement are included.
-- **Structure:** left and right ventricular hypertrophy, atrial enlargement, pericarditis and
-  the Brugada type 1 pattern.
+- **Structure and conditions:** left and right ventricular hypertrophy, atrial enlargement, pericarditis,
+  the Brugada type 1 pattern, electrolyte disorders, hypothermia and Wellens' pattern.
 - **Learn:** a live interpretation banner with rate, intervals, axis and QTc, plus a Learn tab
   that explains the key features and common pitfalls of whatever is on screen.
 - **Explore the anatomy:** rotate the heart, cut it open in four-chamber, lateral or short-axis
@@ -32,7 +33,8 @@ no data leaves the device.
 - **Share and save:** the Share button copies a link that reopens the exact scenario; Save PNG
   downloads the ECG with its interpretation.
 
-Works on desktop, tablets and phones (landscape).
+Works on desktop, tablets and phones. **Training** (graded ECG practice with a rating per skill) is in the Android app
+on Google Play, which also carries the simulator.
 
 ## How it works
 
@@ -55,9 +57,11 @@ OrbitControls are inlined too (`vendor/`), so it works offline.
 src/engine.js      engine (browser + Node): anatomy, model, simulation, lead fields
 src/app.js         Three.js view, ECG paper, interpretation, controls
 src/template.html  page shell and styles
+src/training*.js   Training: the ECG generator and the page (built to app/training.html)
 src/anatomy.json   generated voxel grid + surfaces + landmarks
-src/torso_leadfield.json  limb-lead fields of the insulated torso (tools/torso_leadfield.py)
-tools/             build + validation scripts
+src/torso_limb.json  lead fields of the solved torso (tools/torso_v2.py)
+app/               the Android/iOS app (Capacitor) and its shell
+tools/             build + validation scripts (tools/README.md)
 vendor/            Three.js r128 + OrbitControls (MIT), inlined by the build
 site.json          author, contact and year shown in Help → About and the page metadata
 index.html         built single-file app (python3 tools/build.py)

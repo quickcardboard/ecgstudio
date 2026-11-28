@@ -1,6 +1,6 @@
 // Record a scenario's ECG: node tools/scenario_ecg.js <name> <out.json>
-const fs = require('fs'); const LH = require('../src/engine.js');
-const A = new LH.Anatomy(JSON.parse(fs.readFileSync(__dirname + '/../src/anatomy.json')));
+const fs = require('fs'); const LH = require('../../src/engine.js');
+const A = new LH.Anatomy(JSON.parse(fs.readFileSync(__dirname + '/../../src/anatomy.json')));
 const M = new LH.Model(A);
 const stimAt = (S, kind, afterOn) => {
   const on = S.log.vent[S.log.vent.length - 1].on; while (S.t < on + afterOn) S.step();
