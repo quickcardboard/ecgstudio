@@ -3584,3 +3584,10 @@ lateral STEMI (pLAD, mLAD, dRCA, PDA, OM1, pLCx, LM evolving), hyperacute T (pRC
 (pRCA, mRCA, PDA, OM1 with LPFB), narrowing (mLAD, pLCx, pRCA + pLCx) and Wellens type B, on sinus, AF, MAT, Mobitz I,
 junctional and wandering-pacemaker rhythms. The sheets are drawn (PIL) from each item's own recorded 12 leads, so the
 images are the traces the keys were read from. Key: `tools/data/reading/batch7_keys.json`.
+
+## claude/adoring-faraday-b281vx round 6: reading batch 7 scored (`tools/data/reading/batch7_review.md`, 16/20)
+
+The author's reads (no calipers): 16 of 20 fully right, the best batch so far (batches 1–5: 9–14). Misses: a hyperacute
+inferior T (08), accelerated junctional read as flutter under a right-arm tremor artifact (09), the aVR / multivessel
+pattern not named (16), a 3:2 Wenckebach read as Mobitz II (18). No wrong keys. New open item: LBBB in AF at ~136 widened
+to 205 ms, not asked by the generator and read as RBBB by the reader (ECG 20).
