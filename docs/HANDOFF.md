@@ -56,8 +56,6 @@ author; this file is the current state. Other documents, only when the task need
 
 ## Open items
 
-- **LBBB in fast AF** (batch 7, ECG 20): AF at ~136 with LBBB gave a 205 ms QRS; the generator did not ask for the LBBB
-  (past its criteria) and the reader called it RBBB.
 - **AVNRT rate follows the sinus rate** (~165/min at 60–72, up to ~215 at 150: the sinus rate sets the AV node's tone).
   The author wants 150–180 but said to leave it for now. Likely fix: hold the node's tone fixed while AVNRT runs.
 - **Variable-block flutter** often reads as AF (4 of 6 strips rebuilt): its flutter waves could be made clearer.

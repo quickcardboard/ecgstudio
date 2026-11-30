@@ -3591,3 +3591,20 @@ The author's reads (no calipers): 16 of 20 fully right, the best batch so far (b
 inferior T (08), accelerated junctional read as flutter under a right-arm tremor artifact (09), the aVR / multivessel
 pattern not named (16), a 3:2 Wenckebach read as Mobitz II (18). No wrong keys. New open item: LBBB in AF at ~136 widened
 to 205 ms, not asked by the generator and read as RBBB by the reader (ECG 20).
+
+## claude/adoring-faraday-b281vx round 7: no tremor on junctional rhythms; LBBB at fast rates (2026-11-30)
+
+From reading batch 7:
+- **Tremor artifact on rhythms read by their missing P waves** (ECG 09: accelerated junctional under a right-arm tremor read
+  as flutter): `sampleArt` gives junctional, accelerated junctional, idioventricular and AIVR only baseline wander or mains
+  hum (20,000 samples at target 2300: no tremor on them; other rhythms unchanged).
+- **LBBB at 130/min and faster** (ECG 20: AF with LBBB and an inferior STEMI): the ECG was right (QS in V1, notched R in V6),
+  but the reader's QRS end needs 8 ms of quiet and the discordant ST-T starts at once at fast rates, so the search ran on to
+  on + 220 ms: QRS 204–205 ms, the LBBB check failed (positive share in I/V6 under 60% over that window) and the reader called
+  RBBB with a STEMI. The engine's end of ventricular activation was only a floor for the QRS end (`minOff`); it is now also a
+  ceiling (`maxOff` = that end + 20 ms) in the generator's reads. LBBB at 72: 124 ms, unchanged; at 130 and 145 (sinus
+  tachycardia): 143 ms, read and asked as LBBB; ECG 20's recipe: 151 ms, asks the STEMI and the LBBB. The reader's own
+  validation (`node tools/reader.js`) passes no `maxOff` and is unchanged.
+- Re-keyed batches 6 and 7 (40 recipes): 38 identical keys and QRS widths; batch 7 ECG 20 as above; batch 6 ECG 06 (AF,
+  hypocalcaemia, PVC) now leaves the PVC unasked (1 of 2 PVCs wide and premature), the same with the code before this round:
+  an earlier engine change, not this one.
