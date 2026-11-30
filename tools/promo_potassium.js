@@ -1,6 +1,6 @@
 // "Potassium is rising": a ~28 s portrait promo (1080x1920, 60 fps) for nurses, cut to the author's voice-over. The 3D
-// heart (four-chamber cut, real time) fills the top half; the bottom half is a bedside-monitor style lead II, drawn live
-// from the same simulation's samples (green on black, scrolling, HR and a K+ readout). Potassium goes 4.2 → 6.5 → 7.8:
+// heart (four-chamber cut, real time) fills the top half; the bottom half is our standard lead II strip (ECG paper), drawn
+// live from the same simulation's samples (scrolling), with a K+ readout. Potassium goes 4.2 → 6.5 → 7.8:
 // the simulator's own hyperkalemia stages (Sim.setElectrolyte('hyperK', 1 | 2): peaked T at K 6–7; wide QRS, long PR
 // and flat P above 7; src/engine.js Round 51). Added for clarity: the K+ readout (a value inside each stage's range), a
 // grey "ghost" of a normal beat behind each beat, small labels, and a text card for what comes next (not simulated).
@@ -17,30 +17,30 @@ const SKIP = process.argv.includes('--skip-take');
 const PREVIEW = process.env.K_PREVIEW ? process.env.K_PREVIEW.split(',').map(Number) : null;
 const FPS = 60, VW = 432, VH = 768, OUT = 2.5, DSF = 4;
 const LEAD = 0.25;                            // the voice starts this far into the video
-const TAKE = 23.0, END = 5.0, XF = 0.35, TOTAL = TAKE + END, END_VOICE = TAKE + 0.2;
+const TAKE = 21.1, END = 5.0, XF = 0.35, TOTAL = TAKE + END, END_VOICE = TAKE + 0.2;
 
 // the voice-over's lines in video time (the tidied memo + LEAD), shown as captions
 const LINES = [
   [0.25, 1.69, "This one's for the nurses."], [2.29, 3.09, 'Potassium is rising.'], [3.53, 4.49, 'When would you call the doctor?'],
-  [5.21, 6.35, '4.2, normal.'], [6.99, 10.89, '6.5, look at the T waves: tall, narrow, peaked.'],
-  [11.45, 13.85, '7.8, the QRS is widening,'], [14.29, 17.53, 'the P waves are flattening, and the PR is getting longer.'],
-  [18.09, 20.37, 'Keep going and you get cardiac arrest.'], [20.93, 22.61, "Comment the number where you'd call."],
+  [5.21, 6.35, '4.2, normal.'], [6.97, 10.89, '6.5, look at the T waves: tall, narrow, peaked.'],
+  [11.45, 13.85, '7.8, the QRS is widening,'], [14.25, 15.49, 'the P waves are flattening.'],
+  [16.09, 18.41, 'Keep going and you get cardiac arrest.'], [18.97, 20.67, "Comment the number where you'd call."],
   [END_VOICE, END_VOICE + 4.3, 'Train on cases like this at ECG Studio.'],
 ];
 // the potassium: [t, K shown, simulator stage]; the readout rolls to the new value over ROLL s
 const STAGES = [[0, 4.2, 0], [6.95, 6.5, 1], [11.4, 7.8, 2]];
-const ROLL = 0.7, ASK = 20.9;                 // from ASK the readout shows "?"
+const ROLL = 0.7, ASK = 18.95;                 // from ASK the readout shows "?"
 const GHOST = 7.3;                            // the normal beat's ghost shows from here
-const LABELS = [[8.5, 11.2, 'T', 'peaked T'], [13.5, 14.6, 'QRS', 'wide QRS'], [14.6, 15.85, 'P', 'flat P'], [15.85, 17.7, 'PR', 'long PR']];
-const CARD = [18.0, 20.7, 'Keep rising: sine wave → cardiac arrest'];
+const LABELS = [[8.5, 11.2, 'T', 'peaked T'], [13.0, 14.25, 'QRS', 'wide QRS'], [14.25, 15.95, 'P', 'flat P']];
+const CARD = [16.0, 18.8, 'Keep rising: sine wave → cardiac arrest'];
 // the camera [t, zoom, cx, cy] (CSS px of the 432x768 page: the heart is the top half, the monitor the bottom), eased;
 // moves take 0.6–1.2 s
 const CAM = [
-  [0.0, 1.8, 290, 610], [0.9, 1.8, 290, 610], [2.1, 1.0, 216, 384], [5.0, 1.0, 216, 384], [6.3, 1.12, 216, 384],
-  [7.0, 1.12, 216, 384], [7.8, 1.6, 300, 555], [10.9, 1.7, 300, 555],
-  [11.6, 1.45, 216, 192], [12.7, 1.5, 216, 192],
-  [13.5, 1.6, 300, 555], [17.6, 1.7, 300, 555],
-  [18.4, 1.25, 216, 560], [20.6, 1.35, 216, 560], [21.4, 1.0, 216, 384], [TAKE, 1.0, 216, 384],
+  [0.0, 1.7, 216, 560], [0.9, 1.7, 216, 560], [2.1, 1.0, 216, 384], [5.0, 1.0, 216, 384], [6.3, 1.12, 216, 384],
+  [7.0, 1.12, 216, 384], [7.8, 1.6, 230, 545], [10.9, 1.7, 230, 545],
+  [11.6, 1.45, 216, 192], [12.3, 1.5, 216, 192],
+  [13.1, 1.6, 230, 545], [15.9, 1.7, 230, 545],
+  [16.6, 1.25, 216, 560], [18.6, 1.35, 216, 560], [19.4, 1.0, 216, 384], [TAKE, 1.0, 216, 384],
 ];
 // the heart's camera (relative to the four-chamber cut): [t, azimuth°, elevation°, distance]
 const HEART = [[0, -18, 4, 0.72], [TAKE, 16, -2, 0.68]];
@@ -60,7 +60,8 @@ function kAt(t) {   // [value shown, colour 0 green / 1 amber / 2 red]
   return [v, c];
 }
 
-// the monitor, drawn on a canvas in the bottom half of the page from the simulation's own lead II
+// the strip: our standard single-lead strip (ECG paper, 25 mm/s, 10 mm/mV, lead II) in the bottom half of the page,
+// drawn from the simulation's own lead II as it runs (scrolling: the newest beat on the right)
 const MONITOR_JS = () => {
   const S = window.ECGStudioApp.sim, cv = document.createElement('canvas'), dpr = 4;
   cv.id = 'mon'; cv.width = 432 * dpr; cv.height = 384 * dpr; document.body.appendChild(cv);
@@ -71,72 +72,65 @@ const MONITOR_JS = () => {
     const V = S.log.vent.filter((x) => x.on < S.t - 700), v = V[V.length - 1]; if (!v) return;
     window.__ghost = buf.filter(([t]) => t >= v.on - 300 && t <= v.on + 600).map(([t, y]) => [t - v.on, y]);
   };
-  const X1 = 416, MS = 4000, PX = (X1 - 16) / MS, TOP = 54, H = 230, BASE = TOP + H * 0.64, MV = 78;
-  const col = ['#3dff7a', '#ffb02e', '#ff4b4b'];
+  const X0 = 14, X1 = 418, TOP = 30, H = 248, MS = 3000, MM = (X1 - X0) / (MS / 40), PX = (X1 - X0) / MS, BASE = TOP + H * 0.64, MV = 10 * MM;
+  const col = ['#2fbf71', '#f0a020', '#e5484d'];
   window.__monitor = (st) => {
     const now = S.t, xOf = (t) => X1 - (now - t) * PX, yOf = (v) => BASE - v * MV;
-    g.fillStyle = '#04080a'; g.fillRect(0, 0, 432, 384);
-    // faint grid over the trace area
-    g.strokeStyle = 'rgba(61,255,122,0.07)'; g.lineWidth = 1;
-    for (let x = 16; x <= X1; x += 20) { g.beginPath(); g.moveTo(x, TOP); g.lineTo(x, TOP + H); g.stroke(); }
-    for (let y = TOP; y <= TOP + H; y += 20) { g.beginPath(); g.moveTo(16, y); g.lineTo(X1, y); g.stroke(); }
-    g.font = "600 17px 'IBM Plex Sans', sans-serif"; g.fillStyle = '#3dff7a'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillText('II', 18, 36);
-    g.fillStyle = '#8fa4b3'; g.fillText('ECG', 42, 36);
-    g.textAlign = 'right'; g.fillStyle = '#3dff7a'; g.font = "600 15px 'IBM Plex Sans', sans-serif"; g.fillText('HR', 360, 36);
-    g.font = "700 26px 'IBM Plex Sans', sans-serif"; g.fillText(String(st.hr), 412, 38);
-    g.save(); g.beginPath(); g.rect(16, TOP - 10, X1 - 16, H + 20); g.clip();
-    const V = S.log.vent.filter((x) => x.on > now - MS - 600 && x.on < now);
+    g.fillStyle = '#0b131a'; g.fillRect(0, 0, 432, 384);
+    g.save(); g.beginPath(); g.roundRect(X0, TOP, X1 - X0, H, 10); g.clip();
+    g.fillStyle = '#fff4f5'; g.fillRect(X0, TOP, X1 - X0, H);
+    // the paper scrolls with the trace (its lines fixed to time and voltage)
+    const off = (now / 40) % 1;   // (mm of time since the last line)
+    for (let i = -1, x; (x = X1 - (i + off) * MM) >= X0 - 1; i++) {
+      const mmIdx = Math.floor(now / 40) - i; g.strokeStyle = mmIdx % 5 ? '#f6c9d1' : '#eb8d9f'; g.lineWidth = mmIdx % 5 ? 0.6 : 1.2;
+      g.beginPath(); g.moveTo(x, TOP); g.lineTo(x, TOP + H); g.stroke();
+    }
+    for (let i = -60; i <= 60; i++) { const y = BASE + i * MM; if (y < TOP || y > TOP + H) continue; g.strokeStyle = i % 5 ? '#f6c9d1' : '#eb8d9f'; g.lineWidth = i % 5 ? 0.6 : 1.2; g.beginPath(); g.moveTo(X0, y); g.lineTo(X1, y); g.stroke(); }
+    const V = S.log.vent.filter((x) => x.on > now - MS - 600 && x.on < now), pts = buf.filter(([t]) => t > now - MS - 20);
     // the ghost: a normal beat behind each beat
     if (st.ghost && window.__ghost) for (const v of V) {
-      g.strokeStyle = 'rgba(215,225,235,0.6)'; g.lineWidth = 2.4; g.setLineDash([6, 3]); g.beginPath();
+      g.strokeStyle = 'rgba(60,72,88,0.5)'; g.lineWidth = 2; g.setLineDash([5, 3]); g.beginPath();
       window.__ghost.forEach(([dt, y], i) => { const t = v.on + dt; if (t > now) return; const x = xOf(t), yy = yOf(y); i ? g.lineTo(x, yy) : g.moveTo(x, yy); });
       g.stroke(); g.setLineDash([]);
     }
-    // the trace, with a soft glow
-    const pts = buf.filter(([t]) => t > now - MS - 20);
-    for (const [w, a] of [[7, 0.18], [2.6, 1]]) {
-      g.strokeStyle = a < 1 ? `rgba(61,255,122,${a})` : '#3dff7a'; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath();
-      pts.forEach(([t, y], i) => { const x = xOf(t), yy = yOf(y); i ? g.lineTo(x, yy) : g.moveTo(x, yy); }); g.stroke();
-    }
-    g.restore();
+    g.strokeStyle = '#141414'; g.lineWidth = 2.3; g.lineJoin = 'round'; g.beginPath();
+    pts.forEach(([t, y], i) => { const x = xOf(t), yy = yOf(y); i ? g.lineTo(x, yy) : g.moveTo(x, yy); }); g.stroke();
     // a label on the last whole beat
     if (st.label) {
-      const v = S.log.vent.filter((x) => x.on < now - 650).pop(), A = S.log.atrial.filter((x) => v && x.on < v.on).pop();
+      const v = S.log.vent.filter((x) => x.on < now - 650).pop();
       if (v) {
         const seg = (a, b) => pts.filter(([t]) => t >= v.on + a && t <= v.on + b);
-        let px, py, tx, ty;
-        g.strokeStyle = '#ffd23f'; g.fillStyle = '#ffd23f'; g.lineWidth = 2.5;
-        if (st.label[0] === 'PR' && A) {
-          const xa = xOf(A.on), xb = xOf(v.on), y = BASE + 34;
-          g.beginPath(); g.moveTo(xa, y - 8); g.lineTo(xa, y); g.lineTo(xb, y); g.lineTo(xb, y - 8); g.stroke();
-          tx = (xa + xb) / 2; ty = y + 26;
-        } else {
-          const w = st.label[0] === 'T' ? seg(150, 520) : st.label[0] === 'QRS' ? seg(-10, 140) : seg(-230, -40);
-          const pk = st.label[0] === 'P' ? w[Math.floor(w.length / 2)] : w.reduce((m, p) => (p[1] > m[1] ? p : m), w[0]);
-          if (pk) { px = xOf(pk[0]); py = yOf(pk[1]); tx = px; ty = Math.max(TOP + 14, py - 46);
-            g.beginPath(); g.moveTo(px, py - 8); g.lineTo(px, ty + 8); g.stroke();
-            g.beginPath(); g.moveTo(px - 6, py - 16); g.lineTo(px, py - 7); g.lineTo(px + 6, py - 16); g.stroke(); }
-        }
-        if (tx !== undefined) {
-          g.font = "700 17px 'IBM Plex Sans', sans-serif"; const tw = g.measureText(st.label[1]).width + 16;
-          const bx = Math.min(Math.max(tx - tw / 2, 18), X1 - tw);
-          g.fillStyle = 'rgba(4,8,10,0.85)'; g.fillRect(bx, ty - 22, tw, 26); g.strokeRect(bx, ty - 22, tw, 26);
-          g.fillStyle = '#ffd23f'; g.textAlign = 'left'; g.fillText(st.label[1], bx + 8, ty - 3);
+        const w = st.label[0] === 'T' ? seg(150, 520) : st.label[0] === 'QRS' ? seg(-10, 140) : seg(-230, -40);
+        const pk = st.label[0] === 'P' ? w[Math.floor(w.length / 2)] : w.reduce((m, p) => (p[1] > m[1] ? p : m), w[0]);
+        if (pk) {
+          const px = xOf(pk[0]), py = yOf(pk[1]), ty = Math.max(TOP + 30, py - 44);
+          g.strokeStyle = '#c2304f'; g.lineWidth = 2.4;
+          g.beginPath(); g.moveTo(px, py - 8); g.lineTo(px, ty + 6); g.stroke();
+          g.beginPath(); g.moveTo(px - 6, py - 16); g.lineTo(px, py - 7); g.lineTo(px + 6, py - 16); g.stroke();
+          g.font = "700 17px 'IBM Plex Sans', sans-serif"; const tw = g.measureText(st.label[1]).width + 18;
+          const bx = Math.min(Math.max(px - tw / 2, X0 + 6), X1 - tw - 6);
+          g.fillStyle = '#0b131a'; g.beginPath(); g.roundRect(bx, ty - 22, tw, 28, 7); g.fill();
+          g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(st.label[1], bx + 9, ty - 2);
         }
       }
     }
-    // the K+ readout
+    g.restore();
+    // the lead's name, as on our strips
+    g.fillStyle = '#5b2430'; g.font = "700 20px 'IBM Plex Sans Condensed', sans-serif"; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('II', X0 + 10, TOP + 24);
+    // the K+ readout (a teaching card below the strip)
     const kc = col[st.kc], blink = st.kc === 2 && Math.floor(st.t * 2.5) % 2 === 0;
-    g.textAlign = 'left'; g.font = "600 20px 'IBM Plex Sans', sans-serif"; g.fillStyle = '#8fa4b3'; g.fillText('K⁺', 22, 330);
-    g.font = "500 15px 'IBM Plex Sans', sans-serif"; g.fillText('mmol/L', 22, 352);
-    g.textAlign = 'right'; g.font = "700 74px 'IBM Plex Sans Condensed', sans-serif"; g.fillStyle = blink ? 'rgba(255,75,75,0.55)' : kc;
-    g.fillText(st.ask ? '?' : st.k.toFixed(1), 412, 362);
-    g.strokeStyle = kc; g.globalAlpha = 0.55; g.lineWidth = 2; g.strokeRect(12, 298, 408, 76); g.globalAlpha = 1;
+    g.fillStyle = '#121c26'; g.beginPath(); g.roundRect(X0, 292, X1 - X0, 80, 12); g.fill();
+    g.strokeStyle = kc; g.lineWidth = 2; g.globalAlpha = 0.7; g.stroke(); g.globalAlpha = 1;
+    g.textAlign = 'left'; g.font = "700 24px 'IBM Plex Sans', sans-serif"; g.fillStyle = '#d6e0e8'; g.fillText('Potassium', X0 + 18, 330);
+    g.font = "500 16px 'IBM Plex Sans', sans-serif"; g.fillStyle = '#8fa4b3'; g.fillText('mmol/L', X0 + 18, 354);
+    g.textAlign = 'right'; g.font = "700 66px 'IBM Plex Sans Condensed', sans-serif"; g.fillStyle = blink ? 'rgba(229,72,77,0.55)' : kc;
+    g.fillText(st.ask ? '?' : st.k.toFixed(1), X1 - 18, 358);
     // the card: what comes next (text only)
     if (st.card > 0) {
-      g.globalAlpha = st.card; g.fillStyle = 'rgba(20,4,6,0.9)'; g.fillRect(26, 118, 380, 82); g.strokeStyle = '#ff4b4b'; g.lineWidth = 2.5; g.strokeRect(26, 118, 380, 82);
+      g.globalAlpha = st.card; g.fillStyle = 'rgba(11,19,26,0.94)'; g.beginPath(); g.roundRect(30, 100, 372, 86, 14); g.fill();
+      g.strokeStyle = '#e5484d'; g.lineWidth = 2.5; g.stroke();
       g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = "700 21px 'IBM Plex Sans Condensed', sans-serif";
-      const [l1, l2] = st.cardText.split(': '); g.fillText(l1 + ':', 216, 152); g.fillStyle = '#ff6b6b'; g.font = "700 25px 'IBM Plex Sans Condensed', sans-serif"; g.fillText(l2, 216, 184);
+      const [l1, l2] = st.cardText.split(': '); g.fillText(l1 + ':', 216, 135); g.fillStyle = '#ff7a7e'; g.font = "700 25px 'IBM Plex Sans Condensed', sans-serif"; g.fillText(l2, 216, 168);
       g.globalAlpha = 1;
     }
   };
@@ -155,7 +149,7 @@ async function recordTake(browser, url, file) {
       border-radius: 0 !important; margin: 0 !important; border: 0 !important; background: #0b131a !important; }
     #pane3d > *:not(#c3d) { display: none !important; } #c3d { width: 100% !important; height: 100% !important; }
     #mon { position: fixed; left: 0; top: 50vh; width: 100vw; height: 50vh; z-index: 6; visibility: visible !important; }` });
-  await pg.evaluate(() => document.fonts.ready);
+  await pg.evaluate(() => Promise.all(["700 24px 'IBM Plex Sans'", "500 16px 'IBM Plex Sans'", "700 66px 'IBM Plex Sans Condensed'"].map((f) => document.fonts.load(f))));
   await pg.waitForTimeout(800);
   await pg.evaluate(() => { const T = window.ECGStudioApp.tour; T.closeAll(); T.cut4(); });
   await pg.waitForTimeout(1500);
@@ -185,7 +179,7 @@ async function recordTake(browser, url, file) {
     await step(1000 / FPS, lerpKeys(HEART, t));
     const [k, kc] = kAt(t), lab = LABELS.find((l) => t >= l[0] && t < l[1]);
     const card = t < CARD[0] || t > CARD[1] ? 0 : Math.min(1, (t - CARD[0]) / 0.25, (CARD[1] - t) / 0.25);
-    await pg.evaluate((st) => window.__monitor(st), { t, hr: 72, k, kc, ask: t >= ASK, ghost: t >= GHOST, label: lab ? [lab[2], lab[3]] : null, card, cardText: CARD[2] });
+    await pg.evaluate((st) => window.__monitor(st), { t, k, kc, ask: t >= ASK, ghost: t >= GHOST, label: lab ? [lab[2], lab[3]] : null, card, cardText: CARD[2] });
     const [z, cx, cy] = lerpKeys(CAM, t), clip = clipOf(z, cx, cy);
     if (PREVIEW) { if (PREVIEW.some((x) => Math.round(x * FPS) === f)) { const r = await cdp.send('Page.captureScreenshot', { format: 'png', clip }); fs.writeFileSync(path.join(out, `still-${t.toFixed(2)}.png`), Buffer.from(r.data, 'base64')); } if (f > Math.max(...PREVIEW) * FPS) break; continue; }
     const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95, clip });
