@@ -3556,3 +3556,12 @@ into `milestone-1`, the release AAB is built by the Android app workflow on `mil
 
 At the author's request, Claude merges its own finished pull requests into `milestone-1` without asking (CLAUDE.md,
 Conventions), then brings `app-1` up to it. `.claude/settings.json` allows the merge command so it runs without a prompt.
+
+## claude/adoring-faraday-b281vx round 3: 1.0.1 live on Google Play (2026-11-30)
+
+The 1.0.1 release bundle (Android app workflow run 32 on `milestone-1`, version code 32) was uploaded and rolled out on
+Google Play. Measured on the app's heart, no change made: occluding an obtuse marginal further down (40% and 70% of its
+length) gives the same lead groups as at its origin, only smaller (OM1 ST in I 4.7 → 3.4 → 2.1 mm at 1 h; OM2 ST in III
+7.1 → 7.3 → 5.5 mm), so the one marker per marginal stays. A first-septal occlusion gives T inversion in V1–V3 from 12 h on,
+but with QS complexes there (R 4.6 → 0.4 mm in V2), an evolved septal infarct rather than Wellens (R waves kept, no Q),
+which the Wellens control models.
