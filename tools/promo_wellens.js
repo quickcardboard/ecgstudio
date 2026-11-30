@@ -20,42 +20,57 @@ const VOICE_AT = 0.9;            // the memo's first second is silence: the vide
 const CUT_IN = 17.4, SIM = 3.1, CUT_OUT = CUT_IN + SIM, TAKE = 22.3, END = 3.6, XF = 0.35, TOTAL = TAKE + END;
 const RECIPE = { rhythm: 'sinus', rate: 72, seed: 11, abn: [{ k: 'wellensA' }] };
 
-// voice-over (video time): let's try a hard one 0.3 · normal sinus rhythm 2.7 · no ST elevation 4.0 · no depression 5.4 ·
-// but the ST segment looks funny 6.6–8.1 · let's go with non-specific ST changes 9.3–11.3 · wrong 12.6 · look how it
-// highlights V2 and V3 13.6–15.8 · this is Wellens 16.3 · a warning sign of a nearly blocked LAD 17.9–20.3 · would you
-// have caught it 21.0 · train on cases like this in ECG Studio 22.5–24.9
+// the voice-over's words [word, start, end] in video time (transcribed from the memo; shown as captions, the word being
+// said highlighted), grouped into caption lines; a line shows from its first word to the next line (or its end + 0.5 s)
+const WORDS = [["Let's", 0.32, 0.9], ['try', 0.9, 1.08], ['a', 1.08, 1.2], ['hard', 1.2, 1.4], ['one.', 1.4, 1.72],
+  ['Normal', 2.7, 2.84], ['sinus', 2.84, 3.24], ['rhythm,', 3.24, 3.62], ['no', 4.04, 4.22], ['ST', 4.22, 4.52], ['elevation,', 4.52, 4.92],
+  ['no', 5.36, 5.48], ['depression,', 5.48, 5.9], ['but', 6.46, 6.68], ['the', 6.68, 6.84], ['ST', 6.84, 7.2], ['segment', 7.2, 7.52],
+  ['looks', 7.52, 7.78], ['funny.', 7.78, 8.06], ["Let's", 9.26, 9.48], ['go', 9.48, 9.62], ['with', 9.62, 9.8], ['non-specific', 9.8, 10.54],
+  ['ST', 10.54, 10.88], ['changes.', 10.88, 11.34], ['Wrong!', 12.6, 12.82], ['Look', 13.64, 13.84], ['at', 13.84, 13.98], ['how', 13.98, 14.2],
+  ['it', 14.2, 14.34], ['highlights', 14.34, 14.76], ['V2', 14.76, 15.24], ['and', 15.24, 15.38], ['V3.', 15.38, 15.82], ['This', 16.26, 16.42],
+  ['is', 16.42, 16.68], ['Wellens!', 16.68, 17.04], ['A', 17.92, 18.1], ['warning', 18.1, 18.38], ['sign', 18.38, 18.76], ['of', 18.76, 18.96],
+  ['a', 18.96, 19.08], ['nearly', 19.08, 19.36], ['blocked', 19.36, 19.78], ['LAD.', 19.78, 20.32], ['Would', 21.02, 21.16], ['you', 21.16, 21.32],
+  ['have', 21.32, 21.52], ['caught', 21.52, 21.72], ['it?', 21.72, 21.96], ['Train', 22.5, 22.68], ['on', 22.68, 22.84], ['cases', 22.84, 23.08],
+  ['like', 23.08, 23.38], ['this', 23.38, 23.68], ['in', 23.68, 24.0], ['ECG', 24.0, 24.6], ['Studio.', 24.6, 24.86]];
+const LINES = [5, 3, 3, 2, 6, 6, 1, 8, 3, 8, 5, 8];   // words per caption line
+const LINE_TOP = (t) => (t >= TAKE - XF ? 150 : 1330);   // (on the end screen: above the logo)
 
 // the pointer's taps [t, target, act]: act false = a ripple only (the Model button: the cut does the rest)
 const key = (c) => `#kbd [data-k="${c}"]`;
 const TAPS = [
   [1.45, '#btnTrain'],
   [2.55, key('s')], [2.72, key('i')], [2.89, key('n')], [3.45, '#suggest button[data-id="sinus"]'],
-  [9.1, key('n')], [9.27, key('o')], [9.44, key('n')], [10.15, '#suggest button[data-id="nsstt"]'],
-  [10.85, '#submit'], [17.25, '#why', false],
+  [9.45, key('n')], [9.62, key('o')], [9.79, key('n')], [10.35, '#suggest button[data-id="nsstt"]'],
+  [11.2, '#submit'], [17.2, '#why', false],
 ];
-const SWIPE = [6.15, 6.6];                  // a swipe to the chest leads
-const PTR_ON = [[0.3, 11.2], [16.55, CUT_IN]];   // when the pointer shows
-// the camera [t, zoom, anchor, fx, fy]: a point of an element's box (anchors measured in a rehearsal pass), eased
+const GLIDE = 0.65;                         // the pointer's longest glide to a tap (s)
+const SWIPE = [6.45, 6.95];                 // a swipe to the chest leads
+const PTR_ON = [[0.3, 11.5], [16.4, CUT_IN]];   // when the pointer shows
+// the camera [t, zoom, anchor, fx, fy]: a point of an element's box (anchors measured in a rehearsal pass), eased; a zoom of
+// 'fit' frames the whole box (fx: the margin, px). Moves take 0.6–0.9 s (the punch on "Wrong!" 0.4 s).
 const CAM = [
-  [0.0, 1.75, 'home', 0.3, 0.9], [0.7, 1.6, 'home', 0.35, 1.2], [1.2, 1.5, 'train', 0.5, 0.5], [1.55, 1.5, 'train', 0.5, 0.5],
-  [2.0, 1.0, 'full'], [2.35, 1.2, 'answer', 0.45, 0.42], [3.55, 1.2, 'answer', 0.45, 0.42],
-  [4.0, 2.3, 'ecg', 0.2, 0.38], [5.1, 2.3, 'ecg', 0.8, 0.38], [5.7, 2.1, 'ecg', 0.3, 0.62], [6.0, 2.1, 'ecg', 0.3, 0.62],
-  [6.35, 1.2, 'ecg', 0.5, 0.5], [6.75, 1.2, 'ecg', 0.5, 0.5], [7.3, 1.8, 'ecg', 0.27, 0.42], [8.4, 1.95, 'ecg', 0.27, 0.42],
-  [8.85, 1.2, 'answer', 0.45, 0.42], [10.45, 1.2, 'answer', 0.55, 0.42], [10.95, 1.0, 'full'], [12.5, 1.0, 'full'],
-  [12.72, 1.9, 'result', 0.5, 0.5], [13.45, 1.9, 'result', 0.5, 0.5],
-  [13.85, 1.9, 'ecg', 0.25, 0.5], [15.9, 2.25, 'ecg', 0.25, 0.5],
-  [16.3, 1.8, 'rline', 0.5, 0.5], [16.85, 1.8, 'rline', 0.5, 0.5], [17.2, 1.7, 'why', 0.5, 0.5],
-  [CUT_OUT, 2.0, 'ecg', 0.25, 0.5], [TAKE, 2.3, 'ecg', 0.25, 0.5],
+  [0.0, 1.7, 'home', 0.32, 0.9], [0.6, 1.6, 'home', 0.35, 1.2], [1.3, 1.4, 'train', 0.5, 0.5], [1.6, 1.4, 'train', 0.5, 0.5],
+  [2.35, 1.15, 'answer', 0.47, 0.42], [2.95, 1.15, 'answer', 0.47, 0.42],
+  [3.55, 'fit', 'picked1', 10], [4.35, 'fit', 'picked1', 10],                                 // the picked rhythm, whole
+  [5.0, 2.0, 'ecg', 0.27, 0.38], [5.95, 2.0, 'ecg', 0.73, 0.38],                             // across lead II and aVL
+  [6.55, 1.25, 'ecg', 0.5, 0.5], [6.95, 1.25, 'ecg', 0.5, 0.5],                              // the swipe
+  [7.7, 1.8, 'ecg', 0.27, 0.42], [8.6, 1.9, 'ecg', 0.27, 0.42],                              // V1–V3, a slow push
+  [9.3, 1.15, 'answer', 0.47, 0.42], [9.85, 1.15, 'answer', 0.5, 0.42],
+  [10.45, 'fit', 'picked2', 10], [11.35, 'fit', 'picked2', 10],                               // both picks and Submit, whole
+  [11.9, 1.0, 'full'], [12.45, 1.0, 'full'],
+  [12.85, 1.7, 'result', 0.5, 0.5], [13.4, 1.7, 'result', 0.5, 0.5],
+  [14.2, 1.9, 'ecg', 0.25, 0.5], [15.9, 2.1, 'ecg', 0.25, 0.5],
+  [16.6, 'fit', 'explain', 12], [CUT_IN, 'fit', 'explain', 12],
+  [CUT_OUT, 1.95, 'ecg', 0.25, 0.5], [TAKE, 2.15, 'ecg', 0.25, 0.5],
 ];
 // the heart (simulator-local time): [t, azimuth°, elevation°, distance, roll°] relative to the chest view (the LAD faces
 // the camera at +55°) and the zoom [t, zoom, target] with target 'heart' or 'lad' (the lesion's screen point)
-const HEART = [[0, 15, 14, 0.95, -12], [1.1, 55, 6, 0.78, 0], [SIM, 66, 2, 0.72, 4]];
-const HZOOM = [[0, 1.0, 'heart'], [1.1, 1.6, 'lad'], [SIM, 1.85, 'lad']];
-const RING = [0.55, SIM];   // the lesion's ring (simulator-local)
-const CAPTIONS = [   // [t0, t1, text, class]
+const HEART = [[0, 25, 12, 0.92, -8], [1.6, 55, 6, 0.8, 0], [SIM, 62, 3, 0.75, 3]];
+const HZOOM = [[0, 1.05, 'heart'], [1.6, 1.6, 'lad'], [SIM, 1.8, 'lad']];
+const RING = [0.7, SIM];   // the lesion's ring (simulator-local)
+const CAPTIONS = [   // [t0, t1, text, class] (besides the spoken captions)
   [12.6, 13.6, 'WRONG', 'wrong'],
-  [CUT_IN + 0.45, CUT_OUT - 0.1, 'Critical proximal LAD narrowing', 'low'],
-  [CUT_OUT + 0.1, TAKE, 'Would you have caught it?', 'low'],
+  [CUT_IN + 0.5, CUT_OUT - 0.1, 'Critical proximal LAD narrowing', 'top'],
 ];
 const FLASH = 12.62;
 
@@ -136,10 +151,14 @@ async function measure(pg) {
   A.train = await R('#btnTrain');
   await tapAt(pg, '#btnTrain'); await pg.waitForTimeout(600);
   A.ecg = await R('#ecgView'); A.answer = union([await R('#answer'), await R('#kbd')]);
-  for (const c of 'sin') await tapAt(pg, key(c)); await pg.waitForTimeout(150); await tapAt(pg, '#suggest button[data-id="sinus"]');
-  for (const c of 'non') await tapAt(pg, key(c)); await pg.waitForTimeout(150); await tapAt(pg, '#suggest button[data-id="nsstt"]');
+  // (the picked chips with the field and Submit below them: framed whole when a pick lands)
+  const chips = async () => union([...await pg.evaluate(() => [...document.querySelectorAll('#picked > *')].map((e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; })), await R('#fieldRow')]);
+  for (const c of 'sin') await tapAt(pg, key(c)); await pg.waitForTimeout(150); await tapAt(pg, '#suggest button[data-id="sinus"]'); await pg.waitForTimeout(150);
+  A.picked1 = await chips();
+  for (const c of 'non') await tapAt(pg, key(c)); await pg.waitForTimeout(150); await tapAt(pg, '#suggest button[data-id="nsstt"]'); await pg.waitForTimeout(150);
+  A.picked2 = await chips();
   await tapAt(pg, '#submit'); await pg.waitForTimeout(800);
-  A.result = union([await R('.scorebar'), await R('#rchips')]); A.rline = await R('#rline'); A.why = await R('#why');
+  A.result = union([await R('.scorebar'), await R('#rchips')]); A.rline = await R('#rline'); A.why = await R('#why'); A.explain = union([A.rline, A.why]);
   A.full = { x: 0, y: 0, w: VW, h: VH };
   return A;
 }
@@ -151,15 +170,19 @@ async function recordTraining(browser, url, file) {
   P = await openTraining(browser, url);
   const pg = P.page, ff = PREVIEW ? null : encoder(file), n = Math.round(TAKE * FPS);
   const camAt = (t) => {
-    const [a, b, u] = keyAt(CAM, t), pt = (k) => { const r = A[k[2]]; return { x: r.x + (k[3] === undefined ? 0.5 : k[3]) * r.w, y: r.y + (k[4] === undefined ? 0.5 : k[4]) * r.h }; };
-    const pa = pt(a), pb = pt(b); return clipOf(lerp(a[1], b[1], u), lerp(pa.x, pb.x, u), lerp(pa.y, pb.y, u));
+    const [a, b, u] = keyAt(CAM, t), pt = (k) => {
+      const r = A[k[2]];
+      if (k[1] === 'fit') { const m = k[3] || 0; return { z: Math.min(VW / (r.w + 2 * m), VH / (r.h + 2 * m), 3), x: r.x + r.w / 2, y: r.y + r.h / 2 }; }
+      return { z: k[1], x: r.x + (k[3] === undefined ? 0.5 : k[3]) * r.w, y: r.y + (k[4] === undefined ? 0.5 : k[4]) * r.h };
+    };
+    const pa = pt(a), pb = pt(b); return clipOf(lerp(pa.z, pb.z, u), lerp(pa.x, pb.x, u), lerp(pa.y, pb.y, u));
   };
   let ptr = { x: VW * 0.86, y: VH * 0.92 }, from = { ...ptr }, done = 0, dest = null, swiped = false;
   for (let f = 0; f < n; f++) {
     const t = f / FPS;
     // the pointer: glides to the next tap (at most 0.5 s before it), taps; the swipe drags across the ECG
     const next = TAPS[done];
-    if (next && t >= next[0] - Math.min(0.5, next[0] - (done ? TAPS[done - 1][0] : 0) - 0.05)) {
+    if (next && t >= next[0] - Math.min(GLIDE, next[0] - (done ? TAPS[done - 1][0] : 0) - 0.05)) {
       if (!dest) { const r = await pg.evaluate((s) => window.__rect(s), next[1]); dest = r ? centre(r) : ptr; from = { ...ptr }; dest.t0 = t; }
       const u = ease(Math.min(1, (t - dest.t0) / Math.max(0.05, next[0] - dest.t0)));
       ptr = { x: lerp(from.x, dest.x, u), y: lerp(from.y, dest.y, u) };
@@ -248,7 +271,10 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
 .cap { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: 920px; text-align: center; }
 .cap b { display: inline-block; padding: 26px 44px 30px; border-radius: 28px; background: rgba(9,15,22,0.88); font: 700 66px/1.12 'IBM Plex Sans Condensed', sans-serif;
   border-bottom: 8px solid #ef5b7a; box-shadow: 0 10px 40px rgba(0,0,0,0.4); text-wrap: balance; }
-.cap.low { top: 1500px; }
+.cap.top { top: 200px; }
+.line { position: absolute; left: 50%; transform: translateX(-50%); width: 960px; text-align: center; font: 700 76px/1.15 'IBM Plex Sans Condensed', sans-serif; color: #fff;
+  -webkit-text-stroke: 14px rgba(9,15,22,0.92); paint-order: stroke fill; text-shadow: 0 6px 24px rgba(0,0,0,0.55); text-wrap: balance; }
+.line span.on { color: #ffd23f; }
 .cap.wrong { top: 230px; } .cap.wrong b { font-size: 150px; padding: 20px 70px 26px; background: #e0314f; border-bottom-color: #8e1229; letter-spacing: 6px; transform: rotate(-4deg); }`;
 
 (async () => {
@@ -278,14 +304,38 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
     await page.evaluate(() => document.fonts.ready);
     const fc = path.join(tmp, `cap${i}.png`); await page.screenshot({ path: fc, omitBackground: true }); ov.push([fc, t0, t1, cls]);
   }
+  // the spoken captions: one PNG per (line, word being said), then a frame-by-frame sequence of hard links to them
+  const lines = []; let wi = 0;
+  for (const n of LINES) { lines.push(WORDS.slice(wi, wi + n)); wi += n; }
+  const ldir = path.join(tmp, 'lines'), qdir = path.join(tmp, 'seq'); fs.mkdirSync(ldir); fs.mkdirSync(qdir);
+  const blank = path.join(ldir, 'blank.png');
+  await page.setContent('<!doctype html><html><head><style>html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; }</style></head><body></body></html>');
+  await page.screenshot({ path: blank, omitBackground: true });
+  const spans = lines.map((ln, i) => {
+    const t0 = ln[0][1] - 0.05, next = lines[i + 1], t1 = Math.min(next ? next[0][1] - 0.05 : TOTAL, ln[ln.length - 1][2] + 0.5);
+    return { ln, t0, t1, top: LINE_TOP(t0) };
+  });
+  for (const [i, sp] of spans.entries()) for (let j = 0; j < sp.ln.length; j++) {
+    const html = sp.ln.map((w, k) => `<span${k === j ? ' class="on"' : ''}>${w[0]}</span>`).join(' ');
+    await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${CAP_CSS}</style></head><body><div class="line" style="top:${sp.top}px">${html}</div></body></html>`);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: path.join(ldir, `l${i}-${j}.png`), omitBackground: true });
+  }
+  for (let k = 0; k < Math.round(TOTAL * FPS); k++) {
+    const t = k / FPS, i = spans.findIndex((sp) => t >= sp.t0 && t < sp.t1);
+    let src = blank;
+    if (i >= 0) { const ln = spans[i].ln; let j = 0; for (let q = 0; q < ln.length; q++) if (t >= ln[q][1] - 0.03) j = q; src = path.join(ldir, `l${i}-${j}.png`); }
+    fs.linkSync(src, path.join(qdir, `s${String(k).padStart(5, '0')}.png`));
+  }
   const sdir = path.join(tmp, 'end'); fs.mkdirSync(sdir);
   await renderEnd(page, sdir, Math.round((END + XF) * FPS), FPS, XF * 0.5);
   await browser.close();
   // compose: Training | heart | Training (hard cuts), captions, the red flash, a zoom-in into the end screen; the voice
   const args = ['-y', '-loglevel', 'error', '-i', f('wellens-training.mp4'), '-i', f('wellens-heart.mp4'), '-framerate', String(FPS), '-i', path.join(sdir, 'e%04d.png')];
   for (const [fc, t0, t1] of ov) args.push('-loop', '1', '-framerate', String(FPS), '-t', String(t1 - t0), '-i', fc);
+  args.push('-framerate', String(FPS), '-i', path.join(qdir, 's%05d.png'));
   args.push('-ss', String(VOICE_AT), '-i', VOICE);
-  const vi = ov.length + 3, tb = `settb=1/${FPS},fps=${FPS}`;
+  const si = ov.length + 3, vi = ov.length + 4, tb = `settb=1/${FPS},fps=${FPS}`;
   const g = [`[0:v]setsar=1,split=2[ta][tb]`, `[ta]trim=0:${CUT_IN},setpts=PTS-STARTPTS,${tb}[p0]`, `[tb]trim=${CUT_OUT}:${TAKE},setpts=PTS-STARTPTS,${tb}[p2]`,
     `[1:v]setsar=1,trim=0:${SIM},setpts=PTS-STARTPTS,${tb}[p1]`, `[2:v]format=yuv420p,setsar=1,${tb}[e]`,
     `[p0][p1][p2]concat=n=3:v=1:a=0,${tb}[ab]`];
@@ -296,7 +346,8 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
     g.push(`${v}[o${j}]overlay=x=0:y='${pop ? `if(lt(t,${t0 + 0.12}),-40*(1-(t-${t0})/0.12),0)` : `if(lt(t,${t0 + 0.22}),40*(1-(t-${t0})/0.22),0)`}':eof_action=pass[v${j}]`); v = `[v${j}]`;
   });
   const flash = (t, col, a) => `drawbox=x=0:y=0:w=iw:h=ih:color=${col}@${a}:t=fill:enable='between(t,${t},${t + 0.05})',drawbox=x=0:y=0:w=iw:h=ih:color=${col}@${(a * 0.5).toFixed(2)}:t=fill:enable='between(t,${t + 0.05},${t + 0.13})',drawbox=x=0:y=0:w=iw:h=ih:color=${col}@${(a * 0.2).toFixed(2)}:t=fill:enable='between(t,${t + 0.13},${t + 0.24})'`;
-  g.push(`${v}${flash(FLASH, 'red', 0.55)},format=yuv420p,${tb}[hv]`, `[hv][e]xfade=transition=zoomin:duration=${XF}:offset=${(TAKE - XF).toFixed(3)},format=yuv420p[vout]`);
+  g.push(`${v}${flash(FLASH, 'red', 0.55)},format=yuv420p,${tb}[hv]`, `[hv][e]xfade=transition=zoomin:duration=${XF}:offset=${(TAKE - XF).toFixed(3)}[xv]`,
+    `[${si}:v]format=rgba,${tb}[sub]`, `[xv][sub]overlay=eof_action=pass,format=yuv420p[vout]`);
   // the voice: a little noise reduction, a high-pass, loudness to -14 LUFS (the short-video norm), stereo
   g.push(`[${vi}:a]highpass=f=80,afftdn=nf=-30,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000,pan=stereo|c0=c0|c1=c0,apad[aout]`);
   const final = f('ecgstudio-wellens.mp4');
