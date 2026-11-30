@@ -1,1 +1,5 @@
 index_*.png
+
+# temporary page copies made while a promo video records (tools/promo_*.js)
+.rec-*.html
+app/.rec-*.html
