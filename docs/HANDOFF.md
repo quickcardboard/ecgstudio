@@ -88,6 +88,8 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
   fine; LVH by Sokolow-Lyon only.
 - **VF:** its difference from torsades is organisation, not rate: slowing it (~300/min) brought back large organised waves
   (claude/round-3 round 2).
+- **ST elevation in aVR stays optional** with diffuse ST depression (multivessel narrowing): ST depression in any lead group
+  that shows it is fully right, aVR elevation is a bonus. The author, 2026-11-30, after reading batch 7 (ECG 16): do not require it.
 - **Wellens type B's deepest T in V4** is fine (textbooks: V2–V3, often V1–V6). Moving its area up the LAD (`wellensAt`
   0.22 → 0) kept V4 deepest and added I/aVL inversion; sparing the apex (zuvc < 0.3) moved the peak to V3 on one beat but
   made V4 upright and V2–V3 biphasic (type A's look) on the 10 s page (claude/adoring-faraday-b281vx round 4).
