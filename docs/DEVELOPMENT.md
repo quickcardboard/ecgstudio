@@ -3545,3 +3545,9 @@ A review of what a new session reads and of unused code; no behaviour changes (e
   was an identical duplicate of `tools/data/torso_leadfield.json` and is removed from `src/`.
 - **Tools.** 16 one-off research tools nothing referred to moved to `tools/research/` (paths rewritten and checked; one,
   `fibresearch.js`, was broken and now resolves). The batch 6 reading key saved to `tools/data/reading/batch6_keys.json`.
+
+## claude/adoring-faraday-b281vx round 1: app version 1.0.1 (2026-11-30)
+
+The app's version goes from 1.0.0 to 1.0.1 (`app/package.json` and its lock file) for a new Google Play release with the
+fixes merged since 1.0.0. Android's `versionName` reads it; the version code stays the workflow's run number. After the merge
+into `milestone-1`, the release AAB is built by the Android app workflow on `milestone-1` ("release" ticked).

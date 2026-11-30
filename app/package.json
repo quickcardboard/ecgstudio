@@ -1,7 +1,7 @@
 {
   "name": "ecgstudio-app",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "ECG Studio Android app (Capacitor shell around the website's pages; see docs/APP_PLAN.md)",
   "scripts": {
     "build": "cd .. && python3 tools/build.py --app-only",
