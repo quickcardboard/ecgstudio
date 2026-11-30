@@ -3565,3 +3565,12 @@ length) gives the same lead groups as at its origin, only smaller (OM1 ST in I 4
 7.1 → 7.3 → 5.5 mm), so the one marker per marginal stays. A first-septal occlusion gives T inversion in V1–V3 from 12 h on,
 but with QS complexes there (R 4.6 → 0.4 mm in V2), an evolved septal infarct rather than Wellens (R waves kept, no Q),
 which the Wellens control models.
+
+## claude/adoring-faraday-b281vx round 4: Wellens type B, higher up the LAD (tried, not kept) (2026-11-30)
+
+The author asked to move Wellens type B higher up the LAD (its deepest T is in V4, textbooks centre it on V2–V3). On the
+app's heart: `wellensAt` 0.14, 0.1, 0.05 and 0 (the area from further up the LAD) kept V4 deepest (−10 to −11 mm) and added
+the first diagonal's area (T inversion in I and aVL to −8.8 mm, taller inferior T). V4's T comes from the lower anterior
+wall: leaving out the apex (apicobasal UVC < 0.3) with `wellensB` 2.2 moved the deepest T to V3 on one beat (V1 −1.6,
+V2 −3.6, V3 −5.2, V4 −2.6 mm), but the 10 s library page showed an upright V4 T and biphasic V2–V3 (type A's look), worse
+than the current deep symmetric inversion over V2–V5. Not kept; recorded in the handoff's settled questions.
