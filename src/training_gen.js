@@ -263,8 +263,10 @@
     const x = Math.min(1, (target - ART_FROM) / ART_SPAN);
     if (rand() >= 0.35 + 0.25 * x) return null;
     const level = +Math.max(0.15, Math.min(1, 0.25 + 0.75 * x + (rand() - 0.5) * 0.3)).toFixed(2);
-    const all = ['tremor', 'wander', 'mains'], kinds = [all[Math.floor(rand() * 3)]];
-    if (level > 0.5 && rand() < 0.25) kinds.push(all.filter((k) => k !== kinds[0])[Math.floor(rand() * 2)]);
+    // (no tremor on the rhythms read by their missing P waves: on a flat junctional baseline it passes for flutter waves; the
+    // author, reading batch 7)
+    const all = RHYTHMS[rhythm] && RHYTHMS[rhythm].noP ? ['wander', 'mains'] : ['tremor', 'wander', 'mains'], kinds = [all[Math.floor(rand() * all.length)]];
+    if (level > 0.5 && rand() < 0.25 && all.length > 2) kinds.push(all.filter((k) => k !== kinds[0])[Math.floor(rand() * 2)]);
     const el = {}; for (const k of ['tremor', 'wander']) if (kinds.includes(k)) el[k] = pickW(rand, ART_EL);
     return { kinds, el, level };
   }
@@ -994,7 +996,7 @@
       // morphology on the median beat
       const med = R.tachy ? null : medianBeat(sim);
       if (!R.tachy && !med) return fail('too few beats for a median beat', 'rhythm');
-      const r = med ? read(med.rec, med.hint, med.rr, { minOff: med.qrsEnd }) : null, b = r ? r.interpret() : { dx: [], f: {} };
+      const r = med ? read(med.rec, med.hint, med.rr, { minOff: med.qrsEnd, maxOff: med.qrsEnd + 20 }) : null, b = r ? r.interpret() : { dx: [], f: {} };
       // (left-atrial focus: the P must be visibly inverted in I and aVL (≥ 0.5 mm) and upright in V1)
       if (rec.focus === 'la' && r) {
         const pa = r.m.pAmp || {};
@@ -1193,7 +1195,7 @@
         } else if (a.k === 'hyper') {
           // (the T waves must be taller than this heart's own: at least 1.5× the twin's in those leads)
           let taller = [];   // (lead groups with a lead in a contiguous pair whose T grew ≥ 0.5 mm over this heart's own)
-          if (tmed) { const tr = read(tmed.rec, tmed.hint, tmed.rr, { minOff: tmed.qrsEnd }).L, risen = c.leads.filter((n) => r.L[n].T >= 1.4 * Math.max(0.05, tr[n].T)); if (risen.length < 2) { const f = dropOr(a, `hyper ${a.site}: T not taller than this heart's own (${c.leads.map((n) => `${n} ${r.L[n].T}/${tr[n].T}`).join(', ')})`, 'criteria'); if (f) return f; continue; } c.leads = risen;
+          if (tmed) { const tr = read(tmed.rec, tmed.hint, tmed.rr, { minOff: tmed.qrsEnd, maxOff: tmed.qrsEnd + 20 }).L, risen = c.leads.filter((n) => r.L[n].T >= 1.4 * Math.max(0.05, tr[n].T)); if (risen.length < 2) { const f = dropOr(a, `hyper ${a.site}: T not taller than this heart's own (${c.leads.map((n) => `${n} ${r.L[n].T}/${tr[n].T}`).join(', ')})`, 'criteria'); if (f) return f; continue; } c.leads = risen;
             // (Meyers et al. 2025: the T's area against the QRS (magnitude) and its symmetry, in two contiguous leads: magnitude
             // ≥ 60 ms and ≥ 1.5× this heart's own T in the lead, falling half-width ≥ 0.9× the rising one. This model's normal T
             // is already about symmetric (1.1), so the symmetry floor only rules out a narrow, peaked T)
