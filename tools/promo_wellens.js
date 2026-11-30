@@ -20,8 +20,8 @@ const VOICE_AT = 0.9;            // the memo's first second is silence: the vide
 const CUT_IN = 17.4, SIM = 3.1, CUT_OUT = CUT_IN + SIM, TAKE = 22.3, END = 3.6, XF = 0.35, TOTAL = TAKE + END;
 const RECIPE = { rhythm: 'sinus', rate: 72, seed: 11, abn: [{ k: 'wellensA' }] };
 
-// the voice-over's words [word, start, end] in video time (transcribed from the memo; shown as captions, the word being
-// said highlighted), grouped into caption lines; a line shows from its first word to the next line (or its end + 0.5 s)
+// the voice-over's words [word, start, end] in video time (transcribed from the memo; shown as captions in the style of
+// the other captions), grouped into caption lines; a line shows from its first word to the next line (or its end + 0.5 s)
 const WORDS = [["Let's", 0.32, 0.9], ['try', 0.9, 1.08], ['a', 1.08, 1.2], ['hard', 1.2, 1.4], ['one.', 1.4, 1.72],
   ['Normal', 2.7, 2.84], ['sinus', 2.84, 3.24], ['rhythm,', 3.24, 3.62], ['no', 4.04, 4.22], ['ST', 4.22, 4.52], ['elevation,', 4.52, 4.92],
   ['no', 5.36, 5.48], ['depression,', 5.48, 5.9], ['but', 6.46, 6.68], ['the', 6.68, 6.84], ['ST', 6.84, 7.2], ['segment', 7.2, 7.52],
@@ -33,7 +33,8 @@ const WORDS = [["Let's", 0.32, 0.9], ['try', 0.9, 1.08], ['a', 1.08, 1.2], ['har
   ['have', 21.32, 21.52], ['caught', 21.52, 21.72], ['it?', 21.72, 21.96], ['Train', 22.5, 22.68], ['on', 22.68, 22.84], ['cases', 22.84, 23.08],
   ['like', 23.08, 23.38], ['this', 23.38, 23.68], ['in', 23.68, 24.0], ['ECG', 24.0, 24.6], ['Studio.', 24.6, 24.86]];
 const LINES = [5, 3, 3, 2, 6, 6, 1, 8, 3, 8, 5, 8];   // words per caption line
-const LINE_TOP = (t) => (t >= TAKE - XF ? 150 : 1330);   // (on the end screen: above the logo)
+const TOP_LINES = [1, 5, 8, 11];   // lines shown at the top: over the keyboard, the app's explanation, the end screen's logo
+const LINE_TOP = (i) => (TOP_LINES.includes(i) ? 150 : 1330);
 
 // the pointer's taps [t, target, act]: act false = a ripple only (the Model button: the cut does the rest)
 const key = (c) => `#kbd [data-k="${c}"]`;
@@ -272,9 +273,6 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
 .cap b { display: inline-block; padding: 26px 44px 30px; border-radius: 28px; background: rgba(9,15,22,0.88); font: 700 66px/1.12 'IBM Plex Sans Condensed', sans-serif;
   border-bottom: 8px solid #ef5b7a; box-shadow: 0 10px 40px rgba(0,0,0,0.4); text-wrap: balance; }
 .cap.top { top: 200px; }
-.line { position: absolute; left: 50%; transform: translateX(-50%); width: 960px; text-align: center; font: 700 76px/1.15 'IBM Plex Sans Condensed', sans-serif; color: #fff;
-  -webkit-text-stroke: 14px rgba(9,15,22,0.92); paint-order: stroke fill; text-shadow: 0 6px 24px rgba(0,0,0,0.55); text-wrap: balance; }
-.line span.on { color: #ffd23f; }
 .cap.wrong { top: 230px; } .cap.wrong b { font-size: 150px; padding: 20px 70px 26px; background: #e0314f; border-bottom-color: #8e1229; letter-spacing: 6px; transform: rotate(-4deg); }`;
 
 (async () => {
@@ -313,19 +311,16 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
   await page.screenshot({ path: blank, omitBackground: true });
   const spans = lines.map((ln, i) => {
     const t0 = ln[0][1] - 0.05, next = lines[i + 1], t1 = Math.min(next ? next[0][1] - 0.05 : TOTAL, ln[ln.length - 1][2] + 0.5);
-    return { ln, t0, t1, top: LINE_TOP(t0) };
+    return { ln, t0, t1, top: LINE_TOP(i) };
   });
-  for (const [i, sp] of spans.entries()) for (let j = 0; j < sp.ln.length; j++) {
-    const html = sp.ln.map((w, k) => `<span${k === j ? ' class="on"' : ''}>${w[0]}</span>`).join(' ');
-    await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${CAP_CSS}</style></head><body><div class="line" style="top:${sp.top}px">${html}</div></body></html>`);
+  for (const [i, sp] of spans.entries()) {   // (the same caption style as the other captions and videos)
+    await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${CAP_CSS}</style></head><body><div class="cap" style="top:${sp.top}px"><b>${sp.ln.map((w) => w[0]).join(' ')}</b></div></body></html>`);
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: path.join(ldir, `l${i}-${j}.png`), omitBackground: true });
+    await page.screenshot({ path: path.join(ldir, `l${i}.png`), omitBackground: true });
   }
   for (let k = 0; k < Math.round(TOTAL * FPS); k++) {
     const t = k / FPS, i = spans.findIndex((sp) => t >= sp.t0 && t < sp.t1);
-    let src = blank;
-    if (i >= 0) { const ln = spans[i].ln; let j = 0; for (let q = 0; q < ln.length; q++) if (t >= ln[q][1] - 0.03) j = q; src = path.join(ldir, `l${i}-${j}.png`); }
-    fs.linkSync(src, path.join(qdir, `s${String(k).padStart(5, '0')}.png`));
+    fs.linkSync(i >= 0 ? path.join(ldir, `l${i}.png`) : blank, path.join(qdir, `s${String(k).padStart(5, '0')}.png`));
   }
   const sdir = path.join(tmp, 'end'); fs.mkdirSync(sdir);
   await renderEnd(page, sdir, Math.round((END + XF) * FPS), FPS, XF * 0.5);
