@@ -3608,3 +3608,9 @@ From reading batch 7:
 - Re-keyed batches 6 and 7 (40 recipes): 38 identical keys and QRS widths; batch 7 ECG 20 as above; batch 6 ECG 06 (AF,
   hypocalcaemia, PVC) now leaves the PVC unasked (1 of 2 PVCs wide and premature), the same with the code before this round:
   an earlier engine change, not this one.
+
+## claude/adoring-faraday-b281vx round 8: aVR ST elevation stays optional (2026-11-30)
+
+Asked whether diffuse ST depression with ST elevation in aVR (reading batch 7, ECG 16) should require "ST elevation in aVR":
+the author said no. ST depression in any lead group that shows it stays fully right; aVR elevation stays a bonus. Recorded in
+the handoff's settled questions. No code change.
