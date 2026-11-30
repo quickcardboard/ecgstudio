@@ -3551,3 +3551,8 @@ A review of what a new session reads and of unused code; no behaviour changes (e
 The app's version goes from 1.0.0 to 1.0.1 (`app/package.json` and its lock file) for a new Google Play release with the
 fixes merged since 1.0.0. Android's `versionName` reads it; the version code stays the workflow's run number. After the merge
 into `milestone-1`, the release AAB is built by the Android app workflow on `milestone-1` ("release" ticked).
+
+## claude/adoring-faraday-b281vx round 2: Claude may merge its own pull requests (2026-11-30)
+
+At the author's request, Claude merges its own finished pull requests into `milestone-1` without asking (CLAUDE.md,
+Conventions), then brings `app-1` up to it. `.claude/settings.json` allows the merge command so it runs without a prompt.
