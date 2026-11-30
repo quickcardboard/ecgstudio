@@ -105,5 +105,8 @@ kinds of regression when tuning. Known limitations:
 - Branches: `milestone-1` is the live site. Work on a branch cut from it and reach the site through a pull request (pushing
   to `milestone-1` directly is not allowed). Merge, never cherry-pick, between branches. After any merge, rebuild
   (`python3 tools/build.py`) to resolve the built pages. After a merge into `milestone-1`, bring `app-1` up to it.
+- Merging: the author allows Claude to merge its own pull requests into `milestone-1` without asking, once the change is
+  done, built and checked (`gh api -X PUT repos/quickcardboard/ecgstudio/pulls/<n>/merge -f merge_method=merge`), then bring
+  `app-1` up to it. Say in the reply what was merged, with the link. Never merge someone else's pull request this way.
 - Every change adds a section at the end of `docs/DEVELOPMENT.md` (`Round N` on `milestone-1`; `<branch> round N` on a
   feature branch) and, when the state changes, a line in `docs/HANDOFF.md`.

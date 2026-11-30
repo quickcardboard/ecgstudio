@@ -17,7 +17,7 @@ author; this file is the current state. Other documents, only when the task need
 - **`milestone-1`** is the live site (ecgstudio.app, GitHub Pages) and holds everything, app included. Feature work: a branch
   cut from it, a pull request into it. `app-1` is kept equal to it (merge `origin/milestone-1` into `app-1` after each
   merge; a fast-forward fails because of its old sync merges, an ordinary merge leaves the files identical).
-- **Android 1.0.0 on Google Play**, Training a one-time purchase; **iOS** project in `app/ios`, not yet released
+- **Android 1.0.0 on Google Play** (1.0.1 prepared 2026-11-30: release AAB from `milestone-1`, then upload in Play Console), Training a one-time purchase; **iOS** project in `app/ios`, not yet released
   (`docs/APP.md`).
 - **Website:** the simulator; `/ecg/` the ECG library (37 pages); `/training` the app's page; `/app/` the app shell as a web
   page; `/app/training.html` Training (locked); `/app-oldmodel/` the model live until Round 69, kept for comparison
