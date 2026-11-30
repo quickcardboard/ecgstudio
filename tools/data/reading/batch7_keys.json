@@ -1,0 +1,1259 @@
+[
+ {
+  "n": "01",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "stemi",
+     "site": "pLAD"
+    }
+   ],
+   "seed": 239328,
+   "rate": 91
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "ste",
+     "skill": "ischemia",
+     "regions": [
+      "anterior"
+     ],
+     "okRegions": [
+      "septal",
+      "lateral"
+     ]
+    }
+   ],
+   "optional": [
+    "twi",
+    "std",
+    "reciprocal",
+    "hyperacute",
+    "posteriorMI",
+    "qwaves"
+   ]
+  },
+  "checks": [
+   "stemi: ST elevation in I aVL V1 V2 V3 V4 V5"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "ste": "ST elevation in I, aVL, V1, V2, V3, V4, V5: acute anterior STEMI.",
+   "std": "ST depression in II, III, aVF: also true on this ECG.",
+   "twi": "T wave inversion in II, III: also true on this ECG."
+  },
+  "rating": 1398,
+  "link": "r=91&o=4&c=2&h=1",
+  "m": {
+   "rate": 91,
+   "pr": 118,
+   "qrs": 82,
+   "qtc": 414,
+   "axis": -14
+  }
+ },
+ {
+  "n": "02",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "stemi",
+     "site": "dRCA"
+    }
+   ],
+   "seed": 572739,
+   "rate": 77
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "ste",
+     "skill": "ischemia",
+     "regions": [
+      "inferior"
+     ],
+     "okRegions": [
+      "lateral"
+     ]
+    }
+   ],
+   "optional": [
+    "avb1",
+    "twi",
+    "std",
+    "reciprocal",
+    "hyperacute",
+    "posteriorMI",
+    "qwaves"
+   ]
+  },
+  "checks": [
+   "stemi: ST elevation in II III aVF"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "ste": "ST elevation in II, III, aVF: acute inferior STEMI.",
+   "std": "ST depression in I, aVL, V3, V4, V5, V6: also true on this ECG.",
+   "twi": "T wave inversion in V5, V6: also true on this ECG."
+  },
+  "rating": 1398,
+  "link": "r=77&o=137&c=2&h=1",
+  "m": {
+   "rate": 77,
+   "pr": 208,
+   "qrs": 79,
+   "qtc": 394,
+   "axis": 69
+  }
+ },
+ {
+  "n": "03",
+  "recipe": {
+   "rhythm": "mat",
+   "abn": [
+    {
+     "k": "oldmi",
+     "site": "pRCA"
+    }
+   ],
+   "seed": 728240,
+   "rate": 123,
+   "art": {
+    "kinds": [
+     "wander"
+    ],
+    "el": {
+     "wander": "LL"
+    },
+    "level": 0.34
+   }
+  },
+  "key": {
+   "rhythm": "mat",
+   "alt": [
+    "wap"
+   ],
+   "findings": [
+    {
+     "id": "qwaves",
+     "skill": "ischemia",
+     "regions": [
+      "inferior"
+     ],
+     "okRegions": [
+      "septal"
+     ]
+    }
+   ],
+   "optional": [
+    "dominantRV1",
+    "twi"
+   ]
+  },
+  "checks": [
+   "oldmi: Q waves in III aVF"
+  ],
+  "lines": {
+   "rhythm": "Irregular, rate over 100, at least three different P-wave shapes with varying PR: multifocal atrial tachycardia.",
+   "qwaves": "Q waves in III, aVF: old inferior infarct.",
+   "twi": "T wave inversion in III, aVF: also true on this ECG."
+  },
+  "rating": 1675,
+  "link": "r=123&a=mat&o=114&c=2&h=720",
+  "m": {
+   "rate": 124,
+   "pr": null,
+   "qrs": 73,
+   "qtc": null,
+   "axis": -24
+  }
+ },
+ {
+  "n": "04",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "wellensB"
+    }
+   ],
+   "seed": 62425,
+   "rate": 87
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "wellens",
+     "skill": "ischemia",
+     "adv": 1700
+    }
+   ],
+   "optional": [
+    "twi",
+    "rae",
+    "avb1",
+    "longqt"
+   ]
+  },
+  "checks": [
+   "wellensB: T V2 -4.0, V3 -5.1, V4 -11.2 mm",
+   "as is: blind read also: RAE",
+   "as is: blind read also: 1st-degree AVB"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "wellens": "Deep, symmetric T inversion in V2–V4 with no Q waves and the ST near baseline: Wellens type B, a critical proximal LAD stenosis.",
+   "twi": "T wave inversion in I, aVL, V5, V6: also true on this ECG."
+  },
+  "rating": 1552,
+  "link": "r=87&wellens=B",
+  "m": {
+   "rate": 87,
+   "pr": 400,
+   "qrs": 79,
+   "qtc": 553,
+   "axis": 26
+  }
+ },
+ {
+  "n": "05",
+  "recipe": {
+   "rhythm": "sinusTachy",
+   "abn": [
+    {
+     "k": "stemi",
+     "site": "OM1"
+    }
+   ],
+   "seed": 988723,
+   "rate": 118,
+   "art": {
+    "kinds": [
+     "mains"
+    ],
+    "el": {},
+    "level": 0.66
+   }
+  },
+  "key": {
+   "rhythm": "sinusTachy",
+   "alt": [
+    "sinus"
+   ],
+   "findings": [
+    {
+     "id": "ste",
+     "skill": "ischemia",
+     "regions": [
+      "lateral"
+     ],
+     "okRegions": [
+      "anterior"
+     ]
+    }
+   ],
+   "optional": [
+    "std",
+    "reciprocal",
+    "hyperacute",
+    "posteriorMI",
+    "twi",
+    "qwaves"
+   ],
+   "neutral": [
+    "avb1"
+   ]
+  },
+  "checks": [
+   "stemi: ST elevation in I aVL V4 V5 V6"
+  ],
+  "lines": {
+   "rhythm": "A P before every QRS, rate over 100: sinus tachycardia.",
+   "ste": "ST elevation in I, aVL, V4, V5, V6: acute lateral STEMI."
+  },
+  "rating": 1552,
+  "link": "r=118&o=75&c=2&h=1",
+  "m": {
+   "rate": 118,
+   "pr": 117,
+   "qrs": 81,
+   "qtc": 439,
+   "axis": 41
+  }
+ },
+ {
+  "n": "06",
+  "recipe": {
+   "rhythm": "mobitz1",
+   "abn": [
+    {
+     "k": "stemi",
+     "site": "PDA"
+    }
+   ],
+   "seed": 581158,
+   "rate": 85,
+   "avs": {
+    "site": "AVN",
+    "s": 0.56
+   }
+  },
+  "key": {
+   "rhythm": "mobitz1",
+   "alt": [],
+   "findings": [
+    {
+     "id": "ste",
+     "skill": "ischemia",
+     "regions": [
+      "inferior"
+     ],
+     "okRegions": []
+    }
+   ],
+   "optional": [
+    "avb1",
+    "std",
+    "reciprocal",
+    "hyperacute",
+    "posteriorMI",
+    "twi",
+    "qwaves"
+   ]
+  },
+  "checks": [
+   "AV conduction (engine): mobitz1",
+   "stemi: ST elevation in II III aVF"
+  ],
+  "lines": {
+   "rhythm": "PR lengthens beat by beat until a P is not conducted: Mobitz I.",
+   "ste": "ST elevation in II, III, aVF: acute inferior STEMI."
+  },
+  "rating": 1563,
+  "link": "r=85&b=AVN.s56&o=151&c=2&h=1",
+  "m": {
+   "rate": 58,
+   "pr": null,
+   "qrs": 78,
+   "qtc": null,
+   "axis": 53
+  }
+ },
+ {
+  "n": "07",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "narrow",
+     "site": "mLAD",
+     "sev": 1
+    }
+   ],
+   "seed": 54814,
+   "rate": 62,
+   "art": {
+    "kinds": [
+     "tremor"
+    ],
+    "el": {
+     "tremor": "V6"
+    },
+    "level": 0.26
+   }
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "std",
+     "skill": "ischemia",
+     "regions": [
+      "inferior"
+     ],
+     "anyRegion": true,
+     "okRegions": [
+      "anterior",
+      "lateral"
+     ],
+     "alts": [
+      "nsstt"
+     ]
+    }
+   ],
+   "optional": [
+    "reciprocal"
+   ]
+  },
+  "checks": [
+   "narrow: ST depression (J point) in II -1.5, aVF -1.1, V4 -1.0, V5 -1.1"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "std": "ST depression in II, aVF, V4, V5, ST up in aVR: subendocardial ischemia (NSTEMI pattern). It does not localise the artery."
+  },
+  "rating": 1560,
+  "link": "r=62&n=11&c=2&h=1",
+  "m": {
+   "rate": 62,
+   "pr": 126,
+   "qrs": 80,
+   "qtc": 379,
+   "axis": 30
+  }
+ },
+ {
+  "n": "08",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "hyper",
+     "site": "pRCA"
+    },
+    {
+     "k": "vtrig"
+    }
+   ],
+   "seed": 66596,
+   "rate": 79
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "hyperacute",
+     "skill": "ischemia",
+     "regions": [
+      "inferior"
+     ],
+     "okRegions": [
+      "septal"
+     ]
+    },
+    {
+     "id": "vtrigeminy",
+     "skill": "rhythm"
+    }
+   ],
+   "optional": [
+    "pvc",
+    "twi",
+    "reciprocal"
+   ]
+  },
+  "checks": [
+   "hyper: T II 6 mm, III 7 mm, aVF 6 mm",
+   "vtrig: 4 ectopic beats (4 wide, 4 premature)"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "hyperacute": "Broad-based, symmetric T waves in II, III, aVF, large for the QRS in front of them, no ST elevation yet: hyperacute inferior ischemia (an occlusion until shown otherwise). Repeat the ECG.",
+   "vtrigeminy": "Every third beat is a PVC (two sinus beats, then a PVC): ventricular trigeminy.",
+   "twi": "T wave inversion in I, aVL, V5, V6: also true on this ECG."
+  },
+  "rating": 1871,
+  "link": "r=79&o=114&c=2&h=0.25",
+  "m": {
+   "rate": 74,
+   "pr": 160,
+   "qrs": 81,
+   "qtc": null,
+   "axis": 26
+  }
+ },
+ {
+  "n": "09",
+  "recipe": {
+   "rhythm": "accelJunctional",
+   "abn": [
+    {
+     "k": "evolving",
+     "site": "LM",
+     "h": 4
+    }
+   ],
+   "seed": 414621,
+   "rate": 72,
+   "esc": {
+    "rate": 87
+   },
+   "art": {
+    "kinds": [
+     "tremor"
+    ],
+    "el": {
+     "tremor": "RA"
+    },
+    "level": 0.31
+   }
+  },
+  "key": {
+   "rhythm": "accelJunctional",
+   "alt": [
+    "junctional"
+   ],
+   "findings": [
+    {
+     "id": "ste",
+     "skill": "ischemia",
+     "regions": [
+      "lateral"
+     ],
+     "okRegions": [
+      "anterior",
+      "septal"
+     ]
+    }
+   ],
+   "optional": [
+    "sinusPause",
+    "poorR",
+    "rad",
+    "std",
+    "reciprocal",
+    "hyperacute",
+    "posteriorMI",
+    "twi",
+    "qwaves"
+   ]
+  },
+  "checks": [
+   "evolving: ST elevation in I aVL V4 V5 V6"
+  ],
+  "lines": {
+   "rhythm": "No P waves before the QRS; regular narrow QRS at 87/min, faster than a junctional escape (40–60) and below 100: accelerated junctional rhythm.",
+   "ste": "ST elevation in I, aVL, V4, V5, V6, past its peak, with Q waves forming: an evolving lateral STEMI, about 4 hours old.",
+   "std": "ST depression in III, aVF: also true on this ECG.",
+   "qwaves": "Q waves in I, aVL, V2, V3, V4, V5, V6: also true on this ECG.",
+   "twi": "T wave inversion in II, III, aVF: also true on this ECG."
+  },
+  "rating": 1713,
+  "link": "r=72&b=SAN.arrest&o=0&c=2&h=4",
+  "m": {
+   "rate": 87,
+   "pr": null,
+   "qrs": 100,
+   "qtc": null,
+   "axis": 125
+  }
+ },
+ {
+  "n": "10",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "recent",
+     "site": "PDA"
+    }
+   ],
+   "seed": 100031,
+   "rate": 81
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "qwaves",
+     "skill": "ischemia",
+     "regions": [
+      "inferior"
+     ],
+     "okRegions": [],
+     "alts": [
+      "ste"
+     ]
+    }
+   ],
+   "optional": [
+    "ste"
+   ]
+  },
+  "checks": [
+   "recent: Q waves in III aVF",
+   "as is: recent PDA: no T inversion yet (Q waves in III aVF, T inversion in none); Q waves asked"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "qwaves": "Q waves in III, aVF: old inferior infarct."
+  },
+  "rating": 1530,
+  "link": "r=81&o=151&c=2&h=48",
+  "m": {
+   "rate": 81,
+   "pr": 122,
+   "qrs": 79,
+   "qtc": 404,
+   "axis": -16
+  }
+ },
+ {
+  "n": "11",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "evolving",
+     "site": "mLAD",
+     "h": 4
+    }
+   ],
+   "seed": 970676,
+   "rate": 93
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "ste",
+     "skill": "ischemia",
+     "regions": [
+      "anterior"
+     ],
+     "okRegions": [
+      "septal",
+      "lateral"
+     ]
+    }
+   ],
+   "optional": [
+    "std",
+    "reciprocal",
+    "hyperacute",
+    "posteriorMI",
+    "twi",
+    "qwaves"
+   ]
+  },
+  "checks": [
+   "evolving: ST elevation in V1 V2 V3 V4 V5"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "ste": "ST elevation in V1, V2, V3, V4, V5, past its peak, with Q waves forming: an evolving anterior STEMI, about 4 hours old.",
+   "std": "ST depression in III, aVF: also true on this ECG.",
+   "qwaves": "Q waves in V2, V3, V4, V5: also true on this ECG."
+  },
+  "rating": 1464,
+  "link": "r=93&o=11&c=2&h=4",
+  "m": {
+   "rate": 93,
+   "pr": 116,
+   "qrs": 83,
+   "qtc": 419,
+   "axis": 35
+  }
+ },
+ {
+  "n": "12",
+  "recipe": {
+   "rhythm": "af",
+   "abn": [
+    {
+     "k": "narrow",
+     "site": "pLCx",
+     "sev": 1.35
+    }
+   ],
+   "seed": 294734,
+   "rate": 104
+  },
+  "key": {
+   "rhythm": "af",
+   "alt": [],
+   "findings": [
+    {
+     "id": "std",
+     "skill": "ischemia",
+     "regions": [
+      "lateral"
+     ],
+     "anyRegion": true,
+     "okRegions": [
+      "anterior",
+      "inferior"
+     ],
+     "alts": [
+      "nsstt"
+     ]
+    }
+   ],
+   "optional": [
+    "twi",
+    "reciprocal"
+   ]
+  },
+  "checks": [
+   "narrow: ST depression (J point) in II -1.6, aVF -1.0, V4 -1.1, V5 -1.7, V6 -1.0"
+  ],
+  "lines": {
+   "rhythm": "Irregularly irregular, no P waves, ventricular rate 60–100: atrial fibrillation with a controlled ventricular response.",
+   "std": "ST depression in II, aVF, V4, V5, V6, ST up in aVR: subendocardial ischemia (NSTEMI pattern). It does not localise the artery.",
+   "twi": "T wave inversion in I, II, aVL, aVF, V5, V6: also true on this ECG."
+  },
+  "rating": 1574,
+  "link": "r=104&a=af&v=104&s=fib&n=61&c=2&h=1&ns=1.35",
+  "m": {
+   "rate": 80,
+   "pr": null,
+   "qrs": 80,
+   "qtc": null,
+   "axis": 39
+  }
+ },
+ {
+  "n": "13",
+  "recipe": {
+   "rhythm": "mobitz1",
+   "abn": [
+    {
+     "k": "hyper",
+     "site": "mRCA"
+    }
+   ],
+   "seed": 695156,
+   "rate": 67,
+   "avs": {
+    "site": "AVN",
+    "s": 0.67
+   }
+  },
+  "key": {
+   "rhythm": "mobitz1",
+   "alt": [],
+   "findings": [
+    {
+     "id": "hyperacute",
+     "skill": "ischemia",
+     "regions": [
+      "inferior"
+     ],
+     "okRegions": [
+      "lateral"
+     ]
+    }
+   ],
+   "optional": [
+    "avb1",
+    "twi",
+    "reciprocal"
+   ]
+  },
+  "checks": [
+   "AV conduction (engine): mobitz1",
+   "hyper: T II 9 mm, III 11 mm, aVF 10 mm"
+  ],
+  "lines": {
+   "rhythm": "PR lengthens beat by beat until a P is not conducted: Mobitz I.",
+   "hyperacute": "Broad-based, symmetric T waves in II, III, aVF, large for the QRS in front of them, no ST elevation yet: hyperacute inferior ischemia (an occlusion until shown otherwise). Repeat the ECG.",
+   "twi": "T wave inversion in I, aVL: also true on this ECG."
+  },
+  "rating": 1717,
+  "link": "r=67&b=AVN.s67&o=127&c=2&h=0.25",
+  "m": {
+   "rate": 45,
+   "pr": null,
+   "qrs": 81,
+   "qtc": null,
+   "axis": 34
+  }
+ },
+ {
+  "n": "14",
+  "recipe": {
+   "rhythm": "mat",
+   "abn": [
+    {
+     "k": "recent",
+     "site": "OM1"
+    },
+    {
+     "k": "lpfb"
+    }
+   ],
+   "seed": 56370,
+   "rate": 72,
+   "pre": "lpfb"
+  },
+  "key": {
+   "rhythm": "wap",
+   "alt": [
+    "mat"
+   ],
+   "findings": [
+    {
+     "id": "qwaves",
+     "skill": "ischemia",
+     "regions": [
+      "lateral"
+     ],
+     "okRegions": [],
+     "part": [
+      "ste"
+     ]
+    },
+    {
+     "id": "twi",
+     "skill": "ischemia",
+     "regions": [
+      "lateral"
+     ],
+     "okRegions": [
+      "inferior"
+     ]
+    },
+    {
+     "id": "lpfb",
+     "skill": "conduction"
+    }
+   ],
+   "optional": [
+    "poorR",
+    "ste",
+    "rad",
+    "longqt"
+   ]
+  },
+  "checks": [
+   "recent: Q waves in V5 V6, T inversion in II aVF V5 V6",
+   "lpfb: axis 104°"
+  ],
+  "lines": {
+   "rhythm": "Irregular, rate under 100, at least three different P-wave shapes with varying PR: wandering atrial pacemaker (the slow form of MAT).",
+   "twi": "Q waves in V5, V6, T inversion in II, aVF, V5, V6: recent lateral infarct (days old).",
+   "qwaves": "Q waves in V5, V6, T inversion in II, aVF, V5, V6: recent lateral infarct (days old).",
+   "lpfb": "Right axis with rS in I and qR in III, no RVH: left posterior fascicular block."
+  },
+  "rating": 2025,
+  "link": "r=72&a=mat&b=LPF.complete&o=75&c=2&h=48&lp=lpfb",
+  "m": {
+   "rate": 70,
+   "pr": null,
+   "qrs": 92,
+   "qtc": null,
+   "axis": 104
+  }
+ },
+ {
+  "n": "15",
+  "recipe": {
+   "rhythm": "sinusArr",
+   "abn": [
+    {
+     "k": "stemi",
+     "site": "pLCx"
+    },
+    {
+     "k": "rae"
+    }
+   ],
+   "seed": 216144,
+   "rate": 79,
+   "sa": [
+    0.21,
+    5305
+   ]
+  },
+  "key": {
+   "rhythm": "sinusArr",
+   "alt": [
+    "sinusBrady",
+    "sinusTachy"
+   ],
+   "findings": [
+    {
+     "id": "ste",
+     "skill": "ischemia",
+     "regions": [
+      "lateral"
+     ],
+     "okRegions": []
+    },
+    {
+     "id": "rae",
+     "skill": "conditions"
+    }
+   ],
+   "optional": [
+    "qwaves",
+    "twi",
+    "std",
+    "reciprocal",
+    "hyperacute",
+    "posteriorMI"
+   ],
+   "same": [
+    "sinus"
+   ]
+  },
+  "checks": [
+   "stemi: ST elevation in I aVL V5 V6",
+   "rae: P in II 0.394 mV"
+  ],
+  "lines": {
+   "rhythm": "A normal P before every QRS with a constant PR, but the RR lengthens and shortens gradually with breathing (more than 120 ms apart): sinus arrhythmia, a normal finding.",
+   "ste": "ST elevation in I, aVL, V5, V6: acute lateral STEMI.",
+   "rae": "P taller than 2.5 mm in II: right atrial enlargement.",
+   "qwaves": "Q waves in II, III, aVF, V5, V6: also true on this ECG."
+  },
+  "rating": 1706,
+  "link": "r=79&sar=0.21-5305&s=rae&o=61&c=2&h=1",
+  "m": {
+   "rate": 78,
+   "pr": 112,
+   "qrs": 86,
+   "qtc": 429,
+   "axis": 62
+  }
+ },
+ {
+  "n": "16",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "multinarrow",
+     "site": "pRCA",
+     "sites": [
+      "pRCA",
+      "pLCx"
+     ]
+    }
+   ],
+   "seed": 676702,
+   "rate": 70,
+   "art": {
+    "kinds": [
+     "mains"
+    ],
+    "el": {},
+    "level": 0.5
+   }
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "std",
+     "skill": "ischemia",
+     "regions": [
+      "inferior"
+     ],
+     "anyRegion": true,
+     "okRegions": [
+      "anterior",
+      "lateral"
+     ]
+    }
+   ],
+   "optional": [
+    "twi",
+    "avrste",
+    "reciprocal"
+   ]
+  },
+  "checks": [
+   "multinarrow: ST depression in II III aVF V4 V5 V6, aVR 2.1 mm"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "std": "Widespread ST depression in II, III, aVF, V4, V5, V6: diffuse subendocardial ischemia, not one territory. With ST elevation in aVR (2.1 mm): the left main or multivessel pattern (here proximal RCA, proximal circumflex narrowed). Urgent: it does not localise to one artery.",
+   "twi": "T wave inversion in I, II, III, aVL, aVF, V5, V6: also true on this ECG."
+  },
+  "rating": 1674,
+  "link": "r=70&n=114,61&c=2&h=1",
+  "m": {
+   "rate": 70,
+   "pr": 122,
+   "qrs": 82,
+   "qtc": 381,
+   "axis": 33
+  }
+ },
+ {
+  "n": "17",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "evolving",
+     "site": "OM2",
+     "h": 4
+    }
+   ],
+   "seed": 661383,
+   "rate": 74
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "ste",
+     "skill": "ischemia",
+     "regions": [
+      "inferior"
+     ],
+     "okRegions": [
+      "lateral"
+     ]
+    }
+   ],
+   "optional": [
+    "std",
+    "reciprocal",
+    "hyperacute",
+    "posteriorMI",
+    "twi",
+    "qwaves"
+   ]
+  },
+  "checks": [
+   "evolving: ST elevation in II III aVF V5 V6"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "ste": "ST elevation in II, III, aVF, V5, V6, past its peak, with Q waves forming: an evolving inferior STEMI, about 4 hours old.",
+   "std": "ST depression in V2, V3: also true on this ECG.",
+   "qwaves": "Q waves in II, III, aVF: also true on this ECG."
+  },
+  "rating": 1464,
+  "link": "r=74&o=95&c=2&h=4",
+  "m": {
+   "rate": 74,
+   "pr": 120,
+   "qrs": 82,
+   "qtc": 401,
+   "axis": 38
+  }
+ },
+ {
+  "n": "18",
+  "recipe": {
+   "rhythm": "mobitz1",
+   "abn": [
+    {
+     "k": "recent",
+     "site": "mRCA"
+    }
+   ],
+   "seed": 29747,
+   "rate": 67,
+   "avs": {
+    "site": "AVN",
+    "s": 0.65
+   },
+   "art": {
+    "kinds": [
+     "mains",
+     "tremor"
+    ],
+    "el": {
+     "tremor": "V1"
+    },
+    "level": 0.65
+   }
+  },
+  "key": {
+   "rhythm": "mobitz1",
+   "alt": [],
+   "findings": [
+    {
+     "id": "qwaves",
+     "skill": "ischemia",
+     "regions": [
+      "inferior"
+     ],
+     "okRegions": [
+      "lateral"
+     ],
+     "alts": [
+      "ste"
+     ]
+    },
+    {
+     "id": "twi",
+     "skill": "ischemia",
+     "regions": [
+      "inferior"
+     ],
+     "okRegions": [
+      "lateral"
+     ],
+     "alts": [
+      "ste"
+     ]
+    }
+   ],
+   "optional": [
+    "avb1",
+    "posteriorMI",
+    "std",
+    "ste",
+    "poorR",
+    "longqt"
+   ]
+  },
+  "checks": [
+   "AV conduction (engine): mobitz1",
+   "recent: Q waves in II III aVF, T inversion in III aVF"
+  ],
+  "lines": {
+   "rhythm": "PR lengthens beat by beat until a P is not conducted: Mobitz I.",
+   "twi": "Q waves in II, III, aVF, T inversion in III, aVF: recent inferior infarct (days old). The ST is still raised, so ST elevation counts in place of the T inversion: treat it as a STEMI until shown otherwise.",
+   "qwaves": "Q waves in II, III, aVF, T inversion in III, aVF: recent inferior infarct (days old). The ST is still raised, so ST elevation counts in place of the T inversion: treat it as a STEMI until shown otherwise.",
+   "std": "ST depression in I, aVL: also true on this ECG."
+  },
+  "rating": 1858,
+  "link": "r=67&b=AVN.s65&o=127&c=2&h=48",
+  "m": {
+   "rate": 52,
+   "pr": null,
+   "qrs": 80,
+   "qtc": null,
+   "axis": -20
+  }
+ },
+ {
+  "n": "19",
+  "recipe": {
+   "rhythm": "junctional",
+   "abn": [
+    {
+     "k": "stemi",
+     "site": "mLAD"
+    }
+   ],
+   "seed": 300248,
+   "rate": 72,
+   "esc": {
+    "rate": 49
+   }
+  },
+  "key": {
+   "rhythm": "junctional",
+   "alt": [],
+   "findings": [
+    {
+     "id": "ste",
+     "skill": "ischemia",
+     "regions": [
+      "anterior"
+     ],
+     "okRegions": [
+      "septal",
+      "lateral"
+     ]
+    }
+   ],
+   "optional": [
+    "sinusPause",
+    "std",
+    "reciprocal",
+    "hyperacute",
+    "posteriorMI",
+    "twi",
+    "qwaves"
+   ]
+  },
+  "checks": [
+   "stemi: ST elevation in V1 V2 V3 V4 V5"
+  ],
+  "lines": {
+   "rhythm": "No P waves before the QRS (sinus arrest); regular narrow QRS at 49/min (40–60): junctional escape rhythm.",
+   "ste": "ST elevation in V1, V2, V3, V4, V5: acute anterior STEMI."
+  },
+  "rating": 1552,
+  "link": "r=72&b=SAN.arrest&o=11&c=2&h=1",
+  "m": {
+   "rate": 49,
+   "pr": null,
+   "qrs": 80,
+   "qtc": null,
+   "axis": 24
+  }
+ },
+ {
+  "n": "20",
+  "recipe": {
+   "rhythm": "af",
+   "abn": [
+    {
+     "k": "stemi",
+     "site": "dRCA"
+    },
+    {
+     "k": "lbbb"
+    }
+   ],
+   "seed": 504476,
+   "rate": 136
+  },
+  "key": {
+   "rhythm": "af",
+   "alt": [],
+   "findings": [
+    {
+     "id": "ste",
+     "skill": "ischemia",
+     "adv": 1700,
+     "regions": [
+      "inferior"
+     ],
+     "okRegions": [
+      "lateral"
+     ]
+    }
+   ],
+   "optional": [
+    "twi",
+    "lbbb",
+    "std",
+    "reciprocal",
+    "hyperacute",
+    "posteriorMI"
+   ],
+   "notAsked": [
+    {
+     "id": "lbbb",
+     "site": null,
+     "what": null,
+     "reason": "criteria",
+     "detail": "QRS 205 ms"
+    }
+   ]
+  },
+  "checks": [
+   "stemi: concordant ST elevation in II, III, aVF",
+   "not asked (lbbb): lbbb criteria not met (QRS 205 ms)"
+  ],
+  "lines": {
+   "rhythm": "Irregularly irregular, no P waves, ventricular rate over 100: atrial fibrillation with a rapid ventricular response (AF with RVR).",
+   "ste": "concordant ST elevation in II, III, aVF: Sgarbossa criteria (modified) positive, an acute inferior STEMI despite the LBBB."
+  },
+  "rating": 1464,
+  "link": "r=136&a=af&v=136&b=LBB.complete&s=fib&o=137&c=2&h=1",
+  "m": {
+   "rate": 113,
+   "pr": null,
+   "qrs": 205,
+   "qtc": null,
+   "axis": 88
+  }
+ }
+]

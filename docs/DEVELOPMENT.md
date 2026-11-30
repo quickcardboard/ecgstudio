@@ -3574,3 +3574,13 @@ the first diagonal's area (T inversion in I and aVL to −8.8 mm, taller inferio
 wall: leaving out the apex (apicobasal UVC < 0.3) with `wellensB` 2.2 moved the deepest T to V3 on one beat (V1 −1.6,
 V2 −3.6, V3 −5.2, V4 −2.6 mm), but the 10 s library page showed an upright V4 T and biphasic V2–V3 (type A's look), worse
 than the current deep symmetric inversion over V2–V5. Not kept; recorded in the handoff's settled questions.
+
+## claude/adoring-faraday-b281vx round 5: reading batch 7, ischaemia (2026-11-30)
+
+Twenty ischaemia ECGs for the author on the "ECG Reading Batches" page (batch 7, images `b7/`), made with the live
+generator in "as is" mode (`G.make({ focus: 'ischemia', target: 1250–1850, adjust })` with the rhythms that take no
+findings weighted 0, items without an ischaemia finding skipped) and picked from 39 for spread: anterior, inferior and
+lateral STEMI (pLAD, mLAD, dRCA, PDA, OM1, pLCx, LM evolving), hyperacute T (pRCA, mRCA), recent and old infarcts
+(pRCA, mRCA, PDA, OM1 with LPFB), narrowing (mLAD, pLCx, pRCA + pLCx) and Wellens type B, on sinus, AF, MAT, Mobitz I,
+junctional and wandering-pacemaker rhythms. The sheets are drawn (PIL) from each item's own recorded 12 leads, so the
+images are the traces the keys were read from. Key: `tools/data/reading/batch7_keys.json`.
