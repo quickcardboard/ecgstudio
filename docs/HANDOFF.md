@@ -50,12 +50,14 @@ author; this file is the current state. Other documents, only when the task need
   20; batches 4 and 5 had no wrong keys. Batch 6 (2026-11-25) is a test for the author's students (no infarcts or
   ischaemia): its key is saved, not yet scored.
 - Batch 7 (2026-11-30): ischaemia only (STEMI, evolving, recent and old infarcts, narrowing, hyperacute T, Wellens type B;
-  every territory), 20 ECGs drawn from each item's own recorded 10 s (`item.leads`); key saved, not yet scored.
+  every territory), 20 ECGs drawn from each item's own recorded 10 s (`item.leads`): **16 of 20** (`batch7_review.md`).
 - To make a batch: generate with the live generator in "as is" mode (`G.setAsIs(true)`, `G.make({ target, seed, tries,
   adjust })`), render the 12-lead with and without the key, and republish the page with the new `BATCH` and images.
 
 ## Open items
 
+- **LBBB in fast AF** (batch 7, ECG 20): AF at ~136 with LBBB gave a 205 ms QRS; the generator did not ask for the LBBB
+  (past its criteria) and the reader called it RBBB.
 - **AVNRT rate follows the sinus rate** (~165/min at 60–72, up to ~215 at 150: the sinus rate sets the AV node's tone).
   The author wants 150–180 but said to leave it for now. Likely fix: hold the node's tone fixed while AVNRT runs.
 - **Variable-block flutter** often reads as AF (4 of 6 strips rebuilt): its flutter waves could be made clearer.
