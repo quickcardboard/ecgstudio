@@ -16,6 +16,7 @@ const LEADS = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V
 // opts.minOff: the earliest QRS end (sample index) when the true end of ventricular activation is known (the
 // simulation's own timing): a slow terminal deflection running into an elevated ST segment (RBBB with ST
 // elevation) is quiet enough to read as the end of the QRS
+// opts.maxOff: the latest QRS end, from the same timing (a little after the end of ventricular activation)
 function read(rec, hint, rr, opts = {}) {
   const NL = 12, at = (t, k) => rec[Math.max(0, Math.min(rec.length - 1, t))][k];
   // baseline: the flattest 40 ms before the P wave (TP segment)
@@ -40,6 +41,9 @@ function read(rec, hint, rr, opts = {}) {
   // (a slow late activation can pause briefly: the QRS goes on if activity at QRS speed resumes within 25 ms)
   for (let k = 0; k < 3; k++) { let u = off + 8; while (u < off + 33 && sv(u) < 0.2 * vmax) u++; if (u >= off + 33 || u >= on + 220) break; off = u; while (off < on + 220 && !quiet(off, 8, 0.05)) off++; }
   if (opts.minOff > off) off = Math.min(on + 220, Math.round(opts.minOff));
+  // (opts.maxOff: the latest QRS end, from the same timing: at fast rates a discordant ST-T (LBBB at 130/min) leaves the
+  // QRS end no quiet stretch, and the search ran on to on + 220 ms)
+  if (opts.maxOff && off > opts.maxOff) off = Math.max(on + 40, Math.round(opts.maxOff));
   // P wave: spatial magnitude above 0.02 mV before the QRS
   const mag = (t) => { let s = 0; for (let k = 0; k < NL; k++) s += x(t, k) ** 2; return Math.sqrt(s); };
   // (threshold relative to the P wave's own size: 25% of its peak, at least 0.01 mV)
