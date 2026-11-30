@@ -35,11 +35,11 @@ const LABELS = [[8.5, 11.2, 'T', 'peaked T'], [13.0, 14.25, 'QRS', 'wide QRS'], 
 const CARD = [16.0, 18.8, 'Keep rising: sine wave → cardiac arrest'];
 // the camera [t, zoom, cx, cy] (CSS px of the 432x768 page: the heart is the top half, the monitor the bottom), eased;
 // moves take 0.6–1.2 s
-const CAM = [
-  [0.0, 1.7, 216, 560], [0.9, 1.7, 216, 560], [2.1, 1.0, 216, 384], [5.0, 1.0, 216, 384], [6.3, 1.12, 216, 384],
-  [7.0, 1.12, 216, 384], [7.8, 1.6, 230, 545], [10.9, 1.7, 230, 545],
-  [11.6, 1.45, 216, 192], [12.3, 1.5, 216, 192],
-  [13.1, 1.6, 230, 545], [15.9, 1.7, 230, 545],
+const CAM = [   // (on the strip: centred right of the middle, where the newest beats and the potassium value are)
+  [0.0, 1.7, 300, 560], [0.9, 1.7, 300, 560], [2.1, 1.0, 216, 384], [5.0, 1.0, 216, 384], [6.3, 1.12, 216, 384],
+  [7.0, 1.12, 216, 384], [7.8, 1.6, 300, 545], [10.9, 1.65, 300, 545],
+  [11.6, 1.25, 216, 192], [12.3, 1.3, 216, 192],
+  [13.1, 1.6, 300, 545], [15.9, 1.65, 300, 545],
   [16.6, 1.25, 216, 560], [18.6, 1.35, 216, 560], [19.4, 1.0, 216, 384], [TAKE, 1.0, 216, 384],
 ];
 // the heart's camera (relative to the four-chamber cut): [t, azimuth°, elevation°, distance]
