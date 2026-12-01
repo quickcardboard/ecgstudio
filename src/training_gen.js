@@ -1106,6 +1106,8 @@
           const cq = criteria('oldmi', a, mm, r.L);
           if (cq.ok) { crits.set(a, cq); asQ.add(a); asIsNotes.push(`recent ${a.site}: no T inversion yet (${c.why}); Q waves asked`); continue; }
         }
+        // (a bundle branch block or pre-excitation left unasked with a wide QRS is still plain on the ECG: not kept)
+        if (!c.ok && asIs && ['lbbb', 'rbbb', 'wpw'].includes(a.k) && r.m.qrs >= 120) return fail(`${a.k} criteria not met (${c.why}) with QRS ${r.m.qrs} ms`, 'criteria');
         if (!c.ok && asIs && d.group === 'isch' && ischSeen(r.L)) return fail(`${a.k}${a.site ? ' ' + a.site : ''} criteria not met (${c.why}), ischaemic changes still on the ECG`, 'criteria');
         if (!c.ok) { const f = dropOr(a, `${a.k}${a.site ? ' ' + a.site : ''} criteria not met (${c.why})`, 'criteria'); if (f) return f; continue; }
         crits.set(a, c);
@@ -1156,6 +1158,9 @@
             ok = planned >= 3 && ect.size === planned && fast && (atrial ? wide.length === 0 : wide.length === planned) && (atrial || AF_FL.includes(rec.rhythm) || early.length >= 1 && early.includes(ev[0]));   // (a run that starts on time reads as a couplet after a normal beat)
           }
           checks.push(`${a.k}: ${ect.size} ectopic beats (${wide.length} wide, ${early.length} premature)`);
+          // (beats that fired but not as planned (an atrial run conducted wide looks like VT) are on the ECG for a reader to name
+          // under another finding: not kept; none fired leaves nothing to name)
+          if (!ok && asIs && ect.size > 0) return fail(`${a.k}: ${ect.size} ectopic beats on the ECG, not as planned (${wide.length} wide, ${early.length} premature)`, 'criteria');
           if (!ok) { const f = dropOr(a, `${a.k}: ectopic beats did not show as planned (${ect.size} of ${want})`, 'criteria'); if (f) return f; continue; }
           findings.push({ id: d.id, skill: d.skill }); mark(d.id, ['II', 'V1']); lines[d.id] = d.line;
           if (d.ectopy === 'couplet') optional.add('pvc');
