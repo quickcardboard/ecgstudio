@@ -717,6 +717,17 @@
     // normal ECG would show inferior Q waves)
     const qBig = (x) => -x.q.amp > 0.25 * (x.R + x.neg) && x.q.amp <= -0.05;
     const qLeads = (L) => contiguous(LEADS.filter((n) => (n === 'V2' || n === 'V3' ? L[n].q.dur >= 20 || L[n].qs : ['I', 'II', 'III', 'aVL', 'aVF', 'V4', 'V5', 'V6'].includes(n) && ((L[n].q.dur >= 40 && L[n].q.amp <= -0.1) || (L[n].q.dur >= 30 && (L[n].q.amp <= -0.2 || qBig(L[n]))) || L[n].qs))));
+    // (Q waves named in a key line or highlighted: only where a reader sees them. Outside V2–V3 a QS, a Q of 40 ms or more, or a
+    // 30 ms Q at least half the QRS's largest deflection: a 3 mm q in front of a 9 mm S is not an infarct Q to the eye (the
+    // author's problem report 2026-11-30, old proximal circumflex infarct: II and aVF named). The others stay accepted.)
+    const qClear = (n, x) => n === 'V2' || n === 'V3' || x.qs || (x.q.amp <= -0.1 && (x.q.dur >= 40 || (x.q.dur >= 30 && -x.q.amp >= 0.5 * Math.max(x.R, x.S))));
+    const qNamed = (ls, L) => ls.filter((n) => qClear(n, L[n]));
+    // (ST depression seen, to accept it as also true: horizontal or downsloping as asked, or still 1 mm down at J+80 (an
+    // upsloping 2 mm depression in V3 is still ST depression to the eye: the author's problem report 2026-11-30))
+    const stdSeen = (L) => contiguous(LEADS.filter((n) => n !== 'aVR' && L[n].stJ <= -0.1 && (L[n].st80 - L[n].stJ < 0.05 || L[n].st80 <= -0.1)));
+    // (ischaemic changes a reader would name: an ischaemic finding left unasked with these on the ECG makes a key that marks a
+    // true answer wrong, so such an item is not kept)
+    const ischSeen = (L) => [steLeads(L), stdSeen(L), qNamed(qLeads(L), L), twiLeads(L)].some((ls) => contiguous(ls).length >= 2);
     // criteria (ACC/AHA 2009 conduction, Sokolow-Lyon, 4th UDMI, the reader's P-wave and Brugada
     // rules; tools/reader.js has the sources) → { ok, why, leads }
     function criteria(k, a, m, L) {
@@ -767,11 +778,11 @@
           return yes(std.length >= 4 && terrOf(std).length >= 2 && L.aVR.stJ >= 0.1 && !steLeads(L).length, `ST depression in ${std.join(' ') || 'none'}, aVR ${(L.aVR.stJ * 10).toFixed(1)} mm`, std);
         }
         case 'recent': {
-          const q = qLeads(L), terr = terrOf(q), ex = MI_SITES[a.site].q, twi = twiLeads(L);
+          const q = qLeads(L), terr = terrOf(qNamed(q, L)), ex = MI_SITES[a.site].q, twi = twiLeads(L);
           return yes(ex.req.some((t) => terr.includes(t)) && twi.length >= 2, `Q waves in ${q.join(' ') || 'none'}, T inversion in ${twi.join(' ') || 'none'}`, q, twi);
         }
         case 'stemi': case 'evolving': case 'oldmi': {
-          const leads = k !== 'oldmi' ? steLeads(L) : qLeads(L), terr = terrOf(leads), ex = MI_SITES[a.site][k !== 'oldmi' ? 'ste' : 'q'];
+          const leads = k !== 'oldmi' ? steLeads(L) : qLeads(L), terr = terrOf(k !== 'oldmi' ? leads : qNamed(leads, L)), ex = MI_SITES[a.site][k !== 'oldmi' ? 'ste' : 'q'];
           return yes(ex.req.some((t) => terr.includes(t)), `${k !== 'oldmi' ? 'ST elevation' : 'Q waves'} in ${leads.join(' ') || 'none'}`, leads);
         }
         case 'peri': {
@@ -1095,6 +1106,7 @@
           const cq = criteria('oldmi', a, mm, r.L);
           if (cq.ok) { crits.set(a, cq); asQ.add(a); asIsNotes.push(`recent ${a.site}: no T inversion yet (${c.why}); Q waves asked`); continue; }
         }
+        if (!c.ok && asIs && d.group === 'isch' && ischSeen(r.L)) return fail(`${a.k}${a.site ? ' ' + a.site : ''} criteria not met (${c.why}), ischaemic changes still on the ECG`, 'criteria');
         if (!c.ok) { const f = dropOr(a, `${a.k}${a.site ? ' ' + a.site : ''} criteria not met (${c.why})`, 'criteria'); if (f) return f; continue; }
         crits.set(a, c);
       }
@@ -1222,8 +1234,9 @@
           // (the author: where the ST is still up by the STEMI criteria, ST elevation is the more important reading: named
           // with the Q waves it counts for the T inversion)
           findings.push({ id: 'twi', skill: d.skill, regions: tReq, okRegions: [...new Set([...tt, ...ex.req, ...ex.ok, ...inverted(r.L), ...(recentSte ? raised(r.L) : [])])].filter((t) => !tReq.includes(t)), ...(recentSte ? { alts: ['ste'] } : {}) });
-          mark('qwaves', c.leads); mark('twi', c.leads2);
-          lines.qwaves = lines.twi = `Q waves in ${c.leads.join(', ')}, T inversion in ${c.leads2.join(', ')}: recent ${wallName(ex, terr)} infarct (days old).`;
+          const qn = qNamed(c.leads, r.L);
+          mark('qwaves', qn); mark('twi', c.leads2);
+          lines.qwaves = lines.twi = `Q waves in ${qn.join(', ')}, T inversion in ${c.leads2.join(', ')}: recent ${wallName(ex, terrOf(qn))} infarct (days old).`;
           if (recentSte) { lines.qwaves += ' The ST is still raised, so ST elevation counts in place of the T inversion: treat it as a STEMI until shown otherwise.'; lines.twi = lines.qwaves; }
           ['ste', 'poorR', 'longqt'].forEach((x) => optional.add(x));
         } else if (a.k === 'stemi' && rec.abn.some((x) => x.k === 'lbbb')) {
@@ -1241,9 +1254,10 @@
             // for the Q waves (reading batches 1–2); without, half ("more exactly: Q waves"): the infarct and its place were
             // found, its age (the Q waves) missed (the author, 2026-11-28: losing all the marks was unfair))
             ...(a.k === 'recent' || asQ.has(a) ? (steLeads(r.L).length ? { alts: ['ste'] } : { part: ['ste'] }) : {}) });
-          mark(d.id, c.leads);
+          const named = acute ? c.leads : qNamed(c.leads, r.L);
+          mark(d.id, named);
           lines[d.id] = a.k === 'evolving' ? `ST elevation in ${c.leads.join(', ')}, past its peak, with Q waves forming${a.h >= 12 ? ' and T waves starting to invert' : ''}: an evolving ${ex.req.join('/')} STEMI, about ${a.h} hours old.`
-            : acute ? `ST elevation in ${c.leads.join(', ')}: acute ${ex.req.join('/')} STEMI.` : `Q waves in ${c.leads.join(', ')}: old ${wallName(ex, terr)} infarct.`;
+            : acute ? `ST elevation in ${c.leads.join(', ')}: acute ${ex.req.join('/')} STEMI.` : `Q waves in ${named.join(', ')}: old ${wallName(ex, terrOf(named))} infarct.`;
           // (Q waves can form within hours of a STEMI: named with the STEMI, they are true)
           if (acute) ['std', 'reciprocal', 'hyperacute', 'posteriorMI', 'twi', 'qwaves'].forEach((x) => optional.add(x));
         } else {
@@ -1263,9 +1277,10 @@
         const said = { std: (ls) => `ST depression in ${ls.join(', ')}${ks.includes('lvh') ? ', the strain pattern of LVH' : ''}: also true on this ECG.`,
           qwaves: (ls) => (rightAxis && ls.every((n) => ['II', 'III', 'aVF'].includes(n)) ? `Q waves in ${ls.join(', ')}: a qR pattern from the right axis, not an infarct; also true on this ECG.` : `Q waves in ${ls.join(', ')}: also true on this ECG.`),
           twi: (ls) => `T wave inversion in ${ls.join(', ')}: also true on this ECG.` };
-        for (const [id, ls] of [['std', stdLeads(r.L)], ['qwaves', qLeads(r.L)], ['twi', twiLeads(r.L)]]) {
+        for (const [id, ls] of [['std', stdSeen(r.L)], ['qwaves', qLeads(r.L)], ['twi', twiLeads(r.L)]]) {
           if (ls.length < 2 || have.has(id)) continue;
-          optional.add(id); if (!lines[id]) lines[id] = said[id](ls);
+          const shown = id === 'qwaves' ? qNamed(ls, r.L) : ls;
+          optional.add(id); if (!lines[id] && shown.length) lines[id] = said[id](shown);
         }
       }
       if (!R.pRhythm && lines.pericarditis) lines.pericarditis = 'Diffuse concave ST elevation with ST depression in aVR (no PR segment to read): pericarditis.';
