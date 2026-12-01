@@ -2746,7 +2746,7 @@
       if (this._pendingRonT && c === this._pendingRonT) { this._pendingRonT = null; this.startArrhythmia('vf'); this.arrhythmia.trigger = 'R-on-T'; }
       // accessory pathway: fast, non-decremental, conducts both ways
       const ap = this.ap;
-      if (ap && (c === ap.a || c === ap.v) && ta >= ap.refEnd) {
+      if (ap && (c === ap.a || (c === ap.v && !ap.antegradeOnly)) && ta >= ap.refEnd) {   // (antegradeOnly: no retrograde conduction)
         ap.refEnd = ta + ap.erp;
         this.schedule(c === ap.a ? ap.v : ap.a, ta + ap.delay);
         const log = this.apLog || (this.apLog = []);
@@ -2759,11 +2759,13 @@
     // without the AV node's decrement, so the ventricle near its insertion is
     // pre-excited (short PR, delta wave) and the rest is activated by the
     // normal system: a fusion beat. Locations around the mitral and tricuspid rings.
-    setAccessoryPathway(loc) {
+    // opts.antegradeOnly: the pathway conducts atrium → ventricle only (no retrograde conduction): the substrate of antidromic
+    // AVRT, whose circuit comes back up the AV node
+    setAccessoryPathway(loc, opts = {}) {
       this.ap = null; this.apLocation = null;
       if (!loc) return;
       const site = this.M.accessorySite(loc);
-      this.ap = { a: site.a, v: site.v, delay: this.P.apDelay, erp: this.P.apErp, refEnd: -Infinity };
+      this.ap = { a: site.a, v: site.v, delay: this.P.apDelay, erp: this.P.apErp, refEnd: -Infinity, antegradeOnly: !!opts.antegradeOnly };
       this.apLocation = loc;
     }
 
