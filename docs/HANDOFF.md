@@ -61,6 +61,9 @@ author; this file is the current state. Other documents, only when the task need
   showed; 4 left unasked: T not tall or broad enough). Start by measuring the T height and shape against the key's rule.
 - **Answer-key self-test** (`tools/keyaudit_gen.js`, `tools/keyaudit_check.js`; CLAUDE.md, Validation): rerun it after any
   generator or engine change that touches Training. 2026-12-01: 0 errors in 196 readable items (was 31 in 220).
+- **Unasked ischaemia that still shows is asked as it is** (the author, 2026-12-01): when a planned ischaemic finding misses
+  its criteria but the ECG still shows ST elevation, ST depression, Q waves or T inversion, those are required (T inversion
+  with ST depression in the same lead groups: also true); under 2 mm, a non-specific ST-T abnormality is an equal answer.
 - **AVNRT rate follows the sinus rate** (~165/min at 60–72, up to ~215 at 150: the sinus rate sets the AV node's tone).
   The author wants 150–180 but said to leave it for now. Likely fix: hold the node's tone fixed while AVNRT runs.
 - **Variable-block flutter** often reads as AF (4 of 6 strips rebuilt): its flutter waves could be made clearer.

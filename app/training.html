@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-01 (d323af6)">
+<meta name="version" content="2026-12-01 (b12f12b)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -5060,8 +5060,8 @@ return module.exports; })();
     // (1 mm as shown on the key's own measurements (0.95 rounds to 1.0); upsloping counts while still 0.5 mm down at J+80: the
     // reciprocal inferior depression of a recent anterior infarct, 1.8 mm at J, 0.8 mm at J+80, is named by readers)
     const stdSeen = (L) => contiguous(LEADS.filter((n) => n !== 'aVR' && L[n].stJ <= -0.095 && (L[n].st80 - L[n].stJ < 0.05 || L[n].st80 <= -0.05)));
-    // (ischaemic changes a reader would name: an ischaemic finding left unasked with these on the ECG makes a key that marks a
-    // true answer wrong, so such an item is not kept)
+    // (ischaemic changes a reader would name: an ischaemic finding under its criteria with these on the ECG has them asked as
+    // they are (seenIsch), so the key never calls an abnormal ECG normal)
     const ischSeen = (L) => [steLeads(L), stdSeen(L), qNamed(qLeads(L), L), twiLeads(L)].some((ls) => contiguous(ls).length >= 2);
     // criteria (ACC/AHA 2009 conduction, Sokolow-Lyon, 4th UDMI, the reader's P-wave and Brugada
     // rules; tools/reader.js has the sources) → { ok, why, leads }
@@ -5249,6 +5249,7 @@ return module.exports; })();
       const fail = (why, stage) => ({ ok: false, why, stage });
       const asIs = AS_IS && !opts.strict, dropped = new Map(), asIsNotes = [], asQ = new Set();
       // (as is: an abnormality that did not come out is not asked; null tells the caller to carry on)
+      const seenIsch = [];   // (as is: ischaemic findings under their criteria whose changes still show)
       const dropOr = (a, why, stage) => { if (!asIs) return fail(why, stage); dropped.set(a, why); optional.add(ABN[a.k].id || a.k); return null; };
       const sim = simulate(rec);
       if (!sim) return fail('not induced', 'rhythm');
@@ -5443,7 +5444,8 @@ return module.exports; })();
         }
         // (a bundle branch block or pre-excitation left unasked with a wide QRS is still plain on the ECG: not kept)
         if (!c.ok && asIs && ['lbbb', 'rbbb', 'wpw'].includes(a.k) && r.m.qrs >= 120) return fail(`${a.k} criteria not met (${c.why}) with QRS ${r.m.qrs} ms`, 'criteria');
-        if (!c.ok && asIs && d.group === 'isch' && ischSeen(r.L)) return fail(`${a.k}${a.site ? ' ' + a.site : ''} criteria not met (${c.why}), ischaemic changes still on the ECG`, 'criteria');
+        // (an ischaemic finding under its criteria with ischaemic changes still on the ECG: what is visible is asked below)
+        if (!c.ok && asIs && d.group === 'isch' && ischSeen(r.L)) seenIsch.push(a);
         if (!c.ok) { const f = dropOr(a, `${a.k}${a.site ? ' ' + a.site : ''} criteria not met (${c.why})`, 'criteria'); if (f) return f; continue; }
         crits.set(a, c);
       }
@@ -5607,6 +5609,40 @@ return module.exports; })();
           mark(d.id || a.k, c.leads || (tl.length ? tl : tw ? tw.top : d.leads));
           lines[d.id || a.k] = d.line;
         }
+      }
+      // (as is: the planned ischaemia did not meet its own criteria but the ECG still shows ischaemic changes. They are asked as
+      // they are, so a student learns the ECG is not normal (the author, 2026-12-01: "we need to teach students to notice these
+      // abnormalities"). Under 2 mm is borderline: a non-specific ST-T abnormality is then an equal answer, as for a mild
+      // narrowing (mildStd). Not when another ischaemic finding is already asked: then these are also true.)
+      if (seenIsch.length && !findings.some((f) => f.skill === 'ischemia')) {
+        const L = r.L, a = seenIsch[0], site = a.site ? MI_SITES[a.site].name : null, sk = ABN[a.k].skill;
+        const from = { hyper: 'an occlusion 15 minutes old', stemi: 'an acute occlusion', evolving: 'an evolving infarct', recent: 'a recent infarct', oldmi: 'an old infarct', narrow: 'a narrowing', multinarrow: 'narrowing of several arteries' }[a.k] || 'ischaemia';
+        const cause = ` Here it comes from ${from}${site && a.k !== 'multinarrow' ? ` of the ${site}` : ''}.`;
+        const most = (ls, val) => { const t = groupsOf(ls); return t.slice().sort((x, y) => Math.min(...RL[x].filter((n) => ls.includes(n)).map(val)) - Math.min(...RL[y].filter((n) => ls.includes(n)).map(val)))[0]; };
+        const ste = steLeads(L), std = stdSeen(L), qs = contiguous(qNamed(qLeads(L), L)), tw = twiLeads(L);
+        if (ste.length >= 2) {
+          const main = most(ste, (n) => -L[n].stJ);
+          findings.push({ id: 'ste', skill: sk, regions: [main], okRegions: groupsOf(ste).filter((t) => t !== main) });
+          mark('ste', ste); lines.ste = `ST elevation in ${ste.join(', ')}: not a normal ECG.${cause}`;
+        } else if (std.length >= 2) {
+          const main = most(std, (n) => L[n].stJ), mild = Math.min(...std.map((n) => L[n].stJ)) > -0.2;
+          findings.push({ id: 'std', skill: sk, regions: [main], anyRegion: true, okRegions: [...new Set([...groupsOf(std), ...dipped(L)])].filter((t) => t !== main), ...(mild ? { alts: ['nsstt'] } : {}) });
+          mark('std', std); lines.std = `ST depression in ${std.join(', ')}${mild ? ' (under 2 mm: a non-specific ST-T abnormality is also right)' : ''}: not a normal ECG.${cause}`;
+        }
+        if (qs.length >= 2) {
+          const main = most(qs, (n) => L[n].q.amp);
+          findings.push({ id: 'qwaves', skill: sk, regions: [main], okRegions: groupsOf(qLeads(L)).filter((t) => t !== main) });
+          mark('qwaves', qs); lines.qwaves = `Q waves in ${qs.join(', ')}: an infarct, not a normal ECG.${cause}`;
+        }
+        // (T inversion in the same lead groups as the ST depression asked is one change, ST-T changes: also true, not asked again)
+        const stdAsked = findings.find((f) => f.id === 'std'), sameAsStd = stdAsked && groupsOf(tw).every((t) => groupsOf(std).includes(t));
+        if (tw.length >= 2 && sameAsStd) { optional.add('twi'); lines.twi = `T wave inversion in ${tw.join(', ')}, with the ST depression: also true on this ECG.`; }
+        else if (tw.length >= 2 && !findings.some((f) => f.id === 'ste')) {
+          const main = most(tw, (n) => L[n].T), mild = Math.min(...tw.map((n) => L[n].T)) > -0.2;
+          findings.push({ id: 'twi', skill: sk, regions: [main], okRegions: groupsOf(tw).filter((t) => t !== main), ...(mild ? { alts: ['nsstt'] } : {}) });
+          mark('twi', tw); lines.twi = `T wave inversion in ${tw.join(', ')}${mild ? ' (under 2 mm: a non-specific ST-T abnormality is also right)' : ''}: not a normal ECG.${cause}`;
+        }
+        ['reciprocal', 'nsstt'].forEach((x) => optional.add(x));
       }
       for (const x of findings) optional.delete(x.id);
       // what the median beat measurably shows beyond the key (ST depression, Q waves, T inversion by the same criteria)
