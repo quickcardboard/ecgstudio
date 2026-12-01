@@ -3,7 +3,8 @@
 //   node tools/keyaudit_check.js files...      (OUT=file.json also writes the full results)
 // Flags: unlisted (a clearly visible ST elevation, ST depression, Q waves or T inversion the key neither asks nor accepts:
 // naming it is marked wrong), weakNamed (a lead the key names or highlights that does not clearly show the change),
-// droppedVisible (a planned ischaemic finding left unasked with ischaemic changes still on the ECG).
+// droppedVisible (a planned ischaemic finding left unasked with ischaemic changes still on the ECG and no ischaemic finding
+// asked in its place).
 const fs = require('fs');
 const items = process.argv.slice(2).flatMap((f) => { try { const j = JSON.parse(fs.readFileSync(f)); return Array.isArray(j) ? j : j.items; } catch (e) { return []; } });
 const PAIRS = [['I', 'aVL'], ['II', 'aVF'], ['III', 'aVF'], ['II', 'III'], ['V1', 'V2'], ['V2', 'V3'], ['V3', 'V4'], ['V4', 'V5'], ['V5', 'V6'], ['I', 'V6'], ['aVL', 'V6']];
@@ -62,7 +63,7 @@ for (const it of items) {
   }
   // 4. a planned ischaemia finding dropped ("not asked") with ischaemic changes still visible
   const na = (k.notAsked || []).filter((x) => ['ste', 'qwaves', 'std', 'hyperacute', 'twi', 'wellens'].includes(x.id));
-  if (na.length) { const v = Object.fromEntries(Object.keys(vis).map((kind) => [kind, vis[kind](L)]).filter(([, ls]) => ls.length >= 2)); if (Object.keys(v).length) out.droppedVisible.push({ notAsked: na.map((x) => `${x.id}: ${x.detail}`), visible: v, findings: (k.findings || []).map((f) => f.id), tag }); }
+  if (na.length && !(k.findings || []).some((f) => ['ste', 'std', 'qwaves', 'twi', 'hyperacute', 'wellens'].includes(f.id))) { const v = Object.fromEntries(Object.keys(vis).map((kind) => [kind, vis[kind](L)]).filter(([, ls]) => ls.length >= 2)); if (Object.keys(v).length) out.droppedVisible.push({ notAsked: na.map((x) => `${x.id}: ${x.detail}`), visible: v, findings: (k.findings || []).map((f) => f.id), tag }); }
 }
 console.log(`items checked ${n} (no measurements ${skipped})`);
 if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(out));
