@@ -3642,3 +3642,8 @@ under its criteria, recent infarct without its Q). The fixes, all in `src/traini
   WPW under its criteria with a QRS of 120 ms or more (the Sgarbossa line said "despite the LBBB" with the LBBB unasked).
 Rebuilt, the same 240 recipes: 26 rejected (the generator samples another), 0 errors in 196 readable items (one
 wide-escape complete block: secondary ST-T, skipped as the key leaves the bundle branch blocks neutral).
+
+## claude/adoring-faraday-b281vx round 10: app version 1.0.2 (2026-12-01)
+
+The app's version goes from 1.0.1 to 1.0.2 for a Google Play release carrying the answer-key fixes of round 9 (and the
+tremor and fast-LBBB fixes of round 7): paying users read Training from the app's own copy of the pages.
