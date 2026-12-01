@@ -2017,10 +2017,11 @@
       if (!S.ap || S.apLocation !== 'left-lateral') setCondition('ap', true);
       if (ui.struct.dual) setCondition('dual', false);             // (as AVNRT takes the pathway away: one circuit at a time)
       S.stopArrhythmia();
-      // (above 80/min no atrial extrastimulus finds the window where the pathway is refractory and the AV node conducts:
-      // the sinus drive slows to 60 for 2.5 s first, as the EP lab paces at a set cycle, and stays there while AVRT runs:
-      // the sinus rate also sets the AV node's tone, and a faster node ends the circuit)
-      if (ui.rate > 80) { S.setRate(60); ui.rateHeld = true; ui.avnrt = { kind: 'avrt', startAt: S.t + 2500, c0: 270 }; }
+      // (above 80/min no atrial extrastimulus finds the window where the pathway is refractory and the AV node conducts, nor
+      // at 50/min and below (measured on the app's heart, 2026-12-01: 40 and 50 fail at every coupling, 55–80 start at 270 ms):
+      // outside 60–80 the sinus drive moves to 60 for 2.5 s first, as the EP lab paces at a set cycle, and stays there while
+      // AVRT runs: the sinus rate also sets the AV node's tone, and a faster node ends the circuit)
+      if (ui.rate > 80 || ui.rate < 60) { S.setRate(60); ui.rateHeld = true; ui.avnrt = { kind: 'avrt', startAt: S.t + 2500, c0: 270 }; }
       else inductionTrial('avrt', 270);
       return;
     }
