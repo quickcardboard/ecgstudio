@@ -1905,10 +1905,20 @@
   function reentryNow(kind) {
     const from = S.t - 1200;
     if (kind === 'avnrt') return (S.retroLog || []).filter((x) => x.t > from).length >= 3;
+    if (kind === 'antidromic') return S.ap && S.ap.antegradeOnly && (S.apLog || []).filter((x) => x.t > from && x.dir === 'antegrade').length >= 3 && (S.retroLog || []).filter((x) => x.t > from).length >= 3;
     const ap = (S.apLog || []).filter((x) => x.t > from);
     return ap.filter((x) => x.dir === 'retrograde').length >= 3 && !ap.some((x) => x.dir === 'antegrade');
   }
   function inductionTrial(kind, c) {
+    if (kind === 'antidromic') {
+      // (an RV apical extrastimulus c ms after the next QRS: the sinus beat reaches the ventricles about 110 ms after it fires;
+      // the apex looked up each time, as the heart can be rebuilt)
+      let rvApex = -1; { let bz = Infinity; for (let x = 0; x < A.n; x++) if (A.label[x] === 2 && A.epi[x] && M.kind[x] === LH.KIND.VENT && A.zuvc[x] < bz) { bz = A.zuvc[x]; rvApex = x; } }
+      const tq = S.nextSinus() + 110 + c;
+      S.stimulateAt(rvApex, tq);
+      ui.avnrt = { kind, c, checkAt: tq + 1800 };
+      return;
+    }
     const t0 = S.nextSinus(), cell = kind === 'avnrt' ? A.nearest(A.landmarks.SVC.c, (x) => A.label[x] === 4) : A.nearest(A.landmarks.LAA.c, (x) => A.label[x] === 3);
     S.stimulateAt(cell, t0 + c);
     ui.avnrt = { kind, c, checkAt: t0 + c + 1600 };
@@ -1919,12 +1929,14 @@
       if (a.startAt !== undefined) { if (S.t >= a.startAt) inductionTrial(a.kind, a.c0); }
       else if (S.t >= a.checkAt) {
         if (reentryNow(a.kind) || S.arrhythmia) { ui.avnrt = null; if (!S.arrhythmia) ui.pendingRhythm = { type: a.kind, until: S.t + 2500 }; }   // (the label holds until the rhythm read confirms it)
-        else if (a.c - 20 >= 140) inductionTrial(a.kind, a.c - 20);
-        else { ui.avnrt = null; toast(`${a.kind === 'avnrt' ? 'AVNRT' : 'AVRT'} could not be started this time: choose it again.`, 3200); }
+        else if (a.kind === 'antidromic' ? a.c + 40 <= 420 : a.c - 20 >= 140) inductionTrial(a.kind, a.kind === 'antidromic' ? a.c + 40 : a.c - 20);
+        else { ui.avnrt = null; toast(`${a.kind === 'avnrt' ? 'AVNRT' : a.kind === 'antidromic' ? 'Antidromic AVRT' : 'AVRT'} could not be started this time: choose it again.`, 3200); }
       }
     }
     // (the sinus rate set while AVNRT/AVRT ran (or the slower drive for AVRT) applies once the rhythm is sinus again)
-    if (ui.rateHeld && !ui.avnrt && !['avnrt', 'avrt'].includes(currentRhythm())) { S.setRate(ui.rate); ui.rateHeld = false; }
+    if (ui.rateHeld && !ui.avnrt && !['avnrt', 'avrt', 'antidromic'].includes(currentRhythm())) { S.setRate(ui.rate); ui.rateHeld = false; }
+    // (antidromic AVRT over: its pathway back to normal)
+    if (ui.antiPath && !ui.avnrt && currentRhythm() !== 'antidromic') setAntidromicPath(false);
   }
   // Rhythm menu (Rhythm tab): shows the rhythm running now (sinus after a shock or
   // adenosine, VF after an R-on-T PVC…) and starts the one chosen. The rate slider
@@ -1932,10 +1944,26 @@
   const RHYTHMS = [
     ['sinus', 'Sinus rhythm', ''],
     ['af', 'Atrial fibrillation', 'Atrial'], ['flutter', 'Atrial flutter', 'Atrial'], ['ectopic', 'Ectopic atrial rhythm', 'Atrial'], ['mat', 'WAP/MAT', 'Atrial'],
-    ['avnrt', 'AVNRT', 'Re-entry through the AV node'], ['avrt', 'Orthodromic AVRT', 'Re-entry through the AV node'],
+    ['avnrt', 'AVNRT', 'Re-entry through the AV node'], ['avrt', 'Orthodromic AVRT', 'Re-entry through the AV node'], ['antidromic', 'Antidromic AVRT', 'Re-entry through the AV node'],
     ['vt', 'Ventricular tachycardia', 'Ventricular'], ['tdp', 'Torsades de pointes', 'Ventricular'], ['vf', 'Ventricular fibrillation', 'Ventricular'],
   ];
   const RATE_RHYTHMS = ['sinus', 'af', 'flutter', 'ectopic', 'mat'];
+  // antidromic AVRT (the author, 2026-12-01; simulator only, not in Training): a pathway that conducts antegradely only, a little
+  // slower (40 ms) and recovering at 240 ms, carries every beat down; the impulse returns up the His bundle and AV node.
+  // Started by a right-ventricular extrastimulus with the sinus drive held at 60/min (measured on the app's heart: 300–420 ms
+  // after the QRS start it at about 178/min). The pathway is set back to normal when another rhythm is chosen, on a shock,
+  // and whenever antidromic AVRT has ended (adenosine, a failed induction)
+  const ANTI_PATH = { antegradeOnly: true, delay: 40, erp: 240 };
+  function antidromicNow(from) {
+    if (!S.ap || !S.ap.antegradeOnly) return false;
+    const ap = (S.apLog || []).filter((x) => x.t > from);
+    return ap.filter((x) => x.dir === 'antegrade').length >= 4 && !ap.some((x) => x.dir === 'retrograde') && (S.retroLog || []).filter((x) => x.t > from).length >= 4;
+  }
+  function setAntidromicPath(on) {
+    if (on) { S.setAccessoryPathway('left-lateral', ANTI_PATH); ui.antiPath = true; }
+    else if (ui.antiPath) { ui.antiPath = false; S.setAccessoryPathway(ui.struct.ap ? 'left-lateral' : null); }
+    placeAPMarker();
+  }
   function currentRhythm() {
     const arr = S.arrhythmia && S.arrhythmia.type;
     if (arr) return arr;
@@ -1944,6 +1972,7 @@
     const from = Math.max(S.t - 3000, ui.rhythmFrom || 0);          // (beats before a return to sinus or a shock do not count)
     const apWin = (S.apLog || []).filter((x) => x.t > from);
     if (S.ap && apWin.filter((x) => x.dir === 'retrograde').length >= 4 && !apWin.some((x) => x.dir === 'antegrade')) return 'avrt';
+    if (antidromicNow(from)) return 'antidromic';
     if (S.dualAVN && (S.retroLog || []).filter((x) => x.t > from).length >= 4) return 'avnrt';
     return 'sinus';
   }
@@ -1982,12 +2011,14 @@
   }
   function chooseRhythm(type) {
     if (type === 'sinus' && S.arrhythmia && S.arrhythmia.type === 'af') leaveAF();   // (other rhythms: in startRhythm)
+    if (type === 'sinus' && S.arrhythmia && S.arrhythmia.type === 'flutter') leaveFlutter();
     ui.fVar = null;   // (variable flutter block comes only from a share link)
     S.setSinusArrhythmia(null);   // (as is sinus arrhythmia)
     if (type === 'sinus') {
       const cur = currentRhythm();
       ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.stopArrhythmia(); markChange();
-      if (cur === 'avnrt' || cur === 'avrt') S.shock();             // (re-entry has no driver to stop: end it as a pace-terminated circuit would)
+      if (['avnrt', 'avrt', 'antidromic'].includes(cur)) S.shock();             // (re-entry has no driver to stop: end it as a pace-terminated circuit would)
+      setAntidromicPath(false);
     } else startRhythm(type);
     syncRate(); interpret(); updateFloat(); syncRhythmUI();
   }
@@ -1997,13 +2028,19 @@
     if (ui.struct.fib) setCondition('fib', false);
     S.resetAtria();
   }
+  // leaving flutter for another rhythm: its circuit is ended in the atria too. Stopping the driver left the wave going round
+  // the atria (read as sinus tachycardia), and the atrial and ventricular extrastimuli that start AVNRT and AVRT were timed
+  // from a sinus node it overrode: they failed after flutter (2026-12-01)
+  function leaveFlutter() { S.stopArrhythmia(); S.resetAtria(); }
   // start a rhythm (Rhythm menu and the heart gestures)
   function startRhythm(type) {
     if (type !== 'af' && S.arrhythmia && S.arrhythmia.type === 'af') leaveAF();
+    if (type !== 'flutter' && S.arrhythmia && S.arrhythmia.type === 'flutter') leaveFlutter();
     // (AVNRT and AVRT have no driver to stop: a running circuit kept going under the new rhythm, and AVNRT → AVRT stayed
     // AVNRT (the author). It ends first, as a return to sinus ends it)
     const cur = currentRhythm();
-    if ((cur === 'avnrt' || cur === 'avrt') && type !== cur) { S.shock(); ui.rhythmFrom = S.t; }
+    if (['avnrt', 'avrt', 'antidromic'].includes(cur) && type !== cur) { S.shock(); ui.rhythmFrom = S.t; }
+    if (type !== 'antidromic') setAntidromicPath(false);
     ui.avnrt = null; ui.pendingRhythm = null; markChange();
     if (ui.rateHeld) { S.setRate(ui.rate); ui.rateHeld = false; }   // (a sinus rate held during AVNRT/AVRT applies again)
     if (type === 'avnrt') {
@@ -2011,6 +2048,14 @@
       if (!ui.struct.dual) setCondition('dual', true);             // AVNRT needs dual AV-nodal pathways (as AVRT needs a pathway)
       S.stopArrhythmia();
       inductionTrial('avnrt', Math.min(280, Math.round(60000 / ui.rate - 80)));
+      return;
+    }
+    if (type === 'antidromic') {
+      if (!S.ap) setCondition('ap', true);                           // (the WPW condition, as for orthodromic AVRT)
+      if (ui.struct.dual) setCondition('dual', false);
+      S.stopArrhythmia();
+      setAntidromicPath(true);
+      S.setRate(60); ui.rateHeld = true; ui.avnrt = { kind: 'antidromic', startAt: S.t + 2500, c0: 300 };
       return;
     }
     if (type === 'avrt') {
@@ -2194,7 +2239,8 @@
     const avrt = S.ap && apWin.filter((x) => x.dir === 'retrograde').length >= 4 && !apWin.some((x) => x.dir === 'antegrade');
     // typical AVNRT: every beat returns to the atria up the fast pathway
     const avnrt = !arr && !avrt && S.dualAVN && (S.retroLog || []).filter((x) => x.t > S.t - 3000).length >= 4;
-    const tachy = avrt || avnrt || arr;
+    const anti = !arr && !avrt && antidromicNow(S.t - 3000);
+    const tachy = avrt || avnrt || anti || arr;
     // window: the last few seconds, never reaching back past a change of rhythm (start, shock)
     const since = (S.rhythmChangedAt || -1e9) + 400;
     const recent = V.filter((b) => b.on > Math.max(since, S.t - (tachy ? (arr === 'af' || arr === 'mat' ? 6000 : 3000) : 10000)));
@@ -2282,6 +2328,7 @@
     else if (arr === 'tdp') rhythm = 'Torsades de pointes';
     else if (avnrt) rhythm = 'AVNRT';
     else if (avrt) rhythm = 'Orthodromic AVRT';
+    else if (anti) rhythm = 'Antidromic AVRT';
     // (the escape at the rate set: escape, accelerated, or none at all: the escape sliders' far left)
     else if (B.SAN && B.SAN.type === 'arrest') rhythm = !recent.length && S.t - since > 3000 ? 'Sinus arrest with no escape rhythm (asystole)' : `Sinus arrest with ${escName(fired('ventricular') || fired('idioventricular') ? 'ventricular' : 'junctional')}`;
     else if (avComplete) {
@@ -2345,7 +2392,7 @@
     ].join('');
     const f = tachy ? [] : structFindings(vb, QTc).concat(ischFindings(vb));
     $('findings').innerHTML = f.map((x, i) => `<li${i === 0 && x.head ? ' class="head"' : ''}>${x.text || x}</li>`).join('');
-    ui.snap = { rhythm, arr, rate, aRate, PR, PRs, prVar, QRS, QT, QTc, axis, axisTxt, axisWin, rbbOnly, rrSd, RR, tachy, avComplete, distal, avnrt, avrt,
+    ui.snap = { rhythm, arr, rate, aRate, PR, PRs, prVar, QRS, QT, QTc, axis, axisTxt, axisWin, rbbOnly, rrSd, RR, tachy, avComplete, distal, avnrt, avrt, anti,
       B, nPAC, nPVC, nBlockedPAC, flutterCl, dissociated, escape: fired('junctional') ? 'junctional' : fired('ventricular') || fired('idioventricular') ? 'ventricular' : '',
       findings: f.map((x) => x.text || x) };
     if (ui.tab === 'learn') renderLearn();
@@ -2362,6 +2409,7 @@
     ectopic: { t: 'Ectopic atrial rhythm', f: ['A P wave before each QRS but with an abnormal axis: here inverted in II, III and aVF (low right-atrial focus).', 'PR often short (the focus lies close to the AV node); P shape constant, unlike MAT.'], p: ['Inverted inferior P waves with a short PR can also be junctional rhythm with retrograde P: in junctional rhythm the PR is usually < 120 ms or the P falls after the QRS.'] },
     mat: { t: 'Wandering atrial pacemaker / multifocal atrial tachycardia', f: ['At least three different P-wave shapes in one lead, each followed by a QRS.', 'Varying PR and RR intervals: irregular. Rate below 100: wandering atrial pacemaker (WAP); above 100: multifocal atrial tachycardia (MAT). Set the rate with the slider.'], p: ['Easily mistaken for AF: look for a distinct P before every QRS. Classically seen in severe lung disease.'] },
     avnrt: { t: 'AVNRT', f: ['Regular narrow-complex tachycardia, typically 140–180 bpm, starting abruptly (often after a PAC with a long PR).', 'No visible P before the QRS: the retrograde P is buried in the QRS or seen as a pseudo-r′ in V1 / pseudo-S in II.'], p: ['Adenosine (or vagal manoeuvres) terminates it, unlike atrial flutter or atrial tachycardia.'] },
+    antidromic: { t: 'Antidromic AVRT', f: ['Regular wide-complex tachycardia, often 150–250 bpm, with a fully pre-excited QRS: the ventricles are activated down the accessory pathway and the impulse returns to the atria up the AV node.', 'The QRS looks like a maximally pre-excited sinus beat; P waves are hidden or follow the QRS.'], p: ['On a single ECG it cannot be told from VT: treat a regular wide-complex tachycardia as VT until proven otherwise.', 'Here: a pathway that conducts only from atrium to ventricle, the circuit started by a ventricular premature beat.'] },
     avrt: { t: 'Orthodromic AVRT', f: ['Regular narrow-complex tachycardia, typically faster than AVNRT (often above 200 bpm); retrograde P after the QRS with RP > 70 ms (the impulse returns up the accessory pathway).', 'In sinus rhythm the same patient may show pre-excitation (short PR, delta wave).'], p: ['A rate above 200 bpm and RP > 70 ms favour AVRT over typical AVNRT (140–180 bpm, the P hidden in the QRS).'] },
     tdp: { t: 'Torsades de pointes', f: ['Polymorphic VT (often 200–250/min) whose QRS axis twists around the baseline: the complexes grow, shrink and change polarity in spindles every 5–20 beats.', 'It arises on a long QT (congenital, drugs, low potassium or magnesium, bradycardia), typically after a short–long–short sequence of beats.', 'Here: one ventricular focus that moves a step every beat around the left ventricle, between apex and base, so the activation direction turns through a full circle.'], p: ['Treatment differs from monomorphic VT: magnesium, raise the heart rate (pacing, isoprenaline), correct potassium, stop QT-prolonging drugs; defibrillate if it does not stop.', 'Runs often stop on their own and recur; it can degenerate into VF.'] },
     vt: { t: 'Ventricular tachycardia', f: ['Regular broad-complex tachycardia (QRS ≥ 120 ms), rate > 100.', 'AV dissociation: P waves march through at their own slower rate; capture and fusion beats prove it.', 'Concordance (all chest leads positive or all negative) and extreme axis favour VT.'], p: ['A broad regular tachycardia is VT until proven otherwise, even if the patient looks well.'] },
@@ -2410,7 +2458,7 @@
     const s = snap || {}, B = s.B || {}, keys = [], ischK = [];
     const arr = s.arr;
     if (arr && TEACH[arr]) keys.push(arr);
-    else if (s.avnrt) keys.push('avnrt'); else if (s.avrt) keys.push('avrt');
+    else if (s.avnrt) keys.push('avnrt'); else if (s.avrt) keys.push('avrt'); else if (s.anti) keys.push('antidromic');
     else if (s.avComplete) keys.push('complete', 'escape');
     else if ((B.AVN && B.AVN.type === 'wenckebach') || /Mobitz I \(/.test(s.rhythm || '')) keys.push('sinus', 'wenckebach');
     else if (/2:1 AV block/.test(s.rhythm || '')) keys.push('sinus', 'twoone');
@@ -2823,7 +2871,7 @@
   // scenario re-runs from the same starting point.
   // ---------------------------------------------------------------------------
   const STRUCT_KEYS = CONDITIONS.filter((c) => !c.options).map((c) => c.id);
-  const ARR_TYPES = ['af', 'flutter', 'ectopic', 'mat', 'avnrt', 'avrt', 'vt', 'tdp', 'vf'];
+  const ARR_TYPES = ['af', 'flutter', 'ectopic', 'mat', 'avnrt', 'avrt', 'antidromic', 'vt', 'tdp', 'vf'];
   // Coronary node numbers in share links. Links made before the left main was lengthened
   // (no c=2) number the nodes of the old tree: each is mapped to the same branch, at the
   // same fraction along it, in the current tree.
@@ -3264,7 +3312,7 @@ body.only .chips { margin-top: 0; }
     const arr = S.arrhythmia && S.arrhythmia.type, s = ui.snap || {};
     const cur = currentRhythm();
     $('mShock').hidden = !['af', 'flutter', 'vt', 'tdp', 'vf', 'ectopic', 'mat'].includes(arr);
-    $('mAdeno').hidden = !(s.avnrt || s.avrt || cur === 'avnrt' || cur === 'avrt');
+    $('mAdeno').hidden = !(s.avnrt || s.avrt || s.anti || ['avnrt', 'avrt', 'antidromic'].includes(cur));
   }
 
   // ECG strips for phones: a lead group (or the one live lead under the
@@ -3756,7 +3804,7 @@ body.only .chips { margin-top: 0; }
       ui.rate = +rate.value; $('rateVal').textContent = `${ui.rate} bpm`;
       // (during AVNRT/AVRT the sinus rate is kept for afterwards: setting it now would also change the AV node's tone,
       // which can end the tachycardia)
-      if (ui.avnrt || ['avnrt', 'avrt'].includes(currentRhythm())) { ui.rateHeld = true; return; }
+      if (ui.avnrt || ['avnrt', 'avrt', 'antidromic'].includes(currentRhythm())) { ui.rateHeld = true; return; }
       S.setRate(ui.rate);
     });
     const ts = $('timescale');
@@ -3806,7 +3854,7 @@ body.only .chips { margin-top: 0; }
     }
     initRhythmMenu();
     $('btnAdeno').addEventListener('click', () => { S.giveAdenosine(); ui.adenoFrom = S.t; });
-    $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
+    $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
     initPicking(); initTrackball(); initTwist(); updateActionNote();
