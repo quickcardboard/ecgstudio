@@ -58,6 +58,8 @@ author; this file is the current state. Other documents, only when the task need
 
 ## Open items
 
+- **Antidromic AVRT** (2026-12-01): in the simulator's rhythm menu only; Training never generates it (it reads as VT). Its
+  pathway (antegrade-only, 40 ms, ERP 240) is set back to normal on any other rhythm, a shock, or the end of the circuit.
 - **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the
   2026-12-01 self-test, 0 of 9 planned hyperacute ECGs asked it (5 rejected: the ST had already risen or a T inversion
   showed; 4 left unasked: T not tall or broad enough). Start by measuring the T height and shape against the key's rule.

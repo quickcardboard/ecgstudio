@@ -3747,3 +3747,28 @@ extrastimulus 270 ms after a sinus beat, 20 ms earlier per failure down to 140; 
 moves to 60/min for 2.5 s whenever the rate is outside 60–80 (was only above 80), as before held while AVRT runs and
 restored when the rhythm is sinus again. Node: sinus 30, 40, 50, 58 start AVRT (201/min); page (desktop): sinus 40, 50, 72
 and 120 read "Orthodromic AVRT" after choosing it.
+
+## claude/adoring-faraday-b281vx round 19: antidromic AVRT; every rhythm from every rhythm (2026-12-01)
+
+**Antidromic AVRT** (simulator only; the author: not in Training, where it would read as VT). Feasibility, measured on the
+app's heart: an early left-atrial beat never started it (the AV node conducted it too, so nothing came back up); a
+right-ventricular extrastimulus went up the pathway before the AV node (one shared refractory period both ways). The
+engine's accessory pathway takes options: `setAccessoryPathway(loc, { antegradeOnly, delay, erp })` (off by default). With
+an antegrade-only pathway the circuit ran one lap and the AV node blocked the second (recovering ~190 ms after its first
+retrograde conduction); a pathway delay of 40 ms (or a sinus rate of 90) gives it time. The scenario: antegrade-only,
+delay 40 ms, ERP 240 ms, sinus held at 60/min for 2.5 s, an RV apical extrastimulus 300, 340, 380 or 420 ms after the next
+QRS (the sinus beat reaches the ventricles ~110 ms after it fires): antidromic AVRT at ~178/min, fully pre-excited QRS
+~171 ms (left lateral pathway: positive in II, III, aVF, V1–V4), the rhythm reader reads VT. App: menu entry under
+orthodromic AVRT; `antidromicNow` (the antegrade-only pathway down and the AV node up, four times in 3 s) for the menu,
+the readout ("Antidromic AVRT") and the Learn entry (features; pitfalls: indistinguishable from VT on one ECG); the
+adenosine button, the held sinus rate and share links (`a=antidromic`) as for the other circuits. The pathway goes back to
+normal (`setAntidromicPath(false)`) on any other rhythm, a shock, and whenever the circuit has ended (adenosine, a failed
+induction).
+
+**Every rhythm from every rhythm** (the author asked for it): a browser test (desktop) starts each of the 11 menu rhythms from
+every other, the 110 ordered pairs once each (an Eulerian circuit, four browsers), checking the menu and the readout (sinus:
+"sinus rhythm" at the set rate) and that the antidromic pathway is only on in antidromic AVRT; plus a shock out of
+antidromic AVRT. First run: AVNRT, orthodromic and antidromic AVRT failed after flutter: stopping flutter left its wave
+circling the atria (read as sinus tachycardia) and the inductions are timed from the sinus node. Leaving flutter now ends
+the circuit in the atria as leaving AF does (`leaveFlutter`: stop, `resetAtria`). Second run: 110 of 110 pairs and the
+shock pass, no page errors.
