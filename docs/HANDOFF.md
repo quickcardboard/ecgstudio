@@ -76,6 +76,17 @@ author; this file is the current state. Other documents, only when the task need
   (V6 weak); the lead I P wave is a small double hump; after an infarct the V3–V5 T can be too deep; the desktop Help text
   and the store listing do not mention the newest findings.
 
+## Training explanation style (the author, 2026-12-01)
+
+- One line per chip: **the finding: its cause on this ECG**, e.g. "Acute inferior STEMI: Mid RCA, 1 hour after
+  occlusion. Reciprocal changes in I and aVL." / "Inferior Q waves: Old distal RCA infarct." / "Subendocardial ischemia:
+  First obtuse marginal narrowing." Why ST rises or Q waves form belongs in the simulator's Learn section, not here.
+- ST depression notes go on the ST depression chips (ST depression, reciprocal, posterior MI), not on the STEMI chip:
+  "consider posterior wall involvement" (V1–V3 with an inferior or lateral STEMI) and "consider right sided involvement"
+  (ST elevation in V1 with an inferior STEMI; also on the STEMI chip). No "do a 15-lead ECG".
+- Never write "ST depression does not localise the artery"; no management or scoring asides ("treat it as a STEMI",
+  "urgent", "repeat the ECG").
+
 ## Settled questions (check here before proposing a rebuild)
 
 The author asked: remember what has been tried before suggesting full rebuilds. Each of these was tried and documented in
