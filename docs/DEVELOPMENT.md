@@ -3652,6 +3652,8 @@ tremor and fast-LBBB fixes of round 7): paying users read Training from the app'
 
 From the self-test's frequency breakdown (214 kept, 26 rejected of 240): hyperacute T was asked in 0 of 9 planned ECGs.
 The author: an engine fix, saved for later (handoff, open items). Also measured for the author, no change: a narrowing's
-time course on the app's heart (pLAD, pRCA; 0.25 h to 30 days): ST depression and T change peak at about 1 h, the inner wall
-past the death threshold dies by 6 h (pLAD 1935 cells, pRCA 222: a subendocardial infarct, no Q waves), and by 24–48 h the
-ST is within about 0.5 mm of baseline and the T back to normal, staying so to 30 days.
+time course on the app's heart (pLAD, pRCA; 0.25 h to 30 days): ST depression and T change plateau from 1 to 4 h (pLAD:
+V4 −1.3 mm at 1 h, II −1.5 at 4 h; pRCA: II −1.9 at 1 h, −1.8 at 4 h; at 12 h about two thirds of that; at 15 min about
+half), the inner wall past the death threshold has died by 4 h (pLAD 1935 cells, pRCA 222: a subendocardial infarct, no Q
+waves), and by 24–48 h the ST is within about 0.5 mm of baseline and the T back to normal, staying so to 30 days.
+(Corrected the same day: first written as "peak at about 1 h, dies by 6 h", from too few time points.)
