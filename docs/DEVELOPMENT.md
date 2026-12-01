@@ -3717,3 +3717,8 @@ hypercalcaemia with the QTc) states the threshold the key checks (LAFB −45 to 
 of the simulation's ectopic focus (`sim.ectCell`, left or right ventricle; one focus per ECG); runs give their rate.
 Static lines in the same style: pericarditis "Diffuse concave ST elevation", Brugada "Coved pattern in V1 and V2", hyper-
 and hypokalaemia, hypothermia, SA exit block, sinus pause. Checked on one built item per finding (31). Rhythm lines unchanged.
+
+## claude/adoring-faraday-b281vx round 16: 1.0.2 on hold (2026-12-01)
+
+The 1.0.2 release AAB (Android workflow run 37) was not uploaded and is out of date (it predates rounds 12–15). The author
+is still refining Training: build a fresh release AAB from `milestone-1` when asked. Handoff updated.
