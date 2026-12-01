@@ -3722,3 +3722,19 @@ and hypokalaemia, hypothermia, SA exit block, sinus pause. Checked on one built 
 
 The 1.0.2 release AAB (Android workflow run 37) was not uploaded and is out of date (it predates rounds 12–15). The author
 is still refining Training: build a fresh release AAB from `milestone-1` when asked. Handoff updated.
+
+## claude/adoring-faraday-b281vx round 17: tips, the conduction sliders on desktop, a white AV node (2026-12-01)
+
+- **Tips (the author's text):** desktop Rhythm "Click on the heart to stimulate an ectopic beat. Multiple clicks can trigger
+  fibrillation." (measured: six clicks 180–250 ms apart on the ventricle start VF); Ischemia "Click a coronary artery to
+  narrow it, double-click to occlude it. Click a marker again to remove it."; the drag hint "Drag to rotate · Two fingers to
+  pan and zoom" on devices with a touch screen (with a mouse or a trackpad two fingers do not pan: "Drag to rotate · scroll to
+  zoom" stays there). The hint shows on the desktop layout only. Phone notes unchanged.
+- **SA/AV sliders:** the desktop Blocks panel always showed them (by design since 2026-11-27, touch only hid them); now every
+  layout hides them until the SA node, AV node or His bundle is clicked, or while an SA, AV or His block is on, and the
+  desktop hides them again on leaving the Blocks tab (`#avCtl` starts hidden). Checked: desktop 1440×900, iPhone 13
+  (both orientations), iPad Mini (both).
+- **AV node and His bundle:** thicker (AV node 1.5 → 2.4, His 1.4 → 2.0; touch 3.0 and 2.6) and white at rest like the sinus
+  node (`C.node`), so they read as the parts that open sliders; activation still lights them blue and a block still colours
+  them; the slow pathway (dual AV node) keeps its own size and yellow. A sphere marker was tried and removed (the author:
+  it would cover the conduction animation and the dual pathway).
