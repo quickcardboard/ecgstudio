@@ -56,6 +56,9 @@ author; this file is the current state. Other documents, only when the task need
 
 ## Open items
 
+- **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the
+  2026-12-01 self-test, 0 of 9 planned hyperacute ECGs asked it (5 rejected: the ST had already risen or a T inversion
+  showed; 4 left unasked: T not tall or broad enough). Start by measuring the T height and shape against the key's rule.
 - **Answer-key self-test** (`tools/keyaudit_gen.js`, `tools/keyaudit_check.js`; CLAUDE.md, Validation): rerun it after any
   generator or engine change that touches Training. 2026-12-01: 0 errors in 196 readable items (was 31 in 220).
 - **AVNRT rate follows the sinus rate** (~165/min at 60–72, up to ~215 at 150: the sinus rate sets the AV node's tone).
