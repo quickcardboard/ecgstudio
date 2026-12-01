@@ -2011,6 +2011,7 @@
   }
   function chooseRhythm(type) {
     if (type === 'sinus' && S.arrhythmia && S.arrhythmia.type === 'af') leaveAF();   // (other rhythms: in startRhythm)
+    if (type === 'sinus' && S.arrhythmia && S.arrhythmia.type === 'flutter') leaveFlutter();
     ui.fVar = null;   // (variable flutter block comes only from a share link)
     S.setSinusArrhythmia(null);   // (as is sinus arrhythmia)
     if (type === 'sinus') {
@@ -2027,9 +2028,14 @@
     if (ui.struct.fib) setCondition('fib', false);
     S.resetAtria();
   }
+  // leaving flutter for another rhythm: its circuit is ended in the atria too. Stopping the driver left the wave going round
+  // the atria (read as sinus tachycardia), and the atrial and ventricular extrastimuli that start AVNRT and AVRT were timed
+  // from a sinus node it overrode: they failed after flutter (2026-12-01)
+  function leaveFlutter() { S.stopArrhythmia(); S.resetAtria(); }
   // start a rhythm (Rhythm menu and the heart gestures)
   function startRhythm(type) {
     if (type !== 'af' && S.arrhythmia && S.arrhythmia.type === 'af') leaveAF();
+    if (type !== 'flutter' && S.arrhythmia && S.arrhythmia.type === 'flutter') leaveFlutter();
     // (AVNRT and AVRT have no driver to stop: a running circuit kept going under the new rhythm, and AVNRT → AVRT stayed
     // AVNRT (the author). It ends first, as a return to sinus ends it)
     const cur = currentRhythm();
