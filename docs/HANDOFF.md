@@ -17,9 +17,8 @@ author; this file is the current state. Other documents, only when the task need
 - **`milestone-1`** is the live site (ecgstudio.app, GitHub Pages) and holds everything, app included. Feature work: a branch
   cut from it, a pull request into it. `app-1` is kept equal to it (merge `origin/milestone-1` into `app-1` after each
   merge; a fast-forward fails because of its old sync merges, an ordinary merge leaves the files identical).
-- **Android 1.0.1 on Google Play** (rolled out 2026-11-30, build 32). **1.0.2** is set in `app/package.json` but not released: the AAB built on
-  2026-12-01 (run 37) predates that day's Training changes and must not be uploaded; the author is still refining Training,
-  so build a fresh release AAB from `milestone-1` only when asked, Training a one-time purchase; **iOS** project in `app/ios`, not yet released
+- **Android 1.0.1 on Google Play** (rolled out 2026-11-30, build 32). **1.0.2** built 2026-12-01 (Android workflow run 45, version code 45, from `milestone-1` at
+  65647d3): the AAB to upload; the earlier run 37 AAB is out of date and must not be used, Training a one-time purchase; **iOS** project in `app/ios`, not yet released
   (`docs/APP.md`).
 - **Website:** the simulator; `/ecg/` the ECG library (37 pages); `/training` the app's page; `/app/` the app shell as a web
   page; `/app/training.html` Training (locked); `/app-oldmodel/` the model live until Round 69, kept for comparison
