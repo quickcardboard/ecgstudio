@@ -3738,3 +3738,12 @@ is still refining Training: build a fresh release AAB from `milestone-1` when as
   node (`C.node`), so they read as the parts that open sliders; activation still lights them blue and a block still colours
   them; the slow pathway (dual AV node) keeps its own size and yellow. A sphere marker was tried and removed (the author:
   it would cover the conduction animation and the dual pathway).
+
+## claude/adoring-faraday-b281vx round 18: orthodromic AVRT starts at any sinus rate (2026-12-01)
+
+The author: orthodromic AVRT could not be started at some sinus rates. Measured with the app's induction (LAA
+extrastimulus 270 ms after a sinus beat, 20 ms earlier per failure down to 140; app's heart, left lateral pathway): sinus
+55–150 start at 270 ms (above 80 the drive already moved to 60 first), sinus 40 and 50 fail at every coupling. The drive now
+moves to 60/min for 2.5 s whenever the rate is outside 60–80 (was only above 80), as before held while AVRT runs and
+restored when the rhythm is sinus again. Node: sinus 30, 40, 50, 58 start AVRT (201/min); page (desktop): sinus 40, 50, 72
+and 120 read "Orthodromic AVRT" after choosing it.
