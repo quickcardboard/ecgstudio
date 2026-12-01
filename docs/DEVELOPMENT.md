@@ -3691,3 +3691,18 @@ changes asked in place of an unasked ischaemic finding (round 12). Examples: "In
 "Evolving inferior STEMI: Distal RCA, 4 hours after occlusion. Past its peak, Q waves forming. Reciprocal changes in I and
 aVL. ST depression in V2 and V3: posterior wall involved." Non-ischaemic lines and "also true" lines unchanged. Twelve
 rebuilt items: key self-test 0 errors.
+
+## claude/adoring-faraday-b281vx round 14: the author's edits to the ischaemia lines (2026-12-01)
+
+The author edited round 13's lines (handoff: "Training explanation style"): evolving "Evolving inferior STEMI with Q waves
+(and early T inversion at 12 h): Distal RCA, 4 hours after occlusion."; recent "Recent inferior infarct: Mid RCA, 2 days
+after occlusion."; narrowing "Subendocardial ischemia: First obtuse marginal narrowing."; multivessel "Diffuse
+subendocardial ischemia: Proximal RCA, proximal circumflex and mid LAD narrowed."; Sgarbossa "Acute inferior STEMI in LBBB
+(Sgarbossa criteria): Distal RCA, 1 hour after occlusion."; the visible changes asked in place of an unasked ischaemic
+finding without "not a normal ECG" ("Septal and anterior ST depression: Proximal circumflex, 12 hours after occlusion.");
+hyperacute and Wellens to match. "ST depression does not localise the artery", the aVR, management and scoring asides are
+gone. The ST depression chips (ST depression, reciprocal, posterior MI) beside an asked STEMI now carry the depression
+(`depressionNote`): the reciprocal leads, "ST depression in V2 and V3: consider posterior wall involvement" with an inferior
+or lateral STEMI, "Consider right sided involvement" (ST elevation of 1 mm or more in V1 with an inferior STEMI; also on the
+STEMI chip; III above II was dropped as a trigger: it points to the RCA, not the right ventricle), and any other depressed
+leads. Not with LBBB (Sgarbossa). Checked on 12 rebuilt items and two proximal RCA STEMIs (V1 +2.1 mm: right sided shown).

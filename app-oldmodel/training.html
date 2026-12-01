@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-01 (918338f)">
+<meta name="version" content="2026-12-01 (3315d17)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -4570,8 +4570,8 @@ return module.exports; })();
     arun: { group: 'ectopy', skill: 'rhythm', rating: 140, ectopy: 'arun', id: 'svtrun', optional: ['pac', 'acouplet'], leads: ['II'], line: 'A run of three or more early narrow complexes at over 100/min with abnormal P waves, then sinus rhythm resumes: a short run of SVT (paroxysmal atrial tachycardia).' },
     couplet: { group: 'ectopy', skill: 'rhythm', rating: 60, ectopy: 'couplet', id: 'couplet', leads: ['II'], line: 'Two premature wide complexes in a row: a ventricular couplet (three or more would be non-sustained VT).' },
     // Wellens (Round 52; Sim.setWellens): a reperfused critical proximal LAD lesion, T changes over V2–V3, no Q waves
-    wellensA: { group: 'isch', skill: 'ischemia', rating: 180, adv: ADV, id: 'wellens', wellens: 'A', link: 'wellens=A', optional: ['twi'], excl: ['peri', 'brugada', 'repol', 'bbb', 'hyp', 'wpw', 'electro'], leads: ['V2', 'V3'], line: 'Wellens type A (biphasic T in V2–V3, no Q waves): a critical proximal LAD stenosis that reopened before the muscle died.' },
-    wellensB: { group: 'isch', skill: 'ischemia', rating: 140, adv: ADV, id: 'wellens', wellens: 'B', link: 'wellens=B', optional: ['twi'], excl: ['peri', 'brugada', 'repol', 'bbb', 'hyp', 'wpw', 'electro'], leads: ['V2', 'V3', 'V4'], line: 'Wellens type B (deep symmetric T inversion in V2–V4, no Q waves): a critical proximal LAD stenosis that reopened before the muscle died.' },
+    wellensA: { group: 'isch', skill: 'ischemia', rating: 180, adv: ADV, id: 'wellens', wellens: 'A', link: 'wellens=A', optional: ['twi'], excl: ['peri', 'brugada', 'repol', 'bbb', 'hyp', 'wpw', 'electro'], leads: ['V2', 'V3'], line: 'Wellens type A: Critical proximal LAD stenosis that reopened.' },
+    wellensB: { group: 'isch', skill: 'ischemia', rating: 140, adv: ADV, id: 'wellens', wellens: 'B', link: 'wellens=B', optional: ['twi'], excl: ['peri', 'brugada', 'repol', 'bbb', 'hyp', 'wpw', 'electro'], leads: ['V2', 'V3', 'V4'], line: 'Wellens type B: Critical proximal LAD stenosis that reopened.' },
     // electrolytes and hypothermia (Round 51; Sim.setElectrolyte): one per ECG, not with ST-T disease or a wide QRS
     hyperK: { group: 'electro', skill: 'conditions', rating: 80, id: 'hyperK', elec: ['hyperK', 1], link: 'hyperK=mild', excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['V2', 'V3', 'V4', 'II'], line: 'Tall, narrow-based, peaked T waves: hyperkalemia (K about 6–7).' },
     hyperK2: { group: 'electro', skill: 'conditions', rating: 160, id: 'hyperK', elec: ['hyperK', 2], link: 'hyperK=severe', optional: ['avb1', 'ivcd'], excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['II', 'V1', 'V3'], line: 'Peaked T waves with flattened P waves, a long PR and a wide QRS: severe hyperkalemia (K above 7). Treat now.' },
@@ -5070,14 +5070,23 @@ return module.exports; })();
       if (a.k === 'oldmi') return `Old ${site} infarct`;
       return `${cap(site)}, ${ago(h)} after occlusion`;
     };
-    // (the mirror image: ST depression (as seen) in the limb leads facing away (I, aVL for an inferior STEMI; II, III, aVF for an
-    // anterior or lateral one); with an inferior or lateral STEMI, ST depression in V1–V3 is the posterior wall. Other
-    // depressed leads are accepted, not listed)
-    const recipNote = (L, up) => {
-      const dn = stdSeen(L), inf = up.some((n) => ['II', 'III', 'aVF'].includes(n)), lat = up.some((n) => ['I', 'aVL', 'V5', 'V6'].includes(n));
-      const mirror = dn.filter((n) => (inf ? ['I', 'aVL'] : ['II', 'III', 'aVF']).includes(n) && !up.includes(n));
-      const post = (inf || lat) && !up.some((n) => ['V1', 'V2', 'V3'].includes(n)) ? dn.filter((n) => ['V1', 'V2', 'V3'].includes(n)) : [];
-      return (mirror.length >= 2 ? ` Reciprocal changes in ${andList(mirror)}.` : '') + (post.length >= 2 ? ` ST depression in ${andList(post)}: posterior wall involved.` : '');
+    // (the mirror image: ST depression (as seen) in the limb leads facing away: I, aVL for an inferior STEMI; II, III, aVF for an
+    // anterior or lateral one. Right ventricle: an inferior STEMI with ST elevation in V1 (III above II points to the RCA, not
+    // to the right ventricle))
+    const mirrorOf = (L, up) => stdSeen(L).filter((n) => (up.some((x) => ['II', 'III', 'aVF'].includes(x)) ? ['I', 'aVL'] : ['II', 'III', 'aVF']).includes(n) && !up.includes(n));
+    const rightSided = (L, up) => up.some((x) => ['II', 'III', 'aVF'].includes(x)) && L.V1.stJ >= 0.1;
+    const recipNote = (L, up) => { const m = mirrorOf(L, up); return (m.length >= 2 ? ` Reciprocal changes in ${andList(m)}.` : '') + (rightSided(L, up) ? ' Consider right sided involvement.' : ''); };
+    // (the ST depression chips with a STEMI asked (ST depression, reciprocal, posterior MI): the mirror leads, V1–V3 with an
+    // inferior or lateral STEMI (consider the posterior wall), the right ventricle, other depressed leads (the author, 2026-12-01))
+    const depressionNote = (L, up) => {
+      const dn = stdSeen(L).filter((n) => !up.includes(n)), m = mirrorOf(L, up), out = [];
+      const post = !up.some((n) => ['V1', 'V2', 'V3'].includes(n)) && up.some((n) => ['II', 'III', 'aVF', 'I', 'aVL', 'V5', 'V6'].includes(n)) ? dn.filter((n) => ['V1', 'V2', 'V3'].includes(n)) : [];
+      const rest = dn.filter((n) => !m.includes(n) && !post.includes(n));
+      if (m.length >= 2) out.push(`Reciprocal ST depression in ${andList(m)}.`);
+      if (post.length >= 2) out.push(`ST depression in ${andList(post)}: consider posterior wall involvement.`);
+      if (rightSided(L, up)) out.push('Consider right sided involvement.');
+      if (rest.length >= 2) out.push(`ST depression also in ${andList(rest)}.`);
+      return out.join(' ');
     };
     // (ST depression seen, to accept it as also true: horizontal or downsloping as asked, or upsloping but still down at J+80
     // (an upsloping 2 mm depression in V3 is still ST depression to the eye: the author's problem report 2026-11-30))
@@ -5552,7 +5561,7 @@ return module.exports; })();
           // equally deep, asked as anterior))
           findings.push({ id: 'std', skill: d.skill, regions: [main], anyRegion: true, okRegions: [...new Set([...terr, ...dipped(r.L)])].filter((t) => t !== main), ...mildStd(c.leads) });
           mark('std', c.leads); if (r.L.aVR.stJ >= 0.05) mark('std', ['aVR']);
-          lines.std = `Subendocardial ischemia (NSTEMI pattern): ${causeOf(a)}.${r.L.aVR.stJ >= 0.05 ? ' ST up in aVR.' : ''} ST depression does not localise the artery.`;
+          lines.std = `Subendocardial ischemia: ${causeOf(a)}.`;
           ['reciprocal'].forEach((x) => optional.add(x)); if (twiLeads(r.L).length) optional.add('twi');
         } else if (a.k === 'multinarrow') {
           const terr = terrOf(c.leads), names = a.sites.map((x) => MI_SITES[x].name);
@@ -5564,7 +5573,6 @@ return module.exports; })();
           optional.add('avrste');   // (the author: ST elevation in aVR is true here but not asked)
           mark('std', [...c.leads, 'aVR']);
           lines.std = `Diffuse subendocardial ischemia: ${causeOf(a)}.`;
-          lines.std += ` ST elevation in aVR (${(r.L.aVR.stJ * 10).toFixed(1)} mm): the left main or multivessel pattern. Urgent: it does not localise to one artery.`;
           ['reciprocal'].forEach((x) => optional.add(x)); if (twiLeads(r.L).length) optional.add('twi');
         } else if (a.k === 'nsstt') {
           findings.push({ id: 'nsstt', skill: d.skill });
@@ -5588,7 +5596,7 @@ return module.exports; })();
           const site = MI_SITES[a.site], ex = site.ste, terr = terrOf(c.leads), req = ex.req.filter((t) => terr.includes(t)).length ? ex.req.filter((t) => terr.includes(t)) : terr.slice(0, 1);
           findings.push({ id: 'hyperacute', skill: d.skill, regions: req, okRegions: [...new Set([...terr, ...ex.req, ...ex.ok, ...taller])].filter((t) => !req.includes(t)) });
           mark('hyperacute', c.leads);
-          lines.hyperacute = `Hyperacute ${req.join('/')} T waves: ${causeOf(a)}. No ST elevation yet: repeat the ECG.`;
+          lines.hyperacute = `Hyperacute ${req.join('/')} T waves: ${causeOf(a)}.`;
           ['twi', 'reciprocal'].forEach((x) => optional.add(x));
         } else if (a.k === 'recent' && !asQ.has(a)) {
           const site = MI_SITES[a.site], ex = site.q, terr = terrOf(c.leads), tt = terrOf(c.leads2), ts = terrStrong(c.leads2);
@@ -5602,8 +5610,7 @@ return module.exports; })();
           findings.push({ id: 'twi', skill: d.skill, regions: tReq, okRegions: [...new Set([...tt, ...ex.req, ...ex.ok, ...inverted(r.L), ...(recentSte ? raised(r.L) : [])])].filter((t) => !tReq.includes(t)), ...(recentSte ? { alts: ['ste'] } : {}) });
           const qn = qNamed(c.leads, r.L);
           mark('qwaves', qn); mark('twi', c.leads2);
-          lines.qwaves = lines.twi = `Recent ${wallName(ex, terrOf(qn))} infarct (Q waves, T inversion): ${causeOf(a)}.`;
-          if (recentSte) { lines.qwaves += ' The ST is still raised: treat it as a STEMI (ST elevation counts in place of the T inversion).'; lines.twi = lines.qwaves; }
+          lines.qwaves = lines.twi = `Recent ${wallName(ex, terrOf(qn))} infarct: ${causeOf(a)}.`;
           ['ste', 'poorR', 'longqt'].forEach((x) => optional.add(x));
         } else if (a.k === 'stemi' && rec.abn.some((x) => x.k === 'lbbb')) {
           // (STEMI in LBBB: answered as ST elevation, a finding of its own beside the LBBB; seen through the Sgarbossa
@@ -5611,7 +5618,7 @@ return module.exports; })();
           const site = MI_SITES[a.site], ex = site.ste, terr = terrOf(c.leads);
           findings.push({ id: 'ste', skill: d.skill, adv: ADV, regions: ex.req, okRegions: [...new Set([...ex.ok, ...terr, ...raised(r.L)])].filter((t) => !ex.req.includes(t)) });
           mark('ste', c.leads);
-          lines.ste = `Acute ${ex.req.join('/')} STEMI in LBBB (Sgarbossa positive): ${causeOf(a)}. ${cap(c.why)}.`;
+          lines.ste = `Acute ${ex.req.join('/')} STEMI in LBBB (Sgarbossa criteria): ${causeOf(a)}.`;
           ['std', 'reciprocal', 'hyperacute', 'posteriorMI'].forEach((x) => optional.add(x));
         } else if (d.isch) {
           const site = MI_SITES[a.site], acute = d.isch < 24, ex = acute ? site.ste : site.q, terr = terrOf(c.leads);
@@ -5622,8 +5629,8 @@ return module.exports; })();
             ...(a.k === 'recent' || asQ.has(a) ? (steLeads(r.L).length ? { alts: ['ste'] } : { part: ['ste'] }) : {}) });
           const named = acute ? c.leads : qNamed(c.leads, r.L);
           mark(d.id, named);
-          lines[d.id] = a.k === 'evolving' ? `Evolving ${wallName(ex, terrOf(c.leads))} STEMI: ${causeOf(a)}. Past its peak, Q waves forming${a.h >= 12 ? ', T waves starting to invert' : ''}.${recipNote(r.L, c.leads)}`
-            : acute ? `Acute ${wallName(ex, terrOf(c.leads))} STEMI: ${causeOf(a)}.${recipNote(r.L, c.leads)}` : asQ.has(a) ? `${cap(wallName(ex, terrOf(named)))} Q waves: ${causeOf(a)} (the T waves have not inverted yet).` : `${cap(wallName(ex, terrOf(named)))} Q waves: ${causeOf(a)}.`;
+          lines[d.id] = a.k === 'evolving' ? `Evolving ${wallName(ex, terrOf(c.leads))} STEMI with Q waves${a.h >= 12 ? ' and early T inversion' : ''}: ${causeOf(a)}.${rightSided(r.L, c.leads) ? ' Consider right sided involvement.' : ''}`
+            : acute ? `Acute ${wallName(ex, terrOf(c.leads))} STEMI: ${causeOf(a)}.${recipNote(r.L, c.leads)}` : asQ.has(a) ? `${cap(wallName(ex, terrOf(named)))} Q waves: ${causeOf(a)}.` : `${cap(wallName(ex, terrOf(named)))} Q waves: ${causeOf(a)}.`;
           // (Q waves can form within hours of a STEMI: named with the STEMI, they are true)
           if (acute) ['std', 'reciprocal', 'hyperacute', 'posteriorMI', 'twi', 'qwaves'].forEach((x) => optional.add(x));
         } else {
@@ -5646,16 +5653,16 @@ return module.exports; })();
         if (ste.length >= 2) {
           const main = most(ste, (n) => -L[n].stJ);
           findings.push({ id: 'ste', skill: sk, regions: [main], okRegions: groupsOf(ste).filter((t) => t !== main) });
-          mark('ste', ste); lines.ste = `${wall(ste)} ST elevation, not a normal ECG: ${cause}.`;
+          mark('ste', ste); lines.ste = `${wall(ste)} ST elevation: ${cause}.`;
         } else if (std.length >= 2) {
           const main = most(std, (n) => L[n].stJ), mild = Math.min(...std.map((n) => L[n].stJ)) > -0.2;
           findings.push({ id: 'std', skill: sk, regions: [main], anyRegion: true, okRegions: [...new Set([...groupsOf(std), ...dipped(L)])].filter((t) => t !== main), ...(mild ? { alts: ['nsstt'] } : {}) });
-          mark('std', std); lines.std = `${wall(std)} ST depression, not a normal ECG: ${cause}.${mild ? ' Under 2 mm: a non-specific ST-T abnormality is also right.' : ''}`;
+          mark('std', std); lines.std = `${wall(std)} ST depression: ${cause}.${mild ? ' Under 2 mm: a non-specific ST-T abnormality is also right.' : ''}`;
         }
         if (qs.length >= 2) {
           const main = most(qs, (n) => L[n].q.amp);
           findings.push({ id: 'qwaves', skill: sk, regions: [main], okRegions: groupsOf(qLeads(L)).filter((t) => t !== main) });
-          mark('qwaves', qs); lines.qwaves = `${wall(qs)} Q waves, an infarct: ${cause}.`;
+          mark('qwaves', qs); lines.qwaves = `${wall(qs)} Q waves: ${cause}.`;
         }
         // (T inversion in the same lead groups as the ST depression asked is one change, ST-T changes: also true, not asked again)
         const stdAsked = findings.find((f) => f.id === 'std'), sameAsStd = stdAsked && groupsOf(tw).every((t) => groupsOf(std).includes(t));
@@ -5663,11 +5670,13 @@ return module.exports; })();
         else if (tw.length >= 2 && !findings.some((f) => f.id === 'ste')) {
           const main = most(tw, (n) => L[n].T), mild = Math.min(...tw.map((n) => L[n].T)) > -0.2;
           findings.push({ id: 'twi', skill: sk, regions: [main], okRegions: groupsOf(tw).filter((t) => t !== main), ...(mild ? { alts: ['nsstt'] } : {}) });
-          mark('twi', tw); lines.twi = `${wall(tw)} T wave inversion, not a normal ECG: ${cause}.${mild ? ' Under 2 mm: a non-specific ST-T abnormality is also right.' : ''}`;
+          mark('twi', tw); lines.twi = `${wall(tw)} T wave inversion: ${cause}.${mild ? ' Under 2 mm: a non-specific ST-T abnormality is also right.' : ''}`;
         }
         ['reciprocal', 'nsstt'].forEach((x) => optional.add(x));
       }
       for (const x of findings) optional.delete(x.id);
+      { const up = (hlBy.ste || []).filter((n) => n !== 'aVR');
+        if (up.length && findings.some((f) => f.id === 'ste') && !rec.abn.some((x) => x.k === 'lbbb')) { const t = depressionNote(r.L, up); if (t) for (const id of ['std', 'reciprocal', 'posteriorMI']) if (!findings.some((f) => f.id === id)) lines[id] = t; } }
       // what the median beat measurably shows beyond the key (ST depression, Q waves, T inversion by the same criteria)
       // is accepted as also true, with a line saying where (Round 61: testers named them and lost points). Not in LBBB,
       // where Q waves and ST-T cannot be read for themselves, nor in ventricular rhythms.
