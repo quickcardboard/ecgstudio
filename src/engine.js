@@ -2760,12 +2760,12 @@
     // pre-excited (short PR, delta wave) and the rest is activated by the
     // normal system: a fusion beat. Locations around the mitral and tricuspid rings.
     // opts.antegradeOnly: the pathway conducts atrium → ventricle only (no retrograde conduction): the substrate of antidromic
-    // AVRT, whose circuit comes back up the AV node
+    // AVRT, whose circuit comes back up the AV node; opts.delay, opts.erp: its conduction delay and refractory period (ms)
     setAccessoryPathway(loc, opts = {}) {
       this.ap = null; this.apLocation = null;
       if (!loc) return;
       const site = this.M.accessorySite(loc);
-      this.ap = { a: site.a, v: site.v, delay: this.P.apDelay, erp: this.P.apErp, refEnd: -Infinity, antegradeOnly: !!opts.antegradeOnly };
+      this.ap = { a: site.a, v: site.v, delay: opts.delay || this.P.apDelay, erp: opts.erp || this.P.apErp, refEnd: -Infinity, antegradeOnly: !!opts.antegradeOnly };
       this.apLocation = loc;
     }
 
