@@ -3614,3 +3614,31 @@ From reading batch 7:
 Asked whether diffuse ST depression with ST elevation in aVR (reading batch 7, ECG 16) should require "ST elevation in aVR":
 the author said no. ST depression in any lead group that shows it stays fully right; aVR elevation stays a bonus. Recorded in
 the handoff's settled questions. No code change.
+
+## claude/adoring-faraday-b281vx round 9: answer-key self-test and the key errors it found (2026-12-01)
+
+Two problem reports from the live Training (2026-11-30):
+- AF with an old proximal circumflex infarct: the key named and highlighted Q waves in II and aVF ("Q waves in II, aVF,
+  V5, V6: old lateral infarct"); on paper they are 3 mm, 31–33 ms q's in front of a 1–2 mm r and a 7–9 mm S, which pass the
+  generator's Q rule (30 ms and 2 mm) but are not infarct Q waves to a reader.
+- Sinus arrhythmia with a 12 h evolving proximal circumflex infarct: the ST elevation missed its criteria (V6 1.4 mm, V5 0.9),
+  so "as is" left the infarct unasked and the key was the rhythm alone, while V1–V4 showed 2.2–2.7 mm of ST depression. The
+  "also true" net for ST depression took horizontal or downsloping only; V3 sloped up (2.2 mm at J, 1.6 at J+80), so V2 and
+  V4 were not contiguous and naming the depression was marked wrong.
+
+A self-test (`tools/keyaudit_gen.js` + `tools/keyaudit_check.js`): 240 items from the live generator (half with the ischaemia
+focus, targets 900–2300), each key checked against the median-beat measurements it was read from, by the checker's own
+criteria. Old code, 220 readable items: 3 unlisted visible changes (reciprocal inferior ST depression of recent anterior
+infarcts), 12 weak named leads (10 the old pLCx infarct's inferior q, two 30–38 ms q's before a larger R), 16 unasked
+ischaemic findings with changes still visible (hyperacute T with the ST already up, narrowing with T inversion, STEMI
+under its criteria, recent infarct without its Q). The fixes, all in `src/training_gen.js`:
+- Q waves named in a line or highlighted only where clear (`qClear`: V2–V3 any q; elsewhere QS, 40 ms, or 30 ms at least half
+  the QRS's largest deflection); the old and recent infarct criteria need such a Q in the asked region. The others stay
+  accepted through the regions allowed.
+- ST depression accepted as also true when 1 mm at J and horizontal or downsloping, or upsloping but still 0.5 mm down at
+  J+80 (`stdSeen`).
+- Not kept ("as is" no longer drops these): an ischaemic finding under its criteria with ischaemic changes still on the
+  ECG (`ischSeen`); ectopic beats that fired but not as planned (an atrial run conducted wide looks like VT); LBBB, RBBB or
+  WPW under its criteria with a QRS of 120 ms or more (the Sgarbossa line said "despite the LBBB" with the LBBB unasked).
+Rebuilt, the same 240 recipes: 26 rejected (the generator samples another), 0 errors in 196 readable items (one
+wide-escape complete block: secondary ST-T, skipped as the key leaves the bundle branch blocks neutral).
