@@ -3657,3 +3657,22 @@ V4 −1.3 mm at 1 h, II −1.5 at 4 h; pRCA: II −1.9 at 1 h, −1.8 at 4 h; at
 half), the inner wall past the death threshold has died by 4 h (pLAD 1935 cells, pRCA 222: a subendocardial infarct, no Q
 waves), and by 24–48 h the ST is within about 0.5 mm of baseline and the T back to normal, staying so to 30 days.
 (Corrected the same day: first written as "peak at about 1 h, dies by 6 h", from too few time points.)
+
+## claude/adoring-faraday-b281vx round 12: unasked ischaemia that still shows is asked as it is (2026-12-01)
+
+The author chose the alternative to round 9's rejection: "we need to teach students to notice these abnormalities; things
+that are borderline are cases where non-specific ST-T abnormalities are accepted, but the student should realise that they
+are not normal". When a planned ischaemic finding misses its own criteria (`criteria()`) but `ischSeen` finds ischaemic
+changes on the median beat, and no other ischaemic finding is asked, the key now asks what is visible (`seenIsch`):
+- ST elevation (the steLeads rule) when present, the lead group where it is highest required, the others accepted;
+- otherwise ST depression as seen (`stdSeen`), any group that shows it fully right (as for a narrowing);
+- Q waves where clear (`qNamed`), the deepest group required;
+- T inversion (the twiLeads rule), the deepest group required; with ST depression in the same lead groups it is the same
+  change (ST-T changes) and only also true;
+- under 2 mm (ST depression or T inversion), a non-specific ST-T abnormality is an equal answer (the mildStd rule).
+Each line says the change is not a normal ECG and where it comes from ("Here it comes from a narrowing of the proximal
+circumflex."); the planned finding stays "simulated, not asked" with its criteria and is credited if named. Of the 26
+recipes round 9 rejected, the 20 rejected for this are kept with such keys (the checker: 0 errors; its droppedVisible
+check now passes when an ischaemic finding is asked in place); the other 6 (ectopy not as planned, LBBB/WPW unasked with
+a wide QRS) are still rejected. The author's problem report 2 (12 h proximal circumflex infarct) now asks ST depression in
+V1–V4 (any group showing it), Q waves in V5–V6 and T inversion in I, aVL (under 2 mm: non-specific ST-T also right).

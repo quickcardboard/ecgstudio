@@ -59,7 +59,8 @@ Run the relevant checks before and after an engine change and compare. Baselines
 - `node tools/keyaudit_gen.js out.json N seedBase ischemia|-` (four in parallel, ~1 min per item) then
   `node tools/keyaudit_check.js out*.json`: Training answer-key self-test. Flags clearly visible ST/Q/T changes a key would
   mark wrong, named leads that do not clearly show their change, and unasked ischaemia still on the ECG. Baseline on
-  2026-12-01, 240 items: before the fixes 31 errors in 220 readable items; after, 0 (26 of 240 recipes now rejected).
+  2026-12-01, 240 items: before the fixes 31 errors in 220 readable items; after, 0 (6 of 240 recipes rejected: ectopy
+  not as planned, a block or WPW unasked with a wide QRS).
 - Training: build items with the generator directly (`require('./src/training_gen.js')(LH, { read, readRhythm },
   anatomy)`, then `G.setAsIs(true)`, `G.make({...})` or `G.build(recipe)`).
 
