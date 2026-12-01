@@ -18,7 +18,7 @@
   // depolarizing, green repolarizing; the conduction system rests in gold.
   const C = {
     rest: [0.95, 0.62, 0.71], front: [0.10, 0.30, 1.00], dep: [0.30, 0.47, 0.90],
-    rep: [0.14, 0.72, 0.38], cs: [0.93, 0.71, 0.16],
+    rep: [0.14, 0.72, 0.38], cs: [0.93, 0.71, 0.16], node: [0.97, 0.97, 0.97],
     blocked: [0.88, 0.19, 0.25], partial: [1.0, 0.54, 0.12],
     ischemic: [0.56, 0.36, 0.80], necrotic: [0.40, 0.33, 0.37],
     artery: [0.84, 0.17, 0.20], occluded: [0.30, 0.24, 0.32], narrowed: [0.95, 0.55, 0.20], fibrosis: [0.62, 0.55, 0.47],
@@ -643,8 +643,10 @@
     const segs = M.csSegments;
     const last = (a) => a[a.length - 1];
     const paths = [
-      { ids: segs.AVN, r: 1.5 },
-      { ids: [last(segs.AVN)].concat(segs.HIS), r: 1.4 },
+      // (the AV node and His bundle thicker, white at rest like the sinus node: they open the conduction sliders (the author,
+      // 2026-12-01); r: desktop, rM: touch)
+      { ids: segs.AVN, r: 2.4, rM: 3.0 },
+      { ids: [last(segs.AVN)].concat(segs.HIS), r: 2.0, rM: 2.6 },
       { ids: [last(segs.HIS)].concat(segs.LBB), r: 1.2 },
       { ids: [last(segs.LBB)].concat(segs.LAF), r: 0.9 },
       { ids: [last(segs.LBB)].concat(segs.LPF), r: 0.9 },
@@ -655,7 +657,7 @@
       if (pts.length < 2) continue;
       const curve = new THREE.CatmullRomCurve3(pts);
       const tub = Math.max(4, (pts.length - 1) * 3), rad = 6;
-      const geo = new THREE.TubeGeometry(curve, tub, p.r * (isM() ? 1.6 : 1), rad, false);
+      const geo = new THREE.TubeGeometry(curve, tub, isM() ? p.rM || p.r * 1.6 : p.r, rad, false);
       const nv = geo.attributes.position.count, col = new Float32Array(nv * 3), map = new Int32Array(nv);
       for (let v = 0; v < nv; v++) { const ring = Math.floor(v / (rad + 1)); map[v] = p.ids[Math.round(ring / tub * (p.ids.length - 1))]; }
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -1325,7 +1327,7 @@
     $('legendCs').hidden = !cut;
     $('legendBlock').hidden = !cut || !Object.keys(S.blocks).length;
     updateActionNote(); hideBlockMenu();
-    $('hint').textContent = cut ? 'Drag to rotate · the cut always faces you' : 'Drag to rotate · scroll to zoom';
+    $('hint').textContent = cut ? 'Drag to rotate · the cut always faces you' : DRAG_HINT;
     if (cut) g3.planeDirty = true; else $('viewName').textContent = 'external view';
   }
   // the coronary arteries hide in the full cut (the author: as the conduction system hides in the outside view); hidden,
@@ -1410,7 +1412,7 @@
   const SEG_SITE = { [LH.SEG.AVN]: 'AVN', [LH.SEG.HIS]: 'HIS', [LH.SEG.LBB]: 'LBB', [LH.SEG.RBB]: 'RBB', [LH.SEG.LAF]: 'LAF', [LH.SEG.LPF]: 'LPF' };   // septal fibres: drawn and blocked with the LPF
   const isComplete = (b) => b && (b.type === 'complete' || b.type === 'arrest' || (b.type === 'severity' && b.s >= 0.97));
   function blockColour(site) { const b = S.blocks[site]; return isComplete(b) ? C.blocked : C.partial; }
-  function restColourOf(id) { const site = SEG_SITE[M.seg[id]]; return site && S.blocks[site] ? blockColour(site) : C.cs; }
+  function restColourOf(id) { const site = SEG_SITE[M.seg[id]]; return site && S.blocks[site] ? blockColour(site) : site === 'AVN' || site === 'HIS' ? C.node : C.cs; }
   // graded AV conduction (the AV node and His–Purkinje sliders, 2026-11-19): a severity 0–1; the degree of block emerges
   // from it and the rate (engine: setBlock(site, 'severity', { s }))
   // (the author: named levels, not percentages) each level's severity, chosen so that at 72/min the AV node gives 1st degree,
@@ -1473,9 +1475,10 @@
   }
   // a tap on the AV node or His bundle: the sliders (Blocks panel; phones: the sheet), instead of a list or cycling
   // phones and tablets: the conduction sliders stay hidden in the Blocks sheet until the SA or AV node is tapped (the
-  // author, 2026-11-27), or while an SA, AV or His block is on (to change or undo it); the desktop panel always has them
+  // author, 2026-11-27), or while an SA, AV or His block is on (to change or undo it); the desktop panel the same (the
+  // author, 2026-12-01: the sliders showed without a node clicked), hidden again on leaving the Blocks tab
   function syncAvVisible() {
-    const show = !isM() || ui.avShown || !!(S.blocks.SAN || S.blocks.AVN || S.blocks.HIS);
+    const show = ui.avShown || !!(S.blocks.SAN || S.blocks.AVN || S.blocks.HIS);
     if ($('avCtl').hidden === show) $('avCtl').hidden = !show;
   }
   function showAvSliders(x, y) {
@@ -1547,8 +1550,11 @@
     clearTimeout(flash.timer); flash.timer = setTimeout(() => { f.hidden = true; }, 1200);
   }
 
+  // (the author, 2026-12-01: "Drag to rotate · Two fingers to pan and zoom"; true on a touch screen; with a mouse or a
+  // trackpad the wheel zooms and two fingers do not pan)
+  const DRAG_HINT = navigator.maxTouchPoints > 0 ? 'Drag to rotate · Two fingers to pan and zoom' : 'Drag to rotate · scroll to zoom';
   function updateActionNote() {
-    const note = isM() ? PHONE_NOTE[ui.tab] : { stimulate: 'Click on the heart to stimulate an ectopic beat. Fast heart rates such as VT and VF may cause slowdowns due to computational complexity.', block: 'Click on the conduction system to block', ischemia: 'Click a coronary artery to narrow it (partial flow), double-click to occlude it. Click a marker again to remove it. Clicks elsewhere on the heart still stimulate.' }[ui.action];
+    const note = isM() ? PHONE_NOTE[ui.tab] : { stimulate: 'Click on the heart to stimulate an ectopic beat. Multiple clicks can trigger fibrillation.', block: 'Click on the conduction system to block', ischemia: 'Click a coronary artery to narrow it, double-click to occlude it. Click a marker again to remove it.' }[ui.action];
     $('actionNote').hidden = !note || ui.tab === 'learn';
     $('actionNote').textContent = note || '';
   }
@@ -1838,6 +1844,7 @@
     const collapsed = $('controls').classList.contains('collapsed');
     if (fromClick && t === ui.tab && !collapsed) { toggleControls(false); return; }
     const changed = t !== ui.tab;
+    if (changed && t !== 'blocks' && !isM() && S) { ui.avShown = false; syncAvVisible(); }
     ui.tab = t; ui.action = t === 'blocks' ? 'block' : t === 'ischemia' ? 'ischemia' : t === 'rhythm' ? 'stimulate' : 'none';
     for (const p of document.querySelectorAll('#controls .tabpanel')) p.hidden = p.dataset.panel !== t;
     $('controls').classList.toggle('wide', t === 'learn' || (t === 'conditions' && !$('condCatalog').hidden));
