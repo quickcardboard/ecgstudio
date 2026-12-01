@@ -3772,3 +3772,8 @@ antidromic AVRT. First run: AVNRT, orthodromic and antidromic AVRT failed after 
 circling the atria (read as sinus tachycardia) and the inductions are timed from the sinus node. Leaving flutter now ends
 the circuit in the atria as leaving AF does (`leaveFlutter`: stop, `resetAtria`). Second run: 110 of 110 pairs and the
 shock pass, no page errors.
+
+## claude/adoring-faraday-b281vx round 20: 1.0.2 release bundle (2026-12-01)
+
+The author asked for the 1.0.2 Play Store file: Android workflow run 45 on `milestone-1` (65647d3, after rounds 7–19),
+release AAB `ecgstudio-release-aab`, version code 45. Handoff updated (the run 37 AAB is out of date).
