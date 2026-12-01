@@ -3676,3 +3676,18 @@ recipes round 9 rejected, the 20 rejected for this are kept with such keys (the 
 check now passes when an ischaemic finding is asked in place); the other 6 (ectopy not as planned, LBBB/WPW unasked with
 a wide QRS) are still rejected. The author's problem report 2 (12 h proximal circumflex infarct) now asks ST depression in
 V1–V4 (any group showing it), Q waves in V5–V6 and T inversion in I, aVL (under 2 mm: non-specific ST-T also right).
+
+## claude/adoring-faraday-b281vx round 13: ischaemia key lines give the cause, short (2026-12-01)
+
+The author: Training's explanations should say what caused the finding, short ("Acute inferior STEMI: proximal RCA 1 hour
+post infarct. Reciprocal changes in I and aVL"); why ST rises or Q waves form stays in the Learn section. Every ischaemia
+line is now "the finding: its cause on this ECG" (`causeOf`: the artery and the time since occlusion, "1 hour after
+occlusion" rather than "post infarct" since the muscle is still dying at 1 h; "old … infarct"; "… narrowing"), then a short
+note where it applies (`recipNote`: reciprocal ST depression in the facing-away limb leads, I/aVL for an inferior STEMI,
+II/III/aVF for an anterior or lateral one; ST depression in V1–V3 with an inferior or lateral STEMI, "posterior wall
+involved"; the evolving stage; ST up in aVR; a recent infarct's raised ST). Covered: acute, evolving, recent and old
+infarcts, hyperacute T, narrowing, multivessel narrowing, STEMI in LBBB (Sgarbossa), Wellens A and B, and the visible
+changes asked in place of an unasked ischaemic finding (round 12). Examples: "Inferior Q waves: Old distal RCA infarct.";
+"Evolving inferior STEMI: Distal RCA, 4 hours after occlusion. Past its peak, Q waves forming. Reciprocal changes in I and
+aVL. ST depression in V2 and V3: posterior wall involved." Non-ischaemic lines and "also true" lines unchanged. Twelve
+rebuilt items: key self-test 0 errors.
