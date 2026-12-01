@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-01 (3315d17)">
+<meta name="version" content="2026-12-01 (685d783)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -4522,7 +4522,7 @@ return module.exports; })();
   const brOf = (M) => Object.assign({}, M.coronary.branches, M.coronary.sites || {});
   const famOf = (site) => MI_SITES[site].fam || site.replace(/^[pmd]/, '');
   const ABN = {
-    avb1: { group: 'av', skill: 'conduction', needP: true, rating: 0, dx: '1st-degree AVB', block: ['AVN', 'first'], avSev: [['AVN', 0.22, 0.42]], leads: [], line: 'PR over 200 ms with every P conducted: first-degree AV block.' },
+    avb1: { group: 'av', skill: 'conduction', needP: true, rating: 0, dx: '1st-degree AVB', block: ['AVN', 'first'], avSev: [['AVN', 0.22, 0.42]], leads: [], line: 'First-degree AV block: PR > 200 ms.' },
     rae: { group: 'atria', skill: 'conditions', needP: true, rating: 40, dx: 'RAE', atria: { ra: true }, struct: 'rae', leads: ['II', 'V1'], line: 'P taller than 2.5 mm in II: right atrial enlargement.' },
     lae: { group: 'atria', skill: 'conditions', needP: true, rating: 40, dx: 'LAE', atria: { la: true }, struct: 'lae', leads: ['II', 'V1'], line: 'Broad notched P (≥ 120 ms) in II: left atrial enlargement.' },
     bae: { group: 'atria', skill: 'conditions', needP: true, rating: 80, dx: 'biatrial enlargement', atria: { ra: true, la: true }, struct: 'rae,lae', leads: ['II', 'V1'], line: 'Tall and broad notched P: biatrial enlargement.' },
@@ -4548,18 +4548,18 @@ return module.exports; })();
     recent: { group: 'isch', skill: 'ischemia', rating: 120, isch: 48, excl: ['peri', 'brugada'], id: 'qwaves' },
     // non-specific ST-T changes: flat T waves in leads where T is normally upright, no territory
     nsstt: { group: 'repol', skill: 'conditions', rating: 120, id: 'nsstt', nsstt: true, struct: 'nsstt', excl: ['isch', 'peri', 'brugada', 'bbb', 'hyp', 'wpw'], leads: [], line: '' },
-    peri: { group: 'peri', skill: 'conditions', rating: 80, id: 'pericarditis', dx: 'pericarditis', peri: true, struct: 'peri', excl: ['isch', 'brugada'], leads: ['I', 'II', 'aVF', 'V5', 'V6', 'aVR'], line: 'Diffuse concave ST elevation with PR depression and ST depression in aVR: pericarditis.' },
+    peri: { group: 'peri', skill: 'conditions', rating: 80, id: 'pericarditis', dx: 'pericarditis', peri: true, struct: 'peri', excl: ['isch', 'brugada'], leads: ['I', 'II', 'aVF', 'V5', 'V6', 'aVR'], line: 'Acute pericarditis: Diffuse concave ST elevation.' },
     // ectopy (sinus rhythm only): two PVCs, two PACs, or one ventricular couplet in the strip, timed from the
     // engine's own beats; verified from its timing (the ectopic beat fired, premature, wide or narrow)
     pvc: { group: 'ectopy', skill: 'rhythm', rating: 20, ectopy: 'pvc', id: 'pvc', leads: ['II'], line: 'An early, wide, bizarre QRS with no P wave before it and a full compensatory pause: premature ventricular complexes.' },
     pac: { group: 'ectopy', skill: 'rhythm', rating: 80, ectopy: 'pac', id: 'pac', leads: ['II'], line: 'An early P of another shape, a normal narrow QRS, then a less-than-compensatory pause: premature atrial complexes.' },
     // SA exit block (3:2): whole P–QRS complexes drop out, each pause twice the P–P interval
-    saBlock: { group: 'ectopy', skill: 'rhythm', rating: 100, id: 'saBlock', sinusNode: true, block: ['SAN', 'sa-exit', { n: 3 }], leads: ['II'], line: 'Whole P–QRS complexes drop out; each pause is twice the P–P interval: sinoatrial exit block.' },
+    saBlock: { group: 'ectopy', skill: 'rhythm', rating: 100, id: 'saBlock', sinusNode: true, block: ['SAN', 'sa-exit', { n: 3 }], leads: ['II'], line: 'SA exit block: Pauses exactly twice the P–P interval.' },
     // atrial couplet: two PACs in a row
     acouplet: { group: 'ectopy', skill: 'rhythm', rating: 70, ectopy: 'acouplet', id: 'acouplet', leads: ['II'], line: 'Two early P waves of another shape in a row, each with a narrow QRS: an atrial couplet.' },
     // a sinus pause (2.6 s, at 3 s into the strip): a finding on sinus rhythm, like ectopy
     // (rec.pauseEscape: the junctional escape fires during the pause (true), or stays silent too: a pure pause)
-    sinusPause: { group: 'ectopy', skill: 'rhythm', rating: 60, id: 'sinusPause', pause: true, linkBlock: 'SAN.pause', at: [[3000, (S, rec) => S.setBlock('SAN', 'pause', { ms: 2600, escape: !!rec.pauseEscape })]], leads: ['II'], line: 'A sudden pause with no P wave, not a multiple of the P–P interval, then sinus beats resume: sinus pause.' },
+    sinusPause: { group: 'ectopy', skill: 'rhythm', rating: 60, id: 'sinusPause', pause: true, linkBlock: 'SAN.pause', at: [[3000, (S, rec) => S.setBlock('SAN', 'pause', { ms: 2600, escape: !!rec.pauseEscape })]], leads: ['II'], line: 'Sinus pause: A pause that is not a multiple of the P–P interval.' },
     // repeating ectopy (bigeminy: after every sinus beat; trigeminy: after every second one) and short runs, scheduled beat
     // by beat from the engine's own sinus beats (sinus rhythm only, like the single ectopics)
     vbig: { group: 'ectopy', skill: 'rhythm', rating: 100, ectopy: 'vbig', id: 'vbigeminy', optional: ['pvc'], leads: ['II'], line: 'Every sinus beat is followed by a PVC (normal, PVC, normal, PVC…): ventricular bigeminy.' },
@@ -4573,13 +4573,13 @@ return module.exports; })();
     wellensA: { group: 'isch', skill: 'ischemia', rating: 180, adv: ADV, id: 'wellens', wellens: 'A', link: 'wellens=A', optional: ['twi'], excl: ['peri', 'brugada', 'repol', 'bbb', 'hyp', 'wpw', 'electro'], leads: ['V2', 'V3'], line: 'Wellens type A: Critical proximal LAD stenosis that reopened.' },
     wellensB: { group: 'isch', skill: 'ischemia', rating: 140, adv: ADV, id: 'wellens', wellens: 'B', link: 'wellens=B', optional: ['twi'], excl: ['peri', 'brugada', 'repol', 'bbb', 'hyp', 'wpw', 'electro'], leads: ['V2', 'V3', 'V4'], line: 'Wellens type B: Critical proximal LAD stenosis that reopened.' },
     // electrolytes and hypothermia (Round 51; Sim.setElectrolyte): one per ECG, not with ST-T disease or a wide QRS
-    hyperK: { group: 'electro', skill: 'conditions', rating: 80, id: 'hyperK', elec: ['hyperK', 1], link: 'hyperK=mild', excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['V2', 'V3', 'V4', 'II'], line: 'Tall, narrow-based, peaked T waves: hyperkalemia (K about 6–7).' },
-    hyperK2: { group: 'electro', skill: 'conditions', rating: 160, id: 'hyperK', elec: ['hyperK', 2], link: 'hyperK=severe', optional: ['avb1', 'ivcd'], excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['II', 'V1', 'V3'], line: 'Peaked T waves with flattened P waves, a long PR and a wide QRS: severe hyperkalemia (K above 7). Treat now.' },
-    hypoK: { group: 'electro', skill: 'conditions', rating: 120, id: 'hypoK', elec: ['hypoK', 1], struct: 'hypoK', optional: ['nsstt', 'longqt'], excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['V2', 'V3'], line: 'Flat T waves followed by prominent U waves in V2–V3: hypokalemia.' },
+    hyperK: { group: 'electro', skill: 'conditions', rating: 80, id: 'hyperK', elec: ['hyperK', 1], link: 'hyperK=mild', excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['V2', 'V3', 'V4', 'II'], line: 'Hyperkalemia: Tall, narrow-based, peaked T waves.' },
+    hyperK2: { group: 'electro', skill: 'conditions', rating: 160, id: 'hyperK', elec: ['hyperK', 2], link: 'hyperK=severe', optional: ['avb1', 'ivcd'], excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['II', 'V1', 'V3'], line: 'Severe hyperkalemia: Peaked T waves, flat P waves, a long PR and a wide QRS.' },
+    hypoK: { group: 'electro', skill: 'conditions', rating: 120, id: 'hypoK', elec: ['hypoK', 1], struct: 'hypoK', optional: ['nsstt', 'longqt'], excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['V2', 'V3'], line: 'Hypokalemia: Flat T waves with prominent U waves.' },
     hypoCa: { group: 'electro', skill: 'conditions', rating: 120, adv: ADV, id: 'hypoCa', elec: ['hypoCa', 1], struct: 'hypoCa', optional: ['longqt'], excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['II', 'V3'], caliper: 'qt', line: 'Long QTc from a long, flat ST segment with a normal T wave: hypocalcemia.' },
     hyperCa: { group: 'electro', skill: 'conditions', rating: 140, adv: ADV, id: 'hyperCa', elec: ['hyperCa', 1], struct: 'hyperCa', excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['II', 'V3'], caliper: 'qt', line: 'Short QTc: the T wave starts almost at the end of the QRS (short ST segment): hypercalcemia.' },
-    hypothermia: { group: 'electro', skill: 'conditions', rating: 140, adv: ADV, id: 'hypothermia', elec: ['hypothermia', 1], struct: 'hypothermia', cold: true, optional: ['longqt', 'avb1'], excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['II', 'V4', 'V5'], line: 'J (Osborn) waves at the end of the QRS with bradycardia and a long QT: hypothermia.' },
-    brugada: { group: 'brugada', skill: 'conditions', rating: 80, dx: 'Brugada type 1', brugada: true, struct: 'brugada', excl: ['isch', 'peri'], leads: ['V1', 'V2'], line: 'Coved ST elevation ≥ 2 mm in V1–V2 into a negative T: Brugada pattern.' },
+    hypothermia: { group: 'electro', skill: 'conditions', rating: 140, adv: ADV, id: 'hypothermia', elec: ['hypothermia', 1], struct: 'hypothermia', cold: true, optional: ['longqt', 'avb1'], excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['II', 'V4', 'V5'], line: 'Hypothermia: J (Osborn) waves, bradycardia and a long QT.' },
+    brugada: { group: 'brugada', skill: 'conditions', rating: 80, dx: 'Brugada type 1', brugada: true, struct: 'brugada', excl: ['isch', 'peri'], leads: ['V1', 'V2'], line: 'Brugada pattern: Coved pattern in V1 and V2.' },
   };
   // (testers' round 1: fewer hypertrophy, Brugada and atrial enlargement; more ST depression, T changes,
   // WPW and ectopy)
@@ -4860,11 +4860,12 @@ return module.exports; })();
       // timed events in the strip: the rhythm's own (a sinus pause) and ectopic beats
       const events = [...(R.at || []), ...rec.abn.flatMap((a) => ABN[a.k].at || [])].map(([t, fn]) => ({ t, fn }));
       const ect = rec.abn.find((a) => ABN[a.k].ectopy);
-      let repeat = null;
+      let repeat = null, ectCell = null;
       if (ect) {
         const er = LH.rng((rec.seed ^ 0xec70) >>> 0), A = M.A, kind = ABN[ect.k].ectopy, rr = 60000 / (R.rate ? rec.rate : 72), afl = AF_FL.includes(rec.rhythm);
         const pickCell = (f) => { const pool = []; for (let c = 0; c < M.nVox; c++) if (f(c)) pool.push(c); return pool[Math.floor(er() * pool.length)]; };
         const cell = ['pac', 'acouplet', 'abig', 'atrig', 'arun'].includes(kind) ? pickCell((c) => M.kind[c] === LH.KIND.ATRIAL && !M.seg[c]) : pickCell((c) => M.kind[c] === LH.KIND.VENT && A.epi[c]);
+        ectCell = cell;
         // a PVC ~0.6 RR after the last QRS (after its T wave, before the next sinus beat conducts); a PAC ~0.65 RR
         // after the last P wave; a couplet: a second PVC 380 ms after the first
         const fire = () => {
@@ -4927,7 +4928,7 @@ return module.exports; })();
       }
       const inStrip = (x) => x.on - t0 >= 0 && x.on - t0 < strip;
       const rel = (x) => ({ on: x.on - t0, last: x.last - t0, end: x.repEnd ? x.repEnd - t0 : null, n: x.n });
-      return { S, M, rec12, t0, A: [...atr].filter(inStrip).sort((a, b) => a.on - b.on).map(rel), V: [...ven].filter(inStrip).sort((a, b) => a.on - b.on).map(rel), stims: stims.map((x) => ({ ...x, t: x.t - t0 })), foci: [...fired].filter((x) => x.t - t0 >= 0 && x.t - t0 < strip).map((x) => ({ t: x.t - t0, cell: x.cell })) };
+      return { S, M, rec12, t0, A: [...atr].filter(inStrip).sort((a, b) => a.on - b.on).map(rel), V: [...ven].filter(inStrip).sort((a, b) => a.on - b.on).map(rel), ectCell, stims: stims.map((x) => ({ ...x, t: x.t - t0 })), foci: [...fired].filter((x) => x.t - t0 >= 0 && x.t - t0 < strip).map((x) => ({ t: x.t - t0, cell: x.cell })) };
     }
     // a 3.6 s sinus beat of the same heart (measurements for the fast tachycardias, whose T runs into the next QRS)
     // the twin's strip: long enough for a median of about four beats at the scenario's rate (3–6 s; irregular rhythms 6 s),
@@ -5458,6 +5459,49 @@ return module.exports; })();
         if (ks.includes('rbbb') && ks.includes('lafb')) optional.add('bifascicular');
       }
       const crits = new Map();
+      // (key lines outside ischaemia: the finding, its criterion, then this ECG's measurement in brackets (the author,
+      // 2026-12-01: "First degree AV block: PR >200 ms (240 ms)"); ectopic beats: which beats, and a PVC's ventricle)
+      const mmOf = (v) => (v * 10).toFixed(1), qtcOf = () => (r && r.m.qtc ? ` (${r.m.qtc} ms)` : '');
+      const criteriaLine = (k) => {
+        const m = r ? r.m : {}, L = r ? r.L : null, pr = shownPR, has = (v) => v !== null && v !== undefined, ax = has(m.axis) ? String(m.axis).replace('-', '−') : null;
+        switch (k) {
+          case 'avb1': return has(pr) ? `First-degree AV block: PR > 200 ms (${pr} ms).` : null;
+          case 'lafb': return has(ax) ? `Left anterior fascicular block: Axis −45 to −90° (${ax}°).` : null;
+          case 'lpfb': return has(ax) ? `Left posterior fascicular block: Axis 90 to 180° (${ax}°).` : null;
+          case 'lbbb': return has(m.qrs) ? `Left bundle branch block: QRS ≥ 120 ms (${m.qrs} ms), broad notched R in I and V6, deep QS in V1.` : null;
+          case 'rbbb': return has(m.qrs) ? `Right bundle branch block: QRS ≥ 120 ms (${m.qrs} ms), rsR′ in V1, broad S in I and V6.` : null;
+          case 'wpw': return has(pr) && has(m.qrs) ? `WPW pattern: PR < 120 ms (${pr} ms), delta wave, QRS ≥ 110 ms (${m.qrs} ms).` : null;
+          case 'lvh': return L ? `Left ventricular hypertrophy: S V1 + R V5/V6 ≥ 35 mm (${mmOf(L.V1.S + Math.max(L.V5.R, L.V6.R))} mm).` : null;
+          case 'rvh': return has(ax) ? `Right ventricular hypertrophy: Axis > 90° (${ax}°) with a dominant R in V1.` : null;
+          case 'rae': return m.pAmp ? `Right atrial enlargement: P ≥ 2.5 mm in II (${mmOf(m.pAmp.II)} mm).` : null;
+          case 'lae': return has(m.pdur) ? `Left atrial enlargement: Notched P ≥ 120 ms (${m.pdur} ms).` : null;
+          case 'bae': return m.pAmp && has(m.pdur) ? `Biatrial enlargement: P ≥ 2.5 mm and ≥ 120 ms in II (${mmOf(m.pAmp.II)} mm, ${m.pdur} ms).` : null;
+          case 'hypoCa': return `Hypocalcemia: Long QTc${qtcOf()} from a long, flat ST segment.`;
+          case 'hyperCa': return `Hypercalcemia: Short QTc${qtcOf()}, short ST segment.`;
+          default: return null;
+        }
+      };
+      const ectopyLine = (kind, set) => {
+        const ev = [...set].sort((x, y) => x.on - y.on), ns = ev.map((v) => V.indexOf(v) + 1).filter((n) => n > 0);
+        if (!ns.length) return null;
+        const vent = !['pac', 'acouplet', 'abig', 'atrig', 'arun'].includes(kind), from = sim.ectCell >= 0 && M.A.label[sim.ectCell] === LH.LAB.RV ? 'the right ventricle' : 'the left ventricle';
+        const beats = ns.length > 1 ? `Beats ${andList(ns)}` : `Beat ${ns[0]}`, run = `Beats ${ns[0]}–${ns[ns.length - 1]}`;
+        const rate = ev.length > 1 ? Math.round(60000 * (ev.length - 1) / (ev[ev.length - 1].on - ev[0].on)) : null;
+        const wide = `wide complex QRS from ${from}`, early = 'early P of another shape with a narrow QRS';
+        switch (kind) {
+          case 'pvc': return `Premature ventricular complex${ns.length > 1 ? 'es' : ''}: ${beats}, ${wide}.`;
+          case 'couplet': return `Ventricular couplet: ${beats}, ${wide}.`;
+          case 'vbig': return `Ventricular bigeminy: Every second beat a ${wide} (${beats.toLowerCase()}).`;
+          case 'vtrig': return `Ventricular trigeminy: Every third beat a ${wide} (${beats.toLowerCase()}).`;
+          case 'nsvt': return `Non-sustained ventricular tachycardia: ${run}, ${wide}${rate ? ` at ${rate}/min` : ''}.`;
+          case 'pac': return `Premature atrial complex${ns.length > 1 ? 'es' : ''}: ${beats}, ${early}.`;
+          case 'acouplet': return `Atrial couplet: ${beats}, early P waves of another shape with a narrow QRS.`;
+          case 'abig': return `Atrial bigeminy: Every second beat an ${early} (${beats.toLowerCase()}).`;
+          case 'atrig': return `Atrial trigeminy: Every third beat an ${early} (${beats.toLowerCase()}).`;
+          case 'arun': return `Short run of SVT: ${run}, narrow complexes${rate ? ` at ${rate}/min` : ''} with abnormal P waves.`;
+          default: return null;
+        }
+      };
       // (sinus tachycardia with a block or pre-excitation: the P sits on the previous T and the reader's PR is unreliable;
       // the PR is taken from the engine, for the criteria and for the PR shown with the ECG and on its caliper)
       let enginePR = null;
@@ -5503,7 +5547,7 @@ return module.exports; })();
           if (!(longest >= 1.6 * medPP)) { const f = dropOr(a, `sinus pause not seen (longest P–P ${Math.round(longest)} ms)`, 'criteria'); if (f) return f; continue; }
           if (!!rec.pauseEscape !== esc.length > 0) { const f = dropOr(a, `${esc.length} escape beats in a pause ${rec.pauseEscape ? 'with' : 'without'} escape`, 'criteria'); if (f) return f; continue; }
           findings.push({ id: d.id, skill: d.skill }); mark(d.id, ['II']);
-          lines[d.id] = esc.length ? 'A sudden pause with no P wave, not a multiple of the P–P interval, ended by a narrow junctional escape beat (no P before it), then sinus beats resume: sinus pause with junctional escape.' : d.line;
+          lines[d.id] = esc.length ? 'Sinus pause with junctional escape: A pause that is not a multiple of the P–P interval, ended by a narrow beat with no P wave.' : d.line;
           if (esc.length) optional.add('escape');
           continue;
         }
@@ -5532,7 +5576,7 @@ return module.exports; })();
           // under another finding: not kept; none fired leaves nothing to name)
           if (!ok && asIs && ect.size > 0) return fail(`${a.k}: ${ect.size} ectopic beats on the ECG, not as planned (${wide.length} wide, ${early.length} premature)`, 'criteria');
           if (!ok) { const f = dropOr(a, `${a.k}: ectopic beats did not show as planned (${ect.size} of ${want})`, 'criteria'); if (f) return f; continue; }
-          findings.push({ id: d.id, skill: d.skill }); mark(d.id, ['II', 'V1']); lines[d.id] = d.line;
+          findings.push({ id: d.id, skill: d.skill }); mark(d.id, ['II', 'V1']); lines[d.id] = ectopyLine(d.ectopy, ect) || d.line;
           if (d.ectopy === 'couplet') optional.add('pvc');
           if (d.ectopy === 'acouplet') optional.add('pac');
           for (const o of d.optional || []) optional.add(o);
@@ -5638,7 +5682,7 @@ return module.exports; })();
           // (the textbook leads, where the twin shows the change; else the leads that change most)
           const tl = tw ? d.leads.filter((l) => tw.per[l] >= 0.3 * tw.max) : d.leads;
           mark(d.id || a.k, c.leads || (tl.length ? tl : tw ? tw.top : d.leads));
-          lines[d.id || a.k] = d.line;
+          lines[d.id || a.k] = criteriaLine(a.k) || d.line;
         }
       }
       // (as is: the planned ischaemia did not meet its own criteria but the ECG still shows ischaemic changes. They are asked as
@@ -5691,7 +5735,7 @@ return module.exports; })();
           optional.add(id); if (!lines[id] && shown.length) lines[id] = said[id](shown);
         }
       }
-      if (!R.pRhythm && lines.pericarditis) lines.pericarditis = 'Diffuse concave ST elevation with ST depression in aVR (no PR segment to read): pericarditis.';
+      
       // measurements: rate from the engine; intervals and axis from the median beat
       const sm = R.vf ? null : R.tachy ? sinusRead(M).m : r.m;
       const m = R.vf ? { rate: null, pr: null, qrs: null, qtc: null, axis: null } : { rate, pr: R.pRhythm ? shownPR : null, qrs: R.vt || R.poly ? null : sm.qrs, qtc: R.noP ? null : R.tachy || R.block || R.at || rec.abn.some((x) => ABN[x.k].pause || ABN[x.k].ectopy || ABN[x.k].sinusNode) || ['af', 'flutter', 'mat'].includes(rec.rhythm) || !r || r.m.qtc < 320 || r.m.qtc > 620 ? null : r.m.qtc, axis: R.vt || wideEsc || R.poly ? null : sm.axis };
@@ -5718,7 +5762,7 @@ return module.exports; })();
       if (dropped.size) key.notAsked = [...dropped].map(([a, why]) => ({ id: ABN[a.k].id || a.k, site: a.site ? MI_SITES[a.site].name : null, what: WHAT[a.k] && a.site ? WHAT[a.k](MI_SITES[a.site].name) : null,
         reason: /barely changes/.test(why) ? 'small' : /ectopic beats|pause|SA exit/.test(why) ? 'beats' : 'criteria', detail: (why.match(/\(([^()]*(\([^()]*\)[^()]*)*)\)\s*$/) || [])[1] || '' }));   // (named: no credit, no penalty: it cannot be judged on this ECG)
       // (as is: a first-degree block the graded AV node produced instead of the block asked for is a finding)
-      if (avFirst && !findings.some((f) => f.id === 'avb1')) { findings.push({ id: 'avb1', skill: 'conduction' }); lines.avb1 = ABN.avb1.line || 'PR over 200 ms with every P conducted: first-degree AV block.'; optional.delete('avb1'); }
+      if (avFirst && !findings.some((f) => f.id === 'avb1')) { findings.push({ id: 'avb1', skill: 'conduction' }); lines.avb1 = criteriaLine('avb1') || ABN.avb1.line; optional.delete('avb1'); }
       // (the rating and skills from what is asked: an abnormality that did not come out does not count)
       const kept = { ...rec, abn: rec.abn.filter((a) => !dropped.has(a)) };
       for (const [a, why] of dropped) checks.push(`not asked (${a.k}): ${why}`);
