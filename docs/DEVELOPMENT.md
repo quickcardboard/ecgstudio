@@ -3647,3 +3647,11 @@ wide-escape complete block: secondary ST-T, skipped as the key leaves the bundle
 
 The app's version goes from 1.0.1 to 1.0.2 for a Google Play release carrying the answer-key fixes of round 9 (and the
 tremor and fast-LBBB fixes of round 7): paying users read Training from the app's own copy of the pages.
+
+## claude/adoring-faraday-b281vx round 11: hyperacute T saved as an open item (2026-12-01)
+
+From the self-test's frequency breakdown (214 kept, 26 rejected of 240): hyperacute T was asked in 0 of 9 planned ECGs.
+The author: an engine fix, saved for later (handoff, open items). Also measured for the author, no change: a narrowing's
+time course on the app's heart (pLAD, pRCA; 0.25 h to 30 days): ST depression and T change peak at about 1 h, the inner wall
+past the death threshold dies by 6 h (pLAD 1935 cells, pRCA 222: a subendocardial infarct, no Q waves), and by 24–48 h the
+ST is within about 0.5 mm of baseline and the T back to normal, staying so to 30 days.
