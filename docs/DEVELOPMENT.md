@@ -3706,3 +3706,14 @@ gone. The ST depression chips (ST depression, reciprocal, posterior MI) beside a
 or lateral STEMI, "Consider right sided involvement" (ST elevation of 1 mm or more in V1 with an inferior STEMI; also on the
 STEMI chip; III above II was dropped as a trigger: it points to the RCA, not the right ventricle), and any other depressed
 leads. Not with LBBB (Sgarbossa). Checked on 12 rebuilt items and two proximal RCA STEMIs (V1 +2.1 mm: right sided shown).
+
+## claude/adoring-faraday-b281vx round 15: the other findings' lines: finding, criterion, measurement (2026-12-01)
+
+The author: outside ischaemia, show the finding, then the criterion, then this ECG's measurement ("First degree AV block:
+PR >200 ms (240 ms)"; "Left anterior fascicular block: Axis −30 to −90 (−60)"); a PVC names its beat and ventricle; the
+cause matters less than the criteria. `criteriaLine` (avb1, LAFB, LPFB, LBBB, RBBB, WPW, LVH, RVH, RAE, LAE, BAE, hypo- and
+hypercalcaemia with the QTc) states the threshold the key checks (LAFB −45 to −90°, the ACC/AHA cut-off the key uses, not
+−30) with the measured value; `ectopyLine` gives the beat numbers on the 10 s strip and, for ventricular beats, the chamber
+of the simulation's ectopic focus (`sim.ectCell`, left or right ventricle; one focus per ECG); runs give their rate.
+Static lines in the same style: pericarditis "Diffuse concave ST elevation", Brugada "Coved pattern in V1 and V2", hyper-
+and hypokalaemia, hypothermia, SA exit block, sinus pause. Checked on one built item per finding (31). Rhythm lines unchanged.

@@ -86,6 +86,10 @@ author; this file is the current state. Other documents, only when the task need
   (ST elevation in V1 with an inferior STEMI; also on the STEMI chip). No "do a 15-lead ECG".
 - Never write "ST depression does not localise the artery"; no management or scoring asides ("treat it as a STEMI",
   "urgent", "repeat the ECG").
+- Outside ischaemia: **the finding, its criterion, then this ECG's measurement in brackets** ("First-degree AV block: PR >
+  200 ms (242 ms)."; "Left anterior fascicular block: Axis −45 to −90° (−60°)."; the criteria are the ones the key checks).
+  Ectopic beats: which beats, and a ventricular beat's ventricle ("Premature ventricular complexes: Beats 4 and 9, wide
+  complex QRS from the left ventricle."). The cause matters less than the criteria. Rhythm lines unchanged.
 
 ## Settled questions (check here before proposing a rebuild)
 
