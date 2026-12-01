@@ -56,6 +56,8 @@ author; this file is the current state. Other documents, only when the task need
 
 ## Open items
 
+- **Answer-key self-test** (`tools/keyaudit_gen.js`, `tools/keyaudit_check.js`; CLAUDE.md, Validation): rerun it after any
+  generator or engine change that touches Training. 2026-12-01: 0 errors in 196 readable items (was 31 in 220).
 - **AVNRT rate follows the sinus rate** (~165/min at 60–72, up to ~215 at 150: the sinus rate sets the AV node's tone).
   The author wants 150–180 but said to leave it for now. Likely fix: hold the node's tone fixed while AVNRT runs.
 - **Variable-block flutter** often reads as AF (4 of 6 strips rebuilt): its flutter waves could be made clearer.

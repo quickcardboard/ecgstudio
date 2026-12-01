@@ -722,9 +722,11 @@
     // author's problem report 2026-11-30, old proximal circumflex infarct: II and aVF named). The others stay accepted.)
     const qClear = (n, x) => n === 'V2' || n === 'V3' || x.qs || (x.q.amp <= -0.1 && (x.q.dur >= 40 || (x.q.dur >= 30 && -x.q.amp >= 0.5 * Math.max(x.R, x.S))));
     const qNamed = (ls, L) => ls.filter((n) => qClear(n, L[n]));
-    // (ST depression seen, to accept it as also true: horizontal or downsloping as asked, or still 1 mm down at J+80 (an
-    // upsloping 2 mm depression in V3 is still ST depression to the eye: the author's problem report 2026-11-30))
-    const stdSeen = (L) => contiguous(LEADS.filter((n) => n !== 'aVR' && L[n].stJ <= -0.1 && (L[n].st80 - L[n].stJ < 0.05 || L[n].st80 <= -0.1)));
+    // (ST depression seen, to accept it as also true: horizontal or downsloping as asked, or upsloping but still down at J+80
+    // (an upsloping 2 mm depression in V3 is still ST depression to the eye: the author's problem report 2026-11-30))
+    // (1 mm as shown on the key's own measurements (0.95 rounds to 1.0); upsloping counts while still 0.5 mm down at J+80: the
+    // reciprocal inferior depression of a recent anterior infarct, 1.8 mm at J, 0.8 mm at J+80, is named by readers)
+    const stdSeen = (L) => contiguous(LEADS.filter((n) => n !== 'aVR' && L[n].stJ <= -0.095 && (L[n].st80 - L[n].stJ < 0.05 || L[n].st80 <= -0.05)));
     // (ischaemic changes a reader would name: an ischaemic finding left unasked with these on the ECG makes a key that marks a
     // true answer wrong, so such an item is not kept)
     const ischSeen = (L) => [steLeads(L), stdSeen(L), qNamed(qLeads(L), L), twiLeads(L)].some((ls) => contiguous(ls).length >= 2);
