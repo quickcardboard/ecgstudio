@@ -283,19 +283,22 @@ function trackOf(clipsDir, name) { if (!tracks[name]) { const f = path.join(clip
 function callout(box, clipName, k, at, target, label, off, clipsDir) {
   const tr = trackOf(clipsDir, clipName)[Math.max(0, Math.min(k, trackOf(clipsDir, clipName).length - 1))] || {};
   const sx = (box.w - 2 * box.b) / CLIPS[clipName][0];
-  let cx, cy, rx, ry;
+  let cx, cy, r;
   if (typeof target === 'string') {
     const v = tr[target]; if (!v) return '';
-    if (v.w !== undefined) { cx = v.x + v.w / 2; cy = v.y + v.h / 2; rx = v.w * 0.56; ry = v.h * 0.56; if (target === 'heart') { rx = Math.min(rx, v.w * 0.42); ry = Math.min(ry, v.h * 0.4); } }
-    else { cx = v.x; cy = v.y; rx = ry = 30; }
-  } else { [cx, cy] = target.pt; rx = ry = target.r; }
-  const X = box.b + cx * sx, Y = box.b + cy * sx, RX = rx * sx, RY = ry * sx;
-  const c = ease(seg(at, [0, 0.4])), l = ease(seg(at, [0.3, 0.6])), tx = ease(seg(at, [0.45, 0.75]));
-  const ang = Math.atan2(off[1], off[0]), ex = X + Math.cos(ang) * RX, ey = Math.sin(ang) * RY + Y;   // the line starts on the ellipse
-  const lx = X + off[0], ly = Y + off[1], per = Math.PI * (3 * (RX + RY) - Math.sqrt((3 * RX + RY) * (RX + 3 * RY)));
-  return `<svg class="call" width="1" height="1"><ellipse cx="${X}" cy="${Y}" rx="${RX}" ry="${RY}" fill="none" stroke="#fff" stroke-width="12" stroke-opacity="0.85" stroke-dasharray="${per}" stroke-dashoffset="${per * (1 - c)}" transform="rotate(-90 ${X} ${Y})"/>`
-    + `<ellipse cx="${X}" cy="${Y}" rx="${RX}" ry="${RY}" fill="none" stroke="${PINK}" stroke-width="6" stroke-dasharray="${per}" stroke-dashoffset="${per * (1 - c)}" transform="rotate(-90 ${X} ${Y})"/>`
-    + (l > 0 ? `<line x1="${ex}" y1="${ey}" x2="${lerp(ex, lx, l)}" y2="${lerp(ey, ly, l)}" stroke="#fff" stroke-width="9" stroke-opacity="0.85" stroke-linecap="round"/><line x1="${ex}" y1="${ey}" x2="${lerp(ex, lx, l)}" y2="${lerp(ey, ly, l)}" stroke="${PINK}" stroke-width="4" stroke-linecap="round"/><circle cx="${lerp(ex, lx, l)}" cy="${lerp(ey, ly, l)}" r="8" fill="${PINK}" stroke="#fff" stroke-width="3"/>` : '')
+    if (v.w !== undefined) { cx = v.x + v.w / 2; cy = v.y + v.h / 2; r = target === 'heart' ? Math.min(v.w, v.h) * 0.4 : Math.min(v.w, v.h * 1.6) * 0.44; }
+    else { cx = v.x; cy = v.y; r = 30; }
+  } else { [cx, cy] = target.pt; r = target.r; }
+  const X = box.b + cx * sx, Y = box.b + cy * sx, R = r * sx;
+  const c = ease(seg(at, [0, 0.4])), l = ease(seg(at, [0.35, 0.65])), tx = ease(seg(at, [0.5, 0.8]));
+  const len = Math.hypot(off[0], off[1]), ux = off[0] / len, uy = off[1] / len;
+  const ex = X + ux * R, ey = Y + uy * R, lx = X + off[0], ly = Y + off[1], per = 2 * Math.PI * R;
+  const x2 = lerp(ex, lx, l), y2 = lerp(ey, ly, l);
+  // (drawn halo under colour: the line's end sits exactly on the circle's stroke)
+  const line = (col, w, op) => (l > 0 ? `<line x1="${ex}" y1="${ey}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" stroke-opacity="${op}" stroke-linecap="round"/>` : '');
+  const ring = (col, w, op) => `<circle cx="${X}" cy="${Y}" r="${R}" fill="none" stroke="${col}" stroke-width="${w}" stroke-opacity="${op}" stroke-dasharray="${per}" stroke-dashoffset="${per * (1 - c)}" transform="rotate(${Math.atan2(uy, ux) * 180 / Math.PI} ${X} ${Y})"/>`;
+  return `<svg class="call" width="1" height="1">${line('#fff', 10, 0.85)}${ring('#fff', 12, 0.85)}${line(PINK, 4, 1)}${ring(PINK, 6, 1)}`
+    + (l > 0 ? `<circle cx="${x2}" cy="${y2}" r="8" fill="${PINK}" stroke="#fff" stroke-width="3"/>` : '')
     + `</svg>` + (tx > 0 ? `<div class="lab" style="left:${lx + (off[0] < -40 ? -20 : off[0] > 40 ? 20 : 0)}px;top:${ly + (Math.abs(off[0]) <= 40 ? (off[1] < 0 ? -34 : 34) : 0)}px;opacity:${tx};transform:translate(${off[0] < -40 ? '-100%' : off[0] > 40 ? '0' : '-50%'}, -50%) translateY(${(1 - tx) * 12}px)">${label}</div>` : '');
 }
 
@@ -307,9 +310,10 @@ function stageState(t, clipsDir) {
     + wave(t, W, H, T.flood3, 1.0, 0.0, [GREEN, '#4fcf8a', GREEN, '#25a862']);
   // devices: slide in with a tilt that settles (a slight overshoot), sway, slide out
   const frame = (name, at) => path.join(clipsDir, name, `f${String(Math.max(0, Math.min(Math.round(at * FPS), Math.round(CLIPS[name][3] * FPS) - 1))).padStart(4, '0')}.jpg`);
-  const device = (box, name, at, inT, outT, dirIn, dirOut, r, z, calls) => {
-    if (t < inT - 0.01 || t > outT + 0.7) return null;
-    const ui = back(Math.min(1, (t - inT) / 0.9)), uo = ease(seg(t, [outT, outT + 0.6]));
+  // (outT null: the device stays until 'gone', when the wave covers the screen, and does not slide out)
+  const device = (box, name, at, inT, outT, dirIn, dirOut, r, z, calls, gone = Infinity) => {
+    if (t < inT - 0.01 || t >= gone || (outT !== null && t > outT + 0.7)) return null;
+    const ui = back(Math.min(1, (t - inT) / 0.9)), uo = outT === null ? 0 : ease(seg(t, [outT, outT + 0.6]));
     const tx = (1 - ui) * dirIn[0] + uo * dirOut[0], ty = (1 - ui) * dirIn[1] + uo * dirOut[1] + Math.sin(t * 1.1) * 5;
     return { ...box, r, z, src: 'file://' + frame(name, at), tx, ty, ry: (1 - ui) * -18 + uo * 14 + Math.sin(t * 0.7) * 1.2, rz: (1 - ui) * 6 - uo * 4, sc: 1 + 0.015 * seg(t, [inT, outT]), calls };
   };
@@ -320,8 +324,9 @@ function stageState(t, clipsDir) {
   }).join('');
   const devs = { phoneDev: null, tabletDev: null };
   if (t < T.both[0] - 0.1) {
-    devs.phoneDev = device(L.phone, 'phoneSim', t - T.phone[0], T.phone[0], T.wipe2[0], [300, 700], [-1500, 80], 54, 3, callsFor('phone', L.phone, 'phoneSim'));
-    devs.tabletDev = device(L.tablet, 'tabletSim', t - T.tablet[0], T.tablet[0], T.flood3[0], [900, 300], [-300, 900], 40, 2, callsFor('tablet', L.tablet, 'tabletSim'));
+    const covered = (w) => (w[0] + w[1]) / 2;   // (the moment a wave covers the whole screen)
+    devs.phoneDev = device(L.phone, 'phoneSim', t - T.phone[0], T.phone[0], null, [300, 700], [0, 0], 54, 3, callsFor('phone', L.phone, 'phoneSim'), covered(T.wipe2));
+    devs.tabletDev = device(L.tablet, 'tabletSim', t - T.tablet[0], Math.max(T.tablet[0], covered(T.wipe2)), null, [900, 300], [0, 0], 40, 2, callsFor('tablet', L.tablet, 'tabletSim'), covered(T.flood3));
   } else {
     devs.tabletDev = device(L.bothTablet, 'tabletTrain', t - T.both[0], T.both[0], T.outro[0], [900, -200], [600, -900], 36, 2, '');
     devs.phoneDev = device(L.bothPhone, 'phoneTrain', t - T.both[0], T.both[0] + 0.25, T.outro[0], [300, 900], [300, 1100], 44, 3, '');
