@@ -45,8 +45,8 @@ const FORMATS = {
     tablet: { w: 1160, h: 725, x: 690, y: 178 },                 // (the tablet scene: device right, text left)
     bothTablet: { w: 1000, h: 625, x: 820, y: 150 }, bothPhone: { w: 330, h: 714, x: 660, y: 300 },
     text: { x: 140, y: 420, w: 560, small: 34, bold: 76 },
-    cards: { phone: [[1070, 260], [1770, 330], [1040, 560], [1770, 640]], tablet: [[930, 150], [1640, 140], [1760, 960]],
-      both: [[960, 105], [1210, 105], [1290, 905], [1640, 905]] },
+    cards: { phone: [[1070, 260], [1770, 330], [1040, 560], [1770, 640]], tablet: [[930, 150], [1640, 140], [1480, 985]],
+      both: [[960, 105], [1210, 105], [1160, 935], [1560, 935]] },
   },
 };
 const L = FORMATS[FORMAT];
@@ -209,7 +209,7 @@ html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; backgro
 .card { position: absolute; display: flex; align-items: center; gap: 16px; padding: 18px 26px 18px 18px; border-radius: 22px; background: #fff;
   box-shadow: 0 18px 40px rgba(20,30,50,0.16), 0 3px 10px rgba(20,30,50,0.1); font: 600 28px/1.1 'IBM Plex Sans', sans-serif; color: #17202a; white-space: nowrap; transform-origin: 50% 50%; }
 .card .ic { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; }
-.card.img { padding: 10px; background: #0b131a; } .card.img img { display: block; border-radius: 14px; max-height: 120px; }
+.card.img { padding: 10px; background: #0b131a; } .card.img img { display: block; border-radius: 14px; max-height: 110px; max-width: 420px; }
 .card.leads { gap: 8px; padding: 16px 20px; font: 700 24px 'IBM Plex Sans Condensed', sans-serif; }
 .card.leads span { padding: 8px 12px; border-radius: 10px; background: #fde7ec; color: #c2304f; }
 .card.strip { padding: 14px; } .card.strip svg { display: block; }
@@ -366,6 +366,8 @@ function stageState(t, clipsDir, cardsDir) {
   const devHtml = (id, box, r, b) => `<div class="dev" id="${id}" style="--r:${r}px;--b:${b}px"><div class="frame"></div><img class="scr"></div>`;
   fs.writeFileSync(f('.stage.html'), `<!doctype html><html><head><meta charset="utf-8"><style>${STAGE_CSS(W, H)}</style></head><body><div id="bg"></div>${devHtml('tabletDev', L.tablet, 40, 18)}${devHtml('phoneDev', L.phone, 56, 13)}<div id="cards"></div><div id="text"></div><div id="logo"></div></body></html>`);
   await page.goto('file://' + f('.stage.html'));
+  // (the fonts load before the first frame: with font-display block, text drawn before they arrive is invisible)
+  await page.evaluate(() => Promise.all(["700 120px 'IBM Plex Sans Condensed'", "500 40px 'IBM Plex Sans'", "600 28px 'IBM Plex Sans'", "700 52px 'IBM Plex Sans'"].map((f) => document.fonts.load(f))));
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(STAGE_JS);
   const times = PREVIEW || Array.from({ length: Math.round(TOTAL * FPS) }, (_, k) => k / FPS);
@@ -374,6 +376,7 @@ function stageState(t, clipsDir, cardsDir) {
     '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-c:a', 'aac', '-shortest', '-movflags', '+faststart', f(`ecgstudio-showcase-${FORMAT}.mp4`)], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (const [k, t] of times.entries()) {
     await page.evaluate((s) => window.__render(s), stageState(t, clipsDir, cardsDir));
+    if (process.env.SHOW_DEBUG) console.log(t, await page.evaluate(() => [...document.querySelectorAll('#logo > *')].map((e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return `${e.className} ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} op${c.opacity} vis${c.visibility} col${c.color}`; }).join(' | ')));
     const r = await cdp.send('Page.captureScreenshot', { format: PREVIEW ? 'png' : 'jpeg', quality: PREVIEW ? undefined : 95 });
     if (PREVIEW) fs.writeFileSync(f(`stage-${t.toFixed(2)}.png`), Buffer.from(r.data, 'base64'));
     else if (!ff.stdin.write(Buffer.from(r.data, 'base64'))) await new Promise((res) => ff.stdin.once('drain', res));
