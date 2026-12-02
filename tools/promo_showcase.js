@@ -217,11 +217,11 @@ html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; backgro
 #logo .name span { color: #ef5b7a; } #logo .tag { font-size: 40px; font-weight: 500; color: #5d6b78; margin-top: 18px; min-height: 52px; white-space: nowrap; }
 #logo .row { display: flex; gap: 22px; margin-top: 30px; align-items: center; }
 #logo .url { padding: 18px 42px; border-radius: 999px; background: #ef5b7a; color: #160a0d; font-size: 48px; font-weight: 700; }
+#logo img.store { height: 92px; display: block; }
 #logo .badge { display: flex; align-items: center; gap: 16px; padding: 12px 30px 12px 22px; border-radius: 18px; background: #000; border: 3px solid #a6a6a6; color: #fff; }
 #logo .badge svg { width: 50px; height: 56px; } #logo .badge .t1 { font: 500 19px/1 'IBM Plex Sans'; letter-spacing: 1px; } #logo .badge .t2 { font: 600 40px/1.05 'IBM Plex Sans'; white-space: nowrap; }`;
-const PLAY_SVG = '<svg viewBox="0 0 90 100"><g stroke-linejoin="round" stroke-width="6"><path d="M6 6 L52 50 L6 94 Z" fill="#00a0ff" stroke="#00a0ff"/><path d="M6 6 L67 36 L52 50 Z" fill="#00d26a" stroke="#00d26a"/><path d="M6 94 L52 50 L67 64 Z" fill="#ff3a44" stroke="#ff3a44"/><path d="M52 50 L67 36 L86 47 Q90 50 86 53 L67 64 Z" fill="#ffc400" stroke="#ffc400"/></g></svg>';
-// (a stand-in for Apple's badge artwork: swap in the official badge from Apple's marketing resources before release)
-const APPLE_SVG = '<svg viewBox="0 0 24 24"><path fill="#fff" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>';
+// the stores' official badges (unaltered artwork from Apple's and Google's badge pages)
+const BADGES = { apple: path.join(__dirname, 'promo_assets', 'badge-app-store.svg'), play: path.join(__dirname, 'promo_assets', 'badge-google-play.svg') };
 
 const STAGE_JS = () => {
   const $ = (id) => document.getElementById(id);
@@ -252,7 +252,9 @@ function squares(t, W, H) {
   for (let i = 0; i < 34; i++) {
     const size = 18 + rnd(i) * 90, speed = 14 + (1 - size / 108) * 26, x = rnd(i + 50) * W + Math.sin(t * 0.4 + i) * 18;
     const y = ((rnd(i + 90) * (H + 200) - t * speed) % (H + 200) + H + 200) % (H + 200) - 100, rot = (rnd(i + 130) - 0.5) * 60 + t * (rnd(i + 170) - 0.5) * 24;
-    const col = COLS[Math.floor(rnd(i + 210) * COLS.length)], op = 0.55 + 0.4 * rnd(i + 250);
+    let op = 0.55 + 0.4 * rnd(i + 250); const col = COLS[Math.floor(rnd(i + 210) * COLS.length)];
+    // (behind the logo, the name and the badges of the intro and outro: faded out, so the text stays clean)
+    if (t < T.flood1[0] + 0.3 || t >= T.outro[0]) { const dx = Math.abs(x - W / 2) / 620, dy = Math.abs(y - H / 2) / 380, d = Math.max(dx, dy); op *= Math.max(0, Math.min(1, (d - 0.85) / 0.25)); }
     s += `<rect x="${(-size / 2).toFixed(1)}" y="${(-size / 2).toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" rx="${(size * 0.18).toFixed(1)}" fill="${col}" opacity="${op.toFixed(2)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)})"/>`;
   }
   return `<svg width="${W}" height="${H}">${s}</svg>`;
@@ -346,8 +348,7 @@ function stageState(t, clipsDir) {
     const lt = t - T.outro[0] - 0.3, nm = ease(seg(lt, [0.9, 1.3])), tg = ease(seg(lt, [1.2, 1.6])), ur = back(Math.min(1, Math.max(0, (lt - 1.5) / 0.5)));
     logo = `<div class="mark">${logoSvg(Math.max(0, lt * 1.1))}</div><div class="name" style="opacity:${nm};transform:translateY(${(1 - nm) * 20}px)">ECG <span>Studio</span></div><div class="tag" style="opacity:${tg}">A 3D heart that computes its own ECG</div>`
       + `<div class="row" style="opacity:${Math.min(1, ur)};transform:scale(${0.85 + 0.15 * ur})"><div class="url">ecgstudio.app</div>`
-      + `<div class="badge">${APPLE_SVG}<div><div class="t1">Download on the</div><div class="t2">App Store</div></div></div>`
-      + `<div class="badge">${PLAY_SVG}<div><div class="t1">GET IT ON</div><div class="t2">Google Play</div></div></div></div>`;
+      + `<img class="store" src="file://${BADGES.apple}"><img class="store" src="file://${BADGES.play}"></div>`;
     logoTop = (H - 780) / 2;
   }
   return { bg, fg, devs, text, textCss, logo, logoTop };
