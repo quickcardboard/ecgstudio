@@ -14,6 +14,7 @@ const root = path.resolve(__dirname, '..'), out = path.resolve(process.argv[2] |
 const SKIP = process.argv.includes('--skip-clips');
 const PREVIEW = process.env.SHOW_PREVIEW ? process.env.SHOW_PREVIEW.split(',').map(Number) : null;
 const FORMAT = process.env.SHOW_FORMAT || 'landscape';
+const ONLY = process.env.SHOW_CLIPS ? process.env.SHOW_CLIPS.split(',') : null;   // re-record only these screens
 const FPS = 60, TOTAL = 28;
 
 // ------------------------------------------------------------------ the timeline (s)
@@ -44,7 +45,8 @@ const FORMATS = {
     tablet: { w: 1160, h: 725, x: 690, y: 178 },                 // (the tablet scene: device right, text left)
     bothTablet: { w: 1000, h: 625, x: 820, y: 150 }, bothPhone: { w: 330, h: 714, x: 660, y: 300 },
     text: { x: 140, y: 420, w: 560, small: 34, bold: 76 },
-    cardSlots: { l: [[-300, 120], [-330, 330], [-290, 560], [-320, 760]], r: [[60, 150], [70, 380], [50, 600], [70, 780]] },
+    cards: { phone: [[1070, 260], [1770, 330], [1040, 560], [1770, 640]], tablet: [[930, 150], [1640, 140], [1760, 960]],
+      both: [[960, 105], [1210, 105], [1290, 905], [1640, 905]] },
   },
 };
 const L = FORMATS[FORMAT];
@@ -77,7 +79,9 @@ const STEP_JS = () => {
   let q = []; window.__t = performance.now(); performance.now = () => window.__t;
   window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
   const C = window.ECGStudioApp.tour.controls(), cam = C.object, V = window.THREE.Vector3;
-  const off0 = cam.position.clone().sub(C.target), up = cam.up.clone(), side = new V().crossVectors(up, off0).normalize();
+  let off0, up, side;
+  window.__rebase = () => { off0 = cam.position.clone().sub(C.target); up = cam.up.clone(); side = new V().crossVectors(up, off0).normalize(); };
+  window.__rebase();
   window.__cam = (az, el, dist) => {
     const off = off0.clone().applyAxisAngle(side, -el * Math.PI / 180).applyAxisAngle(up, az * Math.PI / 180).multiplyScalar(dist);
     cam.position.copy(C.target).add(off); cam.up.copy(up); C.update(); cam.lookAt(C.target); C.dispatchEvent({ type: 'change' });
@@ -131,7 +135,7 @@ async function recordTabletSim(browser, url, dir) {
   const grab = enc(dir); let cut = false;
   for (let f = 0; f < Math.round(secs * FPS); f++) {
     const t = f / FPS;
-    if (!cut && t >= 3.0) { cut = true; await pg.evaluate(() => window.ECGStudioApp.tour.cut4()); await pg.evaluate(STEP_JS); }
+    if (!cut && t >= 3.0) { cut = true; await pg.evaluate(() => { window.ECGStudioApp.tour.cut4(); window.__rebase(); }); }
     await pg.evaluate(([dt, c]) => window.__step(dt, c), [1000 / FPS, t < 3.0 ? keys(HEART, t) : keys(HEART2, t)]);
     await grab(P.cdp);
   }
@@ -163,7 +167,9 @@ async function recordPhoneTrain(browser, url, dir, cardsDir) {
   // the home screen's cards (rating, streak) for the stage
   fs.mkdirSync(cardsDir, { recursive: true });
   const shot = async (sel, name) => { const el = await pg.$(sel); if (el) await el.screenshot({ path: path.join(cardsDir, name) }); else console.log('  WARNING: no', sel); };
-  await shot('#hRating', 'rating.png'); await shot('#hStreak', 'streak.png');
+  for (const [sel, name] of [['#hRating', 'rating.png'], ['#hStreak', 'streak.png']]) {   // (the whole card around the number)
+    const el = await pg.evaluateHandle((s) => document.querySelector(s).parentElement, sel); await el.asElement().screenshot({ path: path.join(cardsDir, name) });
+  }
   await pg.evaluate(() => window.ECGTraining.startMode('train')); await pg.waitForTimeout(700);
   const key = (c) => `#kbd [data-k="${c}"]`;
   const TAPS = [[0.9, key('s')], [1.05, key('i')], [1.2, key('n')], [1.7, '#suggest button[data-id="sinus"]'],
@@ -212,7 +218,7 @@ html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; backgro
 #text .bold { font: 700 var(--bold)/1.06 'IBM Plex Sans Condensed', sans-serif; margin-top: 12px; }
 #text .bold span { display: inline-block; }
 #logo { position: absolute; display: flex; flex-direction: column; align-items: center; left: 50%; transform: translateX(-50%); }
-#logo .mark { width: 300px; height: 300px; } #logo .name { font: 700 120px/1 'IBM Plex Sans Condensed', sans-serif; color: #17202a; margin-top: 10px; }
+#logo .mark { width: 300px; height: 300px; } #logo .mark svg { width: 100%; height: 100%; display: block; } #logo .name { font: 700 120px/1 'IBM Plex Sans Condensed', sans-serif; color: #17202a; margin-top: 10px; }
 #logo .name span { color: #ef5b7a; } #logo .tag { font-size: 40px; font-weight: 500; color: #5d6b78; margin-top: 18px; min-height: 52px; white-space: nowrap; }
 #logo .row { display: flex; gap: 24px; margin-top: 34px; align-items: center; }
 #logo .url { padding: 20px 46px; border-radius: 999px; background: #ef5b7a; color: #160a0d; font-size: 52px; font-weight: 700; }
@@ -298,8 +304,8 @@ function stageState(t, clipsDir, cardsDir) {
     CARDS[scene].forEach(([at, kind, a, b], i) => {
       const u = back(Math.min(1, Math.max(0, (t - s0 - at) / 0.55))), v = ease(seg(t, [s1 - 0.55 - 0.06 * i, s1 - 0.15 - 0.06 * i]));
       const k = Math.max(0, u - v * 1.0); if (t - s0 < at || k <= 0.001) return;
-      const side = i % 2 ? 'r' : 'l', slot = L.cardSlots[side][Math.floor(i / 2) + (scene === 'both' ? 1 : 0)];
-      const x0 = box.x + box.w / 2, y0 = box.y + box.h / 2, x1 = side === 'l' ? box.x + slot[0] : box.x + box.w + slot[0], y1 = box.y + slot[1];
+      const [x1, y1] = L.cards[scene][i], side = x1 < box.x + box.w / 2 ? 'l' : 'r';
+      const x0 = box.x + box.w / 2, y0 = box.y + box.h / 2;
       const x = lerp(x0, x1, k) + Math.sin(t * 1.3 + i) * 5, y = lerp(y0, y1, k) + Math.cos(t * 1.1 + i) * 6;
       let inner;
       if (kind === 'icon') inner = `<div class="ic" style="background:${ICONS[a][0]}"><svg viewBox="0 0 24 24" width="34" height="34">${ICONS[a][1]}</svg></div>${b}`;
@@ -341,17 +347,18 @@ function stageState(t, clipsDir, cardsDir) {
   fs.mkdirSync(out, { recursive: true });
   const f = (n) => path.join(out, n), clipsDir = f('clips'), cardsDir = f('cards');
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
-  if (!SKIP || !fs.existsSync(path.join(clipsDir, 'phoneTrain'))) {
+  if (ONLY || !SKIP || !fs.existsSync(path.join(clipsDir, 'phoneTrain'))) {
     // temporary pages: the simulator with the canvas pixel-ratio caps raised; Training with the purchase lock off
     const simTmp = path.join(root, '.rec-index.html'), trTmp = path.join(root, 'app', '.rec-training.html');
     fs.writeFileSync(simTmp, fs.readFileSync(path.join(root, 'index.html'), 'utf8').split('Math.min(1.5, window.devicePixelRatio').join('Math.min(3, window.devicePixelRatio').split('Math.min(2, window.devicePixelRatio').join('Math.min(3, window.devicePixelRatio'));
     fs.writeFileSync(trTmp, fs.readFileSync(path.join(root, 'app', 'training.html'), 'utf8').replace('<meta name="premium" content="1">', '<meta name="premium" content="0">'));
     try {
-      for (const d of ['phoneSim', 'tabletSim', 'phoneTrain']) fs.rmSync(path.join(clipsDir, d), { recursive: true, force: true });
-      console.log('  recording the phone simulator'); await recordPhoneSim(browser, 'file://' + simTmp, path.join(clipsDir, 'phoneSim'));
-      console.log('  recording the tablet simulator'); await recordTabletSim(browser, 'file://' + simTmp, path.join(clipsDir, 'tabletSim'));
-      console.log('  recording Training on a phone'); await recordPhoneTrain(browser, 'file://' + trTmp, path.join(clipsDir, 'phoneTrain'), cardsDir);
-      await shotTabletTrainHome(browser, 'file://' + trTmp, path.join(clipsDir, 'tablet-train-home.jpg'));
+      const want = (d) => !ONLY || ONLY.includes(d);
+      for (const d of ['phoneSim', 'tabletSim', 'phoneTrain']) if (want(d)) fs.rmSync(path.join(clipsDir, d), { recursive: true, force: true });
+      if (want('phoneSim')) { console.log('  recording the phone simulator'); await recordPhoneSim(browser, 'file://' + simTmp, path.join(clipsDir, 'phoneSim')); }
+      if (want('tabletSim')) { console.log('  recording the tablet simulator'); await recordTabletSim(browser, 'file://' + simTmp, path.join(clipsDir, 'tabletSim')); }
+      if (want('phoneTrain')) { console.log('  recording Training on a phone'); await recordPhoneTrain(browser, 'file://' + trTmp, path.join(clipsDir, 'phoneTrain'), cardsDir);
+        await shotTabletTrainHome(browser, 'file://' + trTmp, path.join(clipsDir, 'tablet-train-home.jpg')); }
     } finally { fs.rmSync(simTmp, { force: true }); fs.rmSync(trTmp, { force: true }); }
   }
   // the stage
