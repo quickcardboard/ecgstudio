@@ -110,7 +110,7 @@ async function recordPhoneSim(browser, url, dir) {
   let done = false;
   for (let f = 0; f < Math.round(secs * FPS); f++) {
     const t = f / FPS;
-    await pg.evaluate((c) => window.__step(1000 / FPS, c), keys(HEART, t));
+    await pg.evaluate(([dt, c]) => window.__step(dt, c), [1000 / FPS, keys(HEART, t)]);
     const lad = await pg.evaluate((n) => window.ECGStudioApp.coronaryScreen(n), node);
     const from = { x: w * 0.86, y: h * 0.62 }, u = ease(Math.min(1, Math.max(0, (t - 1.6) / 0.9)));
     const on = t >= 1.5 && t < 4.2, p = { x: lerp(from.x, lad.x, u), y: lerp(from.y, lad.y, u) };
@@ -132,7 +132,7 @@ async function recordTabletSim(browser, url, dir) {
   for (let f = 0; f < Math.round(secs * FPS); f++) {
     const t = f / FPS;
     if (!cut && t >= 3.0) { cut = true; await pg.evaluate(() => window.ECGStudioApp.tour.cut4()); await pg.evaluate(STEP_JS); }
-    await pg.evaluate((c) => window.__step(1000 / FPS, c), t < 3.0 ? keys(HEART, t) : keys(HEART2, t));
+    await pg.evaluate(([dt, c]) => window.__step(dt, c), [1000 / FPS, t < 3.0 ? keys(HEART, t) : keys(HEART2, t)]);
     await grab(P.cdp);
   }
   await P.ctx.close();
