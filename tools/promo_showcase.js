@@ -38,8 +38,8 @@ const TEXT = {
 // ('lad', 'lbb'), a tracked box ('heart', 'ecg') or a fixed point of the clip {pt: [x, y], r} (CSS px of the clip)
 const CALLOUTS = {
   phone: [[0.9, 2.1, 'heart', 'A 3D heart', [-330, -40]], [2.1, 3.2, 'ecg', '12 Lead ECG', [-330, 40]],
-    [3.25, 4.7, 'lad', 'Block an artery', [-330, -30]], [5.0, 7.1, { pt: [150, 640], r: 46 }, 'Watch it change', [-330, 20]]],
-  tablet: [[3.0, 6.0, 'lbb', 'Fully simulated conduction system', [-120, -330]]],
+    [3.25, 4.7, 'lad', 'Block an artery', [-330, -30]], [5.0, 7.1, { pt: [300, 605], r: 50 }, 'Watch it change', [-430, 40]]],   // (the strip scrolls: the newest beats, with the ST elevation, are on the right)
+  tablet: [[3.0, 6.0, 'lbb', 'Fully simulated conduction system', [0, -500]]],   // (the label above the tablet)
   both: [],
 };
 
@@ -50,12 +50,12 @@ const FORMATS = {
   landscape: {
     W: 1920, H: 1080,
     phone: dev(1300, 0, 380, 'phoneSim', 13), tablet: dev(690, 0, 1160, 'tabletSim', 18),
-    bothTablet: dev(640, 0, 1000, 'tabletTrain', 18), bothPhone: dev(1560, 0, 300, 'phoneTrain', 11),
+    bothTablet: dev(705, 0, 900, 'tabletTrain', 16), bothPhone: dev(1640, 0, 255, 'phoneTrain', 10),
     text: { x: 130, y: 420, w: 560, small: 34, bold: 76 },
   },
 };
 const L = FORMATS[FORMAT];
-for (const [k, y] of [['phone', null], ['tablet', null], ['bothTablet', 200], ['bothPhone', 330]]) L[k].y = y === null ? Math.round((L.H - L[k].h) / 2) : y;
+for (const [k, y] of [['phone', null], ['tablet', null], ['bothTablet', 250], ['bothPhone', 300]]) L[k].y = y === null ? Math.round((L.H - L[k].h) / 2) : y;
 
 // ------------------------------------------------------------------ recording the screens
 function enc(dir) { fs.mkdirSync(dir, { recursive: true }); let n = 0; return async (cdp) => {
@@ -205,7 +205,8 @@ html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; backgro
 .dev .frame { position: absolute; inset: 0; border-radius: var(--r); background: #0d1116; box-shadow: 0 40px 90px rgba(20,30,50,0.28), 0 8px 24px rgba(20,30,50,0.18), inset 0 0 0 2px #2a313a; }
 .dev img.scr { position: absolute; left: var(--b); top: var(--b); width: calc(100% - 2 * var(--b)); height: calc(100% - 2 * var(--b)); border-radius: calc(var(--r) - var(--b)); object-fit: fill; background: #0b131a; }
 .dev svg.call { position: absolute; left: 0; top: 0; overflow: visible; }
-.dev .lab { position: absolute; transform: translate(-50%, -50%); font: 700 40px/1.05 'IBM Plex Sans Condensed', sans-serif; color: #17202a; white-space: nowrap; }
+.dev .lab { position: absolute; transform: translate(-50%, -50%); font: 700 40px/1.05 'IBM Plex Sans Condensed', sans-serif; color: #17202a; white-space: nowrap;
+  text-shadow: 0 0 6px #f7f8fb, 0 0 12px #f7f8fb, 0 0 18px #f7f8fb; }
 #text { position: absolute; color: #17202a; z-index: 10; }
 #text .small { font-weight: 500; color: #5d6b78; white-space: nowrap; }
 #text .bold { font: 700 var(--bold)/1.06 'IBM Plex Sans Condensed', sans-serif; margin-top: 12px; }
