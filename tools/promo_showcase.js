@@ -140,7 +140,7 @@ async function recordPhoneSim(browser, url, dir) {
 async function recordTabletSim(browser, url, dir) {
   const [w, h, dsf, secs] = CLIPS.tabletSim, P = await simPage(browser, url, w, h, dsf, 'r=72'), pg = P.pg;
   await pg.evaluate(() => window.ECGStudioApp.tour.outside()); await pg.waitForTimeout(1500);
-  await pg.evaluate(STEP_JS);
+  await pg.evaluate(STEP_JS); await pg.evaluate(POINTER_JS);   // (its helpers measure the boxes; no pointer shows)
   const HEART = [[0, -10, 4, 1.0], [TABLET_CUT, 8, 2, 0.98]], HEART2 = [[TABLET_CUT, -6, 0, 1.0], [secs, 10, -2, 0.96]];
   for (let i = 0; i < 300; i++) await pg.evaluate((c) => window.__step(1000 / 32, c), keys(HEART, 0));
   const grab = enc(dir), track = []; let cut = false, lbbb = false;
