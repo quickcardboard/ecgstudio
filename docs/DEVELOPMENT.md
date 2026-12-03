@@ -3777,3 +3777,43 @@ shock pass, no page errors.
 
 The author asked for the 1.0.2 Play Store file: Android workflow run 45 on `milestone-1` (65647d3, after rounds 7–19),
 release AAB `ecgstudio-release-aab`, version code 45. Handoff updated (the run 37 AAB is out of date).
+
+## claude/beautiful-hypatia-kf0tl9 round 1: the course prototype, units 1–3 (2026-12-03)
+
+The author asked for a prototype of the lessons from their storyboard (Google Doc, units 1–3 edited), on a branch, not
+merged into `milestone-1` until all lessons are complete and ready for testing.
+
+**Where:** the simulator page with `?learn` (home: the lessons and tests), `?learn&lesson=1.2`, `?learn&test=1`. With
+`?learn` the page steps the engine itself (no worker, as `?noworker`), so a beat can be frozen at an exact moment.
+- `src/learn.js`: the player. The storyboard's five layouts are body classes (`lay-A` heart above the lesson sheet,
+  `lay-B` large heart for a tap with one lead below, `lay-C` choices under a small dimmed heart, `lay-D` a graph in the
+  sheet under a smaller heart, `lay-E` no heart: tests); on wide landscape screens the heart sits on the left. Steps carry
+  `kind` (Set-up, Teach, Predict, Watch, Explain), `layout`, `heart` (view, tint, valves, fibrous rings, arteries, leads,
+  speed, pause, quiet heart, pacing, a beat and a freeze `stop` timed from the sinus node, the QRS or a cell), text, parts
+  (shown one after another), strips, graphs (a cell's action potential, live or fixed; pacemaker curves), tap tasks and
+  questions. Tests: tap, choice (with strips or small graphs), order (tap in sequence) and graph (tap the plateau), a
+  score with the lessons to revisit. Progress in localStorage (`ecgstudio.learn`). Handle for tests: `window.ECGLearn`.
+- `src/app.js`, `learnApi()` (`window.ECGStudioApp.learn`): views, tints by region (`LV`, `SEPTUM`, `ANTERIOR`, the
+  artery territories, …), valve and fibrous-ring highlights, artery highlights, a lead subset, page points for rings,
+  picking (lead, conduction system, valve, artery, tissue), a quiet heart (sinus arrest, escapes off) with `stimulate`,
+  live strips. The lessons' strips fit their rows (at most 10 mm/mV; less where 3 mV would not fit) except the paper
+  lesson (3.6), which keeps 10 mm/mV; the lessons draw the heart vector in the frontal plane (what the limb leads see).
+- `src/learn/lessons.json`: the text, word for word from the storyboard where it is in quotation marks.
+- `src/learn/strips.json` from `node tools/learn_strips.js` (the app's heart): 14 strips the choices show, the stimulation
+  sites, and the beat's timing (atria, AV node, His, bundles, QRS; heart vector moments). The tool checks each strip shows
+  what the lesson says (up, down, small; aVF small beside lead I for the right-ventricular beat), that the septal forces
+  point right, the main forces left and down, the late forces up, and that the outer wall recovers first; it refuses to
+  write otherwise.
+
+**Checked** (Playwright, iPhone 13, iPad Mini, desktop 1440×900): every step of lessons 1.1–3.6 and the three tests, no
+page errors. Fixes found doing so: layout D (the action potential lessons) had no heart height of its own and the graph
+was cut off under the buttons; lesson 3.3's question ("what is lead II drawing?") froze the beat 32 ms into the QRS,
+when lead II was 0.2 mV of its 0.86 mV R: the freeze is now at the largest heart vector (42 ms, lead II 0.89 mV), and the
+3D arrow (whose largest part points backward in this model) is drawn in the frontal plane, where it points to +21°;
+tests showed the heart frozen mid-beat (blue/green, which looked like a hint): tests use a quiet, pink heart; the
+choice strips for ventricular-wall beats ran off the strip on desktop: one shared gain per question. Taps checked as
+graded: right ventricle, mitral and aortic valves, RCA (and the circumflex marked wrong), sinus node, AV node, aVF, V1.
+
+Deviations from the storyboard to confirm with the author: 3.6.2 "1mV" written 0.1 mV; the 1.3.4 wrong-tap replies, the
+3.1.2 and 3.2.8 captions and the 3.1.3 note are new wording; the drag-to-order question is tap-to-order; slow motion is
+1/20× as written. Not built yet: Lesson 0, the course as a tab of the app shell.

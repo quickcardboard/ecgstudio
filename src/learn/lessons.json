@@ -1,0 +1,423 @@
+{
+  "note": "The course (src/learn.js, index.html?learn). Text is shown word for word: edit it here. Storyboard: 'ECG course storyboard' (Google Docs), units 1-3. Heart settings per step: view (outside, cut, valves, short, below, left, lad, above, fronthigh), labels, tint (regions, or region: colour), valves, fibrous (on, hi), arteries, leads {show, hi, vector}, speed (1, 0.5, 0.2, 0.1, 0.05), rate, quiet (no beats unless fired), pace (SAN or site:<name> every <ms>), beat (fire once), stop {from: san|qrs|cell, after}, paused, ring, dim. Sites and strips: src/learn/strips.json (tools/learn_strips.js).",
+  "kinds": ["Set-up", "Teach", "Predict", "Watch", "Explain"],
+  "units": [
+    {
+      "id": 1, "title": "The heart and its wiring",
+      "lessons": [
+        {
+          "id": "1.1", "title": "Four chambers",
+          "steps": [
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "outside", "paused": true, "labels": false },
+              "text": "The heart is a pump with four rooms: two on top that collect blood, two below that pumps it out." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "paused": true },
+              "note": "The patient faces you, so their right is on your left.",
+              "parts": [
+                { "text": "Top right (on the patient's right, your left): the right atrium.", "heart": { "tint": ["RA"], "ring": ["RA"] }, "auto": 2600 },
+                { "text": "Below it: the right ventricle.", "heart": { "tint": ["RV"], "ring": ["RV"] }, "auto": 2200 },
+                { "text": "Top left: the left atrium.", "heart": { "tint": ["LA"], "ring": ["LA"] }, "auto": 2200 },
+                { "text": "Below it: the left ventricle.", "heart": { "tint": ["LV", "SEPTUM"], "ring": ["LV"] } }
+              ] },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "paused": true },
+              "parts": [
+                { "text": "The wall between the two ventricles is the septum.", "heart": { "tint": ["SEPTUM"] }, "auto": 2600 },
+                { "text": "The wall between the atria is the interatrial wall.", "heart": { "tint": ["IAS"] }, "auto": 2600 },
+                { "text": "Note how the left ventricle's wall is the thickest: it pumps blood against the higher systemic pressure compared to the right ventricle pumping against only pulmonary pressure", "heart": { "tint": ["LVALL"] } }
+              ] },
+            { "kind": "Predict", "layout": "B", "heart": { "view": "cut", "paused": true },
+              "tap": { "pick": ["tissue"], "items": [
+                { "ask": "Tap the left ventricle.", "target": ["LV"], "wrong": { "RV": "That is the right ventricle. The left ventricle is on your right side of the screen." } },
+                { "ask": "Tap the right atrium.", "target": ["RA"] },
+                { "ask": "Tap the septum.", "target": ["SEPTUM"] },
+                { "ask": "Tap the left atrium.", "target": ["LA"] }
+              ] } },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "cut", "paused": true },
+              "parts": [
+                { "text": "Right side: collects blood from the body and sends it to the lungs.", "heart": { "tint": ["RA", "RV"] }, "auto": 3000 },
+                { "text": "Left side: collects it from the lungs and sends it to the body.", "heart": { "tint": ["LA", "LVALL"] } }
+              ],
+              "button": "Next lesson" }
+          ]
+        },
+        {
+          "id": "1.2", "title": "The valves and the fibrous ring",
+          "steps": [
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "valves", "paused": true },
+              "text": "This view looks down on the heart from above, with the atria lifted off. You are looking at the four valves." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "valves", "paused": true },
+              "parts": [
+                { "text": "Tricuspid valve: right atrium into right ventricle.", "heart": { "valves": ["TV"], "ring": ["TV"] }, "auto": 2600 },
+                { "text": "Mitral valve: left atrium into left ventricle.", "heart": { "valves": ["MV"], "ring": ["MV"] }, "auto": 2600 },
+                { "text": "Pulmonary valve: out of the right ventricle to the lungs.", "heart": { "valves": ["PUV"], "ring": ["PUV"] }, "auto": 2600 },
+                { "text": "Aortic valve: out of the left ventricle to the body.", "heart": { "valves": ["AOV"], "ring": ["AOV"] } }
+              ] },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "valves", "paused": true, "fibrous": "hi" },
+              "text": "The valves sit in a ring of tough, fibrous tissue. This ring does not carry electricity. Remember it: it is why the heart needs a special gate for its signal, which you will meet in lesson 1.4." },
+            { "kind": "Predict", "layout": "B", "heart": { "view": "valves", "paused": true },
+              "tap": { "pick": ["valve"], "items": [
+                { "ask": "Tap the mitral valve.", "target": ["MV"] },
+                { "ask": "Tap the aortic valve.", "target": ["AOV"] },
+                { "ask": "Tap the tricuspid valve.", "target": ["TV"] },
+                { "ask": "Tap the pulmonary valve.", "target": ["PUV"] }
+              ] } },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "valves", "paused": true },
+              "text": "Pathway of a blood cell is: body → superior and inferior vena cava → right atrium → tricuspid valve → right ventricle → pulmonary valves → pulmonary artery → lungs → pulmonary veins → left atrium → mitral valve → left ventricle → aortic → body.",
+              "parts": [
+                { "heart": { "valves": ["TV"], "ring": ["TV"] }, "auto": 1500 },
+                { "heart": { "valves": ["PUV"], "ring": ["PUV"] }, "auto": 1500 },
+                { "heart": { "valves": ["MV"], "ring": ["MV"] }, "auto": 1500 },
+                { "heart": { "valves": ["AOV"], "ring": ["AOV"] }, "auto": 1500 },
+                { "heart": { "valves": [] } }
+              ],
+              "button": "Next lesson" }
+          ]
+        },
+        {
+          "id": "1.3", "title": "The coronary arteries",
+          "steps": [
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "outside", "paused": true, "ring": ["AORTIC_ROOT"] },
+              "text": "The heart muscle needs its own blood supply. It comes from two arteries that leave the aorta just above the aortic valve." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "lad", "paused": true },
+              "parts": [
+                { "text": "The left main splits into two branches soon after exiting the aorta.", "heart": { "view": "left", "arteries": ["LM"], "ring": ["LM"] }, "auto": 3200 },
+                { "text": "The LAD runs down the front and feeds the front wall and most of the septum.", "heart": { "view": "lad", "arteries": ["LAD"], "tint": ["LAD"] }, "auto": 3600 },
+                { "text": "The circumflex wraps around the left side and feeds the side (lateral) wall.", "heart": { "view": "left", "arteries": ["LCX"], "tint": ["LCX"] } }
+              ] },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "below", "paused": true, "arteries": ["RCA"], "tint": ["RCA"] },
+              "text": "The right coronary artery (RCA) wraps around the right side and usually feeds the inferior wall, the right ventricle and the AV node." },
+            { "kind": "Predict", "layout": "B", "heart": { "paused": true },
+              "tap": { "pick": ["artery"], "items": [
+                { "ask": "Tap the artery that feeds the front wall.", "target": ["LAD"], "view": "lad" },
+                { "ask": "Tap the artery that feeds the inferior wall.", "target": ["RCA"], "view": "below" },
+                { "ask": "Tap the artery that feeds the lateral wall.", "target": ["LCX"], "view": "left" }
+              ],
+              "names": { "LAD": "That is the LAD. It feeds the front wall and most of the septum.", "LCX": "That is the circumflex. It feeds the side (lateral) wall.", "RCA": "That is the RCA. It feeds the inferior wall.", "LM": "That is the left main. It splits into the LAD and the circumflex." } } },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "lad", "paused": true, "tint": { "LAD": "gold", "LCX": "teal", "RCA": "violet" } },
+              "text": "Three major arteries feed three major regions of the heart. LAD to the anterior, circumflex to the lateral, and RCA to the inferior”",
+              "button": "Next lesson" }
+          ]
+        },
+        {
+          "id": "1.4", "title": "The wiring",
+          "steps": [
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "cut", "paused": true },
+              "text": "Inside the heart runs a fast wiring system that tells every part when to squeeze.This is the stimulus highway" },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.2 }, "mode": "replace",
+              "parts": [
+                { "text": "The sinus node, located in the right atrium beside the superior vena cava, is the usual pacemaker of the heart, and starts each beat.", "heart": { "beat": "SAN", "stop": { "from": "san", "after": 8 }, "ring": ["SAN"] } },
+                { "text": "The wave spreads across both atria.", "heart": { "stop": { "from": "san", "after": "atria50" }, "ring": ["RA", "LA"] } },
+                { "text": "The AV node is the only gate through the fibrous ring (lesson 1.2). It holds the wave for a moment, allowing the ventricles to fill.", "heart": { "stop": { "from": "san", "after": "avnHold" }, "ring": ["AVN"] } },
+                { "text": "The bundle of His carries it into the septum.", "heart": { "stop": { "from": "san", "after": "his" }, "ring": ["HIS"] } },
+                { "text": "It splits into the right and left bundle branches; the left splits again into the anterior and posterior fascicles.", "heart": { "stop": { "from": "san", "after": "bundles" }, "ring": ["RBB", "LBB", "LAF", "LPF"] } },
+                { "text": "The Purkinje fibres spread it under the inner surface of both ventricles.", "heart": { "stop": { "from": "san", "after": "purkinje" } } }
+              ] },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.05 },
+              "text": "The wiring lies on the inside surface (the endocardium). From there the wave crosses the wall to the outside (the epicardium).",
+              "parts": [
+                { "heart": { "tint": ["ENDO"], "paused": true }, "auto": 2500 },
+                { "heart": { "tint": null, "beat": "SAN", "stop": { "from": "qrs", "after": 70 } } }
+              ] },
+            { "kind": "Predict", "layout": "B", "heart": { "view": "cut", "paused": true },
+              "tap": { "pick": ["cs"], "items": [
+                { "ask": "Tap where every beat starts.", "target": ["SAN"] },
+                { "ask": "Tap the gate between the atria and the ventricles.", "target": ["AVN", "HIS"] },
+                { "ask": "Tap the branch that goes to the right ventricle.", "target": ["RBB"] }
+              ] } },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "cut", "rate": 60, "speed": 0.2 },
+              "text": "Sinus node → atria → AV node → His bundle → bundle branches → Purkinje fibres → muscle, inside to outside. Every beat follows this path.",
+              "button": "Unit 1 test" }
+          ]
+        }
+      ],
+      "test": [
+        { "type": "tap", "ask": "Tap the right ventricle.", "pick": ["tissue"], "target": ["RV"], "view": "cut", "lesson": "1.1" },
+        { "type": "tap", "ask": "Tap the mitral valve.", "pick": ["valve"], "target": ["MV"], "view": "valves", "lesson": "1.2" },
+        { "type": "tap", "ask": "Tap the aortic valve.", "pick": ["valve"], "target": ["AOV"], "view": "valves", "lesson": "1.2" },
+        { "type": "choice", "ask": "Which chamber has the thickest wall?", "choices": ["Right atrium", "Left atrium", "Right ventricle", "Left ventricle"], "answer": 3, "lesson": "1.1" },
+        { "type": "choice", "ask": "What does the fibrous ring do to the heart's electrical signal?", "choices": ["Blocks it everywhere except the AV node", "Speeds it up", "Starts it", "Nothing"], "answer": 0, "lesson": "1.2" },
+        { "type": "tap", "ask": "Tap the artery that feeds the inferior wall.", "pick": ["artery"], "target": ["RCA"], "view": "below", "lesson": "1.3" },
+        { "type": "choice", "ask": "The LAD feeds…", "choices": ["the front wall and most of the septum", "the side wall", "the inferior wall", "the right atrium"], "answer": 0, "lesson": "1.3" },
+        { "type": "tap", "ask": "Tap where every beat starts.", "pick": ["cs"], "target": ["SAN"], "view": "cut", "lesson": "1.4" },
+        { "type": "order", "ask": "Put in order the conduction pathway.", "items": ["Sinus node", "Atria", "AV node", "His bundle", "Bundle branches", "Purkinje fibres"], "lesson": "1.4" },
+        { "type": "choice", "ask": "The wave crosses the ventricle wall…", "choices": ["from inside to outside", "from outside to inside", "from top to bottom", "all at once"], "answer": 0, "lesson": "1.4" }
+      ]
+    },
+    {
+      "id": 2, "title": "How a beat starts and spreads",
+      "lessons": [
+        {
+          "id": "2.1", "title": "A cell at rest and firing",
+          "steps": [
+            { "kind": "Set-up", "layout": "D", "heart": { "view": "cut", "quiet": true, "paused": true, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot", "label": "resting" },
+              "text": "Every heart muscle cell is charged with potential energy, rubber band pulled tight. At rest it is more negative inside the cell than outside." },
+            { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "quiet": true, "speed": 0.05, "beat": "SAN", "stop": { "from": "cell", "cell": "site:spot", "after": 6 }, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot" },
+              "text": "When the stimulus arrives, it triggers gated sodium channels to open. Positively charged sodium ions rush in and depolarize the cell. The voltage difference inside and outside the cell is now roughly equal. The potential energy is used up, the rubber band snaps back. The sodium channel closes" },
+            { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "quiet": true, "speed": 0.2, "stop": { "from": "cell", "cell": "site:spot", "after": 170 }, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot" },
+              "text": "Calcium channel opens and calcium flows in, triggering muscle contraction. The voltage stays level for a while as calcium is balanced by the outflow of potassium" },
+            { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "quiet": true, "speed": 0.2, "stop": { "from": "cell", "cell": "site:spot", "after": "end" }, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot" },
+              "text": "The calcium channel closes, then potassium outflow repolarizes the cell, pulling the rubber band tight." },
+            { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "quiet": true, "paused": true }, "graph": { "type": "ap", "cell": "site:spot", "shade": ["plateau", "recovery"] },
+              "text": "While a cell is depolarized it cannot fire again. This is called the refractory period. The heart has a long refractory period compared to skeletal muscles, preventing it from tetanus. The resting ion concentration is maintained by the sodium potassium pump and the calcium pump, which requires ATP" },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "cut", "quiet": true, "paused": true }, "graph": { "type": "ap", "static": "plateau" },
+              "question": { "ask": "The cell has just fired and is on its plateau. What does its voltage do next?",
+                "choices": [
+                  { "text": "Jumps up again.", "graph": "ap-jump", "feedback": "It cannot fire again while charged." },
+                  { "text": "Stays up for a while, then slowly falls back to rest.", "graph": "ap-normal", "correct": true },
+                  { "text": "Falls straight back at once.", "graph": "ap-drop", "feedback": "The fall is slow: that is the recovery, after the plateau." }
+                ] } },
+            { "kind": "Explain", "layout": "D", "heart": { "view": "cut", "quiet": true, "paused": true }, "graph": { "type": "ap", "static": "full", "phases": true },
+              "text": "Depolarization, plateau, repolarization. Each cell in the heart goes through each phase in a heart beat. The ECG sees the voltage change of all cells from its viewpoint",
+              "button": "Next lesson" }
+          ]
+        },
+        {
+          "id": "2.2", "title": "Pacemaker cells",
+          "steps": [
+            { "kind": "Set-up", "layout": "D", "heart": { "view": "outside", "ring": ["SAN"] }, "graph": { "type": "pacemaker", "curves": ["SA"] },
+              "text": "This is where the stimulus starts. Cells in the conduction system can trigger their own depolarization" },
+            { "kind": "Teach", "layout": "D", "heart": { "view": "outside", "ring": ["SAN"], "speed": 0.5 }, "graph": { "type": "pacemaker", "curves": ["SA"], "threshold": true },
+              "text": "A pacemaker cell's voltage creeps upward on its own until it reaches the threshold potential. Then it depolarizes, repolarizes, and starts again." },
+            { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "ring": ["SAN", "AVN"], "speed": 0.5 }, "graph": { "type": "pacemaker", "curves": ["SA", "AV"], "threshold": true },
+              "text": "The AV node and the Purkinje network can do this too, but they creep up more slowly. The sinus node is the fastest, so it fires first every time and sets the rate. The others are back-ups." },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "paused": true },
+              "question": { "ask": "If the sinus node stopped, what would happen?",
+                "choices": [
+                  { "text": "The heart stops for good.", "feedback": "The back-ups are still there; the slower one fires once nothing faster does." },
+                  { "text": "A slower back-up takes over.", "correct": true },
+                  { "text": "The heart speeds up.", "feedback": "The back-ups are slower, not faster." }
+                ] } },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "outside" },
+              "text": "The fastest pacemaker wins. You will see the back-ups take over in unit 7.",
+              "button": "Next lesson" }
+          ]
+        },
+        {
+          "id": "2.3", "title": "Wiring and muscle",
+          "steps": [
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "cut", "speed": 0.2, "rate": 60 },
+              "text": "Each cell fires the cell next to it, so a beat travels as a wave. But how fast depends on the path." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "speed": 0.2, "quiet": true, "pace": "SAN", "every": 1200 }, "strip": "II",
+              "text": "Through the wiring, the wave covers both ventricles in under a tenth of a second." },
+            { "kind": "Teach", "layout": "B", "heart": { "view": "cut", "speed": 0.2, "quiet": true, "ring": ["site:spot"] }, "strip": "II",
+              "do": { "ask": "Tap the ringed muscle to start a beat there.", "pick": ["tissue"], "accept": ["LV", "RV", "SEPTUM"], "action": "stimulate", "wait": 3500 },
+              "text": "If a stimulus starts outside of the highway, it crawls the local streets cell to cell, taking about twice as long. The beat on the line is wide." },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "cut", "paused": true },
+              "question": { "ask": "Which beat travelled through the conduction system?",
+                "choices": [
+                  { "text": "A narrow beat (lead II).", "strip": "II-normal", "correct": true },
+                  { "text": "A wide beat (lead II).", "strip": "II-wide", "feedback": "Wide means slow: the wave crawled through muscle." }
+                ] } },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "cut", "rate": 60 }, "strip": "II",
+              "text": "Narrow means the wave used the conduction system. Wide means it crawled through muscle somewhere. You will use this every time you see a wide beat.",
+              "button": "Unit 2 test" }
+          ]
+        }
+      ],
+      "test": [
+        { "type": "choice", "ask": "What is depolarisation?", "choices": ["The cell firing", "The cell recovering", "The cell at rest", "The muscle relaxing"], "answer": 0, "lesson": "2.1" },
+        { "type": "choice", "ask": "What is repolarisation?", "choices": ["The cell firing", "The cell recovering", "The wave starting", "The valves closing"], "answer": 1, "lesson": "2.1" },
+        { "type": "graph", "ask": "Which part of this curve is the plateau? Tap the curve.", "answer": "plateau", "lesson": "2.1" },
+        { "type": "choice", "ask": "Why can't a charged cell fire again straight away?", "choices": ["It is still recovering (refractory)", "It is out of oxygen", "The wiring is blocked", "It has no calcium"], "answer": 0, "lesson": "2.1" },
+        { "type": "choice", "ask": "Which part of the heart sets the rate normally?", "choices": ["Sinus node", "AV node", "Ventricles", "Purkinje fibres"], "answer": 0, "lesson": "2.2" },
+        { "type": "choice", "ask": "Why does the sinus node set the rate?", "choices": ["It triggers its own depolarization the fastest", "It is the biggest", "It is closest to the aorta", "It is the only one that can fire"], "answer": 0, "lesson": "2.2" },
+        { "type": "tap", "ask": "Tap where a back-up pacemaker sits.", "pick": ["cs", "tissue"], "target": ["AVN", "HIS", "LBB", "RBB", "LAF", "LPF", "LV", "RV", "SEPTUM"], "view": "cut", "right": "Yes: the AV node and the ventricles both hold back-up pacemakers.", "lesson": "2.2" },
+        { "type": "choice", "ask": "Which beat crawled through muscle?", "choices": ["Lead II", "Lead II"], "strips": ["II-normal", "II-wide"], "answer": 1, "lesson": "2.3" },
+        { "type": "choice", "ask": "Muscle-to-muscle spread is… than the conduction system.", "choices": ["slower", "faster", "the same"], "answer": 0, "lesson": "2.3" },
+        { "type": "choice", "ask": "When does the muscle squeeze?", "choices": ["During depolarization only", "During the plateau", "During recovery", "At rest"], "answer": 1, "lesson": "2.1" }
+      ]
+    },
+    {
+      "id": 3, "title": "The ECG: what a lead sees",
+      "lessons": [
+        {
+          "id": "3.1", "title": "Electrodes and leads",
+          "steps": [
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "outside", "paused": true, "leads": { "show": "all", "vector": false } },
+              "text": "An ECG uses stickers (electrodes) on the arms, legs and chest. Each lead is one view of the heart, from the side where its positive electrode sits." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "outside", "paused": true, "leads": { "show": "limb", "vector": false } },
+              "text": "The limb leads look at the heart from the front, like the hands of a clock: up, down, left and right.",
+              "parts": [
+                { "caption": "I: to the left", "heart": { "leads": { "show": "limb", "hi": ["I"], "vector": false } }, "auto": 1700 },
+                { "caption": "II: down and left", "heart": { "leads": { "show": "limb", "hi": ["II"], "vector": false } }, "auto": 1700 },
+                { "caption": "III: down and right", "heart": { "leads": { "show": "limb", "hi": ["III"], "vector": false } }, "auto": 1700 },
+                { "caption": "aVR: up and right", "heart": { "leads": { "show": "limb", "hi": ["aVR"], "vector": false } }, "auto": 1700 },
+                { "caption": "aVL: up and left", "heart": { "leads": { "show": "limb", "hi": ["aVL"], "vector": false } }, "auto": 1700 },
+                { "caption": "aVF: straight down", "heart": { "leads": { "show": "limb", "hi": ["aVF"], "vector": false } } }
+              ] },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "above", "paused": true, "leads": { "show": "chest", "vector": false } },
+              "note": "Seen from above: the front of the chest is at the bottom.",
+              "text": "The chest leads look around the heart from front to side: V1 over the right ventricle, through V3–V4 at the front, to V6 at the left side.",
+              "parts": [
+                { "heart": { "leads": { "show": "chest", "hi": ["V1"], "vector": false } }, "auto": 1400 },
+                { "heart": { "leads": { "show": "chest", "hi": ["V2"], "vector": false } }, "auto": 1400 },
+                { "heart": { "leads": { "show": "chest", "hi": ["V3"], "vector": false } }, "auto": 1400 },
+                { "heart": { "leads": { "show": "chest", "hi": ["V4"], "vector": false } }, "auto": 1400 },
+                { "heart": { "leads": { "show": "chest", "hi": ["V5"], "vector": false } }, "auto": 1400 },
+                { "heart": { "leads": { "show": "chest", "hi": ["V6"], "vector": false } }, "auto": 1400 },
+                { "heart": { "leads": { "show": "chest", "vector": false } } }
+              ] },
+            { "kind": "Predict", "layout": "B", "heart": { "view": "fronthigh", "paused": true, "leads": { "show": "all", "vector": false } },
+              "tap": { "pick": ["lead"], "items": [
+                { "ask": "Tap the lead that looks from straight below (inferior).", "target": ["aVF"] },
+                { "ask": "Tap the lead that looks from the left side (lateral).", "target": ["I", "V6"], "right": "Yes: lead I and V6 both look from the left side." },
+                { "ask": "Tap the lead over the right ventricle.", "target": ["V1"] }
+              ] } },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "leads": { "show": "all", "vector": false } },
+              "text": "Twelve leads, twelve views of the same beat. Next: what each view draws.",
+              "button": "Next lesson" }
+          ]
+        },
+        {
+          "id": "3.2", "title": "Toward and away",
+          "steps": [
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "outside", "quiet": true, "paused": true, "leads": { "show": ["I"] } }, "strip": "I",
+              "text": "Here is lead I, with right arm the negative electrode and left arm the positive electrode. Watch what it draws as a wave moves." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "outside", "quiet": true, "speed": 0.05, "pace": "site:rv", "every": 800, "leads": { "show": ["I"] }, "ring": ["site:rv"] }, "strip": "I",
+              "text": "A wave moving toward a lead's positive electrode draws upward." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "outside", "quiet": true, "speed": 0.05, "pace": "site:lvlat", "every": 800, "leads": { "show": ["I"] }, "ring": ["site:lvlat"] }, "strip": "I",
+              "text": "Moving away from it, it draws downward." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "outside", "quiet": true, "speed": 0.05, "pace": "site:rv", "every": 800, "leads": { "show": ["I", "aVF"], "hi": ["aVF"] }, "ring": ["site:rv"] }, "strip": "aVF",
+              "text": "Moving across a lead, neither toward nor away, it draws a small up-and-down, or almost nothing." },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "quiet": true, "speed": 1, "beat": "site:rv", "stop": { "from": "qrs", "after": 35 }, "leads": { "show": ["I"] } },
+              "question": { "ask": "This wave moves toward lead I. What will lead I draw?",
+                "choices": [
+                  { "text": "Mostly upward.", "strip": "I-rv", "correct": true },
+                  { "text": "Mostly downward.", "strip": "I-lvlat", "feedback": "Downward means away." },
+                  { "text": "A small up-and-down.", "strip": "I-lvfree", "feedback": "That is a wave moving across the lead." }
+                ] } },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "quiet": true, "speed": 1, "beat": "site:rv", "stop": { "from": "qrs", "after": 35 }, "leads": { "show": ["I", "aVR"], "hi": ["aVR"] } },
+              "question": { "ask": "What will aVR draw?",
+                "choices": [
+                  { "text": "Mostly upward.", "strip": "aVR-lvlat", "feedback": "The wave moves toward the left, away from aVR's upper-right side." },
+                  { "text": "Mostly downward.", "strip": "aVR-rv", "correct": true },
+                  { "text": "Flat.", "strip": "flat" }
+                ] } },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "quiet": true, "speed": 1, "beat": "site:base", "stop": { "from": "qrs", "after": 40 }, "leads": { "show": ["II"] } },
+              "question": { "ask": "A wave from the base moving toward the apex (down and left). What will lead II draw?",
+                "choices": [
+                  { "text": "Upward.", "strip": "II-base", "correct": true },
+                  { "text": "Downward.", "strip": "II-lvfree" },
+                  { "text": "Small up-and-down.", "strip": "II-across" }
+                ] } },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "quiet": true, "speed": 1, "beat": "site:base", "stop": { "from": "qrs", "after": 40 }, "leads": { "show": ["II", "aVR"], "hi": ["aVR"] } },
+              "question": { "ask": "What will aVR draw?",
+                "choices": [
+                  { "text": "Upward.", "strip": "aVR-lvlat" },
+                  { "text": "Downward.", "strip": "aVR-base", "correct": true }
+                ] } },
+            { "kind": "Watch", "layout": "A", "heart": { "view": "outside", "quiet": true, "speed": 0.2 },
+              "text": "Same wave, different views, different drawings.",
+              "parts": [
+                { "caption": "From the right ventricle, moving left: lead I, aVF and aVR", "heart": { "pace": "site:rv", "every": 800, "leads": { "show": ["I", "aVF", "aVR"] }, "ring": ["site:rv"] }, "strip": ["I", "aVF", "aVR"] },
+                { "caption": "From the left side wall, moving right: lead I", "heart": { "pace": "site:lvlat", "every": 800, "leads": { "show": ["I"] }, "ring": ["site:lvlat"] }, "strip": ["I"] },
+                { "caption": "From the base, moving down and left: lead II and aVR", "heart": { "pace": "site:base", "every": 800, "leads": { "show": ["II", "aVR"] }, "ring": ["site:base"] }, "strip": ["II", "aVR"] }
+              ] },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "leads": { "show": "all" } },
+              "text": "Toward: up. Away: down. Across: small or flat. This one idea explains most of the ECG.",
+              "button": "Next lesson" }
+          ]
+        },
+        {
+          "id": "3.3", "title": "The sum",
+          "steps": [
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.05, "pace": "SAN", "every": 1000, "leads": { "show": [] } },
+              "text": "In a real beat, many parts fire at once. A lead does not see each one: it sees their sum, shown by this arrow." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.05, "leads": { "show": [] } }, "mode": "replace",
+              "parts": [
+                { "text": "The septum fires first, from left to right: a small arrow pointing right.", "heart": { "beat": "SAN", "stop": { "from": "qrs", "after": "septal" } } },
+                { "text": "Then both ventricles fire: the left is much bigger, so the arrow swings left and grows.", "heart": { "stop": { "from": "qrs", "after": "main" } } },
+                { "text": "Last, the top of the ventricles: a small arrow pointing up.", "heart": { "stop": { "from": "qrs", "after": "late" } } }
+              ] },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "paused": true, "tint": { "RV": "teal", "LVALL": "gold" } },
+              "text": "It is a tug of war. The right ventricle pulls right, the left pulls left. The left is thicker, so it usually wins." },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "cut", "quiet": true, "speed": 1, "beat": "SAN", "stop": { "from": "qrs", "after": "main" }, "leads": { "show": ["II"] } },
+              "question": { "ask": "At this moment, what is lead II drawing?",
+                "choices": [
+                  { "text": "Its tallest upward part.", "correct": true },
+                  { "text": "Its deepest downward part.", "feedback": "The arrow points toward lead II, so it draws up." },
+                  { "text": "Nothing." }
+                ] } },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "rate": 60, "speed": 0.2, "leads": { "show": "all" } },
+              "text": "Every lead draws the arrow as seen from its side. Follow the arrow, and you can work out any lead.",
+              "button": "Next lesson" }
+          ]
+        },
+        {
+          "id": "3.4", "title": "Recovery and the T wave",
+          "steps": [
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "short", "quiet": true, "paused": true }, "strip": "V5",
+              "text": "After firing, the cells recover. Recovery also moves as a wave, and leads see it too." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.2, "beat": "SAN", "stop": { "from": "qrs", "after": 290 } }, "strip": "V5",
+              "text": "Recovery draws the opposite way to firing: a recovery wave moving toward a lead draws downward." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.05 }, "strip": "V5",
+              "text": "In the ventricles, the outside recovers first. So recovery moves from outside to inside, away from a lead on the chest.",
+              "parts": [
+                { "heart": { "beat": "SAN", "stop": { "from": "qrs", "after": 60 } }, "caption": "Firing: inside → outside (blue)" },
+                { "heart": { "speed": 0.1, "stop": { "from": "qrs", "after": 300 } }, "caption": "Recovery: outside → inside (green)" }
+              ] },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "short", "paused": true },
+              "question": { "ask": "Recovery moves away from V5. Recovery draws the opposite way to firing. So what does V5 draw for the T wave?",
+                "choices": [
+                  { "text": "Upward.", "correct": true },
+                  { "text": "Downward.", "feedback": "Away would be downward for firing; recovery draws the opposite way, so upward." }
+                ] } },
+            { "kind": "Watch", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.05, "pace": "SAN", "every": 900 }, "strip": "V5" },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "rate": 60 }, "strip": "V5",
+              "text": "That is why the normal T wave points the same way as the main part of the QRS. When firing goes a different way (later: bundle branch blocks, big hearts), recovery changes too, and the T turns over.",
+              "button": "Next lesson" }
+          ]
+        },
+        {
+          "id": "3.5", "title": "Which wall each lead faces",
+          "steps": [
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "outside", "paused": true, "leads": { "show": "all", "vector": false } },
+              "text": "Leads that look at the same wall come in groups. You will use these groups to find heart attacks." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "fronthigh", "paused": true },
+              "parts": [
+                { "text": "Inferior (bottom) wall: II, III, aVF.", "heart": { "tint": ["INFERIOR"], "leads": { "show": "all", "hi": ["II", "III", "aVF"], "vector": false } }, "auto": 3000 },
+                { "text": "Lateral (side) wall: I, aVL, V5, V6.", "heart": { "tint": ["LATERAL"], "leads": { "show": "all", "hi": ["I", "aVL", "V5", "V6"], "vector": false } }, "auto": 3000 },
+                { "text": "Anterior (front) wall: V3 and V4", "heart": { "tint": ["ANTERIOR"], "leads": { "show": "all", "hi": ["V3", "V4"], "vector": false } }, "auto": 3000 },
+                { "text": "septum: V1 to V2.", "heart": { "tint": ["SEPTUM"], "leads": { "show": "all", "hi": ["V1", "V2"], "vector": false } } }
+              ] },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "fronthigh", "paused": true, "tint": ["INFERIOR"] },
+              "question": { "ask": "Which leads look at the inferior wall?",
+                "choices": [ { "text": "I, aVL, V5, V6." }, { "text": "II, III, aVF.", "correct": true }, { "text": "V1–V4." } ] } },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "fronthigh", "paused": true, "tint": ["LATERAL"] },
+              "question": { "ask": "Which leads look at the lateral wall?",
+                "choices": [ { "text": "I, aVL, V5, V6.", "correct": true }, { "text": "II, III, aVF." }, { "text": "V1–V4." } ] } },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "fronthigh", "paused": true, "tint": ["ANTERIOR", "SEPTUM"] },
+              "question": { "ask": "Which leads look at the front wall?",
+                "choices": [ { "text": "I, aVL, V5, V6." }, { "text": "II, III, aVF." }, { "text": "V1–V4.", "correct": true } ] } },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "lad", "paused": true, "tint": { "LAD": "gold", "LCX": "teal", "RCA": "violet" } },
+              "text": "Match the wall to the artery from unit 1: front = LAD, side = circumflex, bottom = RCA.",
+              "button": "Next lesson" }
+          ]
+        },
+        {
+          "id": "3.6", "title": "The paper",
+          "steps": [
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "outside" }, "strip": "II", "paper": "big",
+              "text": "ECG paper is a grid. X axis is time; y axis is voltage." },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "outside" }, "strip": "II", "paper": "box",
+              "text": "Small squares, and big squares made of five small ones. In standard calibration, each small square represents 40ms on the x axis, and 0.1mV on the y axis." },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "outside" }, "strip": "II",
+              "text": "You will read most things by eye: tall or small, narrow or wide, close or far. Numbers come only where they really help.",
+              "button": "Unit 3 test" }
+          ]
+        }
+      ],
+      "test": [
+        { "type": "tap", "ask": "Tap the lead that looks from below.", "pick": ["lead"], "target": ["aVF"], "view": "fronthigh", "leads": "all", "lesson": "3.1" },
+        { "type": "tap", "ask": "Tap the chest lead over the right ventricle.", "pick": ["lead"], "target": ["V1"], "view": "fronthigh", "leads": "all", "lesson": "3.1" },
+        { "type": "choice", "ask": "A firing wave moves toward lead II. Lead II draws…", "choices": ["upward", "downward", "flat"], "answer": 0, "lesson": "3.2" },
+        { "type": "choice", "ask": "A firing wave moves away from aVR. aVR draws…", "choices": ["upward", "downward", "flat"], "answer": 1, "lesson": "3.2" },
+        { "type": "choice", "ask": "A wave moves across a lead. It draws…", "choices": ["tall upward", "deep downward", "small up-and-down or flat"], "answer": 2, "lesson": "3.2" },
+        { "type": "choice", "ask": "Why does the left ventricle usually win the tug of war?", "choices": ["It is thicker", "It fires first", "It is closer to the leads", "It has more wiring"], "answer": 0, "lesson": "3.3" },
+        { "type": "choice", "ask": "A recovery wave moves toward a lead. It draws…", "choices": ["upward", "downward"], "answer": 1, "lesson": "3.4" },
+        { "type": "choice", "ask": "Why is the normal T wave upright in V5?", "choices": ["Recovery moves outside to inside, away from V5, and recovery draws the opposite way", "The T is always upright", "The atria recover then", "Recovery moves toward V5"], "answer": 0, "lesson": "3.4" },
+        { "type": "choice", "ask": "Which leads face the lateral wall?", "choices": ["II, III, aVF", "I, aVL, V5, V6", "V1–V4"], "answer": 1, "lesson": "3.5" },
+        { "type": "choice", "ask": "On ECG paper, the x axis is…", "choices": ["voltage", "time", "heart rate"], "answer": 1, "lesson": "3.6" }
+      ]
+    }
+  ]
+}
