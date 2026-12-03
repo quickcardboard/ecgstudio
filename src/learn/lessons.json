@@ -101,7 +101,7 @@
               ],
               "names": { "LAD": "That is the LAD. It feeds the anterior wall and most of the septum.", "LCX": "That is the circumflex. It feeds the lateral wall.", "RCA": "That is the RCA. It feeds the posterior and inferior wall.", "LM": "That is the left main. It splits into the LAD and the circumflex." } } },
             { "kind": "Explain", "layout": "A", "heart": { "view": "lad", "paused": true, "tint": { "LAD": "gold", "LCX": "teal", "RCA": "violet" } },
-              "text": "Three major arteries feed three major regions of the heart. LAD to the anterior, circumflex to the lateral, and RCA to the inferior”",
+              "text": "Three major arteries feed three major regions of the heart. LAD to the anterior, circumflex to the lateral, and RCA to the inferior.",
               "button": "Next lesson" }
           ]
         },
@@ -161,11 +161,11 @@
               "text": "The myocardium at rest is charged with potential energy, like a rubber band pulled tight. At rest it is more negative inside the cell than outside" },
             { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "focus": "site:spot", "quiet": true, "speed": 0.05, "beat": "SAN", "stop": { "from": "cell", "cell": "site:spot", "after": 6 }, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot" },
               "text": "When the stimulus arrives, it triggers gated sodium channels to open. Positively charged sodium ions rush in and depolarize the cell. The voltage difference inside and outside the cell is now roughly equal. The potential energy is used up, the rubber band snaps back. The sodium channel closes" },
-            { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "focus": "site:spot", "quiet": true, "speed": 0.2, "stop": { "from": "cell", "cell": "site:spot", "after": 170 }, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot" },
+            { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "focus": "site:spot", "quiet": true, "speed": 0.2, "beat": "SAN?", "stop": { "from": "cell", "cell": "site:spot", "after": 170 }, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot" },
               "text": "Calcium channel opens and calcium flows in, triggering muscle contraction. The voltage stays level for a while as calcium is balanced by the outflow of potassium" },
-            { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "focus": "site:spot", "quiet": true, "speed": 0.2, "stop": { "from": "cell", "cell": "site:spot", "after": "end" }, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot" },
+            { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "focus": "site:spot", "quiet": true, "speed": 0.2, "beat": "SAN?", "stop": { "from": "cell", "cell": "site:spot", "after": "end" }, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot" },
               "text": "The calcium channel closes, then potassium outflow repolarizes the cell, pulling the rubber band tight." },
-            { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "focus": "site:spot", "quiet": true, "paused": true }, "graph": { "type": "ap", "cell": "site:spot", "shade": ["plateau", "recovery"] },
+            { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "focus": "site:spot", "quiet": true, "paused": true, "ring": ["site:spot"] }, "graph": { "type": "ap", "static": "full", "shade": ["plateau", "recovery"] },
               "text": "While a cell is depolarized it cannot depolarize again. This is called the refractory period. The heart has a long refractory period compared to skeletal muscles, preventing it from tetanus. The resting ion concentration is maintained by the sodium potassium pump and the calcium pump, which requires ATP" },
             { "kind": "Predict", "layout": "C", "heart": { "view": "cut", "quiet": true, "paused": true }, "graph": { "type": "ap", "static": "early" },
               "question": { "ask": "The cell has just been depolarized, what is next?",

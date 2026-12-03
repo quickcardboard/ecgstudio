@@ -3854,3 +3854,26 @@ V5: the QRS points up, and the T wave points up too.").
 **Checked** (Playwright: iPhone 13 every step and the three tests; desktop 1440×900 and iPad Mini spot checks): no page
 errors; the pulmonary valve on top; labels on screen in 3.1, 3.5 and the unit 3 test; tap flow as described; the 2.1
 curve question grades a tap on the plateau.
+
+## claude/beautiful-hypatia-kf0tl9 round 3: missed items (the author's check of round 2)
+
+- **1.1.1 external four-chamber view**: `four` is now the four-chamber cut's own camera (`cutPreset('anterior')`) with
+  nothing cut: the outside of the heart from the angle of the four-chamber view (also 1.2.5).
+- **Fibrous skeleton**: the flat plate in the mean valve plane (rings floating off it) is replaced by a 3D skeleton: a
+  flat band round each valve in its own plane, joined by bridges that narrow between the rings (aortic-mitral and
+  aortic-tricuspid: the trigones; mitral-tricuspid: the central fibrous body; aortic-pulmonary: the conus tendon).
+- **Pulmonary valve on top**: the valve and short-axis views turned the pulmonary valve straight above the mitral valve,
+  which left it at the top left. They now turn it above the midpoint of the mitral and tricuspid valves: pulmonary top
+  centre, aortic in the middle, mitral and tricuspid below (from above: mitral left, tricuspid right; the short axis is
+  seen from the apex, so mirrored).
+- **Hearts cut off** (the unit 1 test's valve questions): the course's views refit whenever the heart's pane changes size
+  (the refit ran before the pane had its final size), and every view keeps the heart's outline within 60–90% of the pane
+  (the lifted-off atria no longer count in the valve view's outline).
+- **2.1**: steps 2.1.3 and 2.1.4 carried on the beat started in 2.1.2, so after Back they showed a still heart and an empty
+  graph; they now carry it on only when their freeze frame is still ahead (`beat: "SAN?"`), and any step that fires a
+  beat starts it from a heart at rest (`restart()`). The zoom on the cell is 1.6× (was 2.2×: the heart was hard to
+  recognise). 2.1.5 (refractory period) has the cell ringed and a drawn action potential with the shading.
+- 1.3.5: a stray closing quotation mark removed.
+
+Checked on iPhone 13: every step of 1.1–1.4, 2.1–2.3 and 3.1, the unit 1 test; 2.1 played with Next and Back; valve
+positions measured in every valve view; no page errors.

@@ -386,6 +386,7 @@
     const down = Math.round((top - bot) / 2);
     g3.camera.setViewOffset(w, h, 0, -down, w, h);
     g3.camera.updateProjectionMatrix();
+    if (LEARN && g3.learnRefit && (w !== g3.learnWH?.[0] || h !== g3.learnWH?.[1])) { g3.learnWH = [w, h]; g3.learnRefit(); }   // (the course: the view refits its pane when the pane changes size)
   }
 
   function decodeB64(s, Type) {
@@ -589,7 +590,7 @@
         const valve = s.label >= 7 && s.label <= 10;
         mat = new THREE.MeshPhongMaterial({ color: STATIC[s.label], shininess: 15, side: THREE.DoubleSide, transparent: valve, opacity: valve ? 0.55 : 1 });
       }
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = new THREE.Mesh(geo, mat); if (s.label <= 4) g3.tissueMeshes[g3.tissueMeshes.length - 1].mesh = mesh;
       if (s.label <= 4) g3.pickTissue.push(mesh);
       (g3.meshByLabel[s.label] = g3.meshByLabel[s.label] || []).push(mesh); mesh.userData.label = s.label;
       g3.clipMats.push(mat);
@@ -1047,6 +1048,7 @@
     const m = new THREE.Matrix4().multiplyMatrices(cam.matrixWorldInverse, g3.inner.matrixWorld), v = new THREE.Vector3();
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const t of g3.tissueMeshes) {
+      if (t.mesh && !t.mesh.visible) continue;   // (the atria lifted off: the valve view)
       const p = t.geo.attributes.position;
       for (let i = 0; i < p.count; i += 7) {
         v.fromBufferAttribute(p, i).applyMatrix4(m); if (v.z > -1) continue;
@@ -1058,6 +1060,7 @@
     const d = cam.position.length(), right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
     g3.world.position.addScaledVector(right, -d * (x0 + x1) / 2).addScaledVector(up, -d * (y0 + y1) / 2);
     g3.world.updateMatrixWorld(true);
+    return { w: x1 - x0, h: y1 - y0 };
   }
 
   // ---------------------------------------------------------------------------
@@ -3352,34 +3355,39 @@ body.only .chips { margin-top: 0; }
     let ring = null;
     const buildRing = () => {
       ring = new THREE.Group(); g3.inner.add(ring);
-      const mat = ring.userData.mat = new THREE.MeshPhongMaterial({ color: 0xf3ead6, emissive: 0x332a18, shininess: 30, side: THREE.DoubleSide, transparent: true, opacity: 0.86, depthTest: false });
+      const mat = ring.userData.mat = new THREE.MeshPhongMaterial({ color: 0xf3ead6, emissive: 0x332a18, shininess: 30, side: THREE.DoubleSide, depthTest: false });
       const K = ['MV', 'TV', 'AoV', 'PuV'], lms = K.map((k) => A.landmarks[k]);
       for (const lm of lms) {
         const m = new THREE.Mesh(new THREE.TorusGeometry(lm.r * 1.02, 1.9, 10, 48), mat); m.renderOrder = 6;
         m.position.copy(V(lm.c)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), V(lm.n).normalize()); ring.add(m);
       }
-      // the plate: in the mean valve plane; outline the hull round the four valves (1.3 radii), holes the valves (shrunk
-      // where two touch, as the aortic and mitral valves do)
-      const n = new THREE.Vector3(); for (const lm of lms) { const v = V(lm.n).normalize(); n.add(n.dot(v) < 0 && n.lengthSq() ? v.negate() : v); } n.normalize();
-      const c0 = new THREE.Vector3(); for (const lm of lms) c0.add(V(lm.c)); c0.multiplyScalar(1 / 4);
-      const u = new THREE.Vector3(1, 0, 0).addScaledVector(n, -n.x).normalize(), w = new THREE.Vector3().crossVectors(n, u);
-      const to2 = (p) => { const d = p.clone().sub(c0); return [d.dot(u), d.dot(w)]; };
-      const pts = [], holes = [];
-      for (const lm of lms) {
-        const c = V(lm.c), a = new THREE.Vector3().crossVectors(V(lm.n).normalize(), new THREE.Vector3(0.3, 1, 0.2)).normalize(), b = new THREE.Vector3().crossVectors(V(lm.n).normalize(), a);
-        for (let i = 0; i < 32; i++) { const t = (i / 32) * 2 * Math.PI; pts.push(to2(c.clone().addScaledVector(a, Math.cos(t) * lm.r * 1.3).addScaledVector(b, Math.sin(t) * lm.r * 1.3))); }
-        holes.push({ c: to2(c), r: lm.r * 0.92 });
-      }
-      for (const h of holes) for (const g of holes) { if (g === h) continue; const dd = Math.hypot(h.c[0] - g.c[0], h.c[1] - g.c[1]); if (dd < h.r + g.r + 2) { const k = Math.max(0.3, (dd - 2) / (h.r + g.r)); h.r *= k; g.r *= k; } }
-      pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-      const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], hi = [];
-      for (const p of pts) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-      for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-      const hull = lo.slice(0, -1).concat(hi.slice(0, -1));
-      const shape = new THREE.Shape(hull.map((p) => new THREE.Vector2(p[0], p[1])));
-      for (const h of holes) { const ph = new THREE.Path(); ph.absarc(h.c[0], h.c[1], h.r, 0, 2 * Math.PI, true); shape.holes.push(ph); }
-      const plate = new THREE.Mesh(new THREE.ShapeGeometry(shape, 24), mat); plate.renderOrder = 5;
-      plate.matrixAutoUpdate = false; plate.matrix.makeBasis(u, w, n).setPosition(c0); ring.add(plate);
+      // the skeleton: a flat band round each valve in its own plane, joined by fibrous bridges that narrow between the
+      // rings (aortic-mitral and aortic-tricuspid: the trigones; mitral-tricuspid: the central fibrous body; aortic-
+      // pulmonary: the conus tendon)
+      const band = (lm) => {
+        const g = new THREE.RingGeometry(lm.r * 0.98, lm.r * 1.24, 48, 1), m = new THREE.Mesh(g, mat); m.renderOrder = 5;
+        m.position.copy(V(lm.c)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), V(lm.n).normalize()); ring.add(m);
+      };
+      for (const lm of lms) band(lm);
+      const L = Object.fromEntries(K.map((k, i) => [k, lms[i]]));
+      const bridge = (ka, kb, hw, pinch) => {
+        const a = L[ka], b = L[kb], ca = V(a.c), cb = V(b.c), na = V(a.n).normalize(), nb = V(b.n).normalize(), d = cb.clone().sub(ca);
+        const ea = d.clone().addScaledVector(na, -d.dot(na)).normalize(), eb = d.clone().negate().addScaledVector(nb, d.dot(nb)).normalize();
+        const pa = new THREE.Vector3().crossVectors(na, ea), pb = new THREE.Vector3().crossVectors(nb, eb); if (pb.dot(pa) < 0) pb.negate();
+        const Ra = a.r * 1.2, Rb = b.r * 1.2, fa = Math.asin(Math.min(0.95, hw / Ra)), fb = Math.asin(Math.min(0.95, hw / Rb)), NI = 14, NT = 10;
+        const arc = (c, R, e, p, f, k) => { const t = -f + (2 * f * k) / NI; return c.clone().addScaledVector(e, R * Math.cos(t)).addScaledVector(p, R * Math.sin(t)); };
+        const A0 = ca.clone().addScaledVector(ea, Ra), B0 = cb.clone().addScaledVector(eb, Rb);
+        const pos = [], idx = [];
+        for (let k = 0; k <= NI; k++) for (let j = 0; j <= NT; j++) {
+          const t = j / NT, P = arc(ca, Ra, ea, pa, fa, k).lerp(arc(cb, Rb, eb, pb, fb, k), t), Q = A0.clone().lerp(B0, t);
+          P.sub(Q).multiplyScalar(1 - pinch * Math.sin(Math.PI * t)).add(Q); pos.push(P.x, P.y, P.z);
+        }
+        for (let k = 0; k < NI; k++) for (let j = 0; j < NT; j++) { const q = k * (NT + 1) + j; idx.push(q, q + 1, q + NT + 1, q + 1, q + NT + 2, q + NT + 1); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, mat); m.renderOrder = 5; ring.add(m);
+      };
+      const rr = Math.min(...lms.map((l) => l.r));
+      bridge('AoV', 'MV', rr * 0.95, 0.2); bridge('AoV', 'TV', rr * 0.8, 0.25); bridge('MV', 'TV', rr * 0.7, 0.3); bridge('AoV', 'PuV', rr * 0.5, 0.35);
       ring.visible = false;
     };
     const setCam = (dirW, upW, dist) => {
@@ -3397,8 +3405,8 @@ body.only .chips { margin-top: 0; }
     // the course's views (torso frame: x the patient's left, y up, z anterior)
     const VIEWS = {
       outside: { preset: 'chest' }, cut: { preset: 'anterior', cut: 100 }, lad: { preset: 'lad' }, left: { preset: 'lateral' },
-      short: { preset: 'short', cut: 100, top: ['PUV', 'MV'] },   // (short axis: the right ventricle and pulmonary valve at the top)
-      four: { dir: [0.05, 0.42, 1], dist: 430 },                    // outside, from the front and a little above: all four chambers
+      short: { preset: 'short', cut: 100, top: ['PUV', ['MV', 'TV']] },   // (short axis: the right ventricle and pulmonary valve at the top)
+      four: { preset: 'anterior' },                                 // the four-chamber view, uncut: the outside from the same angle
       below: { dir: [0.25, -0.75, 0.6], up: [0, 0, -1], dist: 395 },
       fronthigh: { dir: [0.12, 0.5, 1], dist: 470 },
       above: { dir: [0, 1, 0.05], up: [0, 0, -1], dist: 420 },
@@ -3407,6 +3415,7 @@ body.only .chips { margin-top: 0; }
       rightpost: { dir: [-0.85, -0.15, -0.55], dist: 400 },                                            // right and behind: the RCA to the crux
     };
     let vs = {};
+    g3.learnRefit = () => api.refit();
     const api = {
       names: NAME,
       get sim() { return S; }, get model() { return M; }, get anatomy() { return A; },
@@ -3428,6 +3437,10 @@ body.only .chips { margin-top: 0; }
       },
       stimulate(c) { return S.stimulate(c); },
       sanCell: () => M.sanCell,
+      // the whole heart at rest (no cell depolarized or repolarizing): a new beat can start cleanly
+      atRest() { for (let c = 0; c < M.nVox; c++) if (S.tAct[c] > 0 && S.t - S.tAct[c] < S.apd[c] + 0.35 * (S.repW[c] || 100) + 60) return false; return true; },
+      // a new simulation at the same settings, everything at rest (a step that starts its own beat after Back)
+      restart() { newSim(); },
       lastVentOnset() { const v = S.log.vent; return v.length ? v[v.length - 1].on : null; },
       cellState(c) { return { t: S.t, tAct: S.tAct[c], apd: S.apd[c], repW: S.repW[c] || 100 }; },
       // views: a name (below), or { dir, up } in the torso frame (x the patient's left, y up, z anterior), with { up:
@@ -3444,7 +3457,7 @@ body.only .chips { margin-top: 0; }
           g3.world.position.set(0, 0, 0); g3.world.quaternion.identity(); g3.scene.updateMatrixWorld(true);
           setCam(heartDirW(g3.lax.clone().negate()), new THREE.Vector3(0, 0, 1), 300);
           g3.cor.visible = false;   // (the valves alone)
-          vs.zoom = 0.85; vs.top = ['PUV', 'MV'];
+          vs.zoom = 0.85; vs.top = ['PUV', ['MV', 'TV']];
         }
         if (spec.hide) for (const L of spec.hide) showLabels(L, false);
         if (spec.noCor) g3.cor.visible = false;
@@ -3458,14 +3471,20 @@ body.only .chips { margin-top: 0; }
       refit() {
         if (!vs.dir) return;
         const cam = g3.camera, ctl = g3.controls;
-        const place = (d) => { cam.position.copy(vs.dir).multiplyScalar(d); ctl.target.set(0, 0, 0); cam.lookAt(0, 0, 0); ctl.update(); g3.world.position.set(0, 0, 0); centreHeart(); g3.scene.updateMatrixWorld(true); cam.updateMatrixWorld(); };
+        let box = null;
+        const place = (d) => { cam.position.copy(vs.dir).multiplyScalar(d); ctl.target.set(0, 0, 0); cam.lookAt(0, 0, 0); ctl.update(); g3.world.position.set(0, 0, 0); box = centreHeart(); g3.scene.updateMatrixWorld(true); cam.updateMatrixWorld(); };
+        // the heart's outline inside the pane: never cut off (at most 90% of the pane's height or width), and never lost in
+        // it (at least 60%)
+        const fit = () => { if (!box) return; const tv = Math.tan((cam.fov * Math.PI) / 360), m = Math.max(box.w / (2 * tv * cam.aspect), box.h / (2 * tv)); if (m > 0.9) { d *= m / 0.9; place(d); } else if (m < 0.6 && m > 0.05) { d *= m / 0.6; place(d); } };
         let d = vs.dist * vs.zoom; place(d);
         if (vs.top && !vs.rolled) {   // (once per view: turn about the view axis so the first structure is straight above the second)
-          const ang = () => { const a = api.point(vs.top[0], true), b = api.point(vs.top[1], true); return a && b ? Math.atan2(a.x - b.x, b.y - a.y) : 0; };
+          const mid = (k) => { const q = [].concat(k).map((x) => api.point(x, true)); return q.every(Boolean) ? { x: q.reduce((s, p) => s + p.x, 0) / q.length, y: q.reduce((s, p) => s + p.y, 0) / q.length } : null; };
+          const ang = () => { const a = mid(vs.top[0]), b = mid(vs.top[1]); return a && b ? Math.atan2(a.x - b.x, b.y - a.y) : 0; };
           const f = vs.dir.clone().negate(), turn = (x) => { g3.world.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(f, x)); place(d); };
           const a0 = ang(); turn(a0); if (Math.abs(ang()) > Math.abs(a0) * 0.5) turn(-2 * a0);
           vs.rolled = true;
         }
+        fit(); fit();
         const tags = ui.leads && g3.leadShow ? g3.labels.filter((l) => l.view === 'leads' && l.set === 'book' && l.lead && g3.leadShow.has(l.lead)) : [];
         if (tags.length) {
           const r = cv();

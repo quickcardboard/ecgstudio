@@ -265,8 +265,17 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   // apply heart settings: `layer` is what this step or part sets (one-shot actions fire only from it)
   function applyHeart(eff, layer, isStep) {
     const ch = (k, v) => { const j = JSON.stringify(v === undefined ? null : v); if (run.key[k] === j) return false; run.key[k] = j; return true; };
+    // a step that fires its own beat: 'SAN?' carries on the beat already running when its freeze frame is still ahead
+    // (Next from the step before), otherwise fires one; a beat always starts from a heart at rest (after Back)
+    if (layer.beat && /\?$/.test(layer.beat)) {
+      const s = eff.stop, c = s && s.from === 'cell' ? L.cellState(siteCell(s.cell)) : null;
+      const end = c ? c.tAct + (s.after === 'end' ? c.apd + 0.35 * c.repW + 40 : s.after) : -1;
+      layer = { ...layer, beat: c && c.tAct >= run.beatT0 && c.t < end ? null : layer.beat.slice(0, -1) };
+      if (!layer.beat) layer.stop = s;
+    }
+    if (isStep && layer.beat && !L.atRest()) { L.restart(); delete run.key.quiet; delete run.key.rate; }
     if (eff.view && ch('view', eff.view)) { L.view(eff.view); run.key.focus = null; }
-    if (ch('focus', eff.focus)) L.focus(eff.focus ? siteCell(eff.focus) : null);
+    if (ch('focus', eff.focus)) L.focus(eff.focus ? siteCell(eff.focus) : null, 1.6);
     if (ch('translucent', eff.translucent)) L.translucent(eff.translucent);
     if (ch('vessels', eff.vessels)) L.vessels(eff.vessels);
     if (ch('labels', eff.labels)) L.labels(eff.labels);
