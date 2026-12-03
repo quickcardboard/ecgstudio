@@ -20,6 +20,7 @@ body.learn #pane3d { position: fixed !important; left: 0; right: 0; top: var(--l
 body.learn.lay-B { --lh: calc(100% - var(--lbar) - var(--lstrip, 96px)); }
 body.learn.lay-C { --lh: calc((100% - var(--lbar)) * 0.25); }
 body.learn.lay-D { --lh: calc((100% - var(--lbar)) * 0.34); }
+@media (max-height: 760px) { #learn canvas.l-graph { height: 130px; } }
 body.learn.lay-E #pane3d, body.learn.lay-home #pane3d { visibility: hidden; }
 #learn { font: 15px/1.45 var(--font-ui); color: var(--fg); }
 #learn .l-bar { position: fixed; left: 0; right: 0; top: 0; height: var(--lbar); box-sizing: border-box; padding: env(safe-area-inset-top, 0px) 10px 0; display: flex; align-items: center; gap: 10px;
@@ -35,12 +36,17 @@ body.learn.lay-E #pane3d, body.learn.lay-home #pane3d { visibility: hidden; }
 #learn .l-sheet { position: fixed; left: 0; right: 0; bottom: 0; top: calc(var(--lbar) + var(--lh)); z-index: 3; background: var(--surface); display: flex; flex-direction: column;
   border-top: 1px solid var(--line); }
 body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var(--lbar); }
-#learn .l-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 8px; -webkit-overflow-scrolling: touch; }
+#learn .l-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 8px; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
+#learn .l-body > * { flex: none; }
+#learn .l-media { margin-top: auto; padding-top: 6px; }   /* strips and graphs sit at the bottom: the same place whatever the text above */
 #learn .l-kind { font: 600 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 7px; }
 #learn .l-text { margin: 0 0 10px; font-size: 16px; }
 #learn .l-text .old { color: var(--muted); }
 #learn .l-cap { margin: -4px 0 10px; font: 600 14px/1.3 var(--font-ui); color: var(--fg); }
 #learn .l-note { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+#learn .l-caps { margin: -4px 0 10px; padding: 0; list-style: none; font: 500 14px/1.45 var(--font-ui); color: var(--muted); }
+#learn .l-caps li.on { color: var(--fg); font-weight: 600; }
+#learn .l-said { margin: 0 0 8px; font: 600 14px/1.35 var(--font-ui); color: var(--accent); min-height: 1.35em; }
 #learn canvas.l-strip, #learn canvas.l-graph { display: block; width: 100%; border-radius: 6px; margin: 4px 0 10px; }
 #learn canvas.l-strip { height: 96px; background: #fff; }
 #learn canvas.l-graph { height: 150px; background: #0e1820; }
@@ -66,6 +72,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
 #learn .l-choice .l-letter { font: 600 13px/1 var(--font-data); color: var(--muted); margin-right: 6px; }
 #learn .l-choice canvas { display: block; width: 100%; height: 78px; margin-top: 8px; border-radius: 5px; background: #fff; }
 #learn .l-choice canvas.g { background: #0e1820; height: 70px; }
+@media (max-height: 900px) and (max-width: 899px) { #learn .l-choice canvas { height: 58px; margin-top: 6px; } #learn .l-choice { padding: 8px 12px; } }
 #learn .l-choice.sel { border-color: var(--accent); }
 #learn .l-choice.right { border-color: #2fb36a; background: rgba(47,179,106,0.12); }
 #learn .l-choice.wrong { border-color: #e0303f; background: rgba(224,48,63,0.10); }
@@ -130,7 +137,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   const button = (label, fn, main) => { const b = el('button', `l-b${main ? ' main' : ''}`, label); b.type = 'button'; b.addEventListener('click', fn); return b; };
   const COLOURS = { gold: [0.99, 0.80, 0.30], teal: [0.25, 0.80, 0.85], violet: [0.66, 0.50, 0.95], green: [0.37, 0.83, 0.56], red: [0.95, 0.35, 0.35] };
   const T = STR.timing;
-  const AFTER = { atria50: T.atria50, avnHold: Math.round((T.avn + T.his) / 2) + 10, his: T.his + 3, bundles: T.bundles + 6, purkinje: T.qrs + 20,
+  const AFTER = { atria50: T.atria50, avnHold: Math.round((T.avn + T.his) / 2) + 10, his: T.his + 3, bundles: T.bundles + 6, fascicles: T.bundles + 14, purkinje: T.qrs + 20,
     septal: T.vector.septal, main: T.vector.main, late: T.vector.late };
   const siteCell = (name) => (typeof name === 'string' && name.startsWith('site:') ? STR.sites[name.slice(5)] : name);
   const allLessons = []; for (const u of DATA.units) for (const l of u.lessons) allLessons.push({ unit: u, lesson: l });
@@ -156,7 +163,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     if (label) { ctx.font = `600 ${11 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; ctx.textBaseline = 'top'; const tw = ctx.measureText(label).width; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(3 * dpr, 3 * dpr, tw + 8 * dpr, 16 * dpr); ctx.fillStyle = '#111'; ctx.fillText(label, 7 * dpr, 5 * dpr); }
   }
   // a muscle cell's voltage s ms after it fires (a teaching shape on the model cell's own duration)
-  const REST = -85;
+  const REST = -85, EARLY = 14;   // (EARLY: just past the upstroke's peak, where the 2.1 question stops the curve)
   function vm(s, apd, w) {
     if (s < 0) return REST;
     if (s < 2) return REST + (110 * s) / 2;
@@ -182,7 +189,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     graphFrame(ctx, w, h, dpr, Y);
     let apd = 280, rw = 90, tNow = 1e9, x0, span = 620, tAct = 0;
     if (live) { const c = L.cellState(siteCell(g.cell)); apd = c.apd; rw = c.repW; tNow = c.t; tAct = c.tAct; const fresh = c.tAct > 0 && c.t - c.tAct < 900 && c.tAct >= (run.beatT0 || 0) - 1; x0 = fresh ? c.tAct - 90 : c.t - 90; if (!fresh) tAct = 1e12; }
-    else { x0 = -90; if (g.static === 'plateau') tNow = 90; }
+    else { x0 = -90; if (g.static === 'plateau') tNow = 90; else if (g.static === 'early') tNow = EARLY; }
     const X = (t) => ((t - x0) / span) * w;
     const tEnd = Math.min(tNow, x0 + span);
     // shaded phases
@@ -201,9 +208,9 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     if (live && tNow < x0 + span) { ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(X(tNow), top - 6 * dpr, 1.5 * dpr, bot - top + 12 * dpr); }
     ctx.font = `600 ${11.5 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; ctx.textBaseline = 'alphabetic';
     if (g.phases) {
-      ctx.fillStyle = '#9fb7ff'; ctx.fillText('firing', X(tAct + 4), Y(30));
-      ctx.fillText('plateau', X(tAct + 60), Y(15));
-      ctx.fillStyle = '#7ee2a8'; ctx.fillText('recovering', X(tAct + apd - 0.2 * rw), Y(-20));
+      ctx.fillStyle = '#9fb7ff'; ctx.fillText('depolarization', X(tAct + 4), Y(30));
+      ctx.fillText('plateau', X(tAct + 95), Y(12));
+      ctx.fillStyle = '#7ee2a8'; ctx.fillText('repolarization', X(tAct + apd - 0.3 * rw), Y(-28));
     }
     if (g.label && (!live || tAct > 1e11)) { ctx.fillStyle = '#f2a9bb'; ctx.fillText(g.label, X(x0 + 20), Y(REST) - 8 * dpr); }
     g.hit = { X, x0, tAct, apd, rw };
@@ -215,7 +222,8 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     if (pm.lastT === S.t) return; pm.lastT = S.t;
     const cl = 60000 / (S.sinusBpm || 72), sa = S.tAct[M.sanCell], av = S.tAct[M.csSegments.AVN[0]];
     const v = (since, period, slope) => { if (since < 0) return -60; if (since < 25) return -45 + 55 * since / 25; if (since < 150) return 10 - 70 * (since - 25) / 125; return Math.min(-40, -60 + slope * (since - 150)); };
-    const saV = v(S.t - sa, cl, 20 / Math.max(50, cl - 150)), avV = v(S.t - av, cl, 20 / (60000 / 45 - 150));
+    // (the AV node drawn on its own, as if nothing reached it: it drifts up slowly and fires every 1.5 s, 40/min)
+    const AVC = 1500, saV = v(S.t - sa, cl, 20 / Math.max(50, cl - 150)), avV = v(((S.t % AVC) + AVC) % AVC, AVC, 20 / (AVC - 150));
     pm.hist.push([S.t, saV, avV]); while (pm.hist.length && pm.hist[0][0] < S.t - 3200) pm.hist.shift();
   }
   function drawPM(cv, g) {
@@ -226,7 +234,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     if (g.threshold) { ctx.setLineDash([5 * dpr, 4 * dpr]); ctx.strokeStyle = 'rgba(255,209,102,0.6)'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.moveTo(0, Y(-40)); ctx.lineTo(w, Y(-40)); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = 'rgba(255,209,102,0.8)'; ctx.font = `${10 * dpr}px "IBM Plex Sans", sans-serif`; ctx.fillText('threshold', w - 62 * dpr, Y(-40) - 5 * dpr); }
     const curves = g.curves || ['SA'];
-    [['SA', 1, '#ffffff', 'sinus node'], ['AV', 2, '#ffd166', 'AV node']].forEach(([k, i, col, name], n) => {
+    [['SA', 1, '#ffffff', 'sinus node'], ['AV', 2, '#ffd166', 'AV node (on its own)']].forEach(([k, i, col, name], n) => {
       if (!curves.includes(k)) return;
       ctx.strokeStyle = col; ctx.lineWidth = 2.2 * dpr; ctx.beginPath(); H.forEach((p, j) => { const x = X(p[0]), y = Y(p[i]); if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke();
       ctx.fillStyle = col; ctx.font = `600 ${11 * dpr}px "IBM Plex Sans", sans-serif`; ctx.fillText(name, 52 * dpr + n * 90 * dpr, 12 * dpr);
@@ -236,18 +244,19 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     const { w, h, dpr } = fit(cv); if (!w) return; const ctx = cv.getContext('2d');
     ctx.fillStyle = '#0e1820'; ctx.fillRect(0, 0, w, h);
     const apd = 260, rw = 80, x0 = -40, span = 560, X = (t) => (t - x0) / span * w, Y = (v) => 8 * dpr + (35 - v) / 130 * (h - 16 * dpr);
-    const f = (t) => kind === 'ap-jump' ? (t < 100 ? vm(t, apd, rw) : t < 103 ? vm(100, apd, rw) + (25 - vm(100, apd, rw)) * (t - 100) / 3 : vm(t - 100 + 3, apd, rw))
-      : kind === 'ap-drop' ? (t < 90 ? vm(t, apd, rw) : t < 104 ? vm(90, apd, rw) + (REST - vm(90, apd, rw)) * (t - 90) / 14 : REST) : vm(t, apd, rw);
+    const e = vm(EARLY, apd, rw);
+    const f = (t) => t <= EARLY ? vm(t, apd, rw) : kind === 'ap-climb' ? Math.min(33, e + (33 - e) * (t - EARLY) / 90)
+      : kind === 'ap-drop' ? (t < EARLY + 18 ? e + (REST - e) * (t - EARLY) / 18 : REST) : vm(t, apd, rw);
     ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#cfe0ff'; ctx.beginPath();
     for (let t = x0; t <= x0 + span; t += 2) { const x = X(t), y = Y(f(t)); if (t === x0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255,209,102,0.85)'; ctx.beginPath(); ctx.arc(X(90), Y(vm(90, apd, rw)), 3.5 * dpr, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,209,102,0.85)'; ctx.beginPath(); ctx.arc(X(EARLY), Y(e), 3.5 * dpr, 0, 7); ctx.fill();
   }
 
   // ------------------------------------------------------------------ the heart, per step
   let L = null;   // window.ECGStudioApp.learn
   const run = { pace: null, lastPace: -1e9, stop: null, beatT0: 0, rings: [], view: null, key: {} };
-  const DEF = { view: null, labels: false, tint: null, valves: null, fibrous: false, arteries: null, leads: null, speed: 1, paused: false, quiet: false, rate: 72, pace: null, every: 1000, ring: [], beat: null, stop: null };
+  const DEF = { view: null, focus: null, labels: false, tint: null, valves: null, fibrous: false, translucent: false, vessels: null, arteries: null, leads: null, speed: 1, paused: false, quiet: false, rate: 72, pace: null, every: 1000, ring: [], beat: null, stop: null };
   function tintSpec(t) {
     if (!t) return null;
     if (Array.isArray(t)) return t.length ? t : null;
@@ -256,7 +265,10 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   // apply heart settings: `layer` is what this step or part sets (one-shot actions fire only from it)
   function applyHeart(eff, layer, isStep) {
     const ch = (k, v) => { const j = JSON.stringify(v === undefined ? null : v); if (run.key[k] === j) return false; run.key[k] = j; return true; };
-    if (eff.view && ch('view', eff.view)) L.view(eff.view);
+    if (eff.view && ch('view', eff.view)) { L.view(eff.view); run.key.focus = null; }
+    if (ch('focus', eff.focus)) L.focus(eff.focus ? siteCell(eff.focus) : null);
+    if (ch('translucent', eff.translucent)) L.translucent(eff.translucent);
+    if (ch('vessels', eff.vessels)) L.vessels(eff.vessels);
     if (ch('labels', eff.labels)) L.labels(eff.labels);
     if (ch('tint', eff.tint)) L.tint(tintSpec(eff.tint));
     if (ch('valves', eff.valves)) L.valves(eff.valves);
@@ -312,9 +324,12 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     if (view.paperBox && view.strip && view.strip.isConnected) drawBox(view.strip);
   }
   function drawBox(cv) {
-    const ctx = cv.getContext('2d'), w = cv.width, mm = w / ((view.stripWin || 2600) * 0.025), x = 20 * mm, y = 2 * mm;
-    ctx.strokeStyle = '#1b6fe0'; ctx.lineWidth = Math.max(2, 0.5 * mm); ctx.strokeRect(x, y, 5 * mm, 5 * mm);
-    ctx.strokeStyle = '#e07b1b'; ctx.strokeRect(x + 6 * mm, y, mm, mm);
+    // (on the paper's own lines: they run from the left edge and up from the bottom edge, src/app.js paperGrid)
+    const ctx = cv.getContext('2d'), w = cv.width, h = cv.height, mm = w / ((view.stripWin || 2600) * 0.025), big = 5 * mm;
+    const at = (v) => Math.round(v) + 0.5, x = 20 * mm, y = h - Math.floor((h - mm) / big) * big;
+    ctx.lineWidth = Math.max(2, 0.45 * mm);
+    ctx.strokeStyle = '#1b6fe0'; ctx.strokeRect(at(x), at(y), at(x + big) - at(x), at(y + big) - at(y));
+    ctx.strokeStyle = '#e07b1b'; ctx.strokeRect(at(x + 6 * mm), at(y), at(x + 7 * mm) - at(x + 6 * mm), at(y + mm) - at(y));
   }
 
   // ------------------------------------------------------------------ layouts and the sheet
@@ -323,7 +338,27 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     for (const c of ['A', 'B', 'C', 'D', 'E', 'home']) document.body.classList.toggle(`lay-${c}`, c === k);
     E.dim.hidden = k !== 'C';
     if (k === 'B') E.float.hidden = false; else E.float.hidden = true;
-    requestAnimationFrame(() => L && L.resize());
+    if (P.stepKey !== `${P.li}.${P.si}` || P.mode !== 'lesson') { document.body.style.removeProperty('--lh'); P.stepLh = null; }
+    requestAnimationFrame(() => { if (L) { L.resize(); L.refit(); } });
+  }
+  const wide = () => matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
+  // the heart's height on phones and upright tablets: a question's heart (C) as large as the choices leave room for; a
+  // lesson's (A, D) smaller only where its text, strip or graph would not fit (and within a step only ever smaller,
+  // so it does not jump as parts add text)
+  const LH_DEF = { A: [0.48, 0.3], D: [0.34, 0.24], C: [0.25, 0.25] };
+  function fitHeart() {
+    const k = ['A', 'C', 'D'].find((c) => document.body.classList.contains(`lay-${c}`));
+    if (wide() || !k) return;
+    const bar = E.title.closest('.l-bar').getBoundingClientRect().height, total = innerHeight - bar;
+    let need = 30 + E.btns.getBoundingClientRect().height;
+    for (const c of E.body.children) { const st = getComputedStyle(c); need += c.offsetHeight + (parseFloat(st.marginBottom) || 0) + (c.classList.contains('l-media') ? 6 : parseFloat(st.marginTop) || 0); }
+    const [def, min] = LH_DEF[k];
+    let lh = k === 'C' ? Math.max(min * total, Math.min(0.62 * total, total - need)) : Math.max(min * total, Math.min(def * total, total - need));
+    if (k !== 'C' && P.stepLh && P.stepKey === `${P.li}.${P.si}`) lh = Math.min(lh, P.stepLh);
+    P.stepLh = lh; P.stepKey = `${P.li}.${P.si}`;
+    if (Math.abs(lh - (parseFloat(document.body.style.getPropertyValue('--lh')) || def * total)) < 4) return;
+    document.body.style.setProperty('--lh', `${Math.round(lh)}px`);
+    requestAnimationFrame(() => { L.resize(); L.refit(); });
   }
   function clearSheet() { E.body.innerHTML = ''; E.btns.innerHTML = ''; view.strip = view.graph = null; view.paperBox = false; }
   function bar(title, sub, kind) {
@@ -332,10 +367,10 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     const ks = DATA.kinds, ki = ks.indexOf(kind);
     ks.forEach((k, i) => { const d = el('i'); if (i === ki) d.className = 'on'; else if (i < ki) d.className = 'done'; d.title = k; E.dots.appendChild(d); });
   }
-  function addStrip(leads, opts = {}) {
+  function addStrip(leads, opts = {}, into = E.body) {
     const cv = el('canvas', 'l-strip'); cv.setAttribute('aria-label', `Lead ${leads.join(', ')}`);
     cv.style.height = `${(opts.big ? 150 : 96) * Math.max(1, leads.length * 0.75)}px`;
-    view.strip = cv; view.stripLeads = leads; view.stripWin = opts.big ? 2400 : 2600; view.stripFit = !opts.big; E.body.appendChild(cv); return cv;
+    view.strip = cv; view.stripLeads = leads; view.stripWin = opts.big ? 2400 : 2600; view.stripFit = !opts.big; into.appendChild(cv); return cv;
   }
 
   // ------------------------------------------------------------------ the lesson player
@@ -353,6 +388,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     bar(lesson.title, `Unit ${unit.id} · Lesson ${lesson.id.split('.')[1]}`, step.kind);
     L.onTap(null);
     layout(step.layout === 'B' && (step.tap || step.do) ? 'B' : step.layout);
+    if (step.heart && step.heart.dim === false) E.dim.hidden = true;
     // heart: the step's own settings, then its parts up to this one
     applyHeart(heartFor(step, 0), step.heart || {}, true);
     if (step.parts) for (let i = 0; i <= partIdx && i < step.parts.length; i++) applyHeart(heartFor(step, i), step.parts[i].heart || {});
@@ -370,7 +406,9 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
       else parts.slice(0, k + 1).forEach((x, i) => { if (!x.text) return; const s = el('span', i < k ? 'old' : '', `${x.text} `); p.appendChild(s); });
       out.appendChild(p);
     }
-    const cap = parts[k] && parts[k].caption; if (cap) out.appendChild(el('p', 'l-cap', cap));
+    if (step.captions === 'list') {   // (each part's caption added to a list, the current one bold)
+      const ul = el('ul', 'l-caps'); parts.slice(0, k + 1).forEach((x, i) => { if (x.caption) ul.appendChild(el('li', i === k ? 'on' : '', x.caption)); }); out.appendChild(ul);
+    } else { const cap = parts[k] && parts[k].caption; if (cap) out.appendChild(el('p', 'l-cap', cap)); }
     if (step.note) out.appendChild(el('p', 'l-note', step.note));
     return out;
   }
@@ -379,9 +417,14 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     E.body.appendChild(el('div', 'l-kind', step.kind));
     E.body.appendChild(stepText(step));
     const part = step.parts && step.parts[P.pi], strip = (part && part.strip) || step.strip;
-    if (strip) { addStrip(Array.isArray(strip) ? strip : [strip], { big: !!step.paper }); view.paperBox = step.paper === 'box'; }
-    if (step.graph) { const g = el('canvas', 'l-graph'); view.graph = g; view.graphSpec = step.graph; pm.hist = []; E.body.appendChild(g); }
+    if (step.do) { view.said = el('p', 'l-said', ''); E.body.appendChild(view.said); L.onTap((x, y) => onFreeTap(x, y)); }
+    // strips and graphs at the bottom of the sheet
+    const media = el('div', 'l-media');
+    if (strip) { addStrip(Array.isArray(strip) ? strip : [strip], { big: !!step.paper }, media); view.paperBox = step.paper === 'box'; }
+    if (step.graph) { const g = el('canvas', 'l-graph'); view.graph = g; view.graphSpec = step.graph; pm.hist = []; media.appendChild(g); }
+    if (media.children.length) E.body.appendChild(media);
     navButtons();
+    requestAnimationFrame(fitHeart);
     // parts that move on by themselves
     if (part && part.auto) P.auto = setTimeout(() => { if (cur().step === step && P.pi < step.parts.length - 1) nextPart(); }, part.auto);
   }
@@ -417,7 +460,8 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     if (item.view) L.view(item.view), run.key.view = JSON.stringify(item.view);
     E.float.innerHTML = ''; E.float.appendChild(document.createTextNode(item.ask));
     if (t) E.float.appendChild(el('small', '', t.items.length > 1 ? `${P.task + 1} of ${t.items.length}` : ''));
-    const strip = step.strip || 'II'; addStrip([strip]); document.body.style.setProperty('--lstrip', '196px');
+    // (a lead along the bottom only when the step uses one)
+    if (step.strip) { addStrip([step.strip]); document.body.style.setProperty('--lstrip', '196px'); } else document.body.style.setProperty('--lstrip', '78px');
     navButtons('Skip', () => taskDone(true));
     L.onTap((x, y) => onTaskTap(x, y));
   }
@@ -440,13 +484,19 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     const ok = item.target.includes(hit.id);
     if (ok) {
       flashRegion(hit, true);
-      say(item.right || 'Yes.', true); L.onTap(null);
+      say(item.right || 'Correct.', true); L.onTap(null);
       setTimeout(() => { if (cur().step !== step) return; P.task++; if (P.task >= t.items.length) taskDone(); else { L.onTap((a, b) => onTaskTap(a, b)); taskViewItem(); } }, item.right ? 1800 : 1100);
     } else {
       flashRegion(hit, false);
       const named = (item.wrong && item.wrong[hit.id]) || (t.names && t.names[hit.id]) || `That is ${L.names[hit.id] || hit.id}.`;
       say(named);
     }
+  }
+  function onFreeTap(x, y) {
+    const { step } = cur(), d = step.do, hit = L.pick(x, y, d.pick || ['tissue']);
+    if (!hit || hit.cell === undefined) { view.said.textContent = 'Tap the heart muscle.'; return; }
+    if (d.accept && !d.accept.includes(hit.id)) { view.said.textContent = `That is ${L.names[hit.id] || hit.id}.`; return; }
+    L.stimulate(hit.cell); run.beatT0 = L.sim.t; run.rings = []; view.said.textContent = `A beat starts in ${L.names[hit.id] || 'the muscle'}…`;
   }
   function taskViewItem() {
     const { step } = cur(), item = step.tap.items[P.task];
@@ -485,10 +535,11 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     E.body.appendChild(el('p', 'l-text', q.ask));
     choiceCards(q.choices.map((c) => ({ text: c.text, strip: c.strip, graph: c.graph })), (i) => { P.answer = i; navButtons('Check', check, true); });
     navButtons('Check', check, false);
+    requestAnimationFrame(fitHeart);
     function check() {
       const i = P.answer, c = q.choices[i], right = q.choices.findIndex((x) => x.correct);
       markChoices(i, right, c.correct ? (q.right || null) : (c.feedback || null));
-      E.body.appendChild(el('p', `l-verdict ${c.correct ? 'ok' : 'no'}`, c.correct ? 'Yes.' : `The answer: ${q.choices[right].text}`));
+      E.body.appendChild(el('p', `l-verdict ${c.correct ? 'ok' : 'no'}`, c.correct ? 'Correct.' : `The answer: ${q.choices[right].text}`));
       navButtons();
       E.body.scrollTop = E.body.scrollHeight;
     }
@@ -533,18 +584,24 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
       E.body.scrollTop = E.body.scrollHeight;
     };
     if (q.type === 'tap') {
+      // on the heart: a right tap goes straight on to the next question; a wrong one (or "I don't know") rings the answer
       layout('B'); applyHeart(testHeart(q), {});
       E.float.innerHTML = ''; E.float.appendChild(document.createTextNode(q.ask)); E.float.appendChild(el('small'));
-      E.body.appendChild(el('p', 'l-note', 'Tap on the heart. Drag to turn it.'));
-      document.body.style.setProperty('--lstrip', '150px');
-      E.btns.appendChild(button("I don't know", () => { L.onTap(null); E.float.hidden = true; layout('E'); done(false, `It was ${L.names[q.target[0]]}.`); }));
+      document.body.style.setProperty('--lstrip', '78px');
+      const nextQ = () => { run.rings = []; P.qi++; if (P.qi < u.test.length) testQuestion(); else testScore(); };
+      const missed = (msg) => {
+        P.checked = true; P.misses.push(q); L.onTap(null);
+        run.rings = [q.target[0]]; say(msg); E.btns.innerHTML = '';
+        E.btns.appendChild(button(P.qi < u.test.length - 1 ? 'Next' : 'See score', nextQ, true));
+      };
+      const answer = q.target.map((t) => L.names[t]).filter(Boolean).join(' or ');
+      E.btns.appendChild(button("I don't know", () => missed(`The answer (ringed): ${answer}.`)));
       L.onTap((x, y) => {
         const hit = L.pick(x, y, q.pick); if (!hit) { say('Nothing there: try again.'); return; }
-        const ok = q.target.includes(hit.id); L.onTap(null);
+        const ok = q.target.includes(hit.id);
         flashRegion(hit, ok);
-        say(ok ? (q.right || 'Yes.') : `That is ${L.names[hit.id] || hit.id}.`, ok);
-        if (!ok) run.rings = [q.target[0]];
-        setTimeout(() => { run.rings = []; layout('E'); done(ok, ok ? '' : `The answer: ${L.names[q.target[0]]}.`); }, 1600);
+        if (ok) { L.onTap(null); P.checked = true; P.score++; say(q.right || 'Correct.', true); E.btns.innerHTML = ''; setTimeout(() => { if (P.mode === 'test' && P.unit === u && P.unit.test[P.qi] === q) nextQ(); }, q.right ? 1800 : 1000); }
+        else missed(`That is ${L.names[hit.id] || hit.id}. The answer (ringed): ${answer}.`);
       });
       return;
     }

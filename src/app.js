@@ -23,6 +23,7 @@
     ischemic: [0.56, 0.36, 0.80], necrotic: [0.40, 0.33, 0.37],
     artery: [0.84, 0.17, 0.20], occluded: [0.30, 0.24, 0.32], narrowed: [0.95, 0.55, 0.20], fibrosis: [0.62, 0.55, 0.47],
   };
+  const LEARN = /(^|[?&])learn\b/.test(location.search.slice(1));   // the course (src/learn.js): solid arrows, its own views
   const STATIC = { 5: 0xb86e60, 6: 0x6f82ad, 7: 0xe8dcc0, 8: 0xe8dcc0, 9: 0xe8dcc0, 10: 0xe8dcc0, 11: 0x7d6f9c };
 
   let A, M, S;
@@ -337,6 +338,7 @@
     scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3040, 0.75));
     const key = new THREE.DirectionalLight(0xffffff, 0.65); key.position.set(150, 220, 300); scene.add(key);
     const rim = new THREE.DirectionalLight(0xbfd8ff, 0.3); rim.position.set(-200, -80, -250); scene.add(rim);
+    if (LEARN) { const head = new THREE.DirectionalLight(0xffffff, 0.2); head.position.set(0, 60, 0); cam.add(head); scene.add(cam); }   // (the course turns the heart to views from behind: a light from the camera)
 
     // heart frame -> display: centre on the ventricles, apply the same chest
     // rotation the ECG lead fields use
@@ -1131,7 +1133,24 @@
     grp.add(sets.book, sets.meas);
     const hc = M.heartCenterTorso;
     const arrowMat = (hex) => new THREE.MeshBasicMaterial({ color: hex, depthTest: false, transparent: true, opacity: 0.95 });
+    // (the course: solid arrows, a cylinder and a cone, that can be drawn thicker; ArrowHelper's line is one pixel wide)
+    const solidArrow = (dir, len, hex, head, r, lit) => {
+      const g = new THREE.Group();
+      const mat = lit ? new THREE.MeshPhongMaterial({ color: hex, emissive: 0x2a2a2a, specular: 0x666666, shininess: 50, depthTest: false, transparent: true, opacity: 0.97 }) : arrowMat(hex);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16), mat), cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 24), mat);
+      g.add(shaft, cone); g.line = shaft; g.cone = cone; g.thick = 1;
+      for (const m of [g, shaft, cone]) m.renderOrder = lit ? 12 : 10;
+      g.setDirection = (d) => { g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); };
+      g.setLength = (L, hl = g.hl, hw = g.hw) => {
+        const k = g.thick; hl = Math.min(hl, L * 0.6); g.len = L; g.hl = hl; g.hw = hw;
+        shaft.scale.set(r * k, Math.max(0.01, L - hl), r * k); shaft.position.y = (L - hl) / 2;
+        cone.scale.set(hw * 0.5 * k, hl, hw * 0.5 * k); cone.position.y = L - hl / 2;
+      };
+      g.setDirection(dir); g.setLength(len, head, head * 0.75); g.baseLen = len;
+      return g;
+    };
     const arrow = (into, dir, len, hex, head = 7) => {
+      if (LEARN) { const a = solidArrow(dir, len, hex, head, 0.8); into.add(a); return a; }
       const a = new THREE.ArrowHelper(dir.clone().normalize(), new THREE.Vector3(), len, hex, head, head * 0.55);
       a.line.material.depthTest = false; a.line.material.transparent = true; a.cone.material.depthTest = false;
       a.renderOrder = 10; a.line.renderOrder = 10; a.cone.renderOrder = 10;
@@ -1184,7 +1203,8 @@
       limbFan('meas', hexaxial(I, II));
     } else limbFan('meas', hexaxial(fromDeg(0), fromDeg(60)));
     chestFan('meas', M.leadDir.map((u) => V3v(u)), ['V1', 'V2', 'V3', 'V4', 'V5', 'V6'].map((k) => { const e = M.electrodes[k]; return 0.65 * Math.hypot(e[0] - hc[0], e[1] - hc[1], e[2] - hc[2]); }));   // (scaled: the full electrode distance needs the heart zoomed far out)
-    g3.heartVec = arrow(grp, new THREE.Vector3(1, 0, 0), 10, 0xffffff, 9);
+    if (LEARN) { g3.heartVec = solidArrow(new THREE.Vector3(1, 0, 0), 40, 0xffffff, 18, 2.6, true); grp.add(g3.heartVec); }
+    else g3.heartVec = arrow(grp, new THREE.Vector3(1, 0, 0), 10, 0xffffff, 9);
     g3.heartVecTag = leadTag('Heart vector', new THREE.Vector3(), 'lead hv');
   }
 
@@ -1274,8 +1294,13 @@
       g3.heartVec.visible = on; g3.heartVecTag.hidden = !on;
       if (on) {
         g3.heartVec.setDirection(new THREE.Vector3(D[0] / mag, D[1] / mag, D[2] / mag));
-        const L = Math.min(150, 12 + mag * 75); g3.heartVec.setLength(L, 9, 5);
-        g3.heartVecTag.pos.set(D[0] / mag, D[1] / mag, D[2] / mag).multiplyScalar(L + 10);
+        if (LEARN) {   // (the course: a solid arrow, long enough to see when small; its name only where it does not cover it)
+          const L = Math.min(88, 30 + mag * 55); g3.heartVec.setLength(L, 16, 14);
+          g3.heartVecTag.pos.set(D[0] / mag, D[1] / mag, D[2] / mag).multiplyScalar(L + 26); g3.heartVecTag.hidden = L < 60;
+        } else {
+          const L = Math.min(150, 12 + mag * 75); g3.heartVec.setLength(L, 9, 5);
+          g3.heartVecTag.pos.set(D[0] / mag, D[1] / mag, D[2] / mag).multiplyScalar(L + 10);
+        }
       }
     }
     if (!showLabels && !showLeads) { for (const l of g3.labels) l.el.hidden = true; return; }
@@ -1300,7 +1325,7 @@
         if (vis) {
           tmp.project(cam);
           if (tmp.z > 1) vis = false;
-          else { l.sx = (tmp.x + 1) / 2 * w; l.sy = (1 - tmp.y) / 2 * h; }
+          else { l.sx = (tmp.x + 1) / 2 * w; l.sy = (1 - tmp.y) / 2 * h; if (l === g3.heartVecTag && LEARN && (l.sx < 50 || l.sx > w - 50)) vis = false; }
         }
       }
       l.el.hidden = !vis;
@@ -3322,15 +3347,39 @@ body.only .chips { margin-top: 0; }
     const HI = [0.99, 0.80, 0.30], DIM = 0.55;
     // the region a tissue voxel is in, as a lesson names it
     const regionOf = (c) => A.label[c] === 3 ? 'LA' : A.label[c] === 4 ? 'RA' : A.label[c] === 2 ? 'RV' : isSeptum(c) ? 'SEPTUM' : 'LV';
-    // the fibrous ring: a band round each valve
+    // the fibrous skeleton: a band round each valve and a plate joining them (the valve plane, holes at the four valves),
+    // drawn over the tissue so it shows from above
     let ring = null;
     const buildRing = () => {
       ring = new THREE.Group(); g3.inner.add(ring);
-      ring.userData.mat = new THREE.MeshPhongMaterial({ color: 0xf3ead6, emissive: 0x332a18, shininess: 30 });
-      for (const k of ['MV', 'TV', 'AoV', 'PuV']) {
-        const lm = A.landmarks[k], m = new THREE.Mesh(new THREE.TorusGeometry(lm.r * 1.02, 1.9, 10, 48), ring.userData.mat);
+      const mat = ring.userData.mat = new THREE.MeshPhongMaterial({ color: 0xf3ead6, emissive: 0x332a18, shininess: 30, side: THREE.DoubleSide, transparent: true, opacity: 0.86, depthTest: false });
+      const K = ['MV', 'TV', 'AoV', 'PuV'], lms = K.map((k) => A.landmarks[k]);
+      for (const lm of lms) {
+        const m = new THREE.Mesh(new THREE.TorusGeometry(lm.r * 1.02, 1.9, 10, 48), mat); m.renderOrder = 6;
         m.position.copy(V(lm.c)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), V(lm.n).normalize()); ring.add(m);
       }
+      // the plate: in the mean valve plane; outline the hull round the four valves (1.3 radii), holes the valves (shrunk
+      // where two touch, as the aortic and mitral valves do)
+      const n = new THREE.Vector3(); for (const lm of lms) { const v = V(lm.n).normalize(); n.add(n.dot(v) < 0 && n.lengthSq() ? v.negate() : v); } n.normalize();
+      const c0 = new THREE.Vector3(); for (const lm of lms) c0.add(V(lm.c)); c0.multiplyScalar(1 / 4);
+      const u = new THREE.Vector3(1, 0, 0).addScaledVector(n, -n.x).normalize(), w = new THREE.Vector3().crossVectors(n, u);
+      const to2 = (p) => { const d = p.clone().sub(c0); return [d.dot(u), d.dot(w)]; };
+      const pts = [], holes = [];
+      for (const lm of lms) {
+        const c = V(lm.c), a = new THREE.Vector3().crossVectors(V(lm.n).normalize(), new THREE.Vector3(0.3, 1, 0.2)).normalize(), b = new THREE.Vector3().crossVectors(V(lm.n).normalize(), a);
+        for (let i = 0; i < 32; i++) { const t = (i / 32) * 2 * Math.PI; pts.push(to2(c.clone().addScaledVector(a, Math.cos(t) * lm.r * 1.3).addScaledVector(b, Math.sin(t) * lm.r * 1.3))); }
+        holes.push({ c: to2(c), r: lm.r * 0.92 });
+      }
+      for (const h of holes) for (const g of holes) { if (g === h) continue; const dd = Math.hypot(h.c[0] - g.c[0], h.c[1] - g.c[1]); if (dd < h.r + g.r + 2) { const k = Math.max(0.3, (dd - 2) / (h.r + g.r)); h.r *= k; g.r *= k; } }
+      pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+      const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], hi = [];
+      for (const p of pts) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+      const hull = lo.slice(0, -1).concat(hi.slice(0, -1));
+      const shape = new THREE.Shape(hull.map((p) => new THREE.Vector2(p[0], p[1])));
+      for (const h of holes) { const ph = new THREE.Path(); ph.absarc(h.c[0], h.c[1], h.r, 0, 2 * Math.PI, true); shape.holes.push(ph); }
+      const plate = new THREE.Mesh(new THREE.ShapeGeometry(shape, 24), mat); plate.renderOrder = 5;
+      plate.matrixAutoUpdate = false; plate.matrix.makeBasis(u, w, n).setPosition(c0); ring.add(plate);
       ring.visible = false;
     };
     const setCam = (dirW, upW, dist) => {
@@ -3345,6 +3394,19 @@ body.only .chips { margin-top: 0; }
     };
     const heartDirW = (d) => d.clone().transformDirection(g3.outer.matrixWorld);
     const showLabels = (L, on) => { for (const m of g3.meshByLabel[L] || []) m.visible = on; };
+    // the course's views (torso frame: x the patient's left, y up, z anterior)
+    const VIEWS = {
+      outside: { preset: 'chest' }, cut: { preset: 'anterior', cut: 100 }, lad: { preset: 'lad' }, left: { preset: 'lateral' },
+      short: { preset: 'short', cut: 100, top: ['PUV', 'MV'] },   // (short axis: the right ventricle and pulmonary valve at the top)
+      four: { dir: [0.05, 0.42, 1], dist: 430 },                    // outside, from the front and a little above: all four chambers
+      below: { dir: [0.25, -0.75, 0.6], up: [0, 0, -1], dist: 395 },
+      fronthigh: { dir: [0.12, 0.5, 1], dist: 470 },
+      above: { dir: [0, 1, 0.05], up: [0, 0, -1], dist: 420 },
+      ostia: { dir: [0.1, 0.9, 0.8], dist: 330, zoom: 0.75, hide: [6] },   // above and in front, the pulmonary trunk lifted off: both coronary origins
+      lmsplit: { dir: [0.75, 0.75, 0.35], dist: 360, zoom: 0.75 },                                     // left and above: the left main dividing
+      rightpost: { dir: [-0.85, -0.15, -0.55], dist: 400 },                                            // right and behind: the RCA to the crux
+    };
+    let vs = {};
     const api = {
       names: NAME,
       get sim() { return S; }, get model() { return M; }, get anatomy() { return A; },
@@ -3352,6 +3414,7 @@ body.only .chips { margin-top: 0; }
       fresh(bpm = 72) {
         ui.rate = bpm; ui.esc = { ...ESC_DEF }; newSim(); S.setRate(bpm); ui.stopAt = null; setPaused(false); setSpeed(5);
         api.tint(null); api.valves(null); api.fibrous(false); api.arteries(null); api.leads(null); api.labels(false); api.atria(true);
+        api.translucent(false); api.vessels(null); vs = {};
       },
       speed(x) { setSpeed({ 1: 5, 0.5: 4, 0.2: 2, 0.1: 1, 0.05: 0 }[x] ?? 5); },
       pause(p) { if (!p) ui.stopAt = ui.stopAt; setPaused(!!p); },
@@ -3367,26 +3430,60 @@ body.only .chips { margin-top: 0; }
       sanCell: () => M.sanCell,
       lastVentOnset() { const v = S.log.vent; return v.length ? v[v.length - 1].on : null; },
       cellState(c) { return { t: S.t, tAct: S.tAct[c], apd: S.apd[c], repW: S.repW[c] || 100 }; },
-      // views
+      // views: a name (below), or { dir, up } in the torso frame (x the patient's left, y up, z anterior), with { up:
+      // 'PUV' } turning the heart so that structure is at the top of the screen; then zoom (1 the preset's distance)
       view(name) {
-        api.atria(true); if (g3.cor) g3.cor.visible = true;
-        if (name === 'outside') { setCut(0); cutPreset('chest'); }
-        else if (name === 'cut') { setCut(100); cutPreset('anterior'); }
-        else if (name === 'short') { setCut(100); cutPreset('short'); }
-        else if (name === 'lad') { setCut(0); cutPreset('lad'); }
-        else if (name === 'below') { setCut(0); setCam(new THREE.Vector3(0.25, -0.75, 0.6), new THREE.Vector3(0, 0, -1), 395); }
-        else if (name === 'left') { setCut(0); cutPreset('lateral'); }
-        else if (name === 'fronthigh') { setCut(0); setCam(new THREE.Vector3(0.12, 0.5, 1), new THREE.Vector3(0, 1, 0), 470); }
-        else if (name === 'above') { setCut(0); setCam(new THREE.Vector3(0, 1, 0.05), new THREE.Vector3(0, 0, -1), 420); }
+        api.atria(true); if (g3.cor) g3.cor.visible = true; showLabels(5, true); showLabels(6, true);
+        const spec = typeof name === 'object' && name ? name : VIEWS[name] || {};
+        vs = { name, zoom: spec.zoom || 0.8, focus: null, top: spec.top || null };
+        if (spec.preset) { setCut(spec.cut || 0); cutPreset(spec.preset); }
+        else if (spec.dir) { setCut(spec.cut || 0); setCam(V(spec.dir), V(spec.up || [0, 1, 0]), spec.dist || 400); }
         else if (name === 'valves') {
-          // looking down on the valves from the base, the atria and great vessels lifted off; the front of the chest up
+          // looking down on the valves from the base, the atria and great vessels lifted off
           setCut(0); api.atria(false);
           g3.world.position.set(0, 0, 0); g3.world.quaternion.identity(); g3.scene.updateMatrixWorld(true);
           setCam(heartDirW(g3.lax.clone().negate()), new THREE.Vector3(0, 0, 1), 300);
           g3.cor.visible = false;   // (the valves alone)
+          vs.zoom = 0.85; vs.top = ['PUV', 'MV'];
         }
-        // (closer than the simulator's presets: the lesson's heart pane is small; not with the lead layer, which reaches past the heart)
-        if (!ui.leads) { g3.camera.position.multiplyScalar(name === 'valves' ? 0.85 : 0.8); g3.controls.update(); g3.world.position.set(0, 0, 0); centreHeart(); }
+        if (spec.hide) for (const L of spec.hide) showLabels(L, false);
+        if (spec.noCor) g3.cor.visible = false;
+        vs.dir = g3.camera.position.clone().normalize(); vs.dist = g3.camera.position.length();
+        api.refit();
+      },
+      // zoom toward a structure (a voxel, a site), k times closer; null: back to the view
+      focus(target, k = 2.2) { vs.focus = target === null || target === undefined ? null : { target, k }; api.refit(); },
+      // the camera for the current view and pane: its distance, the heart turned so vs.top is up, centred; with the lead
+      // layer, as far as needed for every shown lead's name to be inside the pane
+      refit() {
+        if (!vs.dir) return;
+        const cam = g3.camera, ctl = g3.controls;
+        const place = (d) => { cam.position.copy(vs.dir).multiplyScalar(d); ctl.target.set(0, 0, 0); cam.lookAt(0, 0, 0); ctl.update(); g3.world.position.set(0, 0, 0); centreHeart(); g3.scene.updateMatrixWorld(true); cam.updateMatrixWorld(); };
+        let d = vs.dist * vs.zoom; place(d);
+        if (vs.top && !vs.rolled) {   // (once per view: turn about the view axis so the first structure is straight above the second)
+          const ang = () => { const a = api.point(vs.top[0], true), b = api.point(vs.top[1], true); return a && b ? Math.atan2(a.x - b.x, b.y - a.y) : 0; };
+          const f = vs.dir.clone().negate(), turn = (x) => { g3.world.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(f, x)); place(d); };
+          const a0 = ang(); turn(a0); if (Math.abs(ang()) > Math.abs(a0) * 0.5) turn(-2 * a0);
+          vs.rolled = true;
+        }
+        const tags = ui.leads && g3.leadShow ? g3.labels.filter((l) => l.view === 'leads' && l.set === 'book' && l.lead && g3.leadShow.has(l.lead)) : [];
+        if (tags.length) {
+          const r = cv();
+          for (let it = 0; it < 5; it++) {
+            let m = 0;
+            for (const l of tags) { const q = l.pos.clone().applyMatrix4(g3.leads.matrixWorld).project(cam); m = Math.max(m, Math.abs(q.x) / (1 - 2 * 30 / r.width), Math.abs(q.y) / (1 - 2 * 18 / r.height)); }
+            if (!(m > 1.02)) break;   // (only ever farther: the view's own distance is the closest)
+            d *= m; place(d);
+          }
+        }
+        if (vs.focus) {   // (a closer look: the structure on the view axis, k times closer)
+          const t = vs.focus.target, P = typeof t === 'number' ? [M.x[t], M.y[t], M.z[t]] : null;
+          if (P) {
+            const w = V(P).applyMatrix4(g3.inner.matrixWorld), f = vs.dir.clone(), off = w.clone().addScaledVector(f, -w.dot(f));
+            g3.world.position.sub(off); d /= vs.focus.k; cam.position.copy(vs.dir).multiplyScalar(d); ctl.update(); g3.scene.updateMatrixWorld(true);
+          }
+        }
+        g3.planeDirty = true;
       },
       // show or hide the atria, great vessels and vein openings (the valve-level view)
       atria(on) { for (const L of [3, 4, 5, 6, 11]) showLabels(L, on); if (g3.san) g3.san.visible = on; },
@@ -3408,10 +3505,32 @@ body.only .chips { margin-top: 0; }
           m.material.color.setHex(on ? 0xffd34d : STATIC[L]); m.material.emissive.setHex(on ? 0x5a4000 : 0x000000); m.material.opacity = on ? 0.95 : 0.55;
         }
       },
+      // the four chambers see-through (the valves and vessels stay solid)
+      translucent(on) {
+        for (const L of [1, 2, 3, 4]) for (const m of g3.meshByLabel[L] || []) { m.material.transparent = !!on; m.material.opacity = on ? 0.38 : 1; m.material.depthWrite = !on; m.material.needsUpdate = true; }
+      },
+      // the great vessels glow: AO the aorta, PA the pulmonary trunk, VC the venae cavae, PV the pulmonary veins
+      vessels(names) {
+        const want = new Set(names || []), GLOW = 0xffd34d;
+        for (const [L, k] of [[5, 'AO'], [6, 'PA']]) for (const m of g3.meshByLabel[L] || []) { m.material.color.setHex(want.has(k) ? GLOW : STATIC[L]); m.material.emissive.setHex(want.has(k) ? 0x5a4000 : 0); }
+        for (const m of g3.meshByLabel[11] || []) {   // (the vein openings: each vertex to its nearest vein)
+          const geo = m.geometry, pos = geo.attributes.position;
+          if (!m.userData.vein) {
+            const VC = ['SVC', 'IVC'].map((k) => A.landmarks[k].c), PV = ['LSPV', 'LIPV', 'RIPV', 'RSPV'].map((k) => A.landmarks[k].c);
+            const near = (x, y, z, L) => Math.min(...L.map((c) => Math.hypot(x - c[0], y - c[1], z - c[2])));
+            m.userData.vein = new Uint8Array(pos.count);
+            for (let v = 0; v < pos.count; v++) { const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v); m.userData.vein[v] = near(x, y, z, VC) < near(x, y, z, PV) ? 1 : 2; }
+            geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3)); m.material.vertexColors = true; m.material.color.setHex(0xffffff); m.material.needsUpdate = true;
+          }
+          const col = geo.attributes.color, base = new THREE.Color(STATIC[11]), glow = new THREE.Color(GLOW);
+          for (let v = 0; v < pos.count; v++) { const c = want.has(m.userData.vein[v] === 1 ? 'VC' : 'PV') ? glow : base; col.setXYZ(v, c.r, c.g, c.b); }
+          col.needsUpdate = true;
+        }
+      },
       fibrous(mode) {
         if (!ring) buildRing();
         ring.visible = !!mode;
-        ring.userData.mat.emissive.setHex(mode === 'hi' ? 0x6a5a30 : 0x332a18); ring.userData.mat.color.setHex(mode === 'hi' ? 0xfff6dc : 0xf3ead6);
+        ring.userData.mat.emissive.setHex(mode === 'hi' ? 0x4a3c1c : 0x332a18); ring.userData.mat.color.setHex(mode === 'hi' ? 0xf1e2bd : 0xe6d8b8);
       },
       // coronary arteries: the families named bright, the rest dimmed; null: normal
       arteries(fams) {
@@ -3427,29 +3546,40 @@ body.only .chips { margin-top: 0; }
       },
       // the lead layer: null off; { show: [leads] | 'all' | 'limb' | 'chest' | [], vector: bool }
       leads(o) {
-        if (!o) { ui.leads = false; g3.leadShow = null; return; }
+        if (!o) { ui.leads = false; g3.leadShow = null; api.refit(); return; }
         ui.leadSet = 'book'; ui.leads = true;
         const lim = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF'], ch = ['V1', 'V2', 'V3', 'V4', 'V5', 'V6'];
         const show = new Set(o.show === 'all' ? lim.concat(ch) : o.show === 'limb' ? lim : o.show === 'chest' ? ch : o.show || []), hi = new Set(o.hi || []);
         g3.leadShow = show;
+        // (drawn thick: the highlighted leads, or the few shown when none is; those also a little longer)
+        const thick = hi.size ? hi : show.size <= 3 ? show : new Set();
         g3.leadSets.book.traverse((ob) => {
           const n = ob.userData && ob.userData.lead; if (!n) return;
           ob.visible = show.has(n);
           const dim = hi.size && !hi.has(n);
-          ob.traverse((q) => { if (q.material) { q.material.transparent = true; q.material.opacity = dim ? 0.18 : (q.userData.neg || ob.userData.neg ? 0.45 : 0.95); } });
+          ob.traverse((q) => { if (q.material) { q.material.transparent = true; q.material.opacity = dim ? 0.42 : (q.userData.neg || ob.userData.neg ? 0.5 : 0.97); } });
+          if (ob.setLength && ob.baseLen) { ob.thick = thick.has(n) ? 2.1 : 1; ob.setLength(ob.baseLen * (hi.has(n) ? 1.12 : 1)); }
         });
-        for (const l of g3.labels) if (l.lead && l.view === 'leads') l.el.style.opacity = hi.size && !hi.has(l.lead) ? '0.3' : '';
+        for (const l of g3.labels) if (l.lead && l.view === 'leads') {
+          l.el.style.opacity = hi.size && !hi.has(l.lead) ? '0.55' : '';
+          if (l.set === 'book') { l.base = l.base || l.pos.clone(); l.pos.copy(l.base).multiplyScalar(hi.has(l.lead) ? 1.12 : 1); l.el.style.transform = thick.has(l.lead) ? 'scale(1.25)' : ''; }
+        }
         g3.heartVecOff = o.vector === false;
         g3.heartVecFrontal = o.frontal !== false;
+        api.refit();
       },
       // the page point of a named structure (or a voxel id, or a heart-frame point), for rings; null when out of sight
-      point(name) {
+      point(name, any) {
         let p = null;
+        const corAt = (b, f) => toPage(g3.corPos[b[Math.floor((b.length - 1) * f)]].clone().applyMatrix4(g3.inner.matrixWorld));
         if (typeof name === 'number') p = heartPage([M.x[name], M.y[name], M.z[name]]);
         else if (Array.isArray(name)) p = heartPage(name);
         else if (name === 'SAN') p = toPage(g3.san.getWorldPosition(new THREE.Vector3()));
         else if (M.csSegments[name]) { const ids = M.csSegments[name]; p = heartPage(csPos(ids[Math.floor(ids.length * (name === 'RBB' ? 0.4 : 0.5))])); }
         else if (VALVE_LM[name]) p = heartPage(A.landmarks[VALVE_LM[name]].c);
+        else if (name === 'LM_ORIGIN') p = corAt(M.coronary.branches.LM, 0);
+        else if (name === 'RCA_ORIGIN') p = corAt(M.coronary.branches.RCA, 0);
+        else if (name === 'LM_SPLIT') p = corAt(M.coronary.branches.LM, 1);
         else if (name === 'AORTIC_ROOT') { const lm = A.landmarks.AoV; p = heartPage(lm.c.map((v, i) => v + lm.n[i] * 16)); }
         else if (['LAD', 'LCX', 'RCA', 'LM'].includes(name)) { const b = M.coronary.branches[name === 'LCX' ? 'LCx' : name]; p = toPage(g3.corPos[b[Math.floor((b.length - 1) * (name === 'LM' ? 0.5 : 0.35))]].clone().applyMatrix4(g3.inner.matrixWorld)); }
         else if (REGION[name]) {
@@ -3460,6 +3590,7 @@ body.only .chips { margin-top: 0; }
           const l = g3.labels.find((q) => q.lead === name && q.view === 'leads' && q.set === 'book'); if (l && l.vis) { const r = cv(); p = { x: r.left + l.sx + l.el.offsetWidth / 2, y: r.top + l.sy + 6 }; }
         }
         if (!p) return null;
+        if (any) return p;
         const r = cv(); if (p.z > 1 || p.x < r.left || p.x > r.right || p.y < r.top || p.y > r.bottom) return null;
         return p;
       },

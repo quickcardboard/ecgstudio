@@ -3817,3 +3817,40 @@ graded: right ventricle, mitral and aortic valves, RCA (and the circumflex marke
 Deviations from the storyboard to confirm with the author: 3.6.2 "1mV" written 0.1 mV; the 1.3.4 wrong-tap replies, the
 3.1.2 and 3.2.8 captions and the 3.1.3 note are new wording; the drag-to-order question is tap-to-order; slow motion is
 1/20× as written. Not built yet: Lesson 0, the course as a tab of the app shell.
+
+## claude/beautiful-hypatia-kf0tl9 round 2: the author's edits to units 1–3
+
+The author's edits of 2026-12-03 (storyboard comments and a list), all applied.
+
+**Throughout.** "Correct." replaces "Yes."; depolarization and repolarization replace firing and recovery; anterior,
+posterior, inferior and lateral replace front and back. Strips are only shown where a step uses them (layout B shows none
+unless set). Strips and graphs sit at the bottom of the sheet (`.l-media`, `margin-top:auto`), so they stay in place
+whatever the text above them. The heart's share of the screen (`fitHeart`) shrinks only when a step's text would not fit,
+and within a step never grows back. Tap questions (lessons and tests): no tip text, no separate "Correct" screen: a right
+tap says "Correct." and moves on; a wrong tap or "I don't know" rings the answer and adds Next.
+
+**Heart view (`src/app.js`, `learnApi`).** New views: `four` (external four-chamber), `ostia` (above and in front, the
+pulmonary trunk hidden, both coronary origins visible), `lmsplit` (the left main's split), `rightpost` (right and posterior,
+for the RCA), `fronthigh`. Valve and short-axis views roll so the pulmonary valve is on top (`top: ['PUV','MV']`).
+`focus` zooms to a point (the action potential cell in 2.1). The fibrous skeleton is a plate in the valve plane around all
+four valves with holes for them (`buildRing`). `translucent` and `vessels` (venae cavae, pulmonary veins, aorta and
+pulmonary artery glow) for the 1.2.5 blood path. Lead views refit (zoom out only) so every label is on screen; highlighted
+leads are thicker and longer, the others more opaque than before. In lessons the arrows (leads and the heart vector) are
+shaded 3D cylinders with cones, lit by a light at the camera; the heart vector keeps the frontal projection, its length
+capped so it stays on screen, its tag hidden when short or near the screen edge.
+
+**Graphs (`src/learn.js`).** Phase labels depolarization, plateau, repolarization. The 2.1 predict cuts the curve just
+after the upstroke (choices: climbs, plateaus, falls at once). The pacemaker graph (2.2.3) draws the AV node on its own
+(about 1.5 s per beat) next to the sinus node (0.8 s). The 3.6 large square is drawn on the paper's thick lines.
+
+**Lessons and tests (`src/learn/lessons.json`).** All the requested texts, views and speeds: 1.2.5 walks the blood path on
+the translucent four-chamber view; 1.4.2 is split (bundle branches, then the fascicles, ringed); 1.4.3 shows several
+beats; 2.2.5 at 1/5; 2.3.3 free taps on the ventricles and atria with lead II; 3.2.2–3.2.4 at 1/10, 3.2.5–3.2.8 live at 1/5;
+3.4.2–3.4.5 live at 1/10 with V5; 3.5.2 turns to the lateral wall; 3.1.4 and the unit 3 test accept V1 or V2. Wording to
+confirm: the unit 2 distractor "During repolarization", the 2.1 title "A cell at rest and depolarizing", the 3.1.2
+captions, the AV node label "(on its own)", the 3.4.3 captions shown as a note, and a new line for 3.4.5 (Watch: "Watch
+V5: the QRS points up, and the T wave points up too.").
+
+**Checked** (Playwright: iPhone 13 every step and the three tests; desktop 1440×900 and iPad Mini spot checks): no page
+errors; the pulmonary valve on top; labels on screen in 3.1, 3.5 and the unit 3 test; tap flow as described; the 2.1
+curve question grades a tap on the plateau.
