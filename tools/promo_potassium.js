@@ -20,12 +20,12 @@ const LEAD = 0.25;                            // the voice starts this far into 
 const TAKE = 21.1, END = 5.0, XF = 0.35, TOTAL = TAKE + END, END_VOICE = TAKE + 0.2;
 
 // the voice-over's lines in video time (the tidied memo + LEAD), shown as captions
-const LINES = [
-  [0.25, 1.69, "This one's for the nurses."], [2.29, 3.09, 'Potassium is rising.'], [3.53, 4.49, 'When would you call the doctor?'],
-  [5.21, 6.35, '4.2, normal.'], [6.97, 10.89, '6.5, look at the T waves: tall, narrow, peaked.'],
-  [11.45, 13.85, '7.8, the QRS is widening,'], [14.25, 15.49, 'the P waves are flattening.'],
-  [16.09, 18.41, 'Keep going and you get cardiac arrest.'], [18.97, 20.67, "Comment the number where you'd call."],
-  [END_VOICE, END_VOICE + 4.3, 'Train on cases like this at ECG Studio.'],
+const LINES = [   // (from tools/voice_tidy.py's starts and lengths + LEAD)
+  [0.25, 2.05, "This one's for the nurses."], [2.25, 3.67, 'Potassium is rising.'], [3.87, 5.19, 'When would you call the doctor?'],
+  [5.39, 7.05, '4.2, normal.'], [7.25, 11.38, '6.5, look at the T waves: tall, narrow, peaked.'],
+  [11.58, 14.4, '7.8, the QRS is widening,'], [14.6, 16.05, 'the P waves are flattening.'],
+  [16.25, 18.81, 'Keep going and you get cardiac arrest.'], [19.01, 20.9, "Comment the number where you'd call."],
+  [END_VOICE, END_VOICE + 3.6, 'Train on cases like this at ECG Studio.'],
 ];
 // the potassium: [t, K shown, simulator stage]; the readout rolls to the new value over ROLL s
 const STAGES = [[0, 4.2, 0], [6.95, 6.5, 1], [11.4, 7.8, 2]];
