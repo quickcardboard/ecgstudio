@@ -3947,3 +3947,24 @@ iPhone 13.
 The author: a question whose answers are strips, and that needs no heart, uses the full text layout (E): 4.2.4, 4.3.4 and
 4.4.4 show the question at the top and the strips as the answer rows (no letter-only rows, no strips on top). 4.2.4's
 strips carry no lead name (it was the answer); a wrong answer without text names the right one by its letter.
+
+## claude/beautiful-hypatia-kf0tl9 round 10: course unit 4, T-wave ends, the V1–V6 screen, Training's 12-lead viewer
+
+The author's notes on unit 4: 4.2.2's arrow and shading did not agree; on the V1–V6 screen the baseline was not centred; the
+QT highlight in 4.3.3 ended at the T peak; the test's 12-leads should look and move as Training's.
+
+- **T-wave end (all unit 4 strips).** `tools/learn_strips.js` took the T end from the model's `repEnd`, which falls near the T
+  peak. It now reads it from the trace as `tools/reader.js` does: the magnitude over I, II and V1–V6 against the baseline
+  before the P; the T ends where it falls under 10% of its peak (searched before the next P, which rides on the T at fast
+  rates), and the ST segment ends where it first passes 25%. QT at 80 bpm 356 ms (was ~270), 150 bpm 261 ms, 45 bpm 402 ms.
+  The reader, rhythmread and the app's `interpret()` already find the T end from the trace: they were not affected.
+- **4.2.2 pauses.** T now pauses at the T peak (QRS + 330 ms). S paused at QRS + 78 ms, where the frontal heart vector is too
+  small to draw (no arrow); it now pauses at QRS + 53 ms, where the last forces point up and to the right (arrow shown). A
+  pause measured from the QRS is now set at once when the QRS has already been seen (a near pause was overrun by ~8 ms
+  before the next frame set it).
+- **4.2.3 (V1–V6)** is a full-text screen (E): the strips fill the sheet under the text, all at one gain with the baseline
+  centred, adding one lead at a time into six kept places (`slots`), so each is drawn the same size throughout.
+- **12-leads in lessons and tests** are drawn as in Training (`twelveView`, `drawTwelve`, `fullTwelve` in `src/learn.js`):
+  25 mm/s, 10 mm/mV, lead labels and column ticks; on phones two pages (limb leads, chest leads, each with its half of the
+  lead II rhythm strip) to swipe between with dots, a double-tap opens the whole sheet full screen (turned sideways on an
+  upright phone; ✕ or a double-tap closes it); where the paper is 600 px or wider (tablets, desktops) the whole sheet.

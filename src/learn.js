@@ -25,6 +25,25 @@ body.learn.lay-S #learn .l-top { display: flex; }
 #learn .l-top canvas { display: block; width: 100%; flex: 1 1 0; min-height: 0; border-radius: 6px; background: #fff; }
 #learn .l-top { justify-content: center; }
 #learn .l-top canvas.one { flex: 0 1 190px; }   /* a single strip: a strip's height, centred, not a sheet of empty paper */
+/* a 12-lead as in Training: phones swipe between the limb and chest leads (dots below), wide screens show the whole sheet */
+#learn .l-12 { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+#learn .l-12v { position: relative; flex: 1 1 auto; min-height: 0; border-radius: 6px; overflow: hidden; background: #fff; touch-action: none; }
+#learn .l-12t { position: absolute; inset: 0; width: 200%; display: flex; will-change: transform; }
+#learn .l-12t.slide { transition: transform 0.24s cubic-bezier(0.2, 0.7, 0.3, 1); }
+#learn .l-top .l-12t canvas { width: 50%; height: 100%; flex: none; border-radius: 0; }
+#learn .l-12.wide .l-12t { width: 100%; transform: none !important; }
+#learn .l-top .l-12.wide .l-12t canvas { width: 100%; }
+#learn .l-12.wide .l-12t canvas + canvas, #learn .l-12.wide .l-12p { display: none; }
+#learn .l-12p { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px 0; font-size: 11px; color: var(--muted); min-height: 14px; }
+#learn .l-12p i { width: 6px; height: 6px; border-radius: 50%; background: #3a4a59; display: inline-block; }
+#learn .l-12p i.on { background: var(--fg); }
+#learn .l-12p .hint { position: absolute; right: 4px; }
+.l-fs { position: fixed; inset: 0; z-index: 60; background: var(--bg); }
+.l-fs-in { position: fixed; left: 50%; top: 50%; width: 100vh; width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); background: #fff; touch-action: none;
+  box-sizing: border-box; padding: 0 env(safe-area-inset-bottom, 0px) 0 env(safe-area-inset-top, 0px); }
+.l-fs.side .l-fs-in { left: 0; top: 0; width: 100%; height: 100%; transform: none; padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
+.l-fs canvas { width: 100%; height: 100%; display: block; }
+.l-fs-x { position: absolute; top: 6px; right: 6px; font: 600 13px/1 var(--font-ui); color: #1d2a36; background: rgba(255,255,255,0.92); border: 1px solid #d3dae1; border-radius: 8px; padding: 7px 10px; cursor: pointer; }
 body.learn.lay-S #learn .l-choice { padding: 8px 11px; font-size: 14.5px; line-height: 1.3; }
 #learn { font: 15px/1.45 var(--font-ui); color: var(--fg); }
 #learn .l-bar { position: fixed; left: 0; right: 0; top: 0; height: var(--lbar); box-sizing: border-box; padding: env(safe-area-inset-top, 0px) 10px 0; display: flex; align-items: center; gap: 10px;
@@ -44,6 +63,8 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
 #learn .l-body > * { flex: none; }
 #learn .l-media { margin-top: auto; padding-top: 4px; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; }   /* strips and graphs at the bottom, filling the space the text leaves */
 #learn .l-body > .l-media { flex: 1 1 auto; }
+#learn .l-media.l-stack { justify-content: center; }
+#learn .l-media.l-stack canvas.l-strip, #learn .l-media.l-stack .l-slot { flex: 1 1 48px; min-height: 48px; max-height: 220px; margin: 2px 0 4px; }
 #learn .l-media canvas.l-strip, #learn .l-media canvas.l-graph { flex: 1 1 64px; height: auto !important; min-height: 64px; max-height: 300px; margin: 2px 0 4px; }
 #learn .l-kind { font: 600 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 6px; }
 #learn .l-text { margin: 0 0 8px; font-size: 16px; }
@@ -208,18 +229,87 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     ctx.stroke();
     if (label) { ctx.font = `600 ${11 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; ctx.textBaseline = 'top'; const tw = ctx.measureText(label).width; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(3 * dpr, 3 * dpr, tw + 8 * dpr, 16 * dpr); ctx.fillStyle = '#111'; ctx.fillText(label, 7 * dpr, 5 * dpr); }
   }
-  // a 12-lead (unit tests): four 2.5 s columns of three leads, and lead II along the bottom
-  function drawTwelve(cv, id) {
-    const { w, h, dpr } = fit(cv); if (!w) return; const ctx = cv.getContext('2d'), E12 = STR.twelve[id];
-    const mm = w / 250, rows = 4, rh = h / rows;
-    paper(ctx, w, h, mm);
-    ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1.1 * dpr, 0.25 * mm); ctx.lineJoin = 'round';
-    const g = Math.min(10, (rh * 0.9) / (3.2 * mm));   // (10 mm/mV where a 3.2 mV row fits)
-    const trace = (mv, x0, y0) => { ctx.beginPath(); mv.forEach((v, i) => { const x = x0 + i * E12.ms * 0.025 * mm, y = y0 - v * g * mm; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke(); };
-    ctx.font = `600 ${10 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; ctx.fillStyle = '#111'; ctx.textBaseline = 'top';
-    E12.cols.forEach((col, k) => col.forEach((n, r) => { const y0 = rh * r + rh * 0.58; trace(E12.seg[n], k * w / 4, y0); ctx.fillText(n, k * w / 4 + 3 * dpr, rh * r + 2 * dpr); }));
-    trace(E12.rhythm, 0, rh * 3 + rh * 0.58); ctx.fillText('II', 3 * dpr, rh * 3 + 2 * dpr);
+  // a 12-lead, drawn as Training draws it (25 mm/s, 10 mm/mV, lead labels, a tick at each column change): on a phone two
+  // pages (limb leads, chest leads) to swipe between, each with its half of the lead II rhythm strip; on a wide screen the
+  // whole 3 × 4 sheet; a double-tap opens the whole sheet full screen (turned sideways on an upright phone)
+  const COL12 = 2500, FULL12 = { cols: [['I', 'II', 'III'], ['aVR', 'aVL', 'aVF'], ['V1', 'V2', 'V3'], ['V4', 'V5', 'V6']], t0: 0 };
+  const PAGES12 = [{ name: 'Limb leads', cols: FULL12.cols.slice(0, 2), t0: 0 }, { name: 'Chest leads', cols: FULL12.cols.slice(2), t0: 5000 }];
+  // a lead's value at t ms (each lead holds only its own 2.5 s column; lead II also the whole 10 s rhythm strip)
+  function val12(E12, lead, t, rhythm) {
+    if (rhythm) return E12.rhythm[Math.round(t / E12.ms)];
+    const k = E12.cols.findIndex((c) => c.includes(lead)); return E12.seg[lead][Math.round((t - k * COL12) / E12.ms)];
   }
+  function drawTwelve(cv, id, layout) {
+    const { w, h, dpr } = fit(cv); if (!w || !h) return; const ctx = cv.getContext('2d'), E12 = STR.twelve[id];
+    const nr = layout.cols[0].length, span = layout.cols.length * COL12, pxMs = w / span, rowH = h / (nr + 1), mm = pxMs * 40, gain = 10 * mm;
+    const cells = [];
+    layout.cols.forEach((col, c) => col.forEach((lead, r) => cells.push({ lead, x0: c * COL12 * pxMs, y0: r * rowH, t0: layout.t0 + c * COL12, t1: layout.t0 + (c + 1) * COL12 })));
+    cells.push({ lead: 'II', rhythm: true, x0: 0, y0: nr * rowH, t0: layout.t0, t1: layout.t0 + span });
+    paper(ctx, w, h, mm);
+    ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1.2 * dpr / 1.5, 0.28 * mm); ctx.lineJoin = 'round';
+    for (const c of cells) {
+      const y0 = c.y0 + rowH * 0.58; ctx.beginPath();
+      for (let t = c.t0, i = 0; t <= c.t1 - (c.rhythm ? E12.ms : 0); t += E12.ms, i++) {
+        const v = val12(E12, c.lead, Math.min(t, c.t1 - E12.ms), c.rhythm); if (v === undefined) continue;
+        const x = c.x0 + (t - c.t0) * pxMs, y = y0 - v * gain; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+      if (!c.rhythm && c.x0 > 0) { ctx.save(); ctx.lineWidth = Math.max(1, 0.3 * mm); ctx.beginPath(); ctx.moveTo(c.x0, y0 - 4 * mm); ctx.lineTo(c.x0, y0 + 4 * mm); ctx.stroke(); ctx.restore(); }
+    }
+    ctx.font = `600 ${Math.round(11.5 * dpr)}px "IBM Plex Sans", system-ui, sans-serif`; ctx.textBaseline = 'top';
+    for (const c of cells) {
+      const x = c.x0 + 4 * dpr, y = c.y0 + 4 * dpr, tw = ctx.measureText(c.lead).width;
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(x - 2 * dpr, y - 2 * dpr, tw + 6 * dpr, 16 * dpr);
+      ctx.fillStyle = '#111'; ctx.fillText(c.lead, x + 1 * dpr, y);
+    }
+  }
+  const wide12 = (box) => box.clientWidth >= 600;   // (room for the whole sheet: tablets, desktops)
+  function twelveView(id, into) {
+    const box = el('div', 'l-12'), vw = el('div', 'l-12v'), tr = el('div', 'l-12t'), c0 = el('canvas'), c1 = el('canvas'), pg = el('div', 'l-12p');
+    tr.append(c0, c1); vw.appendChild(tr); box.append(vw, pg); into.appendChild(box);
+    pg.innerHTML = '<i class="on"></i><i></i><span>Limb leads</span><span class="hint">Double-tap: full ECG</span>';
+    let page = 0;
+    const draw = () => {
+      const wide = wide12(box); box.classList.toggle('wide', wide);
+      if (wide) drawTwelve(c0, id, FULL12); else { drawTwelve(c0, id, PAGES12[0]); drawTwelve(c1, id, PAGES12[1]); }
+    };
+    const setPage = (p, anim = true) => {
+      page = Math.max(0, Math.min(1, p)); tr.classList.toggle('slide', anim); tr.style.transform = `translateX(${-50 * page}%)`;
+      [...pg.querySelectorAll('i')].forEach((d, i) => d.classList.toggle('on', i === page)); pg.querySelector('span').textContent = PAGES12[page].name;
+    };
+    let down = null, lastTap = null;
+    vw.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: e.timeStamp, drag: false }; try { vw.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } });
+    vw.addEventListener('pointermove', (e) => {
+      if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      if (!down.drag && !wide12(box) && Math.abs(dx) > 8 && Math.abs(dx) > 1.2 * Math.abs(dy)) down.drag = true;
+      if (!down.drag) return;
+      const W = vw.clientWidth, edge = (page === 0 && dx > 0) || (page === 1 && dx < 0);
+      tr.classList.remove('slide'); tr.style.transform = `translateX(${-page * W + (edge ? dx / 3 : dx)}px)`;
+    });
+    vw.addEventListener('pointerup', (e) => {
+      const d = down; down = null; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (d.drag) { const fast = Math.abs(dx) / Math.max(1, e.timeStamp - d.t) > 0.5 && Math.abs(dx) > 30; setPage(Math.abs(dx) > vw.clientWidth / 4 || fast ? page + (dx < 0 ? 1 : -1) : page); lastTap = null; return; }
+      if (Math.hypot(dx, dy) > 10) return;
+      if (!wide12(box) && lastTap && e.timeStamp - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { lastTap = null; fullTwelve(id); }
+      else lastTap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    });
+    vw.addEventListener('pointercancel', () => { if (down && down.drag) setPage(page); down = null; });
+    setPage(0, false);
+    view.fixed.push(draw); requestAnimationFrame(draw); return box;
+  }
+  // the whole 12-lead full screen: ✕ or a double-tap closes it
+  function fullTwelve(id) {
+    closeFull12();
+    const fs = el('div', 'l-fs'), inner = el('div', 'l-fs-in'), cv = el('canvas'), x = el('button', 'l-fs-x', '✕');
+    x.type = 'button'; x.setAttribute('aria-label', 'Close the full ECG');
+    inner.append(cv, x); fs.appendChild(inner); document.body.appendChild(fs);
+    const draw = () => { fs.classList.toggle('side', innerWidth > innerHeight); drawTwelve(cv, id, FULL12); };
+    let tap = null;
+    inner.addEventListener('pointerup', (e) => { if (e.target === x) return; if (tap && e.timeStamp - tap < 350) closeFull12(); else tap = e.timeStamp; });
+    x.addEventListener('click', closeFull12);
+    view.full12 = draw; requestAnimationFrame(draw);
+  }
+  function closeFull12() { document.querySelectorAll('.l-fs').forEach((n) => n.remove()); view.full12 = null; }
   // a muscle cell's voltage s ms after it fires (a teaching shape on the model cell's own duration)
   const REST = -85, EARLY = 14;   // (EARLY: just past the upstroke's peak, where the 2.1 question stops the curve)
   function vm(s, apd, w) {
@@ -357,6 +447,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       const s = eff.stop, after = typeof s.after === 'string' && s.after !== 'end' ? AFTER[s.after] : s.after;
       run.stop = { from: s.from, cell: siteCell(s.cell), after };
       if (s.from === 'san') { L.stopAt(run.beatT0 + after); run.stop = null; }
+      else if (s.from === 'qrs') { const on = L.lastVentOnset(); if (on !== null && on >= run.beatT0) { L.stopAt(on + after); run.stop = null; } }   // (the QRS already seen: set now, or a near stop is overrun before the next frame)
     }
     if (runs) L.pause(false);
     else if (isStep || 'paused' in layer) L.pause(!!eff.paused);
@@ -420,15 +511,15 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   // the sheet; redrawn when the screen changes size
   function fixedCanvas(spec, into, cls) {
     const cv = el('canvas', cls || ''); into.appendChild(cv);
-    const draw = () => (spec.twelve ? drawTwelve(cv, spec.twelve) : drawFixedStrip(cv, spec.strip, spec.label !== undefined ? spec.label : STR.strips[spec.strip].lead, spec.range, spec));
+    const draw = () => drawFixedStrip(cv, spec.strip, spec.label !== undefined ? spec.label : STR.strips[spec.strip].lead, spec.range, spec);
     view.fixed.push(draw); requestAnimationFrame(draw); return cv;
   }
   function topPaper(list) {
-    E.top.innerHTML = ''; if (!list) return;
+    E.top.innerHTML = ''; closeFull12(); if (!list) return;
     const range = stripRange(list.filter((x) => x.strip).map((x) => x.strip));
-    for (const x of list) { const cv = fixedCanvas({ range, ...x }, E.top); if (list.length === 1 && !x.twelve) cv.className = 'one'; }
+    for (const x of list) { if (x.twelve) { twelveView(x.twelve, E.top); continue; } const cv = fixedCanvas({ range, ...x }, E.top); if (list.length === 1) cv.className = 'one'; }
   }
-  addEventListener('resize', () => requestAnimationFrame(() => (view.fixed || []).forEach((f) => f())));
+  addEventListener('resize', () => requestAnimationFrame(() => { (view.fixed || []).forEach((f) => f()); if (view.full12) view.full12(); }));
   function bar(title, sub, kind) {
     E.title.textContent = title; E.sub.textContent = sub; E.dots.innerHTML = '';
     if (kind === undefined) return;
@@ -485,7 +576,10 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     E.body.appendChild(el('div', 'l-kind', step.kind));
     E.body.appendChild(stepText(step));
     const part = step.parts && step.parts[P.pi], strip = (part && part.strip) || step.strip;
-    topPaper((part && part.top) || step.top);
+    // paper: on top (layout S), or on a full-text screen (E) filling the sheet under the text, every strip of the step at one
+    // gain with its baseline centred
+    const tops = (part && part.top) || step.top, sheetTops = step.layout === 'E' && tops;
+    topPaper(sheetTops ? null : tops);
     if (step.card) {
       const c = step.card; E.body.appendChild(el(c.why || c.next ? 'div' : 'p', c.why || c.next ? 'l-card' : 'l-text', c.name));   // (a name alone, a sentence: text size)
       if (c.why) { E.body.appendChild(el('div', 'l-card-h', 'Why it matters')); E.body.appendChild(el('p', 'l-card-t', c.why)); }
@@ -497,6 +591,11 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (strip) { addStrip(Array.isArray(strip) ? strip : [strip], { big: !!step.paper }, media); view.paperBox = step.paper === 'box'; }
     if (step.graph) { const g = el('canvas', 'l-graph'); view.graph = g; view.graphSpec = step.graph; pm.hist = []; media.appendChild(g); }
     const fx = (part && part.fixed) || step.fixed; if (fx) fixedCanvas(fx, media, 'l-strip');
+    if (sheetTops) {
+      const all = [step, ...(step.parts || [])].flatMap((x) => x.top || []).map((x) => x.strip).filter(Boolean), [lo, hi] = stripRange(all), r = Math.max(-lo, hi);
+      media.classList.add('l-stack'); for (const x of tops) fixedCanvas({ range: [-r, r], ...x }, media, 'l-strip');
+      for (let k = tops.length; k < (step.slots || 0); k++) media.appendChild(el('div', 'l-slot'));   // (strips still to come: their room kept, so each is drawn the same size)
+    }
     if (media.children.length) E.body.appendChild(media);
     navButtons();
     requestAnimationFrame(fitHeart);

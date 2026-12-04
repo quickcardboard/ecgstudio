@@ -158,11 +158,18 @@ function strip4(key, args, lead, ms, after = 1500) {
   for (const v of R.vent) {
     if (v.on < t0 - 300 || v.on > t1) continue;
     const a = R.atr.filter((q) => q.on < v.on && q.on > v.on - 400).pop();
-    const base = a ? x[Math.max(0, Math.round(a.on) - 20)] : 0, q1 = v.last, te = v.repEnd;
-    let tp = 0; for (let t = Math.round(q1 + 60); t < te; t++) if (Math.abs(x[t] - base) > Math.abs(tp)) tp = x[t] - base;
-    let ton = q1 + 40; while (ton < te && Math.abs(x[Math.round(ton)] - base) < 0.3 * Math.abs(tp)) ton += 1;
+    // the T wave from the trace, as the reader finds it (not the model's repolarisation time, which falls near the T peak):
+    // the magnitude over I, II and V1–V6 against the baseline before the P (or the QRS); its peak after the QRS is the T
+    // peak; the T ends where it falls under 10% of that peak, and starts (the ST segment ends) where it first passes 25%
+    const q1 = v.last, b0 = Math.max(0, Math.round(a ? a.on : v.on - 60) - 15), IDX = ['I', 'II', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'].map((n) => L.indexOf(n));
+    const base = IDX.map((k) => { let m = 0; for (let t = b0; t < b0 + 10; t++) m += R.rec[k][t] / 10; return m; });
+    const mag = (t) => Math.sqrt(IDX.reduce((acc, k, j) => acc + (R.rec[k][Math.round(t)] - base[j]) ** 2, 0));
+    const nxt = R.vent.find((w) => w.on > v.on + 50), nxp = R.atr.find((w) => w.on > q1 + 100), lim = Math.min(q1 + 500, nxt ? nxt.on - 40 : 1e9, nxp ? nxp.on : 1e9);   // (before the next P: at fast rates it rides on the T)
+    let tpk = q1 + 60, tmx = 0; for (let t = Math.round(q1 + 60); t < lim; t++) if (mag(t) > tmx) { tmx = mag(t); tpk = t; }
+    let te = tpk; while (te < Math.min(tpk + 300, lim) && mag(te) > 0.1 * tmx) te++;
+    let ton = tpk; while (ton > q1 + 30 && mag(ton - 1) > 0.25 * tmx) ton--;
     const o = (t) => Math.round(t - t0);
-    beats.push({ p: a ? [o(a.on), o(a.last)] : null, q: [o(v.on), o(q1)], r: o(rpk(v)), t: [o(ton), o(te)] });
+    beats.push({ p: a ? [o(a.on), o(a.last)] : null, q: [o(v.on), o(q1)], r: o(rpk(v)), t: [o(ton), o(te)], tp: o(tpk) });
   }
   const mv = R.rec[li].slice(t0, t1).filter((_, i) => i % 4 === 0).map(r2);
   return { lead, ms: 4, mv, beats };
