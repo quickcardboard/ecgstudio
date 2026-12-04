@@ -62,7 +62,8 @@ author; this file is the current state. Other documents, only when the task need
   `&test=1`), the player `src/learn.js`, the text `src/learn/lessons.json` from the author's storyboard (Google Doc), the
   engine's strips `src/learn/strips.json` (`node tools/learn_strips.js`, rerun after engine changes). Lesson 0 and the
   app shell's tab are not built yet. The author's first edits (units 1–3) are in; DEVELOPMENT.md,
-  `claude/beautiful-hypatia-kf0tl9 round 1` and `round 2`.
+  `claude/beautiful-hypatia-kf0tl9 round 1` to `round 5`. The author's layout rule: with the heart shown (phones, upright
+  tablets) the heart has the top half and the text the bottom half; text that would not fit goes back to the author.
 - **Antidromic AVRT** (2026-12-01): in the simulator's rhythm menu only; Training never generates it (it reads as VT). Its
   pathway (antegrade-only, 40 ms, ERP 240) is set back to normal on any other rhythm, a shock, or the end of the circuit.
 - **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the

@@ -1,5 +1,5 @@
 {
-  "note": "The course (src/learn.js, index.html?learn). Text is shown word for word: edit it here. Storyboard: 'ECG course storyboard' (Google Docs), units 1-3, with the author's edits of 2026-12-03. Heart settings per step: view (outside, four, cut, valves, short, below, left, lad, above, fronthigh, ostia, lmsplit, rightpost), focus (zoom to a site), labels, tint (regions, or region: colour), valves, fibrous (on, hi), translucent, vessels (AO, PA, VC, PV), arteries, leads {show, hi, vector}, speed (1, 0.5, 0.2, 0.1, 0.05), rate, quiet (no beats unless fired), pace (SAN or site:<name> every <ms>), beat (fire once), stop {from: san|qrs|cell, after}, paused, ring, dim (false: the question's heart not dimmed). A step's captions: 'list' adds each part's caption to a list. Sites and strips: src/learn/strips.json (tools/learn_strips.js).",
+  "note": "The course (src/learn.js, index.html?learn). Text is shown word for word: edit it here. Storyboard: 'ECG course storyboard' (Google Docs), units 1-3, with the author's edits of 2026-12-03. Heart settings per step: view (outside, four, cut, valves, short, below, left, lad, above, fronthigh, ostia, lmsplit, rightpost, lcx, rcapost, sanright), focus (zoom to a site), labels, tint (regions, or region: colour), valves, fibrous (on, hi), translucent, vessels (AO, PA, VC, PV), arteries, leads {show, hi, vector}, speed (1, 0.5, 0.2, 0.1, 0.05), rate, quiet (no beats unless fired), pace (SAN or site:<name> every <ms>), beat (fire once; 'SAN?' carries on the beat already running when its freeze frame is still ahead), stop {from: san|qrs|cell, after}, paused, ring, dim (false: the question's heart not dimmed). A step's captions: 'list' adds each part's caption to a list. Sites and strips: src/learn/strips.json (tools/learn_strips.js).",
   "kinds": ["Set-up", "Teach", "Predict", "Watch", "Explain"],
   "units": [
     {
@@ -88,15 +88,15 @@
             { "kind": "Teach", "layout": "A", "heart": { "view": "lad", "paused": true },
               "parts": [
                 { "text": "The left main splits into two branches soon after exiting the aorta.", "heart": { "view": "lmsplit", "arteries": ["LM", "LAD", "LCX"], "ring": ["LM_SPLIT"] }, "auto": 3200 },
-                { "text": "The LAD runs down the anterior surface and feeds the anterior wall and most of the septum.", "heart": { "view": "lad", "arteries": ["LAD"], "tint": ["LAD"] }, "auto": 3600 },
-                { "text": "The circumflex wraps around the left side and feeds the lateral wall.", "heart": { "view": "left", "arteries": ["LCX"], "tint": ["LCX"] } }
+                { "text": "The LAD runs down the anterior surface and feeds the anterior wall and most of the septum.", "heart": { "view": "lad", "arteries": ["LAD"], "tint": ["LAD"], "ring": [] }, "auto": 3600 },
+                { "text": "The circumflex wraps around the left side and feeds the lateral wall.", "heart": { "view": "lcx", "arteries": ["LCX"], "tint": ["LCX"], "ring": [] } }
               ] },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "rightpost", "paused": true, "arteries": ["RCA"], "tint": ["RCA"] },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "rcapost", "paused": true, "arteries": ["RCA"], "tint": ["RCA"] },
               "text": "The right coronary artery (RCA) wraps around the right side and usually feeds the inferior wall, the right ventricle and the AV node." },
             { "kind": "Predict", "layout": "B", "heart": { "paused": true },
               "tap": { "pick": ["artery"], "items": [
                 { "ask": "Tap the artery that feeds the anterior wall.", "target": ["LAD"], "view": "lad" },
-                { "ask": "Tap the artery that feeds the posterior and inferior wall.", "target": ["RCA"], "view": "rightpost" },
+                { "ask": "Tap the artery that feeds the posterior and inferior wall.", "target": ["RCA"], "view": "rcapost" },
                 { "ask": "Tap the artery that feeds the lateral wall.", "target": ["LCX"], "view": "left" }
               ],
               "names": { "LAD": "That is the LAD. It feeds the anterior wall and most of the septum.", "LCX": "That is the circumflex. It feeds the lateral wall.", "RCA": "That is the RCA. It feeds the posterior and inferior wall.", "LM": "That is the left main. It splits into the LAD and the circumflex." } } },
@@ -188,9 +188,9 @@
         {
           "id": "2.2", "title": "Pacemaker cells",
           "steps": [
-            { "kind": "Set-up", "layout": "D", "heart": { "view": "outside", "ring": ["SAN"] }, "graph": { "type": "pacemaker", "curves": ["SA"] },
+            { "kind": "Set-up", "layout": "D", "heart": { "view": "sanright", "ring": ["SAN"] }, "graph": { "type": "pacemaker", "curves": ["SA"] },
               "text": "This is where the stimulus starts. Cells in the conduction system can trigger their own depolarization" },
-            { "kind": "Teach", "layout": "D", "heart": { "view": "outside", "ring": ["SAN"], "speed": 0.5 }, "graph": { "type": "pacemaker", "curves": ["SA"], "threshold": true },
+            { "kind": "Teach", "layout": "D", "heart": { "view": "sanright", "ring": ["SAN"], "speed": 0.5 }, "graph": { "type": "pacemaker", "curves": ["SA"], "threshold": true },
               "text": "A pacemaker cell's voltage creeps upward on its own until it reaches the threshold potential. Then it depolarizes, repolarizes, and starts again." },
             { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "ring": ["SAN", "AVN"], "speed": 0.5 }, "graph": { "type": "pacemaker", "curves": ["SA", "AV"], "threshold": true },
               "text": "The AV node and the Purkinje network can do this too, but they creep up more slowly. The sinus node is the fastest, so it depolarizes first every time and sets the rate. The others are back-ups." },

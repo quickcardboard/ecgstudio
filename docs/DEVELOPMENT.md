@@ -3897,3 +3897,12 @@ split it).
 
 Beats: every paced example is at 80 bpm (`every` 750 ms; it was 800–1400), every sinus rhythm 80 bpm (was 60 or 72);
 1.4.2 runs at half speed (was 1/5); 1.4.3 at 1/5 (was 1/10). 1.4.2's Purkinje part no longer rings the fascicles.
+
+## claude/beautiful-hypatia-kf0tl9 round 5: the author's camera angles
+
+- New views from the author's screenshots: `lcx` (left and above: the circumflex and the lateral wall; 1.3.2's
+  circumflex part), `rcapost` (the heart upright, from the right and below: the RCA in the AV groove and down to the
+  crux; 1.3.3 and the RCA question of 1.3.4), `sanright` (from the right, turned so the top of the heart points right:
+  the sinus node; 2.2.1 and 2.2.2). A view can keep the long axis upright on the screen (`axisUp`).
+- Rings no longer carry over between 1.3.2's parts (the left main's ring stayed on the LAD and circumflex parts).
+- Checked: every step, part and test question fits the bottom half on iPhone 13 and Pixel 7; no page errors.

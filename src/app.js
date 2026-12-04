@@ -3413,6 +3413,9 @@ body.only .chips { margin-top: 0; }
       ostia: { dir: [0.1, 0.9, 0.8], dist: 330, zoom: 0.75, hide: [6] },   // above and in front, the pulmonary trunk lifted off: both coronary origins
       lmsplit: { dir: [0.75, 0.75, 0.35], dist: 360, zoom: 0.75 },                                     // left and above: the left main dividing
       rightpost: { dir: [-0.85, -0.15, -0.55], dist: 400 },                                            // right and behind: the RCA to the crux
+      lcx: { dir: [0.6, 0.75, -0.3], dist: 400 },                                                      // left and above: the circumflex round the left side (the author's angle)
+      rcapost: { dir: [-1, -0.6, 0], axisUp: true, dist: 400 },                                        // upright, from the right and below: the RCA to the crux and down (the author's angle)
+      sanright: { dir: [-0.9, 0.3, 0.2], up: [0, 0, -1], dist: 400 },                                  // from the right, turned so the top of the heart points right: the sinus node (the author's angle)
     };
     let vs = {};
     g3.learnRefit = () => api.refit();
@@ -3450,6 +3453,11 @@ body.only .chips { margin-top: 0; }
         const spec = typeof name === 'object' && name ? name : VIEWS[name] || {};
         vs = { name, zoom: spec.zoom || 0.8, focus: null, top: spec.top || null };
         if (spec.preset) { setCut(spec.cut || 0); cutPreset(spec.preset); }
+        else if (spec.dir && spec.axisUp) {   // (the heart's long axis upright on the screen, the base on top; the view across it)
+          setCut(spec.cut || 0); g3.world.position.set(0, 0, 0); g3.world.quaternion.identity(); g3.scene.updateMatrixWorld(true);
+          const ax = heartDirW(g3.lax.clone().negate()).normalize(), d = V(spec.dir).normalize(); d.addScaledVector(ax, -d.dot(ax)).normalize();
+          setCam(d, ax, spec.dist || 400);
+        }
         else if (spec.dir) { setCut(spec.cut || 0); setCam(V(spec.dir), V(spec.up || [0, 1, 0]), spec.dist || 400); }
         else if (name === 'valves') {
           // looking down on the valves from the base, the atria and great vessels lifted off
