@@ -52,6 +52,7 @@ body.learn.lay-S #learn .l-choice { padding: 8px 11px; font-size: 14.5px; line-h
 #learn .l-title { flex: 1; min-width: 0; text-align: center; }
 #learn .l-title b { display: block; font: 600 15px/1.2 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #learn .l-title span { font: 500 11.5px/1.2 var(--font-data); color: var(--muted); letter-spacing: 0.02em; }
+#learn .l-ver { position: absolute; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 2px); font: 500 9px/1 var(--font-data); color: var(--muted); opacity: 0.8; pointer-events: none; }   /* the prototype's version, to tell which one is loaded */
 #learn .l-dots { display: flex; gap: 5px; align-items: center; flex: none; }
 #learn .l-dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--line); display: block; }
 #learn .l-dots i.on { background: var(--accent); width: 18px; }
@@ -159,12 +160,13 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const root = document.createElement('div'); root.id = 'learn';
-  root.innerHTML = `<div class="l-bar"><button type="button" class="l-x" aria-label="Close">×</button><div class="l-title"><b></b><span></span></div><div class="l-dots" aria-hidden="true"></div></div>
+  root.innerHTML = `<div class="l-bar"><button type="button" class="l-x" aria-label="Close">×</button><div class="l-title"><b></b><span></span></div><div class="l-dots" aria-hidden="true"></div><div class="l-ver"></div></div>
 <div class="l-top"></div><div class="l-dim" hidden></div><div class="l-rings" aria-hidden="true"></div><div class="l-float" hidden></div>
 <div class="l-sheet"><div class="l-body"></div><div class="l-btns"></div></div>`;
   document.body.appendChild(root);
   const E = { title: root.querySelector('.l-title b'), sub: root.querySelector('.l-title span'), dots: root.querySelector('.l-dots'), x: root.querySelector('.l-x'),
     dim: root.querySelector('.l-dim'), top: root.querySelector('.l-top'), rings: root.querySelector('.l-rings'), float: root.querySelector('.l-float'), body: root.querySelector('.l-body'), btns: root.querySelector('.l-btns') };
+  root.querySelector('.l-ver').textContent = DATA.version || '';
 
   // ------------------------------------------------------------------ progress
   const prog = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();

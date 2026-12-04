@@ -3968,3 +3968,5 @@ QT highlight in 4.3.3 ended at the T peak; the test's 12-leads should look and m
   25 mm/s, 10 mm/mV, lead labels and column ticks; on phones two pages (limb leads, chest leads, each with its half of the
   lead II rhythm strip) to swipe between with dots, a double-tap opens the whole sheet full screen (turned sideways on an
   upright phone; ✕ or a double-tap closes it); where the paper is 600 px or wider (tablets, desktops) the whole sheet.
+- **Version on top.** The course's top bar shows the prototype's version in its top-right corner (`version` in
+  `src/learn/lessons.json`, now "Course v11 (2026-12-04)"): raise it with each round, so a preview shows which one is loaded.
