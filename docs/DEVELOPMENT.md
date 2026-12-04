@@ -3970,3 +3970,20 @@ QT highlight in 4.3.3 ended at the T peak; the test's 12-leads should look and m
   upright phone; ✕ or a double-tap closes it); where the paper is 600 px or wider (tablets, desktops) the whole sheet.
 - **Version on top.** The course's top bar shows the prototype's version in its top-right corner (`version` in
   `src/learn/lessons.json`, now "Course v11 (2026-12-04)"): raise it with each round, so a preview shows which one is loaded.
+
+## claude/beautiful-hypatia-kf0tl9 round 11: Back rewinds a paused beat
+
+The author: in 4.2.2, Back played the beat on instead of going back to the earlier pause (and the screens after it then
+showed the wrong arrow: none at T, a large one at ST).
+
+- **Cause.** Back re-applies the step's parts up to the one asked for; the first fires the sinus beat. Fired into the beat
+  still running (or one just over) it did not conduct, or came early and was drawn differently; no pause came, and the
+  heart played on.
+- **Fix.** A step whose parts fire a beat now starts from a fresh heart each time it is entered (Back, or Next from a live
+  heart), then replays to the part's pause. Checked in every lesson with pauses (1.4, 3.3, 4.1, 4.2): after Back each pause
+  lands at the same moment, to the millisecond, as going forward.
+- **Exact pauses.** A pause "after the QRS" is found by the simulation at each step (`stopAfterQrs` in `src/app.js`), and a
+  pause is reached before the heart is paused, so a slow frame no longer pauses short of it or carries past it.
+- 4.1.2's PR pause (89 ms after the sinus node) came before its P pause (95 ms), so Next did not move the heart: now 110 ms
+  (the wave held in the AV node, before the His bundle). 4.2.2's S pause: QRS + 55 ms (the small up-and-right arrow).
+- Version: Course v12.

@@ -284,14 +284,20 @@
       ui.acc += dt * SCALES[ui.scaleIdx];
       let n = Math.floor(ui.acc); ui.acc -= n;
       if (n > MAX_STEPS_PER_FRAME) { n = MAX_STEPS_PER_FRAME; ui.acc = 0; behind = true; }
-      if (ui.stopAt != null && S.t + n >= ui.stopAt) { n = Math.max(0, Math.ceil(ui.stopAt - S.t)); ui.stopAt = null; ui.acc = 0; setPaused(true); }   // (a lesson's freeze frame)
+      // a lesson's freeze frame: checked at every step (a time, or a time after the next QRS onset), paused once reached
+      const stopCheck = () => {
+        if (ui.stopQrs) { const v = S.log.vent[S.log.vent.length - 1]; if (v && v.on >= ui.stopQrs.t0) { ui.stopAt = v.on + ui.stopQrs.after; ui.stopQrs = null; } }
+        if (ui.stopAt != null && S.t >= ui.stopAt - 0.5) { ui.stopAt = null; ui.acc = 0; setPaused(true); return true; }
+        return false;
+      };
       const t0 = performance.now();
       // budget: the QRS costs several times a diastolic step; past ~28 ms the
       // rest carries into the next frames (caught up in diastole)
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < n && !stopCheck(); i++) {
         S.step();
         if ((i & 3) === 3 && performance.now() - t0 > 60) { ui.acc = Math.min(ui.acc + n - i - 1, 150); behind = true; break; }
       }
+      stopCheck();
       if (ui.acc > 60) behind = true;
       perf.tSim += performance.now() - t0; perf.tMain += performance.now() - t0; perf.steps += n;
       checkAvnrt();
@@ -3431,7 +3437,8 @@ body.only .chips { margin-top: 0; }
       speed(x) { setSpeed({ 1: 5, 0.5: 4, 0.2: 2, 0.1: 1, 0.05: 0 }[x] ?? 5); },
       pause(p) { if (!p) ui.stopAt = ui.stopAt; setPaused(!!p); },
       get paused() { return ui.paused; },
-      stopAt(t) { ui.stopAt = t; },
+      stopAt(t) { ui.stopAt = t; ui.stopQrs = null; },
+      stopAfterQrs(t0, after) { ui.stopAt = null; ui.stopQrs = { t0, after }; },   // (pause `after` ms past the next QRS onset at or after t0)
       rate(bpm) { ui.rate = bpm; S.setRate(bpm); },
       // a quiet heart: no sinus beats and no escape beats; it beats only when stimulated
       quiet(on) {

@@ -449,7 +449,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       const s = eff.stop, after = typeof s.after === 'string' && s.after !== 'end' ? AFTER[s.after] : s.after;
       run.stop = { from: s.from, cell: siteCell(s.cell), after };
       if (s.from === 'san') { L.stopAt(run.beatT0 + after); run.stop = null; }
-      else if (s.from === 'qrs') { const on = L.lastVentOnset(); if (on !== null && on >= run.beatT0) { L.stopAt(on + after); run.stop = null; } }   // (the QRS already seen: set now, or a near stop is overrun before the next frame)
+      else if (s.from === 'qrs') { L.stopAfterQrs(run.beatT0, after); run.stop = null; }   // (found by the simulation at each step: exact however slow the frame)
     }
     if (runs) L.pause(false);
     else if (isStep || 'paused' in layer) L.pause(!!eff.paused);
@@ -467,8 +467,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (run.pace && !L.paused && S.t - run.lastPace >= run.pace.every) { L.stimulate(run.pace.cell); run.lastPace = S.t; }
     if (run.stop) {
       const s = run.stop;
-      if (s.from === 'qrs') { const on = L.lastVentOnset(); if (on !== null && on >= run.beatT0) { L.stopAt(on + s.after); run.stop = null; } }
-      else if (s.from === 'cell') { const c = L.cellState(s.cell); if (c.tAct >= run.beatT0) { L.stopAt(c.tAct + (s.after === 'end' ? c.apd + 0.35 * c.repW + 40 : s.after)); run.stop = null; } }
+      if (s.from === 'cell') { const c = L.cellState(s.cell); if (c.tAct >= run.beatT0) { L.stopAt(c.tAct + (s.after === 'end' ? c.apd + 0.35 * c.repW + 40 : s.after)); run.stop = null; } }
     }
     // rings
     const rs = run.rings.map((n) => L.point(siteCell(n))).filter(Boolean);
@@ -550,7 +549,11 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     L.onTap(null);
     layout(step.layout === 'B' && (step.tap || step.do) ? 'B' : step.layout);
     if (step.heart && step.heart.dim === false) E.dim.hidden = true;
-    // heart: the step's own settings, then its parts up to this one
+    // heart: the step's own settings, then its parts up to this one. A beat fired on the way (a freeze-frame step, after Back
+    // or from a live heart) starts from a fresh heart, then replays to this part's pause; fired into a beat still running
+    // it would not conduct, no pause would come and the heart would play on
+    const fires = [step.heart, ...(step.parts || []).slice(0, partIdx + 1).map((x) => x.heart)].some((h) => h && h.beat && !/\?$/.test(h.beat));
+    if (fires) { L.restart(); delete run.key.quiet; delete run.key.rate; }   // (always: a heart just recovered still beats differently)
     applyHeart(heartFor(step, 0), step.heart || {}, true);
     if (step.parts) for (let i = 0; i <= partIdx && i < step.parts.length; i++) applyHeart(heartFor(step, i), step.parts[i].heart || {});
     if ((step.tap || step.do) && step.layout === 'B') return taskView();

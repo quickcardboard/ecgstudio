@@ -1,5 +1,5 @@
 {
-  "version": "Course v11 (2026-12-04)",
+  "version": "Course v12 (2026-12-04)",
   "note": "The course (src/learn.js, index.html?learn). Text is shown word for word: edit it here. Storyboard: 'ECG course storyboard' (Google Docs), units 1-4, with the author's edits of 2026-12-03. Heart settings per step: view (outside, four, cut, valves, short, below, left, lad, above, fronthigh, ostia, lmsplit, rightpost, lcx, rcapost, sanright), focus (zoom to a site), labels, tint (regions, or region: colour), valves, fibrous (on, hi), translucent, vessels (AO, PA, VC, PV), arteries, leads {show, hi, vector}, speed (1, 0.5, 0.2, 0.1, 0.05), rate, quiet (no beats unless fired), pace (SAN or site:<name> every <ms>), beat (fire once; 'SAN?' carries on the beat already running when its freeze frame is still ahead), stop {from: san|qrs|cell, after}, paused, ring, dim (false: the question's heart not dimmed). Layout S: paper on top instead of the heart (a question whose answers are strips and needs no heart: full text, E, its choices the strips): top [{strip, shade, count, label} or {twelve}] (a step's, a part's or a test question's; on a full-text step, E, the strips fill the sheet under the text, baselines centred, and slots keeps room for strips still to come); a 12-lead is drawn as in Training (phones: swipe limb/chest leads; double-tap: full ECG); fixed {strip, shade}: a fixed strip at the bottom of the sheet; shade: P, PR, PRi, Q, R, S, QRS, ST, T, STT, QT, after; card {name, why, next}: an end card. A step's captions: 'list' adds each part's caption to a list. Sites and strips: src/learn/strips.json (tools/learn_strips.js).",
   "kinds": ["Set-up", "Teach", "Predict", "Watch", "Explain"],
   "units": [
@@ -447,7 +447,7 @@
                 { "text": "P wave: the atria depolarize. Then they contract.", "fixed": { "strip": "II-80", "shade": "P" },
                   "heart": { "beat": "SAN", "stop": { "from": "san", "after": 95 }, "tint": { "ATRIA": "gold" } } },
                 { "text": "PR segment: The AV node delays the stimulus, so the ventricles can finish filling.", "fixed": { "strip": "II-80", "shade": "PR" },
-                  "heart": { "stop": { "from": "san", "after": "avnHold" }, "tint": null, "ring": ["AVN"] } },
+                  "heart": { "stop": { "from": "san", "after": 110 }, "tint": null, "ring": ["AVN"] } },
                 { "text": "QRS: the ventricles depolarize. Then they contract.", "fixed": { "strip": "II-80", "shade": "QRS" },
                   "heart": { "stop": { "from": "qrs", "after": 80 }, "tint": { "VENTRICLES": "gold" }, "ring": [] } },
                 { "text": "ST segment and T wave: the ventricles are contracted, then repolarize.", "fixed": { "strip": "II-80", "shade": "STT" },
@@ -483,7 +483,7 @@
                 { "text": "R: both ventricles depolarize; the big left ventricle pulls toward lead II: the tall spike.", "fixed": { "strip": "II-80", "shade": "R" },
                   "heart": { "stop": { "from": "qrs", "after": "main" } } },
                 { "text": "S: depolarization upwards towards the base: a small dip.", "fixed": { "strip": "II-80", "shade": "S" },
-                  "heart": { "stop": { "from": "qrs", "after": 53 } } },
+                  "heart": { "stop": { "from": "qrs", "after": 55 } } },
                 { "text": "ST: every ventricular cell is depolarized; nothing is moving: flat.", "fixed": { "strip": "II-80", "shade": "ST" },
                   "heart": { "stop": { "from": "qrs", "after": 170 } } },
                 { "text": "T: repolarization, outside to inside: upright (lesson 3.4).", "fixed": { "strip": "II-80", "shade": "T" },
