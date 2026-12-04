@@ -582,7 +582,11 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     const done = (ok, rightText) => {
       P.checked = true; if (ok) P.score++; else P.misses.push(q);
       E.body.appendChild(el('p', `l-verdict ${ok ? 'ok' : 'no'}`, ok ? 'Correct.' : `Not quite. ${rightText || ''}`));
-      E.btns.innerHTML = ''; E.btns.appendChild(button(P.qi < u.test.length - 1 ? 'Next' : 'See score', () => { P.qi++; if (P.qi < u.test.length) testQuestion(); else testScore(); }, true));
+      const go = () => { P.qi++; if (P.qi < u.test.length) testQuestion(); else testScore(); };
+      // (as on the heart: a right answer goes on by itself after a moment; a wrong one waits, with the answer, for Next)
+      E.btns.innerHTML = '';
+      if (ok) setTimeout(() => { if (P.mode === 'test' && P.unit === u && P.unit.test[P.qi] === q) go(); }, 1000);
+      else E.btns.appendChild(button(P.qi < u.test.length - 1 ? 'Next' : 'See score', go, true));
       E.body.scrollTop = E.body.scrollHeight;
     };
     if (q.type === 'tap') {

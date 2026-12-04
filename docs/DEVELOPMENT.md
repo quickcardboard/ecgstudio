@@ -3906,3 +3906,8 @@ Beats: every paced example is at 80 bpm (`every` 750 ms; it was 800–1400), eve
   the sinus node; 2.2.1 and 2.2.2). A view can keep the long axis upright on the screen (`axisUp`).
 - Rings no longer carry over between 1.3.2's parts (the left main's ring stayed on the LAD and circumflex parts).
 - Checked: every step, part and test question fits the bottom half on iPhone 13 and Pixel 7; no page errors.
+
+## claude/beautiful-hypatia-kf0tl9 round 6: tests move on by themselves
+
+The unit tests' choice, order and curve questions now behave like the tap-on-the-heart ones (the author's request): a
+right answer says "Correct." and moves to the next question after 1 s; a wrong one shows the answer and waits for Next.
