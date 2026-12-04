@@ -169,12 +169,18 @@ const coupling = (bpm) => Math.round(0.65 * 60000 / bpm);   // (a PAC 65% of the
 // a rhythm run, 13 s: sinus (or junctional, sinus arrhythmia), AF (on fibrosed atria, as the simulator runs it), flutter at a set ventricular rate (set once the circuit's
 // cycle is measured), an atrial focus or the MAT foci at bpm, PACs from the LA appendage `pac` ms after the sinus P of the
 // beats at those times, AVNRT or AVRT started by an atrial extrastimulus (Training's induction), VT at bpm
-function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt, lbbb } = {}) {
+// (unit 6: PVCs from the left ventricle's lower free wall (the lessons' ringed spot): vpat { every: after every n-th
+// conducted beat }, or vat [{ t, n, cyc }]: n PVCs (cyc ms apart) after the first conducted beat past t; each PVC
+// max(400 ms, 55% of the RR, the QT + 40) after that beat's QRS, as Training times them; torsades, VF, RBBB)
+function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt, lbbb, rbbb, vpat, vat, tdp, vf } = {}) {
   const S = new LH.Sim(M, { seed: 1 }), rec = L.map(() => []);
   S.onSample((t, x) => { for (let i = 0; i < 12; i++) rec[i].push(x[i]); });
   if (junctional) { S.setBlock('SAN', 'arrest'); S.setEscapeRates({ junctional, ventricular: 0 }); } else S.setRate(induce || vt || flutter ? 72 : bpm);   // (flutter: a fast sinus setting tightens the AV node, and 2:1 flutter then conducts nothing)
   if (arr) S.setSinusArrhythmia(arr);
   if (lbbb) S.setBlock('LBB', 'complete');
+  if (rbbb) S.setBlock('RBB', 'complete');
+  if (tdp) { S.run(2000); S.startArrhythmia('tdp'); }
+  if (vf) { S.run(2000); S.startArrhythmia('vf'); }
   if (af) { S.setAtrialFibrosis(true); S.run(300); S.startArrhythmia('af'); S.setVentricularResponse(bpm); }
   if (flutter) { S.run(300); S.startArrhythmia('flutter'); S.run(3000); S.setVentricularResponse(bpm, variable ? { variable } : {}); }
   if (ect) { S.run(300); S.startArrhythmia('ectopic', { cell: sites[ect] }); S.setRate(bpm); }
@@ -186,8 +192,25 @@ function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, in
     S.run(2600); S.stimulateAt(cell, S.nextSinus() + (avrt ? 270 : 240));
   }
   if (pac) for (const at of pac) { S.run(Math.max(0, at - S.t)); const t = S.nextSinus(); S.run(t - S.t + 5); S.stimulateAt(sites.laa, t + coupling(bpm)); S.run(400); }
+  const pvcT = [];
+  if (vpat || vat) {
+    const todo = vat ? vat.map((x) => ({ ...x })) : null; let count = 0, seen = S.log.vent.length;
+    while (S.t < 14000) {
+      S.run(10);
+      while (seen < S.log.vent.length) {
+        const v = S.log.vent[seen++]; if (pvcT.some((t) => Math.abs(v.on - t) < 40)) continue;
+        const rr = 60000 / bpm; count++;   // (the set cycle: the RR around a PVC is not the rhythm's)
+        const go = (n, cyc) => { const t1 = v.on + Math.max(400, 0.55 * rr, S.qtEnd() + 40); for (let i = 0; i < n; i++) { S.stimulateAt(sites.lvfree, t1 + i * cyc); pvcT.push(t1 + i * cyc); } };
+        if (vpat && S.t > 1200 && count % vpat.every === 0) go(1, 0);
+        if (todo) {
+          for (const y of todo) if (y.done && !y.ok && y.at < v.on) { if (S.log.vent.some((w) => Math.abs(w.on - y.at) < 40 && w.last - w.on >= 120)) y.ok = true; else if (af) { y.done = false; y.t = v.on; } else y.ok = true; }   // (AF: a conducted beat came first and the PVC fell in its refractory period: again later)
+          const x = todo.find((y) => !y.done && v.on > y.t); if (x) { x.done = true; x.at = v.on + Math.max(400, 0.55 * 60000 / bpm, S.qtEnd() + 40); go(x.n, x.cyc || 380); }
+        }
+      }
+    }
+  }
   S.run(15000 - S.t);
-  return { rec, vent: S.log.vent.map((v) => ({ ...v })), atr: S.log.atrial.map((a) => ({ ...a })) };
+  return { pvcT, rec, vent: S.log.vent.map((v) => ({ ...v })), atr: S.log.atrial.map((a) => ({ ...a })) };
 }
 const RUNS4 = {};
 const run4 = (key, ...a) => RUNS4[key] || (RUNS4[key] = rhythm(...a));
@@ -275,12 +298,44 @@ for (const [id, key, ms, after] of U5) {
   const a1 = U5RUN[key][1] || {}, s = strip4(key, U5RUN[key], 'II', ms, after || (a1.flutter || a1.induce ? 5500 : 3500)); out.strips[id] = s;
   console.log(`u5  ${id.padEnd(9)} R at ${s.beats.map((b) => b.r).join(', ')} ms`);
 }
+// Unit 6: PVC patterns, VT, torsades, VF, sinus with RBBB, AF with PVCs; each run checked for the pattern of wide (w) and
+// narrow (n) beats the lessons and the test describe
+const U6RUN = {
+  pvc80: [80, { vat: [{ t: 4000, n: 1 }] }], vbig80: [80, { vpat: { every: 1 } }], vtrig80: [80, { vpat: { every: 2 } }],
+  coup80: [80, { vat: [{ t: 6000, n: 2, cyc: 380 }] }], nsvt80: [80, { vat: [{ t: 6000, n: 4, cyc: 360 }] }],
+  rbbb80: [80, { rbbb: true }], afpvc: [100, { af: true, vat: [{ t: 4000, n: 1 }, { t: 7500, n: 1 }] }],
+  tdp: [72, { tdp: true }], vf: [72, { vf: true }],
+};
+{
+  for (const [key, args] of Object.entries(U6RUN)) {
+    const R = run4(key, ...args), V = R.vent.filter((v) => v.on > 2500 && v.on < 12500).concat(key === 'vf' ? [{ on: 0, last: 0 }, { on: 1, last: 1 }] : []), wide = (v) => v.last - v.on >= 120;
+    const pat = V.map((v) => (wide(v) ? 'w' : 'n')).join(''), rr = V.slice(1).map((v, i) => v.on - V[i].on), hr = Math.round(60000 * rr.length / (V[V.length - 1].on - V[0].on));
+    const x = R.rec[L.indexOf('II')].slice(3000, 12000), sd = Math.sqrt(x.reduce((a, b) => a + b * b, 0) / x.length - (x.reduce((a, b) => a + b, 0) / x.length) ** 2);
+    const amps = V.map((v) => { let m = 0; for (let t = Math.round(v.on); t < Math.round(v.on) + 120; t++) m = Math.max(m, Math.abs(R.rec[L.indexOf('II')][t])); return m; });
+    const ok = {
+      pvc80: /^n+wn+$/.test(pat), vbig80: /^n?(wn){4,}w?$/.test(pat), vtrig80: /^n{0,2}(wnn){3,}(w|wn)?$/.test(pat),
+      coup80: /^n+wwn+$/.test(pat), nsvt80: /^n+w{3,}n+$/.test(pat), rbbb80: /^w+$/.test(pat) && Math.abs(hr - 80) < 3,
+      afpvc: /^n+wn+wn+$/.test(pat), tdp: hr > 130 && /^w+$/.test(pat) && Math.max(...amps) > 2.5 * Math.min(...amps), vf: sd > 0.1,
+    }[key];
+    if (!ok) bad++;
+    console.log(`${ok ? 'ok ' : 'BAD'} u6 ${key.padEnd(7)} ${pat} HR ${hr} QRS ${V.map((v) => Math.round(v.last - v.on)).filter((_, i) => i < 6).join('/')} sd ${sd.toFixed(2)}`);
+  }
+}
+// strips: 3 s for the choice cards, 4 s for the patterns (lesson 6.1), 6 s for the test; VF from its run (no beats)
+for (const [id, key, ms, after] of [['II-pvc', 'pvc80', 6000, 2600], ['II-vbig', 'vbig80', 4000, 3000], ['II-vtrig', 'vtrig80', 4000, 3000], ['II-coup', 'coup80', 4000, 4600], ['II-run', 'nsvt80', 4000, 4600],
+  ['II-tdp', 'tdp', 3000, 3000], ['II-tdp6', 'tdp', 6000, 3000]]) {
+  const s = strip4(key, U6RUN[key], 'II', ms, after); out.strips[id] = s;
+  console.log(`u6  ${id.padEnd(9)} R at ${s.beats.map((b) => b.r).join(', ')} ms`);
+}
+// (VF windows where the waves' size changes most: 0.4 to 1.2 mV peak to peak, 400 ms at a time, seed 1)
+for (const [id, ms, from] of [['II-vf', 3000, 10200], ['II-vf6', 6000, 9000]]) out.strips[id] = { lead: 'II', ms: 4, mv: run4('vf', ...U6RUN.vf).rec[L.indexOf('II')].slice(from, from + ms).filter((_, i) => i % 4 === 0).map(r2), beats: [] };
 // 12-leads: 10 s; each lead's 2.5 s column (I, II, III | aVR, aVL, aVF | V1–V3 | V4–V6) and lead II for the rhythm strip
 const COLS = [['I', 'II', 'III'], ['aVR', 'aVL', 'aVF'], ['V1', 'V2', 'V3'], ['V4', 'V5', 'V6']];
 out.twelve = {};
 for (const [id, key, args] of [['sinus80', 's80', [80]], ['sinus48', 's48', [48]], ['af72', 'af72', [72, { af: true }]], ['arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }]],
-  ...['af100', 'fl4', 'avnrt', 's120', 'ectra', 'mat120', 'pac80', 'lbbb75'].map((k) => [k, k, U5RUN[k]])]) {
-  const R = run4(key, ...args), a1 = (U5RUN[key] && U5RUN[key][1]) || {}, t0 = a1.flutter || a1.induce ? 4500 : U5RUN[key] ? 2500 : 2000, seg = {};
+  ...['af100', 'fl4', 'avnrt', 's120', 'ectra', 'mat120', 'pac80', 'lbbb75', 'vt180'].map((k) => [k, k, U5RUN[k]]),
+  ...['vbig80', 'vtrig80', 'coup80', 'nsvt80', 'rbbb80', 'afpvc'].map((k) => [k, k, U6RUN[k]])]) {
+  const R = run4(key, ...args), a1 = (U5RUN[key] && U5RUN[key][1]) || {}, t0 = a1.flutter || a1.induce ? 4500 : U5RUN[key] || U6RUN[key] ? 2500 : 2000, seg = {};
   COLS.forEach((col, k) => { for (const n of col) seg[n] = R.rec[L.indexOf(n)].slice(t0 + k * 2500, t0 + (k + 1) * 2500).filter((_, i) => i % 4 === 0).map(r2); });
   out.twelve[id] = { ms: 4, cols: COLS, seg, rhythm: R.rec[L.indexOf('II')].slice(t0, t0 + 10000).filter((_, i) => i % 4 === 0).map(r2) };
   console.log(`u4  12-lead ${id}`);

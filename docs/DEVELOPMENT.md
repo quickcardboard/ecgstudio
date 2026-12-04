@@ -4151,3 +4151,27 @@ the simulator's setting. Measured on the app's heart, fibrosed atria, 30–40 s 
   within ~10%. No 20 ms RR bin holds more than 20% of beats (before: RR near multiples of ~530/340 ms). 0 runaways in 36.
 - The course asks 100 again (round 17 asked 120); strips af100 and af72 at their names. Training's rate-band note updated.
 - Course v19.
+
+## claude/beautiful-hypatia-kf0tl9 round 19
+
+Unit 6, ventricular rhythms, from the storyboard. The author had moved idioventricular rhythm out of unit 6 (it was in
+unit 7 already); the storyboard (Google Doc) was edited to match: unit 6 is 6.1 PVC, 6.2 VT, 6.3 torsades, 6.4 VF, its
+test rewritten in the typed (Training) format, lesson 7.3 split into 7.3 junctional rhythm and 7.4 idioventricular rhythm
+(later lessons renumbered), and the later units' tests checked for the typed format (a vocabulary line, Answer / Hint /
+Result for each whole 12-lead; their management questions kept as "Then, on the same ECG: Next step?" choices).
+
+- `src/app.js` (the course API): `rhythm('vt' {cell, rate} | 'tdp' | 'vf')`, started as the simulator starts them;
+  leaving one shocks the ventricles (the waves end with it). `pvc(c)`: a PVC from cell c max(400 ms, 55% of the cycle,
+  QT + 40) after the last QRS (Training's timing), or after the next one.
+- `src/learn.js`: heart `pvc {cell, every}` (one after every n-th conducted beat: the PVCs' own QRS not counted);
+  `do.action 'pvc'` with `then {ask, said}` (lesson 6.1.5: tap once, then "tap it after every normal beat" as often as
+  the student likes; Next ends it, bigeminy carries on); typed answers: `given` (the rhythm filled in, not removable: the
+  student types the findings) and `key.optional` (Training's: PVCs beside bigeminy, a couplet beside NSVT).
+- `tools/learn_strips.js`: PVC runs from the lessons' ringed spot (`lvfree`), each checked for its pattern of wide and
+  narrow beats (bigeminy, trigeminy, couplet, a 4-beat run, one PVC, AF ~100 with two PVCs, sinus with RBBB), torsades and
+  VF; strips II-pvc, II-vbig, II-vtrig, II-coup, II-run, II-tdp, II-tdp6, II-vf, II-vf6; 12-leads vt180, vbig80,
+  vtrig80, coup80, nsvt80, rbbb80, afpvc.
+- Test: the storyboard's 12 questions; Q4 (couplet), Q8 (AF with PVCs) and Q12 (trigeminy) were filled in for the gaps;
+  the sinus-with-RBBB item asks only the rhythm.
+- Course v20.
+

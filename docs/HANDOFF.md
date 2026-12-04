@@ -57,7 +57,7 @@ author; this file is the current state. Other documents, only when the task need
 
 ## Open items
 
-- **Course prototype, units 1–5** (2026-12-03, branch `claude/beautiful-hypatia-kf0tl9`, not merged: the author asked for no
+- **Course prototype, units 1–6** (2026-12-03; unit 6, ventricular rhythms, 2026-12-04, round 19, branch `claude/beautiful-hypatia-kf0tl9`, not merged: the author asked for no
   merge into `milestone-1` until every lesson is done and ready for testing): `index.html?learn` (`&lesson=2.1`,
   `&test=1`), the player `src/learn.js`, the text `src/learn/lessons.json` from the author's storyboard (Google Doc), the
   engine's strips `src/learn/strips.json` (`node tools/learn_strips.js`, rerun after engine changes). Lesson 0 and the

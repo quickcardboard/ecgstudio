@@ -62,6 +62,7 @@ body.learn.lay-K #learn .l-body { padding: 8px 0 0; overflow-y: auto; }
 #learn .l-aslot .prompt { color: var(--muted); font-size: 13px; }
 #learn .achip { flex: none; white-space: nowrap; font: 500 13px/1.15 var(--font-ui); padding: 7px 10px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); color: var(--fg); display: inline-flex; align-items: center; gap: 6px; }
 #learn button.achip { cursor: pointer; }
+#learn button.achip:disabled { cursor: default; opacity: 1; }
 #learn .achip.rhythm { border-color: var(--accent); }
 #learn .achip .x { color: var(--muted); font-size: 12px; }
 #learn .achip.ok { border-color: #2fb36a; background: rgba(60,196,124,0.14); }
@@ -453,7 +454,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   // ------------------------------------------------------------------ the heart, per step
   let L = null;   // window.ECGStudioApp.learn
   const run = { pace: null, lastPace: -1e9, stop: null, beatT0: 0, rings: [], view: null, key: {} };
-  const DEF = { view: null, focus: null, labels: false, tint: null, valves: null, fibrous: false, translucent: false, vessels: null, arteries: null, leads: null, speed: 1, paused: false, quiet: false, rate: 80, pace: null, every: 1000, ring: [], beat: null, stop: null, rhythm: null, pac: null };
+  const DEF = { view: null, focus: null, labels: false, tint: null, valves: null, fibrous: false, translucent: false, vessels: null, arteries: null, leads: null, speed: 1, paused: false, quiet: false, rate: 80, pace: null, every: 1000, ring: [], beat: null, stop: null, rhythm: null, pac: null, pvc: null };
   function tintSpec(t) {
     if (!t) return null;
     if (Array.isArray(t)) return t.length ? t : null;
@@ -494,6 +495,8 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     }
     // premature atrial beats (unit 5): { cell, every: one after every n-th sinus beat }
     if (ch('pac', eff.pac)) run.pacs = eff.pac ? { cell: siteCell(eff.pac.cell), every: eff.pac.every || 4, n: 0, last: L.sim.tAct[L.sanCell()] } : null;
+    // premature ventricular beats (unit 6): { cell, every: one after every n-th conducted beat (1: bigeminy, 2: trigeminy) }
+    if (ch('pvc', eff.pvc)) run.pvcs = eff.pvc ? { cell: siteCell(eff.pvc.cell), every: eff.pvc.every || 4, n: 0, seen: L.sim.log.vent.length } : null;
     L.speed(eff.speed); run.speed = eff.speed; run.fastInd = false;
     run.pace = eff.pace ? { cell: eff.pace === 'SAN' ? L.sanCell() : siteCell(eff.pace), every: eff.every || 1000 } : null;
     if (layer.pace && run.paceKey !== JSON.stringify([layer.pace, layer.every])) { run.paceKey = JSON.stringify([layer.pace, layer.every]); run.lastPace = L.sim.t - (eff.every || 1000) + 250; }
@@ -527,6 +530,9 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (step.parts) for (let i = 0; i <= partIdx && i < step.parts.length; i++) eff = { ...eff, ...(step.parts[i].heart || {}) };
     return eff;
   }
+  // the PVCs fired (lesson 6.1: the heart's and the student's taps), so their own QRS is not counted as a conducted beat
+  const firePvc = (c) => { const t = L.pvc(c); (run.pvcT = (run.pvcT || []).filter((x) => x > L.sim.t - 5000)).push(t); };
+  const isPvc = (v) => (run.pvcT || []).some((t) => Math.abs(v.on - t) < 40);
   // per frame: pacing, freeze frames found once the beat shows them, rings, live strips and graphs
   function frame() {
     requestAnimationFrame(frame);
@@ -535,6 +541,11 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (run.pace && !L.paused && S.t - run.lastPace >= run.pace.every) { L.stimulate(run.pace.cell); run.lastPace = S.t; }
     if (run.rhythmAt && S.t >= run.rhythmAt.t) { const r = run.rhythmAt.r; run.rhythmAt = null; startRhythm(r); }
     if (run.vrAt && S.t >= run.vrAt.t) { S.setVentricularResponse(run.vrAt.vr, run.vrAt.variable ? { variable: run.vrAt.variable } : {}); run.vrAt = null; }
+    if (run.pvcs) {   // (counting conducted beats: a PVC's own QRS, and the sinus P it blocks, are not counted)
+      const lg = S.log.vent, p = run.pvcs;
+      if (p.seen > lg.length) p.seen = lg.length;
+      while (p.seen < lg.length) { const v = lg[p.seen++]; if (isPvc(v)) continue; if (++p.n % p.every === 0) firePvc(p.cell); }
+    }
     if (run.pacs) { const ts = S.tAct[L.sanCell()]; if (ts > run.pacs.last) { run.pacs.last = ts; if (++run.pacs.n % run.pacs.every === 0) L.pac(run.pacs.cell); } }
     if (run.stop) {
       const s = run.stop;
@@ -613,7 +624,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   function startLesson(id, stepIdx = 0) {
     const i = allLessons.findIndex((x) => x.lesson.id === id); if (i < 0) return home();
     Object.assign(P, { mode: 'lesson', li: i, si: stepIdx, pi: 0 });
-    run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null }); run.view = null;
+    run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null }); run.view = null;
     enterStep();
   }
   function cur() { const x = allLessons[P.li]; return { unit: x.unit, lesson: x.lesson, step: x.lesson.steps[P.si] }; }
@@ -736,7 +747,16 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       if (!d.accept.includes(hit.id)) { say(`That is ${L.names[hit.id] || hit.id}. ${d.hint || 'Tap the ventricle muscle.'}`); return; }
       if (d.action === 'stimulate' && hit.cell !== undefined) { L.stimulate(hit.cell); run.beatT0 = L.sim.t; }
       if (d.action === 'pac' && hit.cell !== undefined) L.pac(hit.cell);   // (early, but after the T wave: it is conducted)
-      run.ringOk = true; say(d.said || 'A beat starts there…', true); L.onTap(null);
+      if (d.action === 'pvc' && hit.cell !== undefined) firePvc(hit.cell);   // (after the last beat's T wave)
+      run.ringOk = true;
+      // then: a second ask with the same tap, as often as the student likes (lesson 6.1: a PVC after every normal beat); Next ends it
+      if (d.then && P.task === 1) { say(d.then.said || d.said || '', true); return; }
+      if (d.then) {
+        say(d.said || '', true); P.task = 1;
+        setTimeout(() => { if (cur().step !== step || P.task !== 1) return; E.float.firstChild.textContent = d.then.ask; navButtons('Next', () => taskDone()); }, d.wait || 2500);
+        return;
+      }
+      say(d.said || 'A beat starts there…', true); L.onTap(null);
       setTimeout(() => { if (cur().step === step) taskDone(); }, d.wait || 2500);
       return;
     }
@@ -872,7 +892,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   }
   const unitVocab = (u) => new Set(DATA.units.filter((x) => x.id <= u.id).flatMap((x) => x.vocab || []));
   function readQuestion(q, u, go) {
-    const voc = unitVocab(u), R = { q, typed: '', picked: [], phase: 'answer', voc, hasFind: VOCAB.some((t) => t.kind === 'finding' && voc.has(t.id)), intro: !prog.readIntro };
+    const voc = unitVocab(u), R = { q, typed: '', picked: q.given ? [q.given] : [], phase: 'answer', voc, hasFind: VOCAB.some((t) => t.kind === 'finding' && voc.has(t.id)), intro: !prog.readIntro };
     layout('K'); P.read = R; topPaper(q.top || null); E.btns.innerHTML = '';
     const rq = el('div', 'l-rq'), ask = el('p', '', q.ask), hb = el('button', '', 'Hint'); hb.type = 'button'; rq.append(ask, hb);
     const slot = el('div', 'l-aslot'), frow = el('div', 'l-frow'), field = el('div', 'l-field'), sub = button('Submit', submit, true);
@@ -948,7 +968,9 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
         for (const { t, via } of list) { const b = el('button', 'sug', t.name); b.type = 'button'; b.dataset.id = t.id; if (via) b.appendChild(el('small', '', via)); b.addEventListener('click', () => pick(t.id)); slot.appendChild(b); }
       } else if (!R.picked.length) slot.appendChild(el('span', 'prompt', R.hasFind ? 'The rhythm first, then each finding you see.' : 'Name the rhythm.'));
       else for (const id of R.picked) {
-        const b = el('button', `achip${BY_ID[id].kind === 'rhythm' ? ' rhythm' : ''}`, BY_ID[id].name); b.type = 'button'; b.appendChild(el('span', 'x', '✕'));
+        const b = el('button', `achip${BY_ID[id].kind === 'rhythm' ? ' rhythm' : ''}`, BY_ID[id].name); b.type = 'button';
+        if (id === q.given) { b.disabled = true; slot.appendChild(b); continue; }   // (a rhythm given by the question: filled in, the student adds the findings)
+        b.appendChild(el('span', 'x', '✕'));
         b.addEventListener('click', () => { R.picked = R.picked.filter((x) => x !== id); update(); }); slot.appendChild(b);
       }
       slot.scrollLeft = 0;
@@ -958,7 +980,8 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       if (R.phase !== 'answer') return;
       if (!rhythmOf()) { field.classList.remove('shake'); void field.offsetWidth; field.classList.add('shake'); if (!R.typed) field.querySelector('.ph').textContent = 'Name the rhythm first'; return; }
       const k = q.key, rh = rhythmOf(), fs = R.picked.filter((id) => id !== rh), want = k.findings || [];
-      const ok = [k.rhythm, ...(k.alt || [])].includes(rh) && fs.length === want.length && fs.every((id) => want.includes(id));
+      // (optional: findings also right alongside the key's, as Training's keys: PVCs beside bigeminy, a couplet beside NSVT)
+      const ok = [k.rhythm, ...(k.alt || [])].includes(rh) && want.every((id) => fs.includes(id)) && fs.every((id) => want.includes(id) || (k.optional || []).includes(id));
       P.checked = true; if (ok) P.score++; else P.misses.push(q);
       R.phase = 'result'; showResult(ok, rh, fs);
     }
@@ -968,7 +991,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       res.appendChild(el('p', `l-verdict ${ok ? 'ok' : 'no'}`, ok ? 'Correct.' : 'Not quite.'));
       const chips = (ids, cls) => { const c = el('div', 'chips'); for (const id of ids) c.appendChild(el('span', `achip ${cls(id)}`, BY_ID[id].name)); return c; };
       res.appendChild(el('h4', '', 'Your answer'));
-      res.appendChild(chips([rh, ...fs], (id) => (id === rh ? (right.includes(id) ? 'ok' : 'bad') : (k.findings || []).includes(id) ? 'ok' : 'bad')));
+      res.appendChild(chips([rh, ...fs], (id) => (id === rh ? (right.includes(id) ? 'ok' : 'bad') : (k.findings || []).includes(id) || (k.optional || []).includes(id) ? 'ok' : 'bad')));
       if (!ok) { res.appendChild(el('h4', '', 'The answer')); res.appendChild(chips([k.rhythm, ...(k.findings || [])], () => 'ok')); }
       if (q.explain) res.appendChild(el('p', 'l-text', q.explain));
       E.body.appendChild(res);
@@ -985,7 +1008,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   function startTest(unitId) {
     const unit = DATA.units.find((u) => u.id === unitId);
     Object.assign(P, { mode: 'test', unit, qi: 0, score: 0, misses: [] });
-    run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null });
+    run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null, rings: [], ringOk: false });   // (no lesson ring left over the test's paper)
     testQuestion();
   }
   const testHeart = (q) => ({ ...DEF, view: q.view || 'outside', quiet: true, paused: true, leads: q.leads ? { show: q.leads, vector: false } : null });
@@ -1097,7 +1120,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     const pr = el('p', 'l-proto'); pr.innerHTML = 'Prototype of units 1–4. <a href="?">Open the simulator</a>';
     h.appendChild(pr);
     E.body.appendChild(h);
-    if (L) { run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null }); L.view('outside'); }
+    if (L) { run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null }); L.view('outside'); }
   }
   E.x.addEventListener('click', () => { clearTimeout(P.auto); if (P.mode === 'home') location.href = location.pathname; else home(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.target.closest('button')) { const b = E.btns.querySelector('.main'); if (b && !b.disabled) b.click(); } });

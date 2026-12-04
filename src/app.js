@@ -3485,8 +3485,10 @@ body.only .chips { margin-top: 0; }
       // once the circuit's cycle is measured), 'ectopic' (o.cell, o.rate), 'mat' (o.cells, o.rate), and 'avnrt', 'avrt',
       // 'antidromic' started as the simulator starts them (an extrastimulus, retried until the loop runs)
       rhythm(type, o = {}) {
+        const vent = S.arrhythmia && ['vt', 'tdp', 'vf'].includes(S.arrhythmia.type);
         chooseRhythm('sinus');
         if (S.arrhythmia) S.stopArrhythmia();
+        if (vent) S.shock();   // (unit 6: the ventricles' waves end with the rhythm, as a shock ends them)
         if (type !== 'af' && ui.struct.fib) setCondition('fib', false);
         if (type === 'sinus' || !type) { for (const id of ['ap', 'dual']) if (ui.struct[id]) setCondition(id, false); if (o.rate) api.rate(o.rate); return; }
         if (['avnrt', 'avrt', 'antidromic'].includes(type)) { startRhythm(type); return; }
@@ -3499,6 +3501,16 @@ body.only .chips { margin-top: 0; }
           const d = S.drivers[S.drivers.length - 1]; if (pm && d && d.kind === 'focus') d.next = Math.max(S.t + 20, last + pm.cl - 30);
         }
         else if (type === 'mat') S.startArrhythmia('mat', { cells: o.cells });
+        else if (type === 'vt') S.startArrhythmia('vt', { cell: o.cell, cl: o.rate ? 60000 / o.rate : undefined });   // (unit 6: VT from o.cell at o.rate; torsades and VF as the simulator starts them)
+        else if (type === 'tdp' || type === 'vf') S.startArrhythmia(type);
+      },
+      // a premature ventricular beat from cell c (unit 6): after the T wave of the last conducted beat (max(400 ms, 55% of
+      // the cycle, the QT + 40), as Training times them), or of the next one if that moment has passed
+      pvc(c) {
+        const pm = S.pacemakers.find((p) => p.name === 'sinus'), cl = pm ? pm.cl : 800, v = S.log.vent[S.log.vent.length - 1];
+        const k = Math.max(400, 0.55 * cl, S.qtEnd() + 40);
+        if (v && v.on + k > S.t + 20) { S.stimulateAt(c, v.on + k); return v.on + k; }
+        const t = S.nextSinus() + 160 + k; S.stimulateAt(c, t); return t;   // (about the PR)
       },
       // a premature atrial beat from cell c: `coupling` ms after the last sinus P (or after the next one, if that moment
       // has passed), so it comes after the T wave and is conducted
