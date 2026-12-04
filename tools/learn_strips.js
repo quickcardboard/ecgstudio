@@ -166,7 +166,8 @@ const coupling = (bpm) => Math.round(0.65 * 60000 / bpm);   // (a PAC 65% of the
   Object.assign(sites, { laa: at('LAA', 3), lowra: lo, mat0: 84, mat1: 2746, mat2: 20460, vt });
   sites.mat = [sites.mat0, sites.mat1, sites.mat2];
 }
-// a rhythm run, 13 s: sinus (or junctional, sinus arrhythmia), AF, flutter at a set ventricular rate (set once the circuit's
+// a rhythm run, 13 s: sinus (or junctional, sinus arrhythmia), AF (on fibrosed atria, as the simulator runs it; its response
+// runs about 20% under the setting, so ~100/min is asked as 120), flutter at a set ventricular rate (set once the circuit's
 // cycle is measured), an atrial focus or the MAT foci at bpm, PACs from the LA appendage `pac` ms after the sinus P of the
 // beats at those times, AVNRT or AVRT started by an atrial extrastimulus (Training's induction), VT at bpm
 function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt, lbbb } = {}) {
@@ -175,7 +176,7 @@ function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, in
   if (junctional) { S.setBlock('SAN', 'arrest'); S.setEscapeRates({ junctional, ventricular: 0 }); } else S.setRate(induce || vt || flutter ? 72 : bpm);   // (flutter: a fast sinus setting tightens the AV node, and 2:1 flutter then conducts nothing)
   if (arr) S.setSinusArrhythmia(arr);
   if (lbbb) S.setBlock('LBB', 'complete');
-  if (af) { S.run(300); S.startArrhythmia('af'); S.setVentricularResponse(bpm); }
+  if (af) { S.setAtrialFibrosis(true); S.run(300); S.startArrhythmia('af'); S.setVentricularResponse(bpm); }
   if (flutter) { S.run(300); S.startArrhythmia('flutter'); S.run(3000); S.setVentricularResponse(bpm, variable ? { variable } : {}); }
   if (ect) { S.run(300); S.startArrhythmia('ectopic', { cell: sites[ect] }); S.setRate(bpm); }
   if (mat) { S.run(300); S.startArrhythmia('mat', { cells: sites.mat }); }
@@ -221,7 +222,7 @@ const U4 = [
   ['V4-80', 's80', [80], 'V4', 3000], ['V5-80', 's80', [80], 'V5', 3000], ['V6-80', 's80', [80], 'V6', 3000],
   ['II-100', 's100', [100], 'II', 3000],
   ['II-75q', 's75', [75], 'II', 4400], ['II-100q', 's100', [100], 'II', 4400], ['II-120q', 's120', [120], 'II', 4400],
-  ['II-90q', 's90', [90], 'II', 4000], ['II-110q', 's110', [110], 'II', 4000], ['II-af100q', 'af100', [100, { af: true }], 'II', 4000],
+  ['II-90q', 's90', [90], 'II', 4000], ['II-110q', 's110', [110], 'II', 4000], ['II-af100q', 'af100', [120, { af: true }], 'II', 4000],
   ['II-45', 's45', [45], 'II', 6000], ['II-125', 's125', [125], 'II', 6000], ['II-arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }], 'II', 6000],
   ['II-75t', 's75', [75], 'II', 4000], ['II-150t', 's150', [150], 'II', 4000],
 ];
@@ -233,7 +234,7 @@ for (const [id, key, args, lead, ms] of U4) {
 // Unit 5: three-second lead II strips for the choice cards, a six-second PAC strip for the test, and the 12-leads; each run
 // checked for what the lessons say it shows (rate, regularity, QRS width, the P wave in II and I)
 const U5RUN = {
-  s85: [85], af100: [100, { af: true }], fl4: [75, { flutter: true }], fl2: [150, { flutter: true }],
+  s85: [85], af100: [120, { af: true }], fl4: [75, { flutter: true }], fl2: [150, { flutter: true }],
   ectra: [85, { ect: 'lowra' }], ectla: [85, { ect: 'laa' }], wap85: [85, { mat: true }], mat120: [120, { mat: true }],
   avnrt: [72, { induce: 'avnrt' }], avrt: [72, { induce: 'avrt' }], vt180: [180, { vt: true }], s120: [120],
   pac80: [80, { pac: [4000, 9000] }], lbbb75: [75, { lbbb: true }],
@@ -278,7 +279,7 @@ for (const [id, key, ms, after] of U5) {
 // 12-leads: 10 s; each lead's 2.5 s column (I, II, III | aVR, aVL, aVF | V1–V3 | V4–V6) and lead II for the rhythm strip
 const COLS = [['I', 'II', 'III'], ['aVR', 'aVL', 'aVF'], ['V1', 'V2', 'V3'], ['V4', 'V5', 'V6']];
 out.twelve = {};
-for (const [id, key, args] of [['sinus80', 's80', [80]], ['sinus48', 's48', [48]], ['af72', 'af72', [72, { af: true }]], ['arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }]],
+for (const [id, key, args] of [['sinus80', 's80', [80]], ['sinus48', 's48', [48]], ['af72', 'af72', [88, { af: true }]], ['arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }]],
   ...['af100', 'fl4', 'avnrt', 's120', 'ectra', 'mat120', 'pac80', 'lbbb75'].map((k) => [k, k, U5RUN[k]])]) {
   const R = run4(key, ...args), a1 = (U5RUN[key] && U5RUN[key][1]) || {}, t0 = a1.flutter || a1.induce ? 4500 : U5RUN[key] ? 2500 : 2000, seg = {};
   COLS.forEach((col, k) => { for (const n of col) seg[n] = R.rec[L.indexOf(n)].slice(t0 + k * 2500, t0 + (k + 1) * 2500).filter((_, i) => i % 4 === 0).map(r2); });

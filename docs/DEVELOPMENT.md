@@ -4111,3 +4111,24 @@ for the coronary arteries; e.g. the artery taps start there and the student turn
 - Rings on the changed slides audited (all on what they ring); in 1.3.4's view a tap finds the LAD, the circumflex,
   the RCA and the left main. Version: Course v17.
 
+
+## claude/beautiful-hypatia-kf0tl9 round 17
+
+The author compared the simulator's AF at 2026-12-01 (milestone-1, 3e728e3: fine baseline, speckled fibrosed atria) with
+the course's and Training's (coarse) and asked for the simulator's AF everywhere. Measured (lead II and V1, mean
+peak-to-peak of 200 ms windows between T end and the next QRS, ventricular response 40, 0–60 s after onset): on fibrosed
+atria II 0.04–0.05 mV, V1 0.015 mV, steady from the first seconds; without fibrosis II 0.13–0.18, V1 0.04–0.05 (3×). The
+course had run AF without fibrosis since unit 5 was built (to avoid the quasi-regular response on fibrosed atria), hence its
+coarse waves; Training's AF strips with fibrosis read the same as the simulator's (II ~0.02–0.03 mV at 250 Hz, no
+artifact), so a rough Training AF baseline was the deliberate artifact (mains or wander on part of the harder items) or,
+on this branch after round 15, the wavelet AF.
+
+- `src/engine.js`, `src/template.html`, `src/training_gen.js`: back to 4d378a9 (the 11 foci, `fibCv`/`fibHet`,
+  `setAtrialFibrosis`, Training's `struct: 'fib'`); round 15's `afScatter`, `afAvnTopJitter`, `afRrScale` are gone.
+- `src/app.js`: the atrial fibrosis condition back (colour, tint, legend, toast, leaveAF); the course API's
+  `rhythm('af')` adds it (and any other rhythm removes it). Round 15/16's other changes (rings, `inducing`) kept.
+- `tools/learn_strips.js`: the AF runs on fibrosed atria; strips regenerated.
+- 3.5.6 starts from the four-chamber view ('four'; it was 'lad'). Course v18.
+- The fibrosed AF's ventricular response runs about 20% under its setting (as in the simulator: 100 → 72–78/min, 115 →
+  91–96, 125 → 108–110; 30 s, three seeds), so unit 5's live AF (5.2) asks 120 for ~100/min, and the strips ask 120
+  (af100) and 88 (af72). The engine is left as the simulator has it.

@@ -21,13 +21,13 @@
     rep: [0.14, 0.72, 0.38], cs: [0.93, 0.71, 0.16], node: [0.97, 0.97, 0.97],
     blocked: [0.88, 0.19, 0.25], partial: [1.0, 0.54, 0.12],
     ischemic: [0.56, 0.36, 0.80], necrotic: [0.40, 0.33, 0.37],
-    artery: [0.84, 0.17, 0.20], occluded: [0.30, 0.24, 0.32], narrowed: [0.95, 0.55, 0.20],
+    artery: [0.84, 0.17, 0.20], occluded: [0.30, 0.24, 0.32], narrowed: [0.95, 0.55, 0.20], fibrosis: [0.62, 0.55, 0.47],
   };
   const LEARN = /(^|[?&])learn\b/.test(location.search.slice(1));   // the course (src/learn.js): solid arrows, its own views
   const STATIC = { 5: 0xb86e60, 6: 0x6f82ad, 7: 0xe8dcc0, 8: 0xe8dcc0, 9: 0xe8dcc0, 10: 0xe8dcc0, 11: 0x7d6f9c };
 
   let A, M, S;
-  const ui = { tab: 'rhythm', cutFrac: 0, strips: ['II'], rateMode: 'sinus', struct: { rae: false, lae: false, lvh: false, rvh: false, ap: false, dual: false }, ischH: 0, ischPending: null, cutDepth: 0, action: 'stimulate', labels: false, leads: false, leadSet: 'book', scaleIdx: 5, paused: false, view: 'external', rate: 72, acc: 0, last: 0 };
+  const ui = { tab: 'rhythm', cutFrac: 0, strips: ['II'], rateMode: 'sinus', struct: { rae: false, lae: false, lvh: false, rvh: false, ap: false, dual: false, fib: false }, ischH: 0, ischPending: null, cutDepth: 0, action: 'stimulate', labels: false, leads: false, leadSet: 'book', scaleIdx: 5, paused: false, view: 'external', rate: 72, acc: 0, last: 0 };
   const bufIdx = (t) => (((Math.round(t) + ecg.t0) % PAGE) + PAGE) % PAGE;   // sim time → paper sample
   const ecg = { t0: 0, buf: LH.LEADS.map(() => new Float32Array(PAGE).fill(NaN)) };
   const g3 = {};
@@ -825,6 +825,10 @@
       const n = nec && cov[c] ? nec[c] : l >= 2 ? 1 : 0, k = l >= 2 ? 1 : Math.min(1, l * 1.4);
       for (let d = 0; d < 3; d++) { const isch = C.rest[d] + (C.ischemic[d] - C.rest[d]) * k; rc[o + d] = isch + (C.necrotic[d] - isch) * n; }
     }
+    // atrial fibrosis: patches of fibrotic tissue (the cells whose refractoriness the engine changed most)
+    const het = S.atrialFibrosis && S._fibHet;
+    if (het) for (let c = 0; c < M.nVox; c++) if (Math.abs(het[c] - 1) > 0.15) for (let d = 0; d < 3; d++) rc[3 * c + d] += (C.fibrosis[d] - rc[3 * c + d]) * 0.8;
+    if ($('legendFib')) $('legendFib').hidden = !het;
     ui.necShown = h;
   }
   function animateNecrosis(now) {
@@ -1397,7 +1401,7 @@
 
   function update3D() {
     const t = S.t, vc = g3.voxCol;
-    const ischemic = S.insults.length > 0, rc = g3.learnRest || g3.restCol;   // (per-cell resting colours: ischemia; a lesson's tint)
+    const ischemic = S.insults.length > 0 || S.atrialFibrosis, rc = g3.learnRest || g3.restCol;   // (per-cell resting colours: ischemia, atrial fibrosis; a lesson's tint)
     for (let c = 0; c < M.nVox; c++) if (M.kind[c]) {
       if (ischemic || g3.learnRest) stateColor(c, t, vc, 3 * c, rc, 3 * c); else stateColor(c, t, vc, 3 * c, C.rest);
     }
@@ -2056,9 +2060,10 @@
     } else startRhythm(type);
     syncRate(); interpret(); updateFloat(); syncRhythmUI();
   }
-  // leaving AF for another rhythm: every atrial wavelet is ended, so the left atrium does not keep fibrillating under the
-  // new rhythm (the author, 2026-11-18)
+  // leaving AF for another rhythm: its substrate (atrial fibrosis, added with it) goes too, and every atrial wavelet is
+  // ended, so the left atrium does not keep fibrillating under the new rhythm (the author, 2026-11-18)
   function leaveAF() {
+    if (ui.struct.fib) setCondition('fib', false);
     S.resetAtria();
   }
   // leaving flutter for another rhythm: its circuit is ended in the atria too. Stopping the driver left the wave going round
@@ -2103,6 +2108,7 @@
       else inductionTrial('avrt', 270);
       return;
     }
+    if (type === 'af' && !ui.struct.fib) { setCondition('fib', true); toast('AF needs a substrate: atrial fibrosis added. It stays after a shock and goes when you choose another rhythm.', 4200); }
     if (type === 'vt') { let best = -1; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.epi[c] && A.zuvc[c] > 0.35 && A.zuvc[c] < 0.45 && A.phi[c] < -2.2) { best = c; break; } S.startArrhythmia('vt', { cell: best }); return; }
     if (type === 'mat') { ui.preAtrRate = ui.preAtrRate || ui.rate; ui.rateMode = ''; }   // WAP/MAT starts at the current rate (below 100: wandering atrial pacemaker); the slider sets it
     S.startArrhythmia(type);
@@ -2772,6 +2778,10 @@
       apply: (v) => S.setAccessoryPathway(v ? 'left-lateral' : null) },
     { id: 'dual', cat: 'Conduction abnormalities', label: 'Dual AV-node pathways', name: 'Dual AV-nodal pathways', also: 'AVNRT slow pathway fast pathway dual AV node physiology',
       apply: (v) => { S.setDualAVN(!!v); if (g3.slowPath) g3.slowPath.visible = !!v; } },
+    // atrial fibrosis: the substrate of AF (uneven atrial refractoriness, so AF breaks into wavelets); a
+    // structural condition, so it stays after a shock; starting AF adds it
+    { id: 'fib', cat: 'Chambers', label: 'Atrial fibrosis', name: 'Atrial fibrosis (AF substrate)', also: 'fibrosis remodelling scar substrate atrial fibrillation AF',
+      apply: (v) => { S.setAtrialFibrosis(!!v); if (g3.restCol) recolorIschemia(); } },
     // non-specific ST-T changes: patchy flattening of the repolarisation gradient (no territory)
     { id: 'nsstt', cat: 'Repolarization', label: 'Non-specific ST-T', name: 'Non-specific ST-T changes', also: 'flat T waves nonspecific T wave flattening electrolytes drugs repolarisation',
       apply: (v) => S.setNonspecificSTT(!!v) },
@@ -3445,8 +3455,8 @@ body.only .chips { margin-top: 0; }
       get sim() { return S; }, get model() { return M; }, get anatomy() { return A; },
       // a fresh simulation: sinus rhythm at the rate given, normal speed, nothing cut, tinted or blocked
       fresh(bpm = 72) {
-        // (a lesson's rhythm and its conditions go: dual AV-nodal pathways, the accessory pathway)
-        ui.avnrt = null; ui.pendingRhythm = null; ui.rateHeld = false; ui.antiPath = false; ui.struct.ap = ui.struct.dual = false;
+        // (a lesson's rhythm and its conditions go: dual AV-nodal pathways, the accessory pathway, atrial fibrosis)
+        ui.avnrt = null; ui.pendingRhythm = null; ui.rateHeld = false; ui.antiPath = false; ui.struct.ap = ui.struct.dual = ui.struct.fib = false;
         ui.rate = bpm; ui.esc = { ...ESC_DEF }; newSim(); S.setRate(bpm); ui.stopAt = null; setPaused(false); setSpeed(5);
         api.tint(null); api.valves(null); api.fibrous(false); api.arteries(null); api.leads(null); api.labels(false); api.atria(true);
         api.translucent(false); api.vessels(null); vs = {};
@@ -3471,16 +3481,17 @@ body.only .chips { margin-top: 0; }
       atRest() { for (let c = 0; c < M.nVox; c++) if (S.tAct[c] > 0 && S.t - S.tAct[c] < S.apd[c] + 0.35 * (S.repW[c] || 100) + 60) return false; return true; },
       // a new simulation at the same settings, everything at rest (a step that starts its own beat after Back)
       restart() { newSim(); },
-      // a rhythm (the course's unit 5): 'sinus' (o.rate), 'af' (o.vr: the ventricular rate), 'flutter' (o.vr, o.variable: set again by the lesson
+      // a rhythm (the course's unit 5): 'sinus' (o.rate), 'af' (o.vr: the ventricular rate; on fibrosed atria, as in the simulator), 'flutter' (o.vr, o.variable: set again by the lesson
       // once the circuit's cycle is measured), 'ectopic' (o.cell, o.rate), 'mat' (o.cells, o.rate), and 'avnrt', 'avrt',
       // 'antidromic' started as the simulator starts them (an extrastimulus, retried until the loop runs)
       rhythm(type, o = {}) {
         chooseRhythm('sinus');
         if (S.arrhythmia) S.stopArrhythmia();
+        if (type !== 'af' && ui.struct.fib) setCondition('fib', false);
         if (type === 'sinus' || !type) { for (const id of ['ap', 'dual']) if (ui.struct[id]) setCondition(id, false); if (o.rate) api.rate(o.rate); return; }
         if (['avnrt', 'avrt', 'antidromic'].includes(type)) { startRhythm(type); return; }
         if (o.rate) api.rate(o.rate);
-        if (type === 'af') { S.startArrhythmia('af'); if (o.vr) S.setVentricularResponse(o.vr); }
+        if (type === 'af') { if (!ui.struct.fib) setCondition('fib', true); S.startArrhythmia('af'); if (o.vr) S.setVentricularResponse(o.vr); }
         else if (type === 'flutter') { S.startArrhythmia('flutter'); S.setVentricularResponse(o.vr || null, o.variable ? { variable: o.variable } : {}); }
         else if (type === 'ectopic') {   // (its first beat when the next sinus beat would come at the new rate, not at once: no early beat as it takes over)
           const pm = S.pacemakers.find((p) => p.name === 'sinus'), last = pm ? S.tAct[pm.cell] : -1e9;

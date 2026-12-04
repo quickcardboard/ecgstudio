@@ -76,10 +76,12 @@ author; this file is the current state. Other documents, only when the task need
   for the coronary arteries; teach slides with their own views and the lead lessons (anterior view) keep theirs.
   The storyboard is the main Google Doc 'ECG course storyboard' (the '-edits' copy is older); read it again only when the
   author says it has changed (the author, 2026-12-04).
-- **AF is scattered wavelets; the atrial fibrosis condition is gone** (2026-12-04, branch `claude/beautiful-hypatia-kf0tl9`
-  round 15, in the simulator and Training once merged): the author saw AF start from a few spots and look like flutter.
-  AF now stimulates random recovered atrial spots (as VF), the AV node's entry recovers irregularly, and fibrosis (only
-  there to make AF look right; at its strength one regular loop took over) was removed at the author's word.
+- **AF is the simulator's 2026-12-01 AF everywhere** (2026-12-04, branch `claude/beautiful-hypatia-kf0tl9` round 17): the
+  11 atrial foci on fibrosed atria (fibHet 0.45, the speckled atria), which the author prefers for its fine f waves
+  (~0.04 mV in II; without fibrosis ~0.13 mV, coarse). Round 15's scattered wavelets and the removal of the atrial fibrosis
+  condition are undone; the course's AF now adds fibrosis too (before, it ran AF without it: coarse waves). Known: on
+  fibrosed atria the ventricular response tends toward near-whole multiples of one cycle (a fix, an irregular AV-node
+  entry, was tried in round 15 and is not in).
 - **Antidromic AVRT** (2026-12-01): in the simulator's rhythm menu only; Training never generates it (it reads as VT). Its
   pathway (antegrade-only, 40 ms, ERP 240) is set back to normal on any other rhythm, a shock, or the end of the circuit.
 - **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the
