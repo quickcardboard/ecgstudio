@@ -3987,3 +3987,10 @@ showed the wrong arrow: none at T, a large one at ST).
 - 4.1.2's PR pause (89 ms after the sinus node) came before its P pause (95 ms), so Next did not move the heart: now 110 ms
   (the wave held in the AV node, before the His bundle). 4.2.2's S pause: QRS + 55 ms (the small up-and-right arrow).
 - Version: Course v12.
+
+## claude/beautiful-hypatia-kf0tl9 round 12: rates in BPM
+
+The author: rates are written in BPM, not /min. The storyboard (Google Doc) was changed throughout (20 places); in the
+built course, 4.4.3's strip labels ("II · 45 BPM", "II · 125 BPM"). Version: Course v13. The storyboard also gained lesson
+5.4 (ectopic atrial rhythm, after flutter; wandering pacemaker is now 5.5, the AV-node loops 5.6), a draft for the author
+to edit before unit 5 is built.
