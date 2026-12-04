@@ -138,13 +138,39 @@ const timing = {};
 // the screen and the shaded strips; and four 12-leads for the unit test. An R wave sits on a big-square line, so the
 // big squares between beats can be counted. Samples every 4 ms, in mV to 0.01.
 const r2 = (v) => Math.round(v * 100) / 100;
-function rhythm(bpm, { arr, junctional, af } = {}) {
+const coupling = (bpm) => Math.round(0.65 * 60000 / bpm);   // (a PAC 65% of the way to the next sinus P: after the T, clearly early)
+// Unit 5 sites: the left atrial appendage (the PAC and the left-atrial focus: P inverted in I, upright in II), the low right
+// atrium (the right-atrial cell nearest the AV node at least 38 mm from it, as Training's: P inverted in II, III, aVF), the
+// three MAT foci (the lessons' three spots: high and low right atrium, LA appendage; three of Training's four), a ventricular focus (VT)
+{
+  const at = (lm, lab) => A.nearest(A.landmarks[lm].c, (c) => A.label[c] === lab && M.kind[c] === LH.KIND.ATRIAL && !M.seg[c]);
+  const a0 = M.avn[0]; let lo = -1, bd = Infinity;
+  for (let q = 0; q < M.nVox; q++) { if (M.kind[q] !== 1 || A.label[q] !== 4) continue; const d = Math.hypot(M.x[q] - M.x[a0], M.y[q] - M.y[a0], M.z[q] - M.z[a0]); if (d >= 38 && d < bd) { bd = d; lo = q; } }
+  let vt = -1; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.epi[c] && A.zuvc[c] > 0.35 && A.zuvc[c] < 0.45 && A.phi[c] < -2.2) { vt = c; break; }
+  Object.assign(sites, { laa: at('LAA', 3), lowra: lo, mat0: at('SVC', 4), mat1: at('IVC', 4), mat2: at('LAA', 3), vt });
+  sites.mat = [sites.mat0, sites.mat1, sites.mat2];
+}
+// a rhythm run, 13 s: sinus (or junctional, sinus arrhythmia), AF (no fibrosis: on this heart AF on fibrosed atria conducts at
+// near-whole multiples of one cycle, ~530 ms, not irregularly), flutter at a set ventricular rate (set once the circuit's
+// cycle is measured), an atrial focus or the MAT foci at bpm, PACs from the LA appendage `pac` ms after the sinus P of the
+// beats at those times, AVNRT or AVRT started by an atrial extrastimulus (Training's induction), VT at bpm
+function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt } = {}) {
   const S = new LH.Sim(M, { seed: 1 }), rec = L.map(() => []);
   S.onSample((t, x) => { for (let i = 0; i < 12; i++) rec[i].push(x[i]); });
-  if (junctional) { S.setBlock('SAN', 'arrest'); S.setEscapeRates({ junctional, ventricular: 0 }); } else S.setRate(bpm);
+  if (junctional) { S.setBlock('SAN', 'arrest'); S.setEscapeRates({ junctional, ventricular: 0 }); } else S.setRate(induce || vt || flutter ? 72 : bpm);   // (flutter: a fast sinus setting tightens the AV node, and 2:1 flutter then conducts nothing)
   if (arr) S.setSinusArrhythmia(arr);
   if (af) { S.run(300); S.startArrhythmia('af'); S.setVentricularResponse(bpm); }
-  S.run(13000);
+  if (flutter) { S.run(300); S.startArrhythmia('flutter'); S.run(3000); S.setVentricularResponse(bpm, variable ? { variable } : {}); }
+  if (ect) { S.run(300); S.startArrhythmia('ectopic', { cell: sites[ect] }); S.setRate(bpm); }
+  if (mat) { S.run(300); S.startArrhythmia('mat', { cells: sites.mat }); }
+  if (vt) { S.run(300); S.startArrhythmia('vt', { cell: sites.vt, cl: 60000 / bpm }); }
+  if (induce) {
+    const avrt = induce === 'avrt', cell = avrt ? A.nearest(A.landmarks.LAA.c, (c) => A.label[c] === 3) : A.nearest(A.landmarks.SVC.c, (c) => A.label[c] === 4);
+    if (avrt) S.setAccessoryPathway('left-lateral'); else S.setDualAVN(true);
+    S.run(2600); S.stimulateAt(cell, S.nextSinus() + (avrt ? 270 : 240));
+  }
+  if (pac) for (const at of pac) { S.run(Math.max(0, at - S.t)); const t = S.nextSinus(); S.run(t - S.t + 5); S.stimulateAt(sites.laa, t + coupling(bpm)); S.run(400); }
+  S.run(15000 - S.t);
   return { rec, vent: S.log.vent.map((v) => ({ ...v })), atr: S.log.atrial.map((a) => ({ ...a })) };
 }
 const RUNS4 = {};
@@ -188,11 +214,56 @@ for (const [id, key, args, lead, ms] of U4) {
   out.strips[id] = s;
   console.log(`u4  ${id.padEnd(9)} R at ${rr.join(', ')} ms; P ${s.beats.filter((b) => b.p).length}/${s.beats.length}`);
 }
+// Unit 5: three-second lead II strips for the choice cards, a six-second PAC strip for the test, and the 12-leads; each run
+// checked for what the lessons say it shows (rate, regularity, QRS width, the P wave in II and I)
+const U5RUN = {
+  s85: [85], af100: [100, { af: true }], fl4: [75, { flutter: true }], fl2: [150, { flutter: true }],
+  ectra: [85, { ect: 'lowra' }], ectla: [85, { ect: 'laa' }], wap85: [85, { mat: true }], mat120: [120, { mat: true }],
+  avnrt: [72, { induce: 'avnrt' }], avrt: [72, { induce: 'avrt' }], vt180: [180, { vt: true }], s120: [120],
+  pac80: [80, { pac: [4000, 9000] }],
+};
+{
+  const pAmp = (R, v, lead) => { const a = R.atr.filter((q) => q.on < v.on - 40 && q.on > v.on - 400).pop(); if (!a) return null; const x = R.rec[L.indexOf(lead)], b = x[Math.round(a.on) - 4]; let mx = -9, mn = 9; for (let t = Math.round(a.on); t <= Math.round(a.last); t++) { mx = Math.max(mx, x[t] - b); mn = Math.min(mn, x[t] - b); } return mx > -mn ? mx : mn; };
+  const CHECK = {
+    s85: (o) => Math.abs(o.hr - 85) < 3 && o.p2.every((v) => v > 0.1),
+    af100: (o) => o.hr > 80 && o.hr < 120 && o.cv > 0.12,
+    fl4: (o) => Math.abs(o.hr - 73) < 8 && o.cv < 0.05,
+    fl2: (o) => o.hr > 135 && o.hr < 160 && o.cv < 0.05,
+    ectra: (o) => Math.abs(o.hr - 85) < 3 && o.p2.every((v) => v < -0.1) && o.pF.every((v) => v < -0.1),
+    ectla: (o) => Math.abs(o.hr - 85) < 3 && o.p2.every((v) => v > 0.05) && o.p1.every((v) => v < -0.03),
+    wap85: (o) => o.hr > 75 && o.hr < 100 && o.cv > 0.08 && o.shapes >= 3,
+    mat120: (o) => o.hr > 105 && o.hr < 135 && o.cv > 0.08 && o.shapes >= 3,
+    avnrt: (o) => o.hr > 160 && o.hr < 190 && o.cv < 0.03 && o.qrs < 110,
+    avrt: (o) => o.hr > 200 && o.cv < 0.03 && o.qrs < 110,
+    vt180: (o) => Math.abs(o.hr - 180) < 5 && o.qrs > 140,
+    s120: (o) => Math.abs(o.hr - 120) < 3 && o.p2.every((v) => v > 0.1),
+    pac80: (o) => o.early === 2 && o.qrs < 110,
+  };
+  for (const [key, args] of Object.entries(U5RUN)) {
+    const R = run4(key, ...args), from = args[1] && (args[1].flutter || args[1].induce) ? 5000 : 3000, V = R.vent.filter((v) => v.on > from && v.on < 12500), rr = V.slice(1).map((v, i) => v.on - V[i].on);
+    const mean = rr.reduce((a, b) => a + b, 0) / rr.length, cv = Math.sqrt(rr.reduce((a, b) => a + (b - mean) ** 2, 0) / rr.length) / mean;
+    const p2 = V.map((v) => pAmp(R, v, 'II')).filter((x) => x !== null), p1 = V.map((v) => pAmp(R, v, 'I')).filter((x) => x !== null), pF = V.map((v) => pAmp(R, v, 'aVF')).filter((x) => x !== null);
+    const o = { hr: Math.round(60000 / mean), cv: Math.round(cv * 100) / 100, qrs: Math.round(Math.max(...V.map((v) => v.last - v.on))), p2, p1, pF,
+      shapes: new Set(V.map((v) => { const a = pAmp(R, v, 'II'), b = pAmp(R, v, 'I'); return a === null ? 'none' : `${Math.round(a * 10)}/${Math.round(b * 20)}`; })).size,
+      early: rr.filter((x) => x < 0.8 * 60000 / args[0]).length };
+    const ok = CHECK[key](o); if (!ok) bad++;
+    console.log(`${ok ? 'ok ' : 'BAD'} u5 ${key.padEnd(7)} HR ${o.hr} RR cv ${o.cv} QRS ${o.qrs} ms; P II ${[...new Set(p2.map((x) => x.toFixed(2)))].slice(0, 4).join(' ')}; P I ${[...new Set(p1.map((x) => x.toFixed(2)))].slice(0, 4).join(' ')}; P shapes ${o.shapes}; early ${o.early}`);
+  }
+}
+const U5 = [
+  ['II-af', 'af100', 3000], ['II-fl4', 'fl4', 3000], ['II-s85', 's85', 3000], ['II-ectra', 'ectra', 3000], ['II-avnrt', 'avnrt', 3000],
+  ['II-vt', 'vt180', 3000], ['II-pac', 'pac80', 6000, 2600],
+];
+for (const [id, key, ms, after] of U5) {
+  const a1 = U5RUN[key][1] || {}, s = strip4(key, U5RUN[key], 'II', ms, after || (a1.flutter || a1.induce ? 5500 : 3500)); out.strips[id] = s;
+  console.log(`u5  ${id.padEnd(9)} R at ${s.beats.map((b) => b.r).join(', ')} ms`);
+}
 // 12-leads: 10 s; each lead's 2.5 s column (I, II, III | aVR, aVL, aVF | V1–V3 | V4–V6) and lead II for the rhythm strip
 const COLS = [['I', 'II', 'III'], ['aVR', 'aVL', 'aVF'], ['V1', 'V2', 'V3'], ['V4', 'V5', 'V6']];
 out.twelve = {};
-for (const [id, key, args] of [['sinus80', 's80', [80]], ['sinus48', 's48', [48]], ['af72', 'af72', [72, { af: true }]], ['arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }]]]) {
-  const R = run4(key, ...args), t0 = 2000, seg = {};
+for (const [id, key, args] of [['sinus80', 's80', [80]], ['sinus48', 's48', [48]], ['af72', 'af72', [72, { af: true }]], ['arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }]],
+  ...['af100', 'fl4', 'avnrt', 's120', 'ectra', 'mat120', 'pac80'].map((k) => [k, k, U5RUN[k]])]) {
+  const R = run4(key, ...args), a1 = (U5RUN[key] && U5RUN[key][1]) || {}, t0 = a1.flutter || a1.induce ? 4500 : U5RUN[key] ? 2500 : 2000, seg = {};
   COLS.forEach((col, k) => { for (const n of col) seg[n] = R.rec[L.indexOf(n)].slice(t0 + k * 2500, t0 + (k + 1) * 2500).filter((_, i) => i % 4 === 0).map(r2); });
   out.twelve[id] = { ms: 4, cols: COLS, seg, rhythm: R.rec[L.indexOf('II')].slice(t0, t0 + 10000).filter((_, i) => i % 4 === 0).map(r2) };
   console.log(`u4  12-lead ${id}`);

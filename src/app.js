@@ -3430,6 +3430,8 @@ body.only .chips { margin-top: 0; }
       get sim() { return S; }, get model() { return M; }, get anatomy() { return A; },
       // a fresh simulation: sinus rhythm at the rate given, normal speed, nothing cut, tinted or blocked
       fresh(bpm = 72) {
+        // (a lesson's rhythm and its conditions go: dual AV-nodal pathways, the accessory pathway, atrial fibrosis)
+        ui.avnrt = null; ui.pendingRhythm = null; ui.rateHeld = false; ui.antiPath = false; ui.struct.ap = ui.struct.dual = ui.struct.fib = false;
         ui.rate = bpm; ui.esc = { ...ESC_DEF }; newSim(); S.setRate(bpm); ui.stopAt = null; setPaused(false); setSpeed(5);
         api.tint(null); api.valves(null); api.fibrous(false); api.arteries(null); api.leads(null); api.labels(false); api.atria(true);
         api.translucent(false); api.vessels(null); vs = {};
@@ -3451,6 +3453,33 @@ body.only .chips { margin-top: 0; }
       atRest() { for (let c = 0; c < M.nVox; c++) if (S.tAct[c] > 0 && S.t - S.tAct[c] < S.apd[c] + 0.35 * (S.repW[c] || 100) + 60) return false; return true; },
       // a new simulation at the same settings, everything at rest (a step that starts its own beat after Back)
       restart() { newSim(); },
+      // a rhythm (the course's unit 5): 'sinus' (o.rate), 'af' (o.vr: the ventricular rate; no fibrosis: on this heart AF on
+      // fibrosed atria conducts at near-whole multiples of one cycle), 'flutter' (o.vr, o.variable: set again by the lesson
+      // once the circuit's cycle is measured), 'ectopic' (o.cell, o.rate), 'mat' (o.cells, o.rate), and 'avnrt', 'avrt',
+      // 'antidromic' started as the simulator starts them (an extrastimulus, retried until the loop runs)
+      rhythm(type, o = {}) {
+        chooseRhythm('sinus');
+        if (S.arrhythmia) S.stopArrhythmia();
+        if (type !== 'af' && ui.struct.fib) setCondition('fib', false);
+        if (type === 'sinus' || !type) { for (const id of ['ap', 'dual']) if (ui.struct[id]) setCondition(id, false); if (o.rate) api.rate(o.rate); return; }
+        if (['avnrt', 'avrt', 'antidromic'].includes(type)) { startRhythm(type); return; }
+        if (o.rate) api.rate(o.rate);
+        if (type === 'af') { S.startArrhythmia('af'); if (o.vr) S.setVentricularResponse(o.vr); }
+        else if (type === 'flutter') { S.startArrhythmia('flutter'); S.setVentricularResponse(o.vr || null, o.variable ? { variable: o.variable } : {}); }
+        else if (type === 'ectopic') {   // (its first beat when the next sinus beat would come at the new rate, not at once: no early beat as it takes over)
+          const pm = S.pacemakers.find((p) => p.name === 'sinus'), last = pm ? S.tAct[pm.cell] : -1e9;
+          S.startArrhythmia('ectopic', { cell: o.cell });
+          const d = S.drivers[S.drivers.length - 1]; if (pm && d && d.kind === 'focus') d.next = Math.max(S.t + 20, last + pm.cl - 30);
+        }
+        else if (type === 'mat') S.startArrhythmia('mat', { cells: o.cells });
+      },
+      // a premature atrial beat from cell c: `coupling` ms after the last sinus P (or after the next one, if that moment
+      // has passed), so it comes after the T wave and is conducted
+      pac(c, coupling) {
+        const pm = S.pacemakers.find((p) => p.name === 'sinus'); if (!pm) return;
+        const k = coupling || Math.round(0.65 * pm.cl), last = S.tAct[pm.cell];
+        S.stimulateAt(c, last + k > S.t + 20 ? last + k : S.nextSinus() + k);
+      },
       lastVentOnset() { const v = S.log.vent; return v.length ? v[v.length - 1].on : null; },
       cellState(c) { return { t: S.t, tAct: S.tAct[c], apd: S.apd[c], repW: S.repW[c] || 100 }; },
       // views: a name (below), or { dir, up } in the torso frame (x the patient's left, y up, z anterior), with { up:
@@ -3609,6 +3638,7 @@ body.only .chips { margin-top: 0; }
         if (typeof name === 'number') p = heartPage([M.x[name], M.y[name], M.z[name]]);
         else if (Array.isArray(name)) p = heartPage(name);
         else if (name === 'SAN') p = toPage(g3.san.getWorldPosition(new THREE.Vector3()));
+        else if (name === 'AP') { if (S.ap) p = heartPage(A.p(S.ap.a).map((v, i) => (v + A.p(S.ap.v)[i]) / 2)); }
         else if (M.csSegments[name]) { const ids = M.csSegments[name]; p = heartPage(csPos(ids[Math.floor(ids.length * (name === 'RBB' ? 0.4 : 0.5))])); }
         else if (VALVE_LM[name]) p = heartPage(A.landmarks[VALVE_LM[name]].c);
         else if (name === 'LM_ORIGIN') p = corAt(M.coronary.branches.LM, 0);

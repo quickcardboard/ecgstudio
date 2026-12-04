@@ -3994,3 +3994,37 @@ The author: rates are written in BPM, not /min. The storyboard (Google Doc) was 
 built course, 4.4.3's strip labels ("II · 45 BPM", "II · 125 BPM"). Version: Course v13. The storyboard also gained lesson
 5.4 (ectopic atrial rhythm, after flutter; wandering pacemaker is now 5.5, the AV-node loops 5.6), a draft for the author
 to edit before unit 5 is built.
+
+## claude/beautiful-hypatia-kf0tl9 round 13: unit 5, supraventricular rhythms
+
+Built from the author's storyboard (unit 5 as edited on 2026-12-04): 5.1 PAC, 5.2 atrial fibrillation, 5.3 atrial flutter,
+5.4 ectopic atrial rhythm (low right atrium, then left atrium), 5.5 wandering pacemaker / MAT, 5.6 AVNRT, orthodromic and
+antidromic AVRT, and the 10-question test. Version: Course v14.
+
+- **End cards** from unit 5 on: "Name. Criteria." (`card: { name, criteria }`, or `items` for several findings): the name
+  large, the ECG criteria under it, no "why it matters" or "what to do next" (the author: beyond the course, and health
+  advice). The storyboard's end cards for units 6–14 were rewritten the same way, and its Conventions say so.
+- **Live rhythms.** A step's heart can run a rhythm: `rhythm: { type, cell, cells, rate, vr, variable, after }` (af,
+  flutter, ectopic, mat, avnrt, avrt, antidromic, sinus; `after`: sinus first, the rhythm taking over that many ms later)
+  and premature atrial beats `pac: { cell, every }`. The lesson API (`src/app.js`) gained `rhythm()` (the re-entry rhythms
+  started as the simulator starts them, antidromic AVRT included) and `pac()` (a PAC 65% of the cycle after the sinus P:
+  after the T, so it conducts); `fresh()` now also clears the dual pathways, the accessory pathway and fibrosis. Rings:
+  `AP` (the accessory pathway). A tap task can start a PAC (`do.action: 'pac'`, with `hint` and `said`), and
+  `afterHeart` sets the heart for the screen after it (5.1.4: 1/5×, a PAC every fourth beat). A test question can run on
+  the live heart (`heart` on a choice question: test Q5, flutter).
+- **AF without fibrosis.** On the app's heart AF on fibrosed atria conducts at near-whole multiples of one cycle (RR about
+  530 or 1060 ms at a set rate of 100, seeds 1-5): regular-looking, not irregularly irregular. The lessons' AF (live and
+  strips) runs without the fibrosis (RR 600-1030 ms, irregular). The simulator and Training still add fibrosis: an open
+  item for the engine.
+- **Strips** (`tools/learn_strips.js`): unit 5 sites (LA appendage, low right atrium, three MAT foci, a VT focus), lead II
+  strips for the choices (AF, flutter 4:1, sinus 85, ectopic, AVNRT, VT, a PAC strip for the test) and seven 12-leads
+  (AF 100, flutter 4:1, AVNRT 174, sinus 120, ectopic 85, MAT 125, sinus 80 with two PACs). Each run is checked for what
+  the lessons say: rate, regularity, QRS width, P in II and I (ectopic low RA: P −0.25 mV in II and aVF; left atrial:
+  +0.14 in II, −0.07 in I), at least three P shapes for WAP/MAT. Flutter is started with the sinus setting at 72 (a fast
+  sinus setting tightens the AV node and 2:1 flutter then conducted nothing).
+- Checked on iPhone 13, Pixel 7 and iPad Mini: every unit 5 screen fits (5.1.3 by 4 px on iPhone 13); every screen of
+  units 1–5 opens without an error.
+- Words not from the storyboard (for the author to edit): 5.1.4's text after the tap ("The early P has a different shape;
+  the QRS stays narrow."), the captions "1×" and "1/5×" (5.2.5), "85 BPM" and "120 BPM" (5.5.4), "AVNRT, about 175 BPM"
+  and "AVRT, about 200 BPM" (5.6.6). Test Q5 shows the heart without lead II (the choices do not fit under it on a phone).
+

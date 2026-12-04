@@ -57,7 +57,7 @@ author; this file is the current state. Other documents, only when the task need
 
 ## Open items
 
-- **Course prototype, units 1–4** (2026-12-03, branch `claude/beautiful-hypatia-kf0tl9`, not merged: the author asked for no
+- **Course prototype, units 1–5** (2026-12-03, branch `claude/beautiful-hypatia-kf0tl9`, not merged: the author asked for no
   merge into `milestone-1` until every lesson is done and ready for testing): `index.html?learn` (`&lesson=2.1`,
   `&test=1`), the player `src/learn.js`, the text `src/learn/lessons.json` from the author's storyboard (Google Doc), the
   engine's strips `src/learn/strips.json` (`node tools/learn_strips.js`, rerun after engine changes). Lesson 0 and the
@@ -65,7 +65,9 @@ author; this file is the current state. Other documents, only when the task need
   `claude/beautiful-hypatia-kf0tl9 round 1` to `round 5`. The author's layout rule: with the heart shown (phones, upright
   tablets) the heart has the top half and the text the bottom half; text that would not fit goes back to the author.
   Screen types (the author, 2026-12-04): half and half, full model, full text; a screen about the strip itself puts the
-  paper (strips, a 12-lead) in the top half instead of the heart (layout `S`). Unit 4 built (round 7); its end card
+  paper (strips, a 12-lead) in the top half instead of the heart (layout `S`). Unit 4 built (round 7). Unit 5
+  (supraventricular rhythms) built (round 13, Course v14): lessons run the rhythms live (`heart.rhythm`, `heart.pac`), end
+  cards from unit 5 on are "Name. Criteria." (no advice or next steps: the author, 2026-12-04).
   The storyboard is the main Google Doc 'ECG course storyboard' (the '-edits' copy is older); read it again only when the
   author says it has changed (the author, 2026-12-04).
 - **Antidromic AVRT** (2026-12-01): in the simulator's rhythm menu only; Training never generates it (it reads as VT). Its

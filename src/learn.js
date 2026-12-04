@@ -406,7 +406,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   // ------------------------------------------------------------------ the heart, per step
   let L = null;   // window.ECGStudioApp.learn
   const run = { pace: null, lastPace: -1e9, stop: null, beatT0: 0, rings: [], view: null, key: {} };
-  const DEF = { view: null, focus: null, labels: false, tint: null, valves: null, fibrous: false, translucent: false, vessels: null, arteries: null, leads: null, speed: 1, paused: false, quiet: false, rate: 80, pace: null, every: 1000, ring: [], beat: null, stop: null };
+  const DEF = { view: null, focus: null, labels: false, tint: null, valves: null, fibrous: false, translucent: false, vessels: null, arteries: null, leads: null, speed: 1, paused: false, quiet: false, rate: 80, pace: null, every: 1000, ring: [], beat: null, stop: null, rhythm: null, pac: null };
   function tintSpec(t) {
     if (!t) return null;
     if (Array.isArray(t)) return t.length ? t : null;
@@ -423,7 +423,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       layer = { ...layer, beat: c && c.tAct >= run.beatT0 && c.t < end ? null : layer.beat.slice(0, -1) };
       if (!layer.beat) layer.stop = s;
     }
-    if (isStep && layer.beat && !L.atRest()) { L.restart(); delete run.key.quiet; delete run.key.rate; }
+    if (isStep && layer.beat && !L.atRest()) { L.restart(); delete run.key.quiet; delete run.key.rate; delete run.key.rhythm; }
     if (eff.view && ch('view', eff.view)) { L.view(eff.view); run.key.focus = null; }
     if (ch('focus', eff.focus)) L.focus(eff.focus ? siteCell(eff.focus) : null, 1.6);
     if (ch('translucent', eff.translucent)) L.translucent(eff.translucent);
@@ -436,6 +436,17 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (ch('leads', eff.leads)) L.leads(eff.leads);
     if (ch('rate', eff.rate)) L.rate(eff.rate);
     if (ch('quiet', eff.quiet)) L.quiet(eff.quiet);
+    // a rhythm (unit 5): { type, cell, cells, rate, vr, variable, after: ms of simulation before it starts }; none: sinus
+    if (ch('rhythm', eff.rhythm)) {
+      run.rhythmAt = null; run.vrAt = null;
+      if (eff.rhythm && eff.rhythm.after) {   // (sinus first, then the rhythm takes over)
+        if (run.rhythmOn) { L.rhythm('sinus', { rate: eff.rate }); run.rhythmOn = false; run.rhythmType = null; }
+        run.rhythmAt = { r: eff.rhythm, t: L.sim.t + eff.rhythm.after };
+      } else if (eff.rhythm) startRhythm(eff.rhythm);
+      else if (run.rhythmOn) { L.rhythm('sinus', { rate: eff.rate }); run.rhythmOn = false; run.rhythmType = null; }
+    }
+    // premature atrial beats (unit 5): { cell, every: one after every n-th sinus beat }
+    if (ch('pac', eff.pac)) run.pacs = eff.pac ? { cell: siteCell(eff.pac.cell), every: eff.pac.every || 4, n: 0, last: L.sim.tAct[L.sanCell()] } : null;
     L.speed(eff.speed);
     run.pace = eff.pace ? { cell: eff.pace === 'SAN' ? L.sanCell() : siteCell(eff.pace), every: eff.every || 1000 } : null;
     if (layer.pace && run.paceKey !== JSON.stringify([layer.pace, layer.every])) { run.paceKey = JSON.stringify([layer.pace, layer.every]); run.lastPace = L.sim.t - (eff.every || 1000) + 250; }
@@ -454,6 +465,16 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (runs) L.pause(false);
     else if (isStep || 'paused' in layer) L.pause(!!eff.paused);
   }
+  function startRhythm(r) {
+    // (the same rhythm at another rate: flutter's conduction or the foci's rate changes, the rhythm runs on)
+    if (run.rhythmOn && run.rhythmType === r.type && r.type === 'flutter') { L.sim.setVentricularResponse(r.vr || null, r.variable ? { variable: r.variable } : {}); return; }
+    if (run.rhythmOn && run.rhythmType === r.type && r.type === 'mat' && r.rate) { L.rate(r.rate); return; }
+    run.rhythmType = r.type;
+    const o = { ...r, cell: siteCell(r.cell), cells: r.cells && (typeof r.cells === 'string' ? siteCell(r.cells) : r.cells.map(siteCell)) };
+    L.rhythm(r.type, o); run.rhythmOn = r.type !== 'sinus';
+    // (flutter: its conduction ratio set again once the circuit's cycle is measured)
+    run.vrAt = r.type === 'flutter' && r.vr ? { vr: r.vr, variable: r.variable, t: L.sim.t + 3000 } : null;
+  }
   function heartFor(step, partIdx) {
     let eff = { ...DEF, ...(step.heart || {}) };
     if (step.parts) for (let i = 0; i <= partIdx && i < step.parts.length; i++) eff = { ...eff, ...(step.parts[i].heart || {}) };
@@ -465,6 +486,9 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (!L || !L.sim) return;
     const S = L.sim;
     if (run.pace && !L.paused && S.t - run.lastPace >= run.pace.every) { L.stimulate(run.pace.cell); run.lastPace = S.t; }
+    if (run.rhythmAt && S.t >= run.rhythmAt.t) { const r = run.rhythmAt.r; run.rhythmAt = null; startRhythm(r); }
+    if (run.vrAt && S.t >= run.vrAt.t) { S.setVentricularResponse(run.vrAt.vr, run.vrAt.variable ? { variable: run.vrAt.variable } : {}); run.vrAt = null; }
+    if (run.pacs) { const ts = S.tAct[L.sanCell()]; if (ts > run.pacs.last) { run.pacs.last = ts; if (++run.pacs.n % run.pacs.every === 0) L.pac(run.pacs.cell); } }
     if (run.stop) {
       const s = run.stop;
       if (s.from === 'cell') { const c = L.cellState(s.cell); if (c.tAct >= run.beatT0) { L.stopAt(c.tAct + (s.after === 'end' ? c.apd + 0.35 * c.repW + 40 : s.after)); run.stop = null; } }
@@ -538,7 +562,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   function startLesson(id, stepIdx = 0) {
     const i = allLessons.findIndex((x) => x.lesson.id === id); if (i < 0) return home();
     Object.assign(P, { mode: 'lesson', li: i, si: stepIdx, pi: 0 });
-    run.key = {}; L.fresh(80); run.view = null;
+    run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null }); run.view = null;
     enterStep();
   }
   function cur() { const x = allLessons[P.li]; return { unit: x.unit, lesson: x.lesson, step: x.lesson.steps[P.si] }; }
@@ -553,7 +577,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     // or from a live heart) starts from a fresh heart, then replays to this part's pause; fired into a beat still running
     // it would not conduct, no pause would come and the heart would play on
     const fires = [step.heart, ...(step.parts || []).slice(0, partIdx + 1).map((x) => x.heart)].some((h) => h && h.beat && !/\?$/.test(h.beat));
-    if (fires) { L.restart(); delete run.key.quiet; delete run.key.rate; }   // (always: a heart just recovered still beats differently)
+    if (fires) { L.restart(); delete run.key.quiet; delete run.key.rate; delete run.key.rhythm; }   // (always: a heart just recovered still beats differently)
     applyHeart(heartFor(step, 0), step.heart || {}, true);
     if (step.parts) for (let i = 0; i <= partIdx && i < step.parts.length; i++) applyHeart(heartFor(step, i), step.parts[i].heart || {});
     if ((step.tap || step.do) && step.layout === 'B') return taskView();
@@ -586,7 +610,11 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     const tops = (part && part.top) || step.top, sheetTops = step.layout === 'E' && tops;
     topPaper(sheetTops ? null : tops);
     if (step.card) {
-      const c = step.card; E.body.appendChild(el(c.why || c.next ? 'div' : 'p', c.why || c.next ? 'l-card' : 'l-text', c.name));   // (a name alone, a sentence: text size)
+      // an end card: the finding's name in large type, then the ECG criteria that define it ("Name. Criteria.", from unit 5;
+      // a card may name several findings, each with its criteria). A name alone (a sentence, units 1-4): text size
+      const c = step.card;
+      if (c.items || c.criteria) for (const x of c.items || [c]) { E.body.appendChild(el('div', 'l-card', x.name)); E.body.appendChild(el('p', 'l-card-t', x.criteria)); }
+      else E.body.appendChild(el(c.why || c.next ? 'div' : 'p', c.why || c.next ? 'l-card' : 'l-text', c.name));
       if (c.why) { E.body.appendChild(el('div', 'l-card-h', 'Why it matters')); E.body.appendChild(el('p', 'l-card-t', c.why)); }
       if (c.next) { E.body.appendChild(el('div', 'l-card-h', 'What to do next')); E.body.appendChild(el('p', 'l-card-t', c.next)); }
     }
@@ -654,9 +682,10 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     const hit = L.pick(x, y, pick);
     if (!hit) { say('Nothing there: try again.'); return; }
     if (d) {
-      if (!d.accept.includes(hit.id)) { say(`That is ${L.names[hit.id] || hit.id}. Tap the ventricle muscle.`); return; }
+      if (!d.accept.includes(hit.id)) { say(`That is ${L.names[hit.id] || hit.id}. ${d.hint || 'Tap the ventricle muscle.'}`); return; }
       if (d.action === 'stimulate' && hit.cell !== undefined) { L.stimulate(hit.cell); run.beatT0 = L.sim.t; }
-      run.ringOk = true; say('A beat starts there…', true); L.onTap(null);
+      if (d.action === 'pac' && hit.cell !== undefined) L.pac(hit.cell);   // (early, but after the T wave: it is conducted)
+      run.ringOk = true; say(d.said || 'A beat starts there…', true); L.onTap(null);
       setTimeout(() => { if (cur().step === step) taskDone(); }, d.wait || 2500);
       return;
     }
@@ -699,6 +728,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (skipped && step.tap) { /* (nothing locked behind a right answer) */ }
     if (step.text) { // back to layout A with what happened
       layout(step.after || 'A'); clearSheet();
+      if (step.afterHeart) applyHeart({ ...heartFor(step, 0), ...step.afterHeart }, step.afterHeart);
       E.body.appendChild(el('div', 'l-kind', step.kind)); E.body.appendChild(el('p', 'l-text', step.text));
       if (step.strip) addStrip([step.strip]);
       navButtons(); return;
@@ -751,7 +781,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   function startTest(unitId) {
     const unit = DATA.units.find((u) => u.id === unitId);
     Object.assign(P, { mode: 'test', unit, qi: 0, score: 0, misses: [] });
-    run.key = {}; L.fresh(80);
+    run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null });
     testQuestion();
   }
   const testHeart = (q) => ({ ...DEF, view: q.view || 'outside', quiet: true, paused: true, leads: q.leads ? { show: q.leads, vector: false } : null });
@@ -793,8 +823,11 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       });
       return;
     }
-    layout(q.top ? 'S' : 'E'); topPaper(q.top || null);
+    // a question on the live heart (unit 5): the heart on top with its settings (a rhythm), lead II live under the question
+    if (q.heart) { layout('A'); topPaper(null); applyHeart({ ...DEF, view: 'cut', ...q.heart }, q.heart, true); requestAnimationFrame(fitHeart); }
+    else { if (run.rhythmOn) applyHeart(testHeart(q), {}, true); layout(q.top ? 'S' : 'E'); topPaper(q.top || null); }
     E.body.appendChild(el('p', 'l-text', q.ask));
+    if (q.heart && q.strip) addStrip([q.strip]).style.height = '72px';   // (low: the choices fit under it)
     if (q.type === 'choice') {
       choiceCards(q.choices.map((t, i) => ({ text: t, strip: q.strips && q.strips[i] })), (i) => { P.answer = i; E.btns.innerHTML = ''; E.btns.appendChild(button('Check', check, true)); });
       E.btns.appendChild(Object.assign(button('Check', () => {}, true), { disabled: true }));
@@ -859,7 +892,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     const pr = el('p', 'l-proto'); pr.innerHTML = 'Prototype of units 1–4. <a href="?">Open the simulator</a>';
     h.appendChild(pr);
     E.body.appendChild(h);
-    if (L) { run.key = {}; L.fresh(80); L.view('outside'); }
+    if (L) { run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null }); L.view('outside'); }
   }
   E.x.addEventListener('click', () => { clearTimeout(P.auto); if (P.mode === 'home') location.href = location.pathname; else home(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.target.closest('button')) { const b = E.btns.querySelector('.main'); if (b && !b.disabled) b.click(); } });
