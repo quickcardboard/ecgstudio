@@ -110,7 +110,7 @@
           "steps": [
             { "kind": "Set-up", "layout": "A", "heart": { "view": "cut", "paused": true },
               "text": "Inside the heart runs a fast wiring system that tells every part when to squeeze. This is the stimulus highway." },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.2 }, "mode": "replace",
+            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.5 }, "mode": "replace",
               "parts": [
                 { "text": "The sinus node, located in the right atrium beside the superior vena cava, is the usual pacemaker of the heart, and starts each beat.", "heart": { "beat": "SAN", "stop": { "from": "san", "after": 8 }, "ring": ["SAN"] } },
                 { "text": "The wave spreads across both atria.", "heart": { "stop": { "from": "san", "after": "atria50" }, "ring": ["RA", "LA"] } },
@@ -118,13 +118,13 @@
                 { "text": "The bundle of His carries it into the septum.", "heart": { "stop": { "from": "san", "after": "his" }, "ring": ["HIS"] } },
                 { "text": "It splits into the right and left bundle branches.", "heart": { "stop": { "from": "san", "after": "bundles" }, "ring": ["RBB", "LBB"] } },
                 { "text": "The left bundle branch splits again into the anterior and posterior fascicles", "heart": { "stop": { "from": "san", "after": "fascicles" }, "ring": ["LAF", "LPF"] } },
-                { "text": "The Purkinje fibres spread it under the inner surface of both ventricles.", "heart": { "stop": { "from": "san", "after": "purkinje" } } }
+                { "text": "The Purkinje fibres spread it under the inner surface of both ventricles.", "heart": { "stop": { "from": "san", "after": "purkinje" }, "ring": [] } }
               ] },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.1 },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.2 },
               "text": "The wiring lies on the inside surface (the endocardium). From there the wave crosses the wall to the outside (the epicardium).",
               "parts": [
                 { "heart": { "tint": ["ENDO"], "paused": true }, "auto": 2500 },
-                { "heart": { "tint": null, "paused": false, "pace": "SAN", "every": 1400 } }
+                { "heart": { "tint": null, "paused": false, "pace": "SAN", "every": 750 } }
               ] },
             { "kind": "Predict", "layout": "B", "heart": { "view": "cut", "paused": true },
               "tap": { "pick": ["cs"], "items": [
@@ -132,7 +132,7 @@
                 { "ask": "Tap the AV node.", "target": ["AVN"] },
                 { "ask": "Tap the right bundle branch.", "target": ["RBB"] }
               ] } },
-            { "kind": "Explain", "layout": "A", "heart": { "view": "cut", "rate": 60, "speed": 0.2 },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "cut", "rate": 80, "speed": 0.2 },
               "text": "Sinus node → atria → AV node → His bundle → bundle branches → Purkinje fibres → muscle, inside to outside. Every beat follows this path.",
               "button": "Unit 1 test" }
           ]
@@ -160,14 +160,20 @@
             { "kind": "Set-up", "layout": "D", "heart": { "view": "cut", "focus": "site:spot", "quiet": true, "paused": true, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot", "label": "resting" },
               "text": "The myocardium at rest is charged with potential energy, like a rubber band pulled tight. At rest it is more negative inside the cell than outside" },
             { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "focus": "site:spot", "quiet": true, "speed": 0.05, "beat": "SAN", "stop": { "from": "cell", "cell": "site:spot", "after": 6 }, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot" },
-              "text": "When the stimulus arrives, it triggers gated sodium channels to open. Positively charged sodium ions rush in and depolarize the cell. The voltage difference inside and outside the cell is now roughly equal. The potential energy is used up, the rubber band snaps back. The sodium channel closes" },
+              "mode": "replace", "parts": [
+                { "text": "When the stimulus arrives, it triggers gated sodium channels to open. Positively charged sodium ions rush in and depolarize the cell." },
+                { "text": "The voltage difference inside and outside the cell is now roughly equal. The potential energy is used up, the rubber band snaps back. The sodium channel closes" }
+              ] },
             { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "focus": "site:spot", "quiet": true, "speed": 0.2, "beat": "SAN?", "stop": { "from": "cell", "cell": "site:spot", "after": 170 }, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot" },
               "text": "Calcium channel opens and calcium flows in, triggering muscle contraction. The voltage stays level for a while as calcium is balanced by the outflow of potassium" },
             { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "focus": "site:spot", "quiet": true, "speed": 0.2, "beat": "SAN?", "stop": { "from": "cell", "cell": "site:spot", "after": "end" }, "ring": ["site:spot"] }, "graph": { "type": "ap", "cell": "site:spot" },
               "text": "The calcium channel closes, then potassium outflow repolarizes the cell, pulling the rubber band tight." },
             { "kind": "Teach", "layout": "D", "heart": { "view": "cut", "focus": "site:spot", "quiet": true, "paused": true, "ring": ["site:spot"] }, "graph": { "type": "ap", "static": "full", "shade": ["plateau", "recovery"] },
-              "text": "While a cell is depolarized it cannot depolarize again. This is called the refractory period. The heart has a long refractory period compared to skeletal muscles, preventing it from tetanus. The resting ion concentration is maintained by the sodium potassium pump and the calcium pump, which requires ATP" },
-            { "kind": "Predict", "layout": "C", "heart": { "view": "cut", "quiet": true, "paused": true }, "graph": { "type": "ap", "static": "early" },
+              "mode": "replace", "parts": [
+                { "text": "While a cell is depolarized it cannot depolarize again. This is called the refractory period. The heart has a long refractory period compared to skeletal muscles, preventing it from tetanus." },
+                { "text": "The resting ion concentration is maintained by the sodium potassium pump and the calcium pump, which requires ATP" }
+              ] },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "cut", "quiet": true, "paused": true },
               "question": { "ask": "The cell has just been depolarized, what is next?",
                 "choices": [
                   { "text": "Voltage continues to climb.", "graph": "ap-climb", "feedback": "The sodium channels have closed: the upstroke is over." },
@@ -203,9 +209,9 @@
         {
           "id": "2.3", "title": "Wiring and muscle",
           "steps": [
-            { "kind": "Set-up", "layout": "A", "heart": { "view": "cut", "speed": 0.2, "rate": 60 },
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "cut", "speed": 0.2, "rate": 80 },
               "text": "Each cell depolarizes the cell next to it, so a beat travels like a wave. How fast that wave is depends on the path." },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "speed": 0.2, "quiet": true, "pace": "SAN", "every": 1200 }, "strip": "II",
+            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "speed": 0.2, "quiet": true, "pace": "SAN", "every": 750 }, "strip": "II",
               "text": "Through the conduction system, the wave covers both ventricles in under a tenth of a second." },
             { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "speed": 0.2, "quiet": true, "ring": ["site:spot"] }, "strip": "II",
               "do": { "pick": ["tissue"], "accept": ["LV", "RV", "SEPTUM", "LA", "RA"], "action": "stimulate" },
@@ -216,7 +222,7 @@
                   { "text": "A narrow beat (lead II).", "strip": "II-normal", "correct": true },
                   { "text": "A wide beat (lead II).", "strip": "II-wide", "feedback": "Wide means slow: the wave crawled through muscle." }
                 ] } },
-            { "kind": "Explain", "layout": "A", "heart": { "view": "cut", "rate": 60 }, "strip": "II",
+            { "kind": "Explain", "layout": "A", "heart": { "view": "cut", "rate": 80 }, "strip": "II",
               "text": "Narrow means the wave used the conduction system. Wide means it crawled through muscle somewhere. You will use this every time you see a wide beat.",
               "button": "Unit 2 test" }
           ]
@@ -247,12 +253,12 @@
               "text": "The limb leads look at the heart from the front (the frontal plane), like the hands of a clock: superior, inferior, left and right.",
               "captions": "list",
               "parts": [
-                { "caption": "I: to the left (lateral)", "heart": { "leads": { "show": "limb", "hi": ["I"], "vector": false } }, "auto": 1700 },
-                { "caption": "II: inferior and to the left", "heart": { "leads": { "show": "limb", "hi": ["II"], "vector": false } }, "auto": 1700 },
-                { "caption": "III: inferior and to the right", "heart": { "leads": { "show": "limb", "hi": ["III"], "vector": false } }, "auto": 1700 },
-                { "caption": "aVR: superior and to the right", "heart": { "leads": { "show": "limb", "hi": ["aVR"], "vector": false } }, "auto": 1700 },
-                { "caption": "aVL: superior and to the left", "heart": { "leads": { "show": "limb", "hi": ["aVL"], "vector": false } }, "auto": 1700 },
-                { "caption": "aVF: straight inferior", "heart": { "leads": { "show": "limb", "hi": ["aVF"], "vector": false } } }
+                { "caption": "I: left (lateral)", "heart": { "leads": { "show": "limb", "hi": ["I"], "vector": false } }, "auto": 1700 },
+                { "caption": "II: inferior, left", "heart": { "leads": { "show": "limb", "hi": ["II"], "vector": false } }, "auto": 1700 },
+                { "caption": "III: inferior, right", "heart": { "leads": { "show": "limb", "hi": ["III"], "vector": false } }, "auto": 1700 },
+                { "caption": "aVR: superior, right", "heart": { "leads": { "show": "limb", "hi": ["aVR"], "vector": false } }, "auto": 1700 },
+                { "caption": "aVL: superior, left", "heart": { "leads": { "show": "limb", "hi": ["aVL"], "vector": false } }, "auto": 1700 },
+                { "caption": "aVF: inferior", "heart": { "leads": { "show": "limb", "hi": ["aVF"], "vector": false } } }
               ] },
             { "kind": "Teach", "layout": "A", "heart": { "view": "above", "paused": true, "leads": { "show": "chest", "vector": false } },
               "note": "Seen from above: the anterior chest is at the bottom.",
@@ -282,34 +288,34 @@
           "steps": [
             { "kind": "Set-up", "layout": "A", "heart": { "view": "outside", "quiet": true, "paused": true, "leads": { "show": ["I"] } },
               "text": "Here is lead I, with right arm the negative electrode and left arm the positive electrode. Watch what it draws as a wave moves." },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "outside", "quiet": true, "speed": 0.1, "pace": "site:rv", "every": 800, "leads": { "show": ["I"] }, "ring": ["site:rv"] }, "strip": "I",
+            { "kind": "Teach", "layout": "A", "heart": { "view": "outside", "quiet": true, "speed": 0.1, "pace": "site:rv", "every": 750, "leads": { "show": ["I"] }, "ring": ["site:rv"] }, "strip": "I",
               "text": "A wave moving toward a lead's positive electrode draws upward." },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "outside", "quiet": true, "speed": 0.1, "pace": "site:lvlat", "every": 800, "leads": { "show": ["I"] }, "ring": ["site:lvlat"] }, "strip": "I",
+            { "kind": "Teach", "layout": "A", "heart": { "view": "outside", "quiet": true, "speed": 0.1, "pace": "site:lvlat", "every": 750, "leads": { "show": ["I"] }, "ring": ["site:lvlat"] }, "strip": "I",
               "text": "Moving away from it, it draws downward." },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "outside", "quiet": true, "speed": 0.1, "pace": "site:rv", "every": 800, "leads": { "show": ["I", "aVF"], "hi": ["aVF"] }, "ring": ["site:rv"] }, "strip": "aVF",
+            { "kind": "Teach", "layout": "A", "heart": { "view": "outside", "quiet": true, "speed": 0.1, "pace": "site:rv", "every": 750, "leads": { "show": ["I", "aVF"], "hi": ["aVF"] }, "ring": ["site:rv"] }, "strip": "aVF",
               "text": "Moving across a lead, neither toward nor away, it draws a small up-and-down, or almost nothing." },
-            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "quiet": true, "speed": 0.2, "pace": "site:rv", "every": 800, "leads": { "show": ["I"] }, "ring": ["site:rv"], "dim": false },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "quiet": true, "speed": 0.2, "pace": "site:rv", "every": 750, "leads": { "show": ["I"] }, "ring": ["site:rv"], "dim": false },
               "question": { "ask": "This wave moves toward lead I. What will lead I draw?",
                 "choices": [
                   { "text": "Mostly upward.", "strip": "I-rv", "correct": true },
                   { "text": "Mostly downward.", "strip": "I-lvlat", "feedback": "Downward means away." },
                   { "text": "A small up-and-down.", "strip": "I-lvfree", "feedback": "That is a wave moving across the lead." }
                 ] } },
-            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "quiet": true, "speed": 0.2, "pace": "site:rv", "every": 800, "leads": { "show": ["I", "aVR"], "hi": ["aVR"] }, "ring": ["site:rv"], "dim": false },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "quiet": true, "speed": 0.2, "pace": "site:rv", "every": 750, "leads": { "show": ["I", "aVR"], "hi": ["aVR"] }, "ring": ["site:rv"], "dim": false },
               "question": { "ask": "What will aVR draw?",
                 "choices": [
                   { "text": "Mostly upward.", "strip": "aVR-lvlat", "feedback": "The wave moves toward the left, away from aVR's upper-right side." },
                   { "text": "Mostly downward.", "strip": "aVR-rv", "correct": true },
                   { "text": "Flat.", "strip": "flat" }
                 ] } },
-            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "quiet": true, "speed": 0.2, "pace": "site:base", "every": 800, "leads": { "show": ["II"] }, "ring": ["site:base"], "dim": false },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "quiet": true, "speed": 0.2, "pace": "site:base", "every": 750, "leads": { "show": ["II"] }, "ring": ["site:base"], "dim": false },
               "question": { "ask": "A wave from the base moving toward the apex (inferior and to the left). What will lead II draw?",
                 "choices": [
                   { "text": "Upward.", "strip": "II-base", "correct": true },
                   { "text": "Downward.", "strip": "II-lvfree" },
                   { "text": "Small up-and-down.", "strip": "II-across" }
                 ] } },
-            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "quiet": true, "speed": 0.2, "pace": "site:base", "every": 800, "leads": { "show": ["II", "aVR"], "hi": ["aVR"] }, "ring": ["site:base"], "dim": false },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "outside", "quiet": true, "speed": 0.2, "pace": "site:base", "every": 750, "leads": { "show": ["II", "aVR"], "hi": ["aVR"] }, "ring": ["site:base"], "dim": false },
               "question": { "ask": "What will aVR draw?",
                 "choices": [
                   { "text": "Upward.", "strip": "aVR-lvlat" },
@@ -318,9 +324,9 @@
             { "kind": "Watch", "layout": "A", "heart": { "view": "outside", "quiet": true, "speed": 0.2 },
               "text": "Same heart beat, different views, different ECG tracing.",
               "parts": [
-                { "caption": "From the right ventricle, moving left: lead I, aVF and aVR", "heart": { "pace": "site:rv", "every": 800, "leads": { "show": ["I", "aVF", "aVR"] }, "ring": ["site:rv"] }, "strip": ["I", "aVF", "aVR"] },
-                { "caption": "From the lateral wall, moving right: lead I", "heart": { "pace": "site:lvlat", "every": 800, "leads": { "show": ["I"] }, "ring": ["site:lvlat"] }, "strip": ["I"] },
-                { "caption": "From the base, moving inferior and to the left: lead II and aVR", "heart": { "pace": "site:base", "every": 800, "leads": { "show": ["II", "aVR"] }, "ring": ["site:base"] }, "strip": ["II", "aVR"] }
+                { "caption": "From the right ventricle, moving left: lead I, aVF and aVR", "heart": { "pace": "site:rv", "every": 750, "leads": { "show": ["I", "aVF", "aVR"] }, "ring": ["site:rv"] }, "strip": ["I", "aVF", "aVR"] },
+                { "caption": "From the lateral wall, moving right: lead I", "heart": { "pace": "site:lvlat", "every": 750, "leads": { "show": ["I"] }, "ring": ["site:lvlat"] }, "strip": ["I"] },
+                { "caption": "From the base, moving inferior and to the left: lead II and aVR", "heart": { "pace": "site:base", "every": 750, "leads": { "show": ["II", "aVR"] }, "ring": ["site:base"] }, "strip": ["II", "aVR"] }
               ] },
             { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "leads": { "show": "all" } },
               "text": "Depolarization towards the positive electrode, upwards deflection; depolarization away from the positive electrode, downwards deflection. Across the lead, biphasic or small deflections.",
@@ -330,7 +336,7 @@
         {
           "id": "3.3", "title": "The sum",
           "steps": [
-            { "kind": "Set-up", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.05, "pace": "SAN", "every": 1000, "leads": { "show": [] } },
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.05, "pace": "SAN", "every": 750, "leads": { "show": [] } },
               "text": "In a real beat, many parts depolarize at once. A lead does not see each one: it sees their sum, shown by this arrow." },
             { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.05, "leads": { "show": [] } }, "mode": "replace",
               "parts": [
@@ -347,7 +353,7 @@
                   { "text": "Its deepest downward part.", "feedback": "The arrow points toward lead II, so it draws up." },
                   { "text": "Nothing." }
                 ] } },
-            { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "rate": 60, "speed": 0.2, "leads": { "show": "all" } },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "rate": 80, "speed": 0.2, "leads": { "show": "all" } },
               "text": "Imagine leads as microphones around a stage and a loud child is running in circles on it. The microphone will pick up a louder sound as the child runs towards it, and vice versa",
               "button": "Next lesson" }
           ]
@@ -357,20 +363,20 @@
           "steps": [
             { "kind": "Set-up", "layout": "A", "heart": { "view": "short", "quiet": true, "paused": true },
               "text": "After depolarization, the cells repolarize. Repolarization is seen on the ECG as the T wave" },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.1, "pace": "SAN", "every": 1200 }, "strip": "V5",
+            { "kind": "Teach", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.1, "pace": "SAN", "every": 750 }, "strip": "V5",
               "text": "Repolarization draws the opposite way to depolarization: a repolarization wave moving toward a lead draws downward." },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.1, "pace": "SAN", "every": 1200 }, "strip": "V5",
+            { "kind": "Teach", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.1, "pace": "SAN", "every": 750 }, "strip": "V5",
               "text": "In the ventricles, the outside repolarizes first. So repolarization moves from outside to inside, away from a lead on the chest.",
               "note": "Depolarization: inside → outside (blue). Repolarization: outside → inside (green)." },
-            { "kind": "Predict", "layout": "C", "heart": { "view": "short", "quiet": true, "speed": 0.1, "pace": "SAN", "every": 1200, "leads": { "show": ["V5"], "vector": false }, "dim": false },
+            { "kind": "Predict", "layout": "C", "heart": { "view": "short", "quiet": true, "speed": 0.1, "pace": "SAN", "every": 750, "leads": { "show": ["V5"], "vector": false }, "dim": false },
               "question": { "ask": "Repolarization moves away from V5. Repolarization draws the opposite way to depolarization. Which direction does V5 draw the T wave?",
                 "choices": [
                   { "text": "Upward.", "correct": true },
                   { "text": "Downward.", "feedback": "Away would be downward for depolarization; repolarization draws the opposite way, so upward." }
                 ] } },
-            { "kind": "Watch", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.1, "pace": "SAN", "every": 1200 }, "strip": "V5",
+            { "kind": "Watch", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.1, "pace": "SAN", "every": 750 }, "strip": "V5",
               "text": "Watch V5: the QRS points up, and the T wave points up too." },
-            { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "rate": 60 }, "strip": "V5",
+            { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "rate": 80 }, "strip": "V5",
               "text": "In a normal heart, the T wave points in the same direction as ventricular contraction (QRS complex). When there are heart conditions that change repolarization, the T wave direction changes.",
               "button": "Next lesson" }
           ]

@@ -3877,3 +3877,23 @@ curve question grades a tap on the plateau.
 
 Checked on iPhone 13: every step of 1.1–1.4, 2.1–2.3 and 3.1, the unit 1 test; 2.1 played with Next and Back; valve
 positions measured in every valve view; no page errors.
+
+## claude/beautiful-hypatia-kf0tl9 round 4: the half-screen rule, faster beats
+
+The author's rule (2026-12-04): with the heart shown, on phones and upright tablets, the heart has exactly the top half
+and the text the bottom half; text never takes more than half the screen (if it would, ask the author to shorten or
+split it).
+- Layouts A, C and D: the heart pane is 50% of the screen below the title bar (it was 48%, 25% and 34%, shrunk further
+  for long text). Layout B (tap on the heart) and wide landscape screens are unchanged.
+- Strips and graphs fill the space the text leaves (no gap between text and graph), at least 64 px (34 px a lead for
+  several leads), at most 300 px.
+- Choices with a strip or a graph are one row: the answer on the left, the picture (36 px) on the right; the
+  button bar and spacing are a little tighter. 2.1.6 no longer shows the cut curve above the question (it did not
+  fit; the choices' curves carry the dot at the same moment).
+- The limb-lead list of 3.1.2 is in two columns, its captions shortened ("II: inferior, left").
+- 2.1.2 and 2.1.5 split into two screens each (the author's choice), the heart frozen between them.
+- A measuring script walks every step, part and test question and reports any that scroll: none on iPhone 13
+  (390×664), Pixel 7 or iPad Mini.
+
+Beats: every paced example is at 80 bpm (`every` 750 ms; it was 800–1400), every sinus rhythm 80 bpm (was 60 or 72);
+1.4.2 runs at half speed (was 1/5); 1.4.3 at 1/5 (was 1/10). 1.4.2's Purkinje part no longer rings the fascicles.

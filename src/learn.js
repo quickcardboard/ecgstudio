@@ -15,12 +15,9 @@
   const CSS = `
 body.learn header.top, body.learn #paneEcg, body.learn #divider, body.learn #mTabs, body.learn #controls, body.learn .viewbar, body.learn #mMenu,
 body.learn #pane3d > :not(#c3d):not(#labels) { display: none !important; }
-body.learn { --lbar: calc(env(safe-area-inset-top, 0px) + 52px); --lh: calc((100% - var(--lbar)) * 0.48); background: var(--bg); }
+body.learn { --lbar: calc(env(safe-area-inset-top, 0px) + 52px); --lh: calc((100% - var(--lbar)) * 0.5); background: var(--bg); }
 body.learn #pane3d { position: fixed !important; left: 0; right: 0; top: var(--lbar); height: var(--lh); width: auto !important; flex: none !important; border: 0; border-radius: 0; z-index: 1; }
 body.learn.lay-B { --lh: calc(100% - var(--lbar) - var(--lstrip, 96px)); }
-body.learn.lay-C { --lh: calc((100% - var(--lbar)) * 0.25); }
-body.learn.lay-D { --lh: calc((100% - var(--lbar)) * 0.34); }
-@media (max-height: 760px) { #learn canvas.l-graph { height: 130px; } }
 body.learn.lay-E #pane3d, body.learn.lay-home #pane3d { visibility: hidden; }
 #learn { font: 15px/1.45 var(--font-ui); color: var(--fg); }
 #learn .l-bar { position: fixed; left: 0; right: 0; top: 0; height: var(--lbar); box-sizing: border-box; padding: env(safe-area-inset-top, 0px) 10px 0; display: flex; align-items: center; gap: 10px;
@@ -36,23 +33,26 @@ body.learn.lay-E #pane3d, body.learn.lay-home #pane3d { visibility: hidden; }
 #learn .l-sheet { position: fixed; left: 0; right: 0; bottom: 0; top: calc(var(--lbar) + var(--lh)); z-index: 3; background: var(--surface); display: flex; flex-direction: column;
   border-top: 1px solid var(--line); }
 body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var(--lbar); }
-#learn .l-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 8px; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
+#learn .l-body { flex: 1; min-height: 0; overflow-y: auto; padding: 11px 16px 6px; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
 #learn .l-body > * { flex: none; }
-#learn .l-media { margin-top: auto; padding-top: 6px; }   /* strips and graphs sit at the bottom: the same place whatever the text above */
-#learn .l-kind { font: 600 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 7px; }
-#learn .l-text { margin: 0 0 10px; font-size: 16px; }
+#learn .l-media { margin-top: auto; padding-top: 4px; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; }   /* strips and graphs at the bottom, filling the space the text leaves */
+#learn .l-body > .l-media { flex: 1 1 auto; }
+#learn .l-media canvas.l-strip, #learn .l-media canvas.l-graph { flex: 1 1 64px; height: auto !important; min-height: 64px; max-height: 300px; margin: 2px 0 4px; }
+#learn .l-kind { font: 600 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 6px; }
+#learn .l-text { margin: 0 0 8px; font-size: 16px; }
 #learn .l-text .old { color: var(--muted); }
 #learn .l-cap { margin: -4px 0 10px; font: 600 14px/1.3 var(--font-ui); color: var(--fg); }
 #learn .l-note { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
 #learn .l-caps { margin: -4px 0 10px; padding: 0; list-style: none; font: 500 14px/1.45 var(--font-ui); color: var(--muted); }
 #learn .l-caps li.on { color: var(--fg); font-weight: 600; }
+#learn .l-caps.two { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; column-gap: 14px; }   /* a long list in two columns, to stay in the bottom half */
 #learn .l-said { margin: 0 0 8px; font: 600 14px/1.35 var(--font-ui); color: var(--accent); min-height: 1.35em; }
 #learn canvas.l-strip, #learn canvas.l-graph { display: block; width: 100%; border-radius: 6px; margin: 4px 0 10px; }
 #learn canvas.l-strip { height: 96px; background: #fff; }
 #learn canvas.l-graph { height: 150px; background: #0e1820; }
-#learn .l-btns { display: flex; gap: 10px; padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 12px); border-top: 1px solid var(--line); }
+#learn .l-btns { flex: none; display: flex; gap: 10px; padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 10px); border-top: 1px solid var(--line); }
 #learn .l-btns:empty { display: none; }
-#learn button.l-b { font: 600 15px/1 var(--font-ui); padding: 13px 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--raised); color: var(--fg); cursor: pointer; touch-action: manipulation; }
+#learn button.l-b { font: 600 15px/1 var(--font-ui); padding: 12px 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--raised); color: var(--fg); cursor: pointer; touch-action: manipulation; }
 #learn button.l-b.main { margin-left: auto; background: var(--accent); border-color: var(--accent); color: var(--accent-fg); min-width: 120px; }
 #learn button.l-b:disabled { opacity: 0.45; cursor: default; }
 #learn .l-float { position: fixed; left: 12px; right: 12px; top: calc(var(--lbar) + 10px); z-index: 4; margin: 0 auto; max-width: 520px; box-sizing: border-box; padding: 10px 14px; border-radius: 12px;
@@ -66,13 +66,17 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
 #learn .l-ring::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid #fff; animation: lPulse 1.4s ease-out infinite; }
 #learn .l-ring.ok { border-color: #5fd38f; } #learn .l-ring.ok::after { border-color: #5fd38f; }
 @keyframes lPulse { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.5); opacity: 0; } }
-#learn .l-choices { display: flex; flex-direction: column; gap: 9px; margin: 6px 0 6px; }
+#learn .l-choices { display: flex; flex-direction: column; gap: 5px; margin: 2px 0 2px; }
 #learn .l-choice { display: block; width: 100%; text-align: left; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--raised); color: var(--fg);
   font: 500 15px/1.35 var(--font-ui); cursor: pointer; touch-action: manipulation; }
 #learn .l-choice .l-letter { font: 600 13px/1 var(--font-data); color: var(--muted); margin-right: 6px; }
 #learn .l-choice canvas { display: block; width: 100%; height: 78px; margin-top: 8px; border-radius: 5px; background: #fff; }
 #learn .l-choice canvas.g { background: #0e1820; height: 70px; }
-@media (max-height: 900px) and (max-width: 899px) { #learn .l-choice canvas { height: 58px; margin-top: 6px; } #learn .l-choice { padding: 8px 12px; } }
+/* a choice with a strip or graph: one row, the answer on the left, the picture on the right */
+#learn .l-choice.m { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; padding: 4px 5px 4px 9px; }
+#learn .l-choice.m .l-ct { flex: 0 0 31%; font-size: 13.5px; line-height: 1.2; }
+#learn .l-choice.m canvas { flex: 1 1 0; min-width: 0; height: 36px; margin: 0; }
+#learn .l-choice.m .l-fb { flex: 0 0 100%; }
 #learn .l-choice.sel { border-color: var(--accent); }
 #learn .l-choice.right { border-color: #2fb36a; background: rgba(47,179,106,0.12); }
 #learn .l-choice.wrong { border-color: #e0303f; background: rgba(224,48,63,0.10); }
@@ -212,7 +216,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
       ctx.fillText('plateau', X(tAct + 95), Y(12));
       ctx.fillStyle = '#7ee2a8'; ctx.fillText('repolarization', X(tAct + apd - 0.3 * rw), Y(-28));
     }
-    if (g.label && (!live || tAct > 1e11)) { ctx.fillStyle = '#f2a9bb'; ctx.fillText(g.label, X(x0 + 20), Y(REST) - 8 * dpr); }
+    if (g.label && (!live || tAct > 1e11)) { ctx.fillStyle = '#f2a9bb'; ctx.fillText(g.label, X(x0 + 140), Y(REST) - 8 * dpr); }
     g.hit = { X, x0, tAct, apd, rw };
   }
   // pacemaker cells: the sinus node (fast drift) and the AV node (slow drift, reset by each beat that reaches it)
@@ -256,7 +260,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   // ------------------------------------------------------------------ the heart, per step
   let L = null;   // window.ECGStudioApp.learn
   const run = { pace: null, lastPace: -1e9, stop: null, beatT0: 0, rings: [], view: null, key: {} };
-  const DEF = { view: null, focus: null, labels: false, tint: null, valves: null, fibrous: false, translucent: false, vessels: null, arteries: null, leads: null, speed: 1, paused: false, quiet: false, rate: 72, pace: null, every: 1000, ring: [], beat: null, stop: null };
+  const DEF = { view: null, focus: null, labels: false, tint: null, valves: null, fibrous: false, translucent: false, vessels: null, arteries: null, leads: null, speed: 1, paused: false, quiet: false, rate: 80, pace: null, every: 1000, ring: [], beat: null, stop: null };
   function tintSpec(t) {
     if (!t) return null;
     if (Array.isArray(t)) return t.length ? t : null;
@@ -354,21 +358,9 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   // the heart's height on phones and upright tablets: a question's heart (C) as large as the choices leave room for; a
   // lesson's (A, D) smaller only where its text, strip or graph would not fit (and within a step only ever smaller,
   // so it does not jump as parts add text)
-  const LH_DEF = { A: [0.48, 0.3], D: [0.34, 0.24], C: [0.25, 0.25] };
-  function fitHeart() {
-    const k = ['A', 'C', 'D'].find((c) => document.body.classList.contains(`lay-${c}`));
-    if (wide() || !k) return;
-    const bar = E.title.closest('.l-bar').getBoundingClientRect().height, total = innerHeight - bar;
-    let need = 30 + E.btns.getBoundingClientRect().height;
-    for (const c of E.body.children) { const st = getComputedStyle(c); need += c.offsetHeight + (parseFloat(st.marginBottom) || 0) + (c.classList.contains('l-media') ? 6 : parseFloat(st.marginTop) || 0); }
-    const [def, min] = LH_DEF[k];
-    let lh = k === 'C' ? Math.max(min * total, Math.min(0.62 * total, total - need)) : Math.max(min * total, Math.min(def * total, total - need));
-    if (k !== 'C' && P.stepLh && P.stepKey === `${P.li}.${P.si}`) lh = Math.min(lh, P.stepLh);
-    P.stepLh = lh; P.stepKey = `${P.li}.${P.si}`;
-    if (Math.abs(lh - (parseFloat(document.body.style.getPropertyValue('--lh')) || def * total)) < 4) return;
-    document.body.style.setProperty('--lh', `${Math.round(lh)}px`);
-    requestAnimationFrame(() => { L.resize(); L.refit(); });
-  }
+  // the heart always has the top half (phones and upright tablets: the author's rule, 2026-12-04); the sheet's text, strip
+  // or graph and buttons the bottom half. P.overflow marks a step whose content does not fit there (it scrolls)
+  function fitHeart() { P.overflow = E.body.scrollHeight > E.body.clientHeight + 1; }
   function clearSheet() { E.body.innerHTML = ''; E.btns.innerHTML = ''; view.strip = view.graph = null; view.paperBox = false; }
   function bar(title, sub, kind) {
     E.title.textContent = title; E.sub.textContent = sub; E.dots.innerHTML = '';
@@ -378,7 +370,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   }
   function addStrip(leads, opts = {}, into = E.body) {
     const cv = el('canvas', 'l-strip'); cv.setAttribute('aria-label', `Lead ${leads.join(', ')}`);
-    cv.style.height = `${(opts.big ? 150 : 96) * Math.max(1, leads.length * 0.75)}px`;
+    cv.style.height = `${(opts.big ? 150 : 96) * Math.max(1, leads.length * 0.75)}px`; cv.style.minHeight = `${leads.length > 1 ? 34 * leads.length : 64}px`;
     view.strip = cv; view.stripLeads = leads; view.stripWin = opts.big ? 2400 : 2600; view.stripFit = !opts.big; into.appendChild(cv); return cv;
   }
 
@@ -387,7 +379,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   function startLesson(id, stepIdx = 0) {
     const i = allLessons.findIndex((x) => x.lesson.id === id); if (i < 0) return home();
     Object.assign(P, { mode: 'lesson', li: i, si: stepIdx, pi: 0 });
-    run.key = {}; L.fresh(72); run.view = null;
+    run.key = {}; L.fresh(80); run.view = null;
     enterStep();
   }
   function cur() { const x = allLessons[P.li]; return { unit: x.unit, lesson: x.lesson, step: x.lesson.steps[P.si] }; }
@@ -416,7 +408,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
       out.appendChild(p);
     }
     if (step.captions === 'list') {   // (each part's caption added to a list, the current one bold)
-      const ul = el('ul', 'l-caps'); parts.slice(0, k + 1).forEach((x, i) => { if (x.caption) ul.appendChild(el('li', i === k ? 'on' : '', x.caption)); }); out.appendChild(ul);
+      const ul = el('ul', 'l-caps'); parts.slice(0, k + 1).forEach((x, i) => { if (x.caption) ul.appendChild(el('li', i === k ? 'on' : '', x.caption)); }); if (ul.children.length > 3) { ul.classList.add('two'); ul.style.gridTemplateRows = `repeat(${Math.ceil(ul.children.length / 2)}, auto)`; } out.appendChild(ul);
     } else { const cap = parts[k] && parts[k].caption; if (cap) out.appendChild(el('p', 'l-cap', cap)); }
     if (step.note) out.appendChild(el('p', 'l-note', step.note));
     return out;
@@ -558,7 +550,8 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     const range = stripRange(list.map((c) => c.strip));
     list.forEach((c, i) => {
       const b = el('button', 'l-choice'); b.type = 'button';
-      b.appendChild(el('span', 'l-letter', `${String.fromCharCode(65 + i)}.`)); b.appendChild(document.createTextNode(c.text));
+      const ct = el('span', 'l-ct'); ct.appendChild(el('span', 'l-letter', `${String.fromCharCode(65 + i)}.`)); ct.appendChild(document.createTextNode(c.text)); b.appendChild(ct);
+      if (c.strip || c.graph) b.classList.add('m');
       if (c.strip) { const cv = el('canvas'); b.appendChild(cv); requestAnimationFrame(() => drawFixedStrip(cv, c.strip, c.strip === 'flat' ? '' : STR.strips[c.strip].lead, range)); }
       if (c.graph) { const cv = el('canvas', 'g'); b.appendChild(cv); requestAnimationFrame(() => drawMiniGraph(cv, c.graph)); }
       b.addEventListener('click', () => { if (box.dataset.locked) return; for (const x of box.children) x.classList.remove('sel'); b.classList.add('sel'); onPick(i); });
@@ -576,7 +569,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   function startTest(unitId) {
     const unit = DATA.units.find((u) => u.id === unitId);
     Object.assign(P, { mode: 'test', unit, qi: 0, score: 0, misses: [] });
-    run.key = {}; L.fresh(72);
+    run.key = {}; L.fresh(80);
     testQuestion();
   }
   const testHeart = (q) => ({ ...DEF, view: q.view || 'outside', quiet: true, paused: true, leads: q.leads ? { show: q.leads, vector: false } : null });
@@ -680,7 +673,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     const pr = el('p', 'l-proto'); pr.innerHTML = 'Prototype of units 1–3. <a href="?">Open the simulator</a>';
     h.appendChild(pr);
     E.body.appendChild(h);
-    if (L) { run.key = {}; L.fresh(72); L.view('outside'); }
+    if (L) { run.key = {}; L.fresh(80); L.view('outside'); }
   }
   E.x.addEventListener('click', () => { clearTimeout(P.auto); if (P.mode === 'home') location.href = location.pathname; else home(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.target.closest('button')) { const b = E.btns.querySelector('.main'); if (b && !b.disabled) b.click(); } });
