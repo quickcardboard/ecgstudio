@@ -154,11 +154,12 @@ const coupling = (bpm) => Math.round(0.65 * 60000 / bpm);   // (a PAC 65% of the
 // near-whole multiples of one cycle, ~530 ms, not irregularly), flutter at a set ventricular rate (set once the circuit's
 // cycle is measured), an atrial focus or the MAT foci at bpm, PACs from the LA appendage `pac` ms after the sinus P of the
 // beats at those times, AVNRT or AVRT started by an atrial extrastimulus (Training's induction), VT at bpm
-function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt } = {}) {
+function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt, lbbb } = {}) {
   const S = new LH.Sim(M, { seed: 1 }), rec = L.map(() => []);
   S.onSample((t, x) => { for (let i = 0; i < 12; i++) rec[i].push(x[i]); });
   if (junctional) { S.setBlock('SAN', 'arrest'); S.setEscapeRates({ junctional, ventricular: 0 }); } else S.setRate(induce || vt || flutter ? 72 : bpm);   // (flutter: a fast sinus setting tightens the AV node, and 2:1 flutter then conducts nothing)
   if (arr) S.setSinusArrhythmia(arr);
+  if (lbbb) S.setBlock('LBB', 'complete');
   if (af) { S.run(300); S.startArrhythmia('af'); S.setVentricularResponse(bpm); }
   if (flutter) { S.run(300); S.startArrhythmia('flutter'); S.run(3000); S.setVentricularResponse(bpm, variable ? { variable } : {}); }
   if (ect) { S.run(300); S.startArrhythmia('ectopic', { cell: sites[ect] }); S.setRate(bpm); }
@@ -220,7 +221,7 @@ const U5RUN = {
   s85: [85], af100: [100, { af: true }], fl4: [75, { flutter: true }], fl2: [150, { flutter: true }],
   ectra: [85, { ect: 'lowra' }], ectla: [85, { ect: 'laa' }], wap85: [85, { mat: true }], mat120: [120, { mat: true }],
   avnrt: [72, { induce: 'avnrt' }], avrt: [72, { induce: 'avrt' }], vt180: [180, { vt: true }], s120: [120],
-  pac80: [80, { pac: [4000, 9000] }],
+  pac80: [80, { pac: [4000, 9000] }], lbbb75: [75, { lbbb: true }],
 };
 {
   const pAmp = (R, v, lead) => { const a = R.atr.filter((q) => q.on < v.on - 40 && q.on > v.on - 400).pop(); if (!a) return null; const x = R.rec[L.indexOf(lead)], b = x[Math.round(a.on) - 4]; let mx = -9, mn = 9; for (let t = Math.round(a.on); t <= Math.round(a.last); t++) { mx = Math.max(mx, x[t] - b); mn = Math.min(mn, x[t] - b); } return mx > -mn ? mx : mn; };
@@ -238,6 +239,7 @@ const U5RUN = {
     vt180: (o) => Math.abs(o.hr - 180) < 5 && o.qrs > 140,
     s120: (o) => Math.abs(o.hr - 120) < 3 && o.p2.every((v) => v > 0.1),
     pac80: (o) => o.early === 2 && o.qrs < 110,
+    lbbb75: (o) => Math.abs(o.hr - 75) < 3 && o.qrs >= 120 && o.p2.every((v) => v > 0.1),   // (sinus with LBBB: the P still upright in II)
   };
   for (const [key, args] of Object.entries(U5RUN)) {
     const R = run4(key, ...args), from = args[1] && (args[1].flutter || args[1].induce) ? 5000 : 3000, V = R.vent.filter((v) => v.on > from && v.on < 12500), rr = V.slice(1).map((v, i) => v.on - V[i].on);
@@ -262,7 +264,7 @@ for (const [id, key, ms, after] of U5) {
 const COLS = [['I', 'II', 'III'], ['aVR', 'aVL', 'aVF'], ['V1', 'V2', 'V3'], ['V4', 'V5', 'V6']];
 out.twelve = {};
 for (const [id, key, args] of [['sinus80', 's80', [80]], ['sinus48', 's48', [48]], ['af72', 'af72', [72, { af: true }]], ['arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }]],
-  ...['af100', 'fl4', 'avnrt', 's120', 'ectra', 'mat120', 'pac80'].map((k) => [k, k, U5RUN[k]])]) {
+  ...['af100', 'fl4', 'avnrt', 's120', 'ectra', 'mat120', 'pac80', 'lbbb75'].map((k) => [k, k, U5RUN[k]])]) {
   const R = run4(key, ...args), a1 = (U5RUN[key] && U5RUN[key][1]) || {}, t0 = a1.flutter || a1.induce ? 4500 : U5RUN[key] ? 2500 : 2000, seg = {};
   COLS.forEach((col, k) => { for (const n of col) seg[n] = R.rec[L.indexOf(n)].slice(t0 + k * 2500, t0 + (k + 1) * 2500).filter((_, i) => i % 4 === 0).map(r2); });
   out.twelve[id] = { ms: 4, cols: COLS, seg, rhythm: R.rec[L.indexOf('II')].slice(t0, t0 + 10000).filter((_, i) => i % 4 === 0).map(r2) };

@@ -68,6 +68,8 @@ author; this file is the current state. Other documents, only when the task need
   paper (strips, a 12-lead) in the top half instead of the heart (layout `S`). Unit 4 built (round 7). Unit 5
   (supraventricular rhythms) built (round 13, Course v14): lessons run the rhythms live (`heart.rhythm`, `heart.pac`), end
   cards from unit 5 on are "Name. Criteria." (no advice or next steps: the author, 2026-12-04).
+  From unit 4 the tests' 12-leads are typed as in Training, limited to the terms taught, with a hint and the course's own
+  result screen (round 14).
   The storyboard is the main Google Doc 'ECG course storyboard' (the '-edits' copy is older); read it again only when the
   author says it has changed (the author, 2026-12-04).
 - **Antidromic AVRT** (2026-12-01): in the simulator's rhythm menu only; Training never generates it (it reads as VT). Its

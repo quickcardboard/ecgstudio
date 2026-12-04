@@ -4028,3 +4028,31 @@ antidromic AVRT, and the 10-question test. Version: Course v14.
   the QRS stays narrow."), the captions "1×" and "1/5×" (5.2.5), "85 BPM" and "120 BPM" (5.5.4), "AVNRT, about 175 BPM"
   and "AVRT, about 200 BPM" (5.6.6). Test Q5 shows the heart without lead II (the choices do not fit under it on a phone).
 
+## claude/beautiful-hypatia-kf0tl9 round 14: typed answers for the tests' 12-leads
+
+The author: from unit 4, a test's 12-lead is answered as in Training (typed, picked from suggestions), with the answers
+limited to what the course has taught, a hint that makes the answer fairly obvious, and a result screen of the course's
+own; no partial credit, no percentages, hints not counted; the first time, a walk-through of entering the rhythm.
+
+- **Question type `read`** (`src/learn/lessons.json`): `key { rhythm, findings, alt }` (ids of Training's vocabulary),
+  `hint`, `explain`. Right only when the rhythm (or an `alt`) and the findings are exactly the key's.
+- **Limited answers.** The terms are Training's (`src/training_vocab.txt`, now built into `index.html` too: names,
+  synonyms, its matching), offered only when taught: each unit's `vocab` lists the terms it adds (unit 4: the four sinus
+  rhythms; unit 5: AF, flutter, ectopic atrial rhythm, atrial tachycardia, WAP, MAT, AVNRT, AVRT, PACs). A typed text
+  matching nothing taught says so. Findings are asked for only once a unit has taught one (unit 5: PACs).
+- **Screen** (layout `K`): the 12-lead on top (swipe, double-tap), then the question with a Hint button, the chips or the
+  suggestions, the field and Submit, and Training's keyboard (a hardware keyboard works too). The sheet takes the height
+  the answer needs; the ECG the rest. After Submit: Correct / Not quite, your answer (green or struck out), the answer
+  when wrong, and what this ECG shows; Next. The keyboard uses the theme's colours (desktop's light theme).
+- **Walk-through** (the first typed answer, until one is submitted; `readIntro` in the course's progress): 1. type the
+  first letters (the keyboard outlined), 2. tap the rhythm in the list, 3. Submit (and how to remove a chip). A hint,
+  once opened, takes the walk-through's place.
+- **Converted:** unit 4 Q7–Q10 and unit 5 Q2, Q4, Q6–Q10. Unit 4 Q9 is now sinus rhythm with LBBB at 75 BPM (answer:
+  sinus rhythm; the hint and the result say to read the rhythm from the P waves, not the wide QRS); a new 12-lead
+  `lbbb75` (QRS 125 ms, P upright in II, checked by `tools/learn_strips.js`). Unit 5 Q8 also accepts atrial
+  tachycardia (5.4 teaches them as one). Q10: sinus rhythm + premature atrial complexes. The hints and explanations are
+  new text for the author to edit.
+- Training's PAC term gained the synonyms "premature atrial contraction(s)" (the course's name for it).
+- Checked on iPhone 13, Pixel 7, iPad Mini and desktop 1440 × 900 (walk-through, suggestions, a term not taught, hint,
+  right and wrong results, a finding); all 176 screens of units 1–5 open without an error. Version: Course v15.
+

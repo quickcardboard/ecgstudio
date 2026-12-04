@@ -19,9 +19,10 @@ body.learn #pane3d > :not(#c3d):not(#labels) { display: none !important; }
 body.learn { --lbar: calc(env(safe-area-inset-top, 0px) + 52px); --lh: calc((100% - var(--lbar)) * 0.5); background: var(--bg); }
 body.learn #pane3d { position: fixed !important; left: 0; right: 0; top: var(--lbar); height: var(--lh); width: auto !important; flex: none !important; border: 0; border-radius: 0; z-index: 1; }
 body.learn.lay-B { --lh: calc(100% - var(--lbar) - var(--lstrip, 96px)); }
-body.learn.lay-E #pane3d, body.learn.lay-home #pane3d, body.learn.lay-S #pane3d { visibility: hidden; }
+body.learn.lay-E #pane3d, body.learn.lay-home #pane3d, body.learn.lay-S #pane3d, body.learn.lay-K #pane3d { visibility: hidden; }
+body.learn.lay-K { --lh: max(170px, calc(100% - var(--lbar) - var(--lkb, 360px))); }   /* a typed answer: the ECG on top, the answer and keyboard below at their own height */
 #learn .l-top { position: fixed; left: 0; right: 0; top: var(--lbar); height: var(--lh); z-index: 1; box-sizing: border-box; padding: 8px 10px; display: none; flex-direction: column; gap: 6px; background: var(--bg); }
-body.learn.lay-S #learn .l-top { display: flex; }
+body.learn.lay-S #learn .l-top, body.learn.lay-K #learn .l-top { display: flex; }
 #learn .l-top canvas { display: block; width: 100%; flex: 1 1 0; min-height: 0; border-radius: 6px; background: #fff; }
 #learn .l-top { justify-content: center; }
 #learn .l-top canvas.one { flex: 0 1 190px; }   /* a single strip: a strip's height, centred, not a sheet of empty paper */
@@ -44,6 +45,51 @@ body.learn.lay-S #learn .l-top { display: flex; }
 .l-fs.side .l-fs-in { left: 0; top: 0; width: 100%; height: 100%; transform: none; padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
 .l-fs canvas { width: 100%; height: 100%; display: block; }
 .l-fs-x { position: absolute; top: 6px; right: 6px; font: 600 13px/1 var(--font-ui); color: #1d2a36; background: rgba(255,255,255,0.92); border: 1px solid #d3dae1; border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+/* typed answers (as in Training): the question and a hint, the answer chips or the suggestions, the field and Submit, the keyboard */
+body.learn.lay-K #learn .l-body { padding: 8px 0 0; overflow-y: auto; }
+#learn .l-rq { display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+#learn .l-rq p { flex: 1; margin: 0; font: 600 15px/1.3 var(--font-ui); }
+#learn .l-rq button { flex: none; font: 600 13px/1 var(--font-ui); padding: 7px 12px; border-radius: 999px; border: 1px solid #f0b429; background: transparent; color: #f0b429; cursor: pointer; }
+#learn .l-rq button:disabled { opacity: 0.4; cursor: default; }
+#learn .l-hintx { margin: 6px 14px 0; padding: 8px 10px; border-radius: 8px; background: rgba(240,180,41,0.12); border: 1px solid rgba(240,180,41,0.5); font-size: 14px; line-height: 1.35; }
+#learn .l-coach { margin: 6px 14px 0; padding: 8px 10px; border-radius: 8px; background: rgba(239,91,122,0.14); border: 1px solid var(--accent); font-size: 14px; line-height: 1.35; }
+#learn .l-coach b { color: var(--accent); }
+#learn .l-glow { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; animation: lglow 1.2s ease-in-out infinite; }
+@keyframes lglow { 50% { outline-color: rgba(239,91,122,0.25); } }
+#learn .l-aslot { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 14px; align-items: center; min-height: 40px; margin-top: 6px; }
+#learn .l-aslot::-webkit-scrollbar { display: none; }
+#learn .l-aslot .prompt { color: var(--muted); font-size: 13px; }
+#learn .achip { flex: none; white-space: nowrap; font: 500 13px/1.15 var(--font-ui); padding: 7px 10px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); color: var(--fg); display: inline-flex; align-items: center; gap: 6px; }
+#learn button.achip { cursor: pointer; }
+#learn .achip.rhythm { border-color: var(--accent); }
+#learn .achip .x { color: var(--muted); font-size: 12px; }
+#learn .achip.ok { border-color: #2fb36a; background: rgba(60,196,124,0.14); }
+#learn .achip.bad { border-color: #e0303f; background: rgba(255,90,100,0.12); text-decoration: line-through; text-decoration-color: rgba(255,90,100,0.8); }
+#learn .l-aslot .sug { white-space: nowrap; padding: 9px 12px; font: 500 14px/1 var(--font-ui); flex: none; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--fg); cursor: pointer; }
+#learn .l-aslot .sug small { color: var(--muted); font-size: 11.5px; margin-left: 6px; }
+#learn .l-frow { display: flex; gap: 8px; margin: 6px 14px 8px; }
+#learn .l-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: 16px; box-sizing: border-box; }
+#learn .l-field .typed { white-space: pre; }
+#learn .l-field .caret { width: 2px; height: 20px; background: var(--accent); animation: lblink 1s steps(1) infinite; margin-left: -6px; }
+#learn .l-field .ph { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes lblink { 50% { opacity: 0; } }
+#learn .l-field.shake { animation: lshake 0.3s; border-color: var(--accent); }
+@keyframes lshake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+#learn .l-frow .l-b { flex: none; padding: 0 16px; height: 40px; min-width: 0; margin: 0; }
+#learn .l-kbd { display: flex; flex-direction: column; gap: 6px; padding: 6px 4px calc(env(safe-area-inset-bottom, 0px) + 10px); background: var(--bg); border-top: 1px solid var(--line); }
+#learn .l-kbd .row { display: flex; gap: 5px; }
+#learn .l-kbd button { flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); color: var(--fg); font: 500 18px/1 var(--font-ui); text-transform: lowercase; cursor: pointer; touch-action: manipulation; }
+#learn .l-kbd button.down { background: var(--line); }
+#learn .l-kbd .wide { flex: 1.6 1 0; font-size: 14px; text-transform: none; }
+#learn .l-kbd .add { color: var(--accent); border-color: rgba(239,91,122,0.6); font-weight: 600; }
+#learn .l-kbd .space { flex: 4 1 0; font-size: 14px; color: var(--muted); text-transform: none; }
+#learn .l-kbd .fn { flex: 1.5 1 0; font-size: 14px; color: var(--muted); background: var(--surface); text-transform: none; }
+#learn .l-kbd .gap { flex: 7 1 0; }
+#learn .l-res { padding: 4px 14px 10px; }
+#learn .l-res h4 { margin: 10px 0 6px; font: 600 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+#learn .l-res .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#learn .l-res .l-text { margin-top: 10px; font-size: 15px; }
+@media (min-width: 744px) { #learn .l-kbd, #learn .l-rq, #learn .l-aslot, #learn .l-frow, #learn .l-hintx, #learn .l-coach, #learn .l-res { max-width: 720px; margin-left: auto; margin-right: auto; box-sizing: border-box; width: 100%; } #learn .l-frow { padding: 0 14px; } #learn .l-hintx, #learn .l-coach { width: calc(100% - 28px); } }
 body.learn.lay-S #learn .l-choice { padding: 8px 11px; font-size: 14.5px; line-height: 1.3; }
 #learn { font: 15px/1.45 var(--font-ui); color: var(--fg); }
 #learn .l-bar { position: fixed; left: 0; right: 0; top: 0; height: var(--lbar); box-sizing: border-box; padding: env(safe-area-inset-top, 0px) 10px 0; display: flex; align-items: center; gap: 10px;
@@ -518,7 +564,8 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   // ------------------------------------------------------------------ layouts and the sheet
   const view = {};
   function layout(k) {
-    for (const c of ['A', 'B', 'C', 'D', 'E', 'S', 'home']) document.body.classList.toggle(`lay-${c}`, c === k);
+    for (const c of ['A', 'B', 'C', 'D', 'E', 'S', 'K', 'home']) document.body.classList.toggle(`lay-${c}`, c === k);
+    if (k !== 'K') P.read = null;
     E.dim.hidden = k !== 'C';
     if (k === 'B') E.float.hidden = false; else E.float.hidden = true;
     if (P.stepKey !== `${P.li}.${P.si}` || P.mode !== 'lesson') { document.body.style.removeProperty('--lh'); P.stepLh = null; }
@@ -777,6 +824,162 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (fb) box.children[i].appendChild(el('span', 'l-fb', fb));
   }
 
+  // ------------------------------------------------------------------ typed answers (the tests' 12-leads, from unit 4)
+  // As in Training: the rhythm, then any findings, typed with the in-app keyboard and picked from the suggestions; the
+  // names and synonyms are Training's (src/training_vocab.txt), limited to the terms taught so far (each unit's `vocab`
+  // lists the ones it adds). Right when the rhythm and the findings are exactly the key's (no partial credit); one hint
+  // per question; a result screen with the answer and what the ECG shows. The first time, a walk-through of the steps.
+  const VOCAB = [], BY_ID = {};
+  {
+    let kind = null;
+    for (const raw of JSON.parse($('learn-vocab').textContent).split('\n')) {
+      const line = raw.trim();
+      if (/^##\s*rhythms/i.test(line)) { kind = 'rhythm'; continue; }
+      if (/^##\s*findings/i.test(line)) { kind = 'finding'; continue; }
+      if (!line || line.startsWith('#') || !kind) continue;
+      const [id, name, syn = ''] = line.split('|').map((x) => x.trim());
+      if (id && name) { const t = { id, name, kind, rank: VOCAB.length, syn: syn.split(',').map((x) => x.trim()).filter(Boolean) }; VOCAB.push(t); BY_ID[id] = t; }
+    }
+  }
+  const norm = (x) => x.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // (Training's matching, src/training.js: the start of a word of the name or a synonym, initials, an exact synonym first)
+  function matchTerm(t, q) {
+    const qs = q.replace(/ /g, ''), from = (n) => { const w = n.split(' '); return w.map((_, i) => w.slice(i).join('')); };
+    const name = norm(t.name), nw = name.split(' ');
+    let tier = null, via = '';
+    if (name.replace(/ /g, '') === qs) tier = 0;
+    else if (name.replace(/ /g, '').startsWith(qs)) tier = 1;
+    else if (nw.includes(qs)) tier = 2;
+    else if (from(name).some((x) => x.startsWith(qs))) tier = 3;
+    const ini = (x) => { const w = norm(x).split(' ').filter(Boolean); return w.length > 1 ? w.map((y) => y[0]).join('') : ''; };
+    if (qs.length >= 2) for (const x of [t.name, ...t.syn]) {
+      const i = ini(x); if (!i) continue;
+      const it = x === t.name ? 1 : 2;
+      if (i === qs && (tier === null || tier > it)) { tier = it; if (x !== t.name) via = x; }
+      else if (i.startsWith(qs) && (tier === null || tier > 3)) { tier = 3; if (x !== t.name) via = x; }
+    }
+    for (const sy of t.syn) {
+      const n = norm(sy), ns = n.replace(/ /g, '');
+      if (ns === qs) return { tier: 0, via: sy };
+      if ((tier === null || tier > 1) && !n.includes(' ') && ns.startsWith(qs)) { tier = 1; via = sy; }
+      if (tier === null && from(n).some((x) => x.startsWith(qs))) { tier = 4; via = sy; }
+    }
+    return tier === null ? null : { tier, via };
+  }
+  const unitVocab = (u) => new Set(DATA.units.filter((x) => x.id <= u.id).flatMap((x) => x.vocab || []));
+  function readQuestion(q, u, go) {
+    const voc = unitVocab(u), R = { q, typed: '', picked: [], phase: 'answer', hint: false, voc, hasFind: VOCAB.some((t) => t.kind === 'finding' && voc.has(t.id)), intro: !prog.readIntro };
+    layout('K'); P.read = R; topPaper(q.top || null); E.btns.innerHTML = '';
+    const rq = el('div', 'l-rq'), ask = el('p', '', q.ask), hb = el('button', '', 'Hint'); hb.type = 'button'; rq.append(ask, hb);
+    const hint = el('p', 'l-hintx', q.hint || ''); hint.hidden = true;
+    const coach = el('p', 'l-coach'); coach.hidden = true;
+    const slot = el('div', 'l-aslot'), frow = el('div', 'l-frow'), field = el('div', 'l-field'), sub = button('Submit', submit, true);
+    field.innerHTML = '<span class="typed"></span><span class="caret"></span><span class="ph"></span>'; frow.append(field, sub);
+    const kbd = el('div', 'l-kbd'); kbd.setAttribute('aria-label', 'Keyboard');
+    E.body.append(rq, hint, coach, slot, frow, kbd);
+    hb.addEventListener('click', () => { R.hint = true; hint.hidden = false; hb.disabled = true; update(); });
+    // the keyboard: letters or numbers; Add picks the first suggestion; holding delete repeats
+    const keys = (r) => [...r].map((c) => `<button type="button" data-k="${c}">${c}</button>`).join('');
+    const drawKbd = (num) => {
+      kbd.innerHTML = (num ? `<div class="row">${keys('1234567890')}</div><div class="row">${keys(':/-')}</div>` : `<div class="row">${keys('qwertyuiop')}</div><div class="row">${keys('asdfghjkl')}</div>`)
+        + `<div class="row"><button type="button" class="wide add" data-k="add" aria-label="Add the first suggestion">Add</button>${num ? '<span class="gap"></span>' : keys('zxcvbnm')}<button type="button" class="wide" data-k="del" aria-label="Delete">⌫</button></div>`
+        + `<div class="row"><button type="button" class="wide fn" data-k="num">${num ? 'abc' : '123'}</button><button type="button" class="space" data-k=" ">space</button><button type="button" class="wide fn" data-k="clear">Clear</button></div>`;
+      kbd.dataset.num = num ? '1' : '';
+    };
+    drawKbd(false);
+    let rep = null;
+    kbd.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('button'); if (!b || R.phase !== 'answer') return;
+      e.preventDefault(); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120);
+      const k = b.dataset.k;
+      if (k === 'add') { addFirst(); return; }
+      if (k === 'num') { drawKbd(!kbd.dataset.num); return; }
+      if (k === 'clear') { R.typed = ''; update(); return; }
+      if (k === 'del') { del(); clearInterval(rep); const t0 = Date.now(); rep = setInterval(() => { if (Date.now() - t0 > 400) del(); }, 70); return; }
+      type(k);
+    });
+    const stop = () => clearInterval(rep);
+    kbd.addEventListener('pointerup', stop); kbd.addEventListener('pointercancel', stop); kbd.addEventListener('pointerleave', stop);
+    R.key = (e) => {   // (a hardware keyboard too)
+      if (e.metaKey || e.ctrlKey || e.altKey) return false;
+      if (/^[a-z0-9 :/-]$/i.test(e.key)) type(e.key.toLowerCase());
+      else if (e.key === 'Backspace') del();
+      else if (e.key === 'Enter') { if (!addFirst()) submit(); }
+      else return false;
+      return true;
+    };
+    function type(k) { if (k === ' ' && (!R.typed || R.typed.endsWith(' '))) return; if (R.typed.length < 30) { R.typed += k; update(); } }
+    function del() { if (R.typed) { R.typed = R.typed.slice(0, -1); update(); } }
+    const rhythmOf = () => R.picked.find((id) => BY_ID[id].kind === 'rhythm');
+    const wantKind = () => (!rhythmOf() || !R.hasFind ? 'rhythm' : 'finding');
+    function suggestions() {
+      const qn = norm(R.typed), kind = wantKind(), list = [];
+      if (qn.replace(/ /g, '').length < 2) return { list, qn };
+      for (const t of VOCAB) { if (t.kind !== kind || !voc.has(t.id) || R.picked.includes(t.id)) continue; const m = matchTerm(t, qn); if (m) list.push({ t, ...m }); }
+      list.sort((a, b) => (a.tier - b.tier) || (a.t.rank - b.t.rank));
+      return { list, qn };
+    }
+    function addFirst() { const b = slot.querySelector('button.sug'); if (b) { pick(b.dataset.id); return true; } return false; }
+    function pick(id) {
+      R.typed = '';
+      if (BY_ID[id].kind === 'rhythm') R.picked = [id, ...R.picked.filter((x) => BY_ID[x].kind !== 'rhythm')]; else R.picked.push(id);
+      update();
+    }
+    function update() {
+      const kind = wantKind(), typing = R.typed.length > 0;
+      field.querySelector('.typed').textContent = R.typed;
+      field.querySelector('.ph').textContent = typing ? '' : !rhythmOf() ? 'Type the rhythm' : R.hasFind ? 'Add a finding, or Submit' : 'Submit, or type to change it';
+      slot.innerHTML = '';
+      if (typing) {   // (the suggestions take the chips' place while typing)
+        const { list, qn } = suggestions();
+        if (qn.replace(/ /g, '').length < 2) slot.appendChild(el('span', 'prompt', 'one more letter…'));
+        else if (!list.length) slot.appendChild(el('span', 'prompt', `No ${kind} from the lessons so far starts with “${R.typed}”`));
+        for (const { t, via } of list) { const b = el('button', 'sug', t.name); b.type = 'button'; b.dataset.id = t.id; if (via) b.appendChild(el('small', '', via)); b.addEventListener('click', () => pick(t.id)); slot.appendChild(b); }
+      } else if (!R.picked.length && !R.intro) slot.appendChild(el('span', 'prompt', R.hasFind ? 'The rhythm first, then each finding you see.' : 'Name the rhythm.'));
+      else for (const id of R.picked) {
+        const b = el('button', `achip${BY_ID[id].kind === 'rhythm' ? ' rhythm' : ''}`, BY_ID[id].name); b.type = 'button'; b.appendChild(el('span', 'x', '✕'));
+        b.addEventListener('click', () => { R.picked = R.picked.filter((x) => x !== id); update(); }); slot.appendChild(b);
+      }
+      slot.scrollLeft = 0;
+      // the walk-through (the first typed answer): what to do now, the place to do it outlined
+      if (R.intro) {
+        for (const x of [kbd, slot, sub]) x.classList.remove('l-glow');
+        const list = typing && slot.querySelector('button.sug');
+        coach.hidden = R.hint;   // (the hint, once asked for, in its place: room for the keyboard)
+        if (rhythmOf() && !typing) { coach.innerHTML = R.hasFind ? '<b>3.</b> Add any other finding the same way (tap ✕ on a chip to take it away). Then tap <b>Submit</b>.' : '<b>3.</b> Tap <b>Submit</b> to check your answer. (Tap ✕ on the chip to take it away.)'; sub.classList.add('l-glow'); }
+        else if (list) { coach.innerHTML = '<b>2.</b> Tap the rhythm in the list (<b>Add</b> picks the first one).'; slot.classList.add('l-glow'); }
+        else { coach.innerHTML = '<b>1.</b> Name the rhythm: type its first letters on the keyboard below. Stuck? Tap <b>Hint</b>.'; kbd.classList.add('l-glow'); }
+      }
+      fitK();
+    }
+    function submit() {
+      if (R.phase !== 'answer') return;
+      if (!rhythmOf()) { field.classList.remove('shake'); void field.offsetWidth; field.classList.add('shake'); if (!R.typed) field.querySelector('.ph').textContent = 'Name the rhythm first'; return; }
+      if (R.intro) { prog.readIntro = true; save(); }
+      const k = q.key, rh = rhythmOf(), fs = R.picked.filter((id) => id !== rh), want = k.findings || [];
+      const ok = [k.rhythm, ...(k.alt || [])].includes(rh) && fs.length === want.length && fs.every((id) => want.includes(id));
+      P.checked = true; if (ok) P.score++; else P.misses.push(q);
+      R.phase = 'result'; showResult(ok, rh, fs);
+    }
+    function showResult(ok, rh, fs) {
+      E.body.innerHTML = '';   // (the sheet keeps its height: the ECG keeps its size)
+      const k = q.key, res = el('div', 'l-res'), right = [k.rhythm, ...(k.alt || [])];
+      res.appendChild(el('p', `l-verdict ${ok ? 'ok' : 'no'}`, ok ? 'Correct.' : 'Not quite.'));
+      const chips = (ids, cls) => { const c = el('div', 'chips'); for (const id of ids) c.appendChild(el('span', `achip ${cls(id)}`, BY_ID[id].name)); return c; };
+      res.appendChild(el('h4', '', 'Your answer'));
+      res.appendChild(chips([rh, ...fs], (id) => (id === rh ? (right.includes(id) ? 'ok' : 'bad') : (k.findings || []).includes(id) ? 'ok' : 'bad')));
+      if (!ok) { res.appendChild(el('h4', '', 'The answer')); res.appendChild(chips([k.rhythm, ...(k.findings || [])], () => 'ok')); }
+      if (q.explain) res.appendChild(el('p', 'l-text', q.explain));
+      E.body.appendChild(res);
+      E.btns.innerHTML = ''; E.btns.appendChild(button(P.qi < P.unit.test.length - 1 ? 'Next' : 'See score', go, true));
+      E.body.scrollTop = 0;
+    }
+    // the sheet's height: what the answer and the keyboard need, the ECG the rest
+    function fitK() { if (R.phase !== 'answer') return; requestAnimationFrame(() => { const need = [...E.body.children].reduce((a, x) => a + (x.hidden ? 0 : x.offsetHeight + 6), 8); if (need === R.lkb) return; R.lkb = need; document.body.style.setProperty('--lkb', `${need}px`); requestAnimationFrame(() => (view.fixed || []).forEach((f) => f())); }); }
+    update();
+  }
+  addEventListener('keydown', (e) => { if (P.read && P.read.phase === 'answer' && P.read.key && P.read.key(e)) e.preventDefault(); });
+
   // ------------------------------------------------------------------ unit tests
   function startTest(unitId) {
     const unit = DATA.units.find((u) => u.id === unitId);
@@ -801,6 +1004,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       else E.btns.appendChild(button(P.qi < u.test.length - 1 ? 'Next' : 'See score', go, true));
       E.body.scrollTop = E.body.scrollHeight;
     };
+    if (q.type === 'read') return readQuestion(q, u, () => { P.qi++; if (P.qi < u.test.length) testQuestion(); else testScore(); });
     if (q.type === 'tap') {
       // on the heart: a right tap goes straight on to the next question; a wrong one (or "I don't know") rings the answer
       layout('B'); applyHeart(testHeart(q), {});
@@ -858,7 +1062,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     E.body.appendChild(el('div', 'l-score', `${P.score} / ${n}`));
     E.body.appendChild(el('p', 'l-note', P.misses.length ? 'To revisit:' : 'All correct.'));
     for (const q of P.misses) {
-      const m = el('div', 'l-miss'); m.appendChild(el('div', '', q.ask));
+      const m = el('div', 'l-miss'); m.appendChild(el('div', '', q.type === 'read' ? `12-lead: ${[q.key.rhythm, ...(q.key.findings || [])].map((id) => BY_ID[id].name).join(', ')}` : q.ask));
       const l = allLessons.find((x) => x.lesson.id === q.lesson);
       if (l) m.appendChild(Object.assign(button(`Lesson ${q.lesson} · ${l.lesson.title}`, () => startLesson(q.lesson)), { className: '' }));
       E.body.appendChild(m);
