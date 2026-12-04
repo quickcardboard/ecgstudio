@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-04 (b58bb98)">
+<meta name="version" content="2026-12-04 (4d378a9)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -888,11 +888,12 @@ body.land #fsClose { display: none; }
 
     // Arrhythmia drivers (see Sim.startArrhythmia)
     afFociLA: 8, afFociRA: 3, afClMin: 110, afClMax: 230,
-    // Atrial fibrosis (Sim.setAtrialFibrosis): the substrate of AF. Slower atrial conduction (×fibCv) and
-    // refractoriness that varies from cell to cell (×(1 ± fibHet)), so AF wavefronts break into wavelets
-    // instead of sweeping the atria as one; in sinus rhythm the P wave is broader.
-    fibCv: 1, fibHet: 0.45,
-    afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2,   // AF ventricular response: mean rate, ±fraction of RR
+    // AF as scattered wavelets (as VF; 2026-12-04): afScatterN random spots of atrial muscle every afScatterMin–Max ms, only
+    // recovered patches responding, so no wave keeps one starting spot (afScatter 0: the 11 fixed foci, whose waves always
+    // came from the same spots). The atrial fibrosis condition (uneven refractoriness, added to make the foci's AF break up)
+    // is gone: at its old strength one re-entry loop took over within seconds, regular and flutter-like
+    afScatter: 1, afScatterMin: 10, afScatterMax: 30, afScatterN: 4,
+    afAvnTopJitter: 150, afRrScale: 0.85, afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2,   // AF ventricular response: mean rate, ±fraction of RR
     afQtGap: -100, afQtJitter: 80, afJoinToQrs: 40,   // AF: the next conducted QRS no earlier than the last beat's T end (qtEnd) plus afQtGap and a random 0–afQtJitter (on the T's last tail at most, as in fast AF); the lower AV node to QRS onset (ms)
     flutterRingSlow: 1.1, flutterIsthmusSlow: 2.8, flutterGateTol: 0.03, flutterRadius: 25, flutterBachmannSlow: 40,
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
@@ -2662,21 +2663,6 @@ body.land #fsClose { display: none; }
     // Brugada type 1: the right-ventricular outflow-tract epicardium loses the
     // dome of its action potential (Ito-mediated) and repolarises late: coved
     // ST elevation in V1–V2 descending into a negative T wave.
-    // Atrial fibrosis: a structural condition (it stays through a shock, unlike the rhythm). Conduction in
-    // the working atrial muscle slows (fibCv) and refractoriness varies cell to cell (fibHet, a fixed
-    // pattern from the Sim's seed). Flutter's own slowing is saved on top of it and restored to it.
-    setAtrialFibrosis(on) {
-      on = !!on; if (on === !!this.atrialFibrosis) return;
-      const M = this.M, P = this.P, f = on ? P.fibCv : 1 / P.fibCv;
-      const flutter = this.drivers.find((d) => d.kind === 'watch' && d.slowed), saved = flutter ? new Map(flutter.slowed.map((x, i) => [x[0], i])) : null;
-      for (let c = 0; c < M.nVox; c++) if (M.kind[c] === KIND.ATRIAL && !M.seg[c]) {
-        this.cvMul[c] *= f;
-        if (saved && saved.has(c)) flutter.slowed[saved.get(c)][1] *= f;
-      }
-      if (on) { const r = rng(0x5eed ^ (this.seed || 1)); this._fibHet = new Float32Array(M.nVox).fill(1); for (let c = 0; c < M.nVox; c++) if (M.kind[c] === KIND.ATRIAL && !M.seg[c]) this._fibHet[c] = 1 + P.fibHet * (2 * r() - 1); }
-      else this._fibHet = null;
-      this.atrialFibrosis = on;
-    }
     setPericarditis(on) { this.pericarditis = !!on; this._applyMyocardialDisease(); }
     setNonspecificSTT(on) { this.nsstt = !!on; this._applyMyocardialDisease(); }
     setBrugada(on) { this.brugada = !!on; this._applyMyocardialDisease(); }
@@ -3146,8 +3132,13 @@ body.land #fsClose { display: none; }
       const vent = (c) => M.kind[c] === KIND.VENT;
       const rand = (a, b) => () => a + (b - a) * r();
       if (type === 'af') {
-        const foci = pick(atrial(LAB.LA), P.afFociLA).concat(pick(atrial(LAB.RA), P.afFociRA));
-        for (const c of foci) this.drivers.push({ kind: 'focus', cell: c, next: this.t + r() * 150, cl: rand(P.afClMin, P.afClMax) });
+        if (P.afScatter) {
+          const cells = []; for (let c = 0; c < M.nVox; c++) if (M.kind[c] === KIND.ATRIAL && !M.seg[c]) cells.push(c);
+          this.drivers.push({ kind: 'scatter', cells, n: P.afScatterN, next: this.t, cl: rand(P.afScatterMin, P.afScatterMax) });
+        } else {
+          const foci = pick(atrial(LAB.LA), P.afFociLA).concat(pick(atrial(LAB.RA), P.afFociRA));
+          for (const c of foci) this.drivers.push({ kind: 'focus', cell: c, next: this.t + r() * 150, cl: rand(P.afClMin, P.afClMax) });
+        }
       } else if (type === 'flutter') {
         // Typical flutter is macro-re-entry around the tricuspid annulus. The
         // circuit is enforced by letting right-atrial tissue conduct only one
@@ -3291,7 +3282,7 @@ body.land #fsClose { display: none; }
           const c = d.kind === 'rotate' || d.kind === 'scatter' ? d.cells[Math.floor(this.rand() * d.cells.length)] : d.kind === 'tdp' ? d.cells[d.i++ % d.cells.length] : d.cell;
           if (d.kind === 'rotate') { this.fireLog.push({ name: 'focus', t, cell: c }); if (this.fireLog.length > 40) this.fireLog.shift(); }   // (which MAT focus fired: read by the training generator)
           if (t >= this.refEnd[c] && !this.blocked[c]) this.schedule(c, t);
-          if (d.kind === 'scatter') for (let k = 1; k < this.P.vfScatterN; k++) { const q = d.cells[Math.floor(this.rand() * d.cells.length)]; if (t >= this.refEnd[q] && !this.blocked[q]) this.schedule(q, t); }
+          if (d.kind === 'scatter') for (let k = 1; k < (d.n || this.P.vfScatterN); k++) { const q = d.cells[Math.floor(this.rand() * d.cells.length)]; if (t >= this.refEnd[q] && !this.blocked[q]) this.schedule(q, t); }
           d.next = t + d.cl();
         }
       }
@@ -3367,9 +3358,7 @@ body.land #fsClose { display: none; }
       // every turn of the circuit and dropped waves irregularly, which made flutter look like AF)
       const apdMinA = this._flutterGate && this._flutterGate.side[c] > 0 ? P.flutterApdMin : P.apdMinAtrial;
       if (this.M.kind[c] === KIND.ATRIAL) {
-        if (this._fibHet) apd *= this._fibHet[c];
-        const floor = this._fibHet ? apdMinA * this._fibHet[c] : apdMinA;
-        if (apd < floor) apd = floor;
+        if (apd < apdMinA) apd = apdMinA;
       }
       this.tAct[c] = ta; this.apd[c] = apd;
       this.repEnd[c] = ta + apd;
@@ -3413,8 +3402,11 @@ body.land #fsClose { display: none; }
       // refractory for a random time around the target RR, so the response
       // is irregularly irregular at the ventricular rate set by the user.
       const avnJoin = this.M.avn[this.M.avn.length - 2];
+      // (and at the top of the node: each impulse that enters leaves it refractory a random while longer, so it does
+      // not fire on its own recovery clock and the response is not whole multiples of one cycle)
+      if (P.afAvnTopJitter && (c === this.M.avn[0] || c === (this.M.avnSlow || [])[0]) && this.arrhythmia && this.arrhythmia.type === 'af') this.refEnd[c] += P.afAvnTopJitter * this.rand();
       if (c === avnJoin && this.arrhythmia && this.arrhythmia.type === 'af') {
-        const rr = 60000 / (this.vResponse || P.afDefaultRate);
+        const rr = 60000 / (this.vResponse || P.afDefaultRate) * P.afRrScale;   // (afRrScale: the wait for the next wave after the gate reopens, so the mean rate meets the setting)
         this.refEnd[c] = Math.max(this.refEnd[c], ta + rr * (1 - P.afIrregularity + 2 * P.afIrregularity * this.rand()) - P.afAvnToV);
       }
       // retrograde fast-pathway conduction (AVNRT bookkeeping): the top of the
@@ -4369,7 +4361,7 @@ return module.exports; })();
     sinusTachy: { w: 2, rate: [106, 125], pRhythm: true, open: true, rating: 20, notWith: ['peri', 'bae'], read: (r) => /^sinus (rhythm|tachycardia)$/.test(r) },
     // (AF rate bands, targets: slow 15%, controlled 50%, rapid ventricular response 35%; the engine's response runs a little
     // below the target: about 40–45, 50–85 and 110–165/min)
-    af: { w: 5, open: true, rating: 60, rate: [60, 150], rateBands: [[42, 58, 0.15], [60, 105, 0.5], [130, 170, 0.35]], vLink: true, link: 'a=af', struct: 'fib', start: (S, rec) => { S.setAtrialFibrosis(true); S.run(2000); S.startArrhythmia('af'); S.setVentricularResponse(rec.rate); },   // (AF on its substrate, as in the app)
+    af: { w: 5, open: true, rating: 60, rate: [60, 150], rateBands: [[42, 58, 0.15], [60, 105, 0.5], [130, 170, 0.35]], vLink: true, link: 'a=af', start: (S, rec) => { S.startArrhythmia('af'); S.setVentricularResponse(rec.rate); },
     read: (r) => r === 'atrial fibrillation' },
     // (the author, 2026-11-18: no electrolyte change with flutter (U waves, flat or peaked T waves blur the sawtooth), and the
     // blind rhythm read must see flutter (gateRead), so a strip whose sawtooth reads as sinus or AF is not shown)

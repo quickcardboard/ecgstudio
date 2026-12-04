@@ -35,6 +35,13 @@ const shape = ({ max, min }) => {
 // ectopic sites: the right ventricle (its wave runs to the left: lead I up, aVR down, aVF small), the left ventricle's
 // side wall (to the right: lead I down), the top of the left ventricle (downward: II up, aVR down), the lower left
 // ventricle (upward and to the right)
+// FRONT: the ventricular surface cells the lessons' front view (3.2, the lead layer on) shows on a phone with nothing else
+// under a ring there: a pick at the ring's centre lands within 5 mm, a fingertip all round lands on muscle (or an artery
+// crossing it). Found in the browser (iPhone 13, steps 3.2.2, 3.2.6, 3.2.8). The base is chosen from them (the old one, on
+// the left ventricle, was hidden: its ring sat on the right ventricle 59 mm away). The right ventricle's and the left
+// ventricle's side-wall spots stay where they were (no spot in sight draws a small aVF beside lead I, and the side wall in
+// sight is the septum's edge by the LAD): their rings go on the same ventricle nearest them in sight (src/app.js point()).
+const FRONT = new Set([2476,2492,2896,2908,3368,3898,3910,3926,3944,4502,4510,4516,4530,5092,5118,5124,5130,5148,5160,5172,5286,5300,5694,5708,5732,5748,5784,5798,5810,5888,5910,5928,6306,6326,6338,6344,6348,6396,6408,6416,6472,6492,6508,6524,6540,6866,6874,6882,6888,6894,6914,6950,6992,7010,7018,7026,7060,7108,7120,7214,7416,7434,7448,7458,7462,7472,7476,7532,7540,7548,7556,7566,7592,7610,7628,7676,7978,7988,7996,8002,8018,8022,8028,8032,8036,8040,8064,8078,8104,8124,8142,8150,8238,8258,8282,8554,8582,8588,8598,8608,8626,8632,8654,8682,8708,8720,8748,8768,8840,8904,9180,9200,9218,9222,9228,9232,9242,9264,9298,9312,9324,9418,9502,9520,9538,9816,9830,9848,9852,9866,9876,9886,9896,9902,9912,9966,9986,10020,10060,10082,10122,10404,10424,10436,10446,10450,10454,10464,10474,10482,10492,10514,10544,10552,10566,10634,10652,10672,10692,10732,10766,10796,11054,11062,11068,11078,11084,11088,11092,11122,11150,11226,11242,11264,11308,11344,11378,11394,11410,11468,11488,11780,11788,11794,11804,11814,11818,11828,11852,11994,12064,12142,12172,12190,12210,12228,12582,12606,12612,12622,12640,12652,12666,12682,12924,12952,12992,13006,13058,13412,13420,13426,13442,13448,13488,13506,13526,13548,13782,13796,13808,13820,13832,13846,13860,13876,13910,13946,13960,14212,14228,14238,14248,14256,14268,14586,14600,14614,14638,14664,14692,14990,14998,15006,15018,15028,15036,15048,15104,15422,15520,15540,15792,15800,15806,15822,15828,15840,15856,15876,16094,16208,16262,16312,16328,16366,16582,16598,16610,16620,16668,16926,16990,17042,17056,17068,17082,17104,17116,17392,17400,17414,17424,17450,17470,17492,17722,17738,17784,17800,17836,17854,17884,17912,17924,17936,17948,17960,17986,18202,18214,18232,18478,18496,18512,18546,18562,18594,18624,18640,18722,18736,18748,18776,18818,19032,19040,19050,19318,19336,19354,19372,19406,19454,19498,19516,19582,19596,19622,19872,19880,19886,19896,19908,20172,20188,20222,20238,20254,20270,20344,20360,20378,20396,20428,20444,20458,20750,20770,20946,21000,21016,21062,21124,21154,21198,21214,21232,21268,21554,21570,21806,21824,21856,21872,21888,21918,21934,21966,21982,21998,22012,22026,22040,22056,22074,22410,22416,22422,22452,22498,22644,22662,22712,22728,22774,22790,22806,22822,22852,22866,22924,22940,22956,23294,23466,23486,23522,23538,23554,23570,23648,23662,23676,23690,23736,23766,23794,23822,23836,24164,24186,24206,24284,24312,24336,24356,24374,24392,24454,24500,24530,24544,24670,25016,25034,25056,25082,25162,25182,25218,25266,25368,25396,25408,25438,25848,25872,25898,25928,25988,26006,26040,26116,26130,26144,26158,26216,26622,26694,26772,26788,27386,27460,27478,28858,28878,29536,30104,38506,38510,38634,38836,40940,40950,40954,40958,40962,41062,41070,41074,41078,41088,41096,41186,41192,41196,41200,41202,41204,41206,41302,41304,41384,41386,41390,41394]);
 const rvCands = []; for (let c = 0; c < A.n; c++) if (M.kind[c] && A.label[c] === 2 && A.epi[c]) rvCands.push(c);
 let rv = -1, best = -Infinity;
 for (let k = 0; k < rvCands.length; k += Math.ceil(rvCands.length / 120)) {
@@ -43,10 +50,17 @@ for (let k = 0; k < rvCands.length; k += Math.ceil(rvCands.length / 120)) {
   const sc = I.max + I.min - 1.5 * Math.max(F.max, -F.min) - Math.abs(F.max + F.min);
   if (sc > best) { best = sc; rv = c; }
 }
+// the base: the spot in sight whose wave runs most downward (II up, aVR down): the upper right ventricle, below the
+// pulmonary valve (the top of the left ventricle is behind it from the front)
+function baseSite() {
+  let b = -1, bs = -Infinity;
+  for (const c of FRONT) { const r = record(c, 450, 1000), II = qrs(r, 'II', 200), R = qrs(r, 'aVR', 200), sc = II.max + II.min - R.max - R.min; if (sc > bs) { bs = sc; b = c; } }
+  return b;
+}
 const sites = {
   rv,
   lvlat: far((c) => A.label[c] === 1 && A.epi[c], [1, 0, -0.3]),
-  base: far((c) => A.label[c] === 1 && A.epi[c], [0, 1, 0.3]),
+  base: baseSite(),
   lvfree: far((c) => A.label[c] === 1 && A.epi[c], [0.8, -0.3, 0.4]),
 };
 // a spot of left-ventricular muscle on the four-chamber cut (the lessons' cut view: the plane through the heart's centre
@@ -141,17 +155,18 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const coupling = (bpm) => Math.round(0.65 * 60000 / bpm);   // (a PAC 65% of the way to the next sinus P: after the T, clearly early)
 // Unit 5 sites: the left atrial appendage (the PAC and the left-atrial focus: P inverted in I, upright in II), the low right
 // atrium (the right-atrial cell nearest the AV node at least 38 mm from it, as Training's: P inverted in II, III, aVF), the
-// three MAT foci (the lessons' three spots: high and low right atrium, LA appendage; three of Training's four), a ventricular focus (VT)
+// three MAT foci (the lessons' three spots, shown in the four-chamber cut: the atrial cells that view shows with nothing else
+// under a ring on a phone (tools: a pick at the centre and all round), as far apart on screen as possible: low right atrium,
+// left atrium near the septum, lateral left atrium; 84 px apart on an iPhone 13), a ventricular focus (VT)
 {
   const at = (lm, lab) => A.nearest(A.landmarks[lm].c, (c) => A.label[c] === lab && M.kind[c] === LH.KIND.ATRIAL && !M.seg[c]);
   const a0 = M.avn[0]; let lo = -1, bd = Infinity;
   for (let q = 0; q < M.nVox; q++) { if (M.kind[q] !== 1 || A.label[q] !== 4) continue; const d = Math.hypot(M.x[q] - M.x[a0], M.y[q] - M.y[a0], M.z[q] - M.z[a0]); if (d >= 38 && d < bd) { bd = d; lo = q; } }
   let vt = -1; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.epi[c] && A.zuvc[c] > 0.35 && A.zuvc[c] < 0.45 && A.phi[c] < -2.2) { vt = c; break; }
-  Object.assign(sites, { laa: at('LAA', 3), lowra: lo, mat0: at('SVC', 4), mat1: at('IVC', 4), mat2: at('LAA', 3), vt });
+  Object.assign(sites, { laa: at('LAA', 3), lowra: lo, mat0: 84, mat1: 2746, mat2: 20460, vt });
   sites.mat = [sites.mat0, sites.mat1, sites.mat2];
 }
-// a rhythm run, 13 s: sinus (or junctional, sinus arrhythmia), AF (no fibrosis: on this heart AF on fibrosed atria conducts at
-// near-whole multiples of one cycle, ~530 ms, not irregularly), flutter at a set ventricular rate (set once the circuit's
+// a rhythm run, 13 s: sinus (or junctional, sinus arrhythmia), AF, flutter at a set ventricular rate (set once the circuit's
 // cycle is measured), an atrial focus or the MAT foci at bpm, PACs from the LA appendage `pac` ms after the sinus P of the
 // beats at those times, AVNRT or AVRT started by an atrial extrastimulus (Training's induction), VT at bpm
 function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt, lbbb } = {}) {

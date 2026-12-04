@@ -69,9 +69,15 @@ author; this file is the current state. Other documents, only when the task need
   (supraventricular rhythms) built (round 13, Course v14): lessons run the rhythms live (`heart.rhythm`, `heart.pac`), end
   cards from unit 5 on are "Name. Criteria." (no advice or next steps: the author, 2026-12-04).
   From unit 4 the tests' 12-leads are typed as in Training, limited to the terms taught, with a hint and the course's own
-  result screen (round 14).
+  result screen (round 14); its walk-through and hints are pop-ups (round 15). Rings: what lies under a ring is what it
+  names (round 15: rings on a region go on the part in sight; a hidden spot's ring on the same chamber nearest it in sight;
+  `ringaudit` in round 15 checks every ring).
   The storyboard is the main Google Doc 'ECG course storyboard' (the '-edits' copy is older); read it again only when the
   author says it has changed (the author, 2026-12-04).
+- **AF is scattered wavelets; the atrial fibrosis condition is gone** (2026-12-04, branch `claude/beautiful-hypatia-kf0tl9`
+  round 15, in the simulator and Training once merged): the author saw AF start from a few spots and look like flutter.
+  AF now stimulates random recovered atrial spots (as VF), the AV node's entry recovers irregularly, and fibrosis (only
+  there to make AF look right; at its strength one regular loop took over) was removed at the author's word.
 - **Antidromic AVRT** (2026-12-01): in the simulator's rhythm menu only; Training never generates it (it reads as VT). Its
   pathway (antegrade-only, 40 ms, ERP 240) is set back to normal on any other rhythm, a shock, or the end of the circuit.
 - **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the

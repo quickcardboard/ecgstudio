@@ -51,11 +51,12 @@ body.learn.lay-K #learn .l-body { padding: 8px 0 0; overflow-y: auto; }
 #learn .l-rq p { flex: 1; margin: 0; font: 600 15px/1.3 var(--font-ui); }
 #learn .l-rq button { flex: none; font: 600 13px/1 var(--font-ui); padding: 7px 12px; border-radius: 999px; border: 1px solid #f0b429; background: transparent; color: #f0b429; cursor: pointer; }
 #learn .l-rq button:disabled { opacity: 0.4; cursor: default; }
-#learn .l-hintx { margin: 6px 14px 0; padding: 8px 10px; border-radius: 8px; background: rgba(240,180,41,0.12); border: 1px solid rgba(240,180,41,0.5); font-size: 14px; line-height: 1.35; }
-#learn .l-coach { margin: 6px 14px 0; padding: 8px 10px; border-radius: 8px; background: rgba(239,91,122,0.14); border: 1px solid var(--accent); font-size: 14px; line-height: 1.35; }
-#learn .l-coach b { color: var(--accent); }
-#learn .l-glow { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; animation: lglow 1.2s ease-in-out infinite; }
-@keyframes lglow { 50% { outline-color: rgba(239,91,122,0.25); } }
+#learn .l-modal { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 24px; }
+#learn .l-modal-c { max-width: 380px; width: 100%; box-sizing: border-box; padding: 18px 18px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
+#learn .l-modal-c h4 { margin: 0 0 8px; font: 600 12px/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: #f0b429; }
+#learn .l-modal-c.m-intro h4 { color: var(--accent); }
+#learn .l-modal-c p { margin: 0 0 14px; font-size: 15.5px; line-height: 1.4; }
+#learn .l-modal-c .l-b { width: 100%; }
 #learn .l-aslot { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 14px; align-items: center; min-height: 40px; margin-top: 6px; }
 #learn .l-aslot::-webkit-scrollbar { display: none; }
 #learn .l-aslot .prompt { color: var(--muted); font-size: 13px; }
@@ -89,7 +90,7 @@ body.learn.lay-K #learn .l-body { padding: 8px 0 0; overflow-y: auto; }
 #learn .l-res h4 { margin: 10px 0 6px; font: 600 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 #learn .l-res .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 #learn .l-res .l-text { margin-top: 10px; font-size: 15px; }
-@media (min-width: 744px) { #learn .l-kbd, #learn .l-rq, #learn .l-aslot, #learn .l-frow, #learn .l-hintx, #learn .l-coach, #learn .l-res { max-width: 720px; margin-left: auto; margin-right: auto; box-sizing: border-box; width: 100%; } #learn .l-frow { padding: 0 14px; } #learn .l-hintx, #learn .l-coach { width: calc(100% - 28px); } }
+@media (min-width: 744px) { #learn .l-kbd, #learn .l-rq, #learn .l-aslot, #learn .l-frow, #learn .l-res { max-width: 720px; margin-left: auto; margin-right: auto; box-sizing: border-box; width: 100%; } #learn .l-frow { padding: 0 14px; } }
 body.learn.lay-S #learn .l-choice { padding: 8px 11px; font-size: 14.5px; line-height: 1.3; }
 #learn { font: 15px/1.45 var(--font-ui); color: var(--fg); }
 #learn .l-bar { position: fixed; left: 0; right: 0; top: 0; height: var(--lbar); box-sizing: border-box; padding: env(safe-area-inset-top, 0px) 10px 0; display: flex; align-items: center; gap: 10px;
@@ -493,7 +494,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     }
     // premature atrial beats (unit 5): { cell, every: one after every n-th sinus beat }
     if (ch('pac', eff.pac)) run.pacs = eff.pac ? { cell: siteCell(eff.pac.cell), every: eff.pac.every || 4, n: 0, last: L.sim.tAct[L.sanCell()] } : null;
-    L.speed(eff.speed);
+    L.speed(eff.speed); run.speed = eff.speed; run.fastInd = false;
     run.pace = eff.pace ? { cell: eff.pace === 'SAN' ? L.sanCell() : siteCell(eff.pace), every: eff.every || 1000 } : null;
     if (layer.pace && run.paceKey !== JSON.stringify([layer.pace, layer.every])) { run.paceKey = JSON.stringify([layer.pace, layer.every]); run.lastPace = L.sim.t - (eff.every || 1000) + 250; }
     if (!eff.pace) run.paceKey = null;
@@ -539,6 +540,9 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       const s = run.stop;
       if (s.from === 'cell') { const c = L.cellState(s.cell); if (c.tAct >= run.beatT0) { L.stopAt(c.tAct + (s.after === 'end' ? c.apd + 0.35 * c.repW + 40 : s.after)); run.stop = null; } }
     }
+    // a loop (AVNRT, AVRT) being started runs at 1× until it goes, then at the step's speed: no long wait at 1/5×
+    if (L.inducing() && !run.fastInd && run.speed !== 1) { run.fastInd = true; L.speed(1); }
+    else if (run.fastInd && !L.inducing()) { run.fastInd = false; L.speed(run.speed); }
     // rings
     const rs = run.rings.map((n) => L.point(siteCell(n))).filter(Boolean);
     while (E.rings.children.length < rs.length) E.rings.appendChild(el('div', 'l-ring'));
@@ -868,16 +872,22 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   }
   const unitVocab = (u) => new Set(DATA.units.filter((x) => x.id <= u.id).flatMap((x) => x.vocab || []));
   function readQuestion(q, u, go) {
-    const voc = unitVocab(u), R = { q, typed: '', picked: [], phase: 'answer', hint: false, voc, hasFind: VOCAB.some((t) => t.kind === 'finding' && voc.has(t.id)), intro: !prog.readIntro };
+    const voc = unitVocab(u), R = { q, typed: '', picked: [], phase: 'answer', voc, hasFind: VOCAB.some((t) => t.kind === 'finding' && voc.has(t.id)), intro: !prog.readIntro };
     layout('K'); P.read = R; topPaper(q.top || null); E.btns.innerHTML = '';
     const rq = el('div', 'l-rq'), ask = el('p', '', q.ask), hb = el('button', '', 'Hint'); hb.type = 'button'; rq.append(ask, hb);
-    const hint = el('p', 'l-hintx', q.hint || ''); hint.hidden = true;
-    const coach = el('p', 'l-coach'); coach.hidden = true;
     const slot = el('div', 'l-aslot'), frow = el('div', 'l-frow'), field = el('div', 'l-field'), sub = button('Submit', submit, true);
     field.innerHTML = '<span class="typed"></span><span class="caret"></span><span class="ph"></span>'; frow.append(field, sub);
     const kbd = el('div', 'l-kbd'); kbd.setAttribute('aria-label', 'Keyboard');
-    E.body.append(rq, hint, coach, slot, frow, kbd);
-    hb.addEventListener('click', () => { R.hint = true; hint.hidden = false; hb.disabled = true; update(); });
+    E.body.append(rq, slot, frow, kbd);
+    // the hint and the first-time walk-through open over the screen and close: the ECG and the keyboard keep their size
+    const popup = (title, text, cls, then) => {
+      const m = el('div', 'l-modal'), c = el('div', `l-modal-c ${cls}`); c.append(el('h4', '', title), el('p', '', text));
+      const close = () => { m.remove(); R.modal = null; if (then) then(); };
+      c.appendChild(button('OK', close, true)); m.appendChild(c); m.addEventListener('click', (e) => { if (e.target === m) close(); });
+      root.appendChild(m); R.modal = close;
+    };
+    hb.addEventListener('click', () => popup('Hint', q.hint || '', 'm-hint'));
+    if (R.intro) popup('How to answer', 'Start typing the first letters of the rhythm or finding, then select it from the list. Double tap the tracing to expand the ECG.', 'm-intro', () => { prog.readIntro = true; save(); });
     // the keyboard: letters or numbers; Add picks the first suggestion; holding delete repeats
     const keys = (r) => [...r].map((c) => `<button type="button" data-k="${c}">${c}</button>`).join('');
     const drawKbd = (num) => {
@@ -901,6 +911,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     const stop = () => clearInterval(rep);
     kbd.addEventListener('pointerup', stop); kbd.addEventListener('pointercancel', stop); kbd.addEventListener('pointerleave', stop);
     R.key = (e) => {   // (a hardware keyboard too)
+      if (R.modal) { if (e.key === 'Enter' || e.key === 'Escape') { R.modal(); return true; } return false; }
       if (e.metaKey || e.ctrlKey || e.altKey) return false;
       if (/^[a-z0-9 :/-]$/i.test(e.key)) type(e.key.toLowerCase());
       else if (e.key === 'Backspace') del();
@@ -935,27 +946,17 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
         if (qn.replace(/ /g, '').length < 2) slot.appendChild(el('span', 'prompt', 'one more letter…'));
         else if (!list.length) slot.appendChild(el('span', 'prompt', `No ${kind} from the lessons so far starts with “${R.typed}”`));
         for (const { t, via } of list) { const b = el('button', 'sug', t.name); b.type = 'button'; b.dataset.id = t.id; if (via) b.appendChild(el('small', '', via)); b.addEventListener('click', () => pick(t.id)); slot.appendChild(b); }
-      } else if (!R.picked.length && !R.intro) slot.appendChild(el('span', 'prompt', R.hasFind ? 'The rhythm first, then each finding you see.' : 'Name the rhythm.'));
+      } else if (!R.picked.length) slot.appendChild(el('span', 'prompt', R.hasFind ? 'The rhythm first, then each finding you see.' : 'Name the rhythm.'));
       else for (const id of R.picked) {
         const b = el('button', `achip${BY_ID[id].kind === 'rhythm' ? ' rhythm' : ''}`, BY_ID[id].name); b.type = 'button'; b.appendChild(el('span', 'x', '✕'));
         b.addEventListener('click', () => { R.picked = R.picked.filter((x) => x !== id); update(); }); slot.appendChild(b);
       }
       slot.scrollLeft = 0;
-      // the walk-through (the first typed answer): what to do now, the place to do it outlined
-      if (R.intro) {
-        for (const x of [kbd, slot, sub]) x.classList.remove('l-glow');
-        const list = typing && slot.querySelector('button.sug');
-        coach.hidden = R.hint;   // (the hint, once asked for, in its place: room for the keyboard)
-        if (rhythmOf() && !typing) { coach.innerHTML = R.hasFind ? '<b>3.</b> Add any other finding the same way (tap ✕ on a chip to take it away). Then tap <b>Submit</b>.' : '<b>3.</b> Tap <b>Submit</b> to check your answer. (Tap ✕ on the chip to take it away.)'; sub.classList.add('l-glow'); }
-        else if (list) { coach.innerHTML = '<b>2.</b> Tap the rhythm in the list (<b>Add</b> picks the first one).'; slot.classList.add('l-glow'); }
-        else { coach.innerHTML = '<b>1.</b> Name the rhythm: type its first letters on the keyboard below. Stuck? Tap <b>Hint</b>.'; kbd.classList.add('l-glow'); }
-      }
       fitK();
     }
     function submit() {
       if (R.phase !== 'answer') return;
       if (!rhythmOf()) { field.classList.remove('shake'); void field.offsetWidth; field.classList.add('shake'); if (!R.typed) field.querySelector('.ph').textContent = 'Name the rhythm first'; return; }
-      if (R.intro) { prog.readIntro = true; save(); }
       const k = q.key, rh = rhythmOf(), fs = R.picked.filter((id) => id !== rh), want = k.findings || [];
       const ok = [k.rhythm, ...(k.alt || [])].includes(rh) && fs.length === want.length && fs.every((id) => want.includes(id));
       P.checked = true; if (ok) P.score++; else P.misses.push(q);

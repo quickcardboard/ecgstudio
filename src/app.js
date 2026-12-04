@@ -21,13 +21,13 @@
     rep: [0.14, 0.72, 0.38], cs: [0.93, 0.71, 0.16], node: [0.97, 0.97, 0.97],
     blocked: [0.88, 0.19, 0.25], partial: [1.0, 0.54, 0.12],
     ischemic: [0.56, 0.36, 0.80], necrotic: [0.40, 0.33, 0.37],
-    artery: [0.84, 0.17, 0.20], occluded: [0.30, 0.24, 0.32], narrowed: [0.95, 0.55, 0.20], fibrosis: [0.62, 0.55, 0.47],
+    artery: [0.84, 0.17, 0.20], occluded: [0.30, 0.24, 0.32], narrowed: [0.95, 0.55, 0.20],
   };
   const LEARN = /(^|[?&])learn\b/.test(location.search.slice(1));   // the course (src/learn.js): solid arrows, its own views
   const STATIC = { 5: 0xb86e60, 6: 0x6f82ad, 7: 0xe8dcc0, 8: 0xe8dcc0, 9: 0xe8dcc0, 10: 0xe8dcc0, 11: 0x7d6f9c };
 
   let A, M, S;
-  const ui = { tab: 'rhythm', cutFrac: 0, strips: ['II'], rateMode: 'sinus', struct: { rae: false, lae: false, lvh: false, rvh: false, ap: false, dual: false, fib: false }, ischH: 0, ischPending: null, cutDepth: 0, action: 'stimulate', labels: false, leads: false, leadSet: 'book', scaleIdx: 5, paused: false, view: 'external', rate: 72, acc: 0, last: 0 };
+  const ui = { tab: 'rhythm', cutFrac: 0, strips: ['II'], rateMode: 'sinus', struct: { rae: false, lae: false, lvh: false, rvh: false, ap: false, dual: false }, ischH: 0, ischPending: null, cutDepth: 0, action: 'stimulate', labels: false, leads: false, leadSet: 'book', scaleIdx: 5, paused: false, view: 'external', rate: 72, acc: 0, last: 0 };
   const bufIdx = (t) => (((Math.round(t) + ecg.t0) % PAGE) + PAGE) % PAGE;   // sim time → paper sample
   const ecg = { t0: 0, buf: LH.LEADS.map(() => new Float32Array(PAGE).fill(NaN)) };
   const g3 = {};
@@ -825,10 +825,6 @@
       const n = nec && cov[c] ? nec[c] : l >= 2 ? 1 : 0, k = l >= 2 ? 1 : Math.min(1, l * 1.4);
       for (let d = 0; d < 3; d++) { const isch = C.rest[d] + (C.ischemic[d] - C.rest[d]) * k; rc[o + d] = isch + (C.necrotic[d] - isch) * n; }
     }
-    // atrial fibrosis: patches of fibrotic tissue (the cells whose refractoriness the engine changed most)
-    const het = S.atrialFibrosis && S._fibHet;
-    if (het) for (let c = 0; c < M.nVox; c++) if (Math.abs(het[c] - 1) > 0.15) for (let d = 0; d < 3; d++) rc[3 * c + d] += (C.fibrosis[d] - rc[3 * c + d]) * 0.8;
-    if ($('legendFib')) $('legendFib').hidden = !het;
     ui.necShown = h;
   }
   function animateNecrosis(now) {
@@ -1401,7 +1397,7 @@
 
   function update3D() {
     const t = S.t, vc = g3.voxCol;
-    const ischemic = S.insults.length > 0 || S.atrialFibrosis, rc = g3.learnRest || g3.restCol;   // (per-cell resting colours: ischemia, atrial fibrosis; a lesson's tint)
+    const ischemic = S.insults.length > 0, rc = g3.learnRest || g3.restCol;   // (per-cell resting colours: ischemia; a lesson's tint)
     for (let c = 0; c < M.nVox; c++) if (M.kind[c]) {
       if (ischemic || g3.learnRest) stateColor(c, t, vc, 3 * c, rc, 3 * c); else stateColor(c, t, vc, 3 * c, C.rest);
     }
@@ -1954,12 +1950,12 @@
       let rvApex = -1; { let bz = Infinity; for (let x = 0; x < A.n; x++) if (A.label[x] === 2 && A.epi[x] && M.kind[x] === LH.KIND.VENT && A.zuvc[x] < bz) { bz = A.zuvc[x]; rvApex = x; } }
       const tq = S.nextSinus() + 110 + c;
       S.stimulateAt(rvApex, tq);
-      ui.avnrt = { kind, c, checkAt: tq + 1800 };
+      ui.avnrt = { kind, c, checkAt: tq + 1800, stimAt: tq };
       return;
     }
     const t0 = S.nextSinus(), cell = kind === 'avnrt' ? A.nearest(A.landmarks.SVC.c, (x) => A.label[x] === 4) : A.nearest(A.landmarks.LAA.c, (x) => A.label[x] === 3);
     S.stimulateAt(cell, t0 + c);
-    ui.avnrt = { kind, c, checkAt: t0 + c + 1600 };
+    ui.avnrt = { kind, c, checkAt: t0 + c + 1600, stimAt: t0 + c };
   }
   function checkAvnrt() {
     const a = ui.avnrt;
@@ -2060,10 +2056,9 @@
     } else startRhythm(type);
     syncRate(); interpret(); updateFloat(); syncRhythmUI();
   }
-  // leaving AF for another rhythm: its substrate (atrial fibrosis, added with it) goes too, and every atrial wavelet is
-  // ended, so the left atrium does not keep fibrillating under the new rhythm (the author, 2026-11-18)
+  // leaving AF for another rhythm: every atrial wavelet is ended, so the left atrium does not keep fibrillating under the
+  // new rhythm (the author, 2026-11-18)
   function leaveAF() {
-    if (ui.struct.fib) setCondition('fib', false);
     S.resetAtria();
   }
   // leaving flutter for another rhythm: its circuit is ended in the atria too. Stopping the driver left the wave going round
@@ -2093,7 +2088,7 @@
       if (ui.struct.dual) setCondition('dual', false);
       S.stopArrhythmia();
       setAntidromicPath(true);
-      S.setRate(60); ui.rateHeld = true; ui.avnrt = { kind: 'antidromic', startAt: S.t + 2500, c0: 300 };
+      S.setRate(60); ui.rateHeld = true; ui.avnrt = { kind: 'antidromic', startAt: S.t + (ui.rate <= 60 ? 0 : 2500), c0: 300 };   // (already at 60: no wait)
       return;
     }
     if (type === 'avrt') {
@@ -2108,7 +2103,6 @@
       else inductionTrial('avrt', 270);
       return;
     }
-    if (type === 'af' && !ui.struct.fib) { setCondition('fib', true); toast('AF needs a substrate: atrial fibrosis added. It stays after a shock and goes when you choose another rhythm.', 4200); }
     if (type === 'vt') { let best = -1; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.epi[c] && A.zuvc[c] > 0.35 && A.zuvc[c] < 0.45 && A.phi[c] < -2.2) { best = c; break; } S.startArrhythmia('vt', { cell: best }); return; }
     if (type === 'mat') { ui.preAtrRate = ui.preAtrRate || ui.rate; ui.rateMode = ''; }   // WAP/MAT starts at the current rate (below 100: wandering atrial pacemaker); the slider sets it
     S.startArrhythmia(type);
@@ -2778,10 +2772,6 @@
       apply: (v) => S.setAccessoryPathway(v ? 'left-lateral' : null) },
     { id: 'dual', cat: 'Conduction abnormalities', label: 'Dual AV-node pathways', name: 'Dual AV-nodal pathways', also: 'AVNRT slow pathway fast pathway dual AV node physiology',
       apply: (v) => { S.setDualAVN(!!v); if (g3.slowPath) g3.slowPath.visible = !!v; } },
-    // atrial fibrosis: the substrate of AF (uneven atrial refractoriness, so AF breaks into wavelets); a
-    // structural condition, so it stays after a shock; starting AF adds it
-    { id: 'fib', cat: 'Chambers', label: 'Atrial fibrosis', name: 'Atrial fibrosis (AF substrate)', also: 'fibrosis remodelling scar substrate atrial fibrillation AF',
-      apply: (v) => { S.setAtrialFibrosis(!!v); if (g3.restCol) recolorIschemia(); } },
     // non-specific ST-T changes: patchy flattening of the repolarisation gradient (no territory)
     { id: 'nsstt', cat: 'Repolarization', label: 'Non-specific ST-T', name: 'Non-specific ST-T changes', also: 'flat T waves nonspecific T wave flattening electrolytes drugs repolarisation',
       apply: (v) => S.setNonspecificSTT(!!v) },
@@ -3318,6 +3308,31 @@ body.only .chips { margin-top: 0; }
     const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
     const toPage = (w) => { const p = w.clone().project(g3.camera), r = cv(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height, z: p.z }; };
     const heartPage = (p) => toPage(V(p).applyMatrix4(g3.inner.matrixWorld));
+    // a ring on a region sits where a tap would land on that region: if the region's middle is hidden (behind another
+    // chamber, cut away) or lands on something else, the region's visible spot nearest to it, a fingertip of it all round
+    const ringMemo = {};
+    function regionInSight(name, p0, cell0) {
+      const r = cv(), f = cell0 === undefined ? REGION[name] : (c) => A.label[c] === A.label[cell0] && !!A.epi[c];
+      const key = [g3.camera.position.toArray(), g3.camera.quaternion.toArray(), g3.world.quaternion.toArray(), g3.inner.position.toArray(), ui.cutFrac, ui.view, r.width, r.height, r.left, r.top].join();
+      const m = ringMemo[name];
+      if (m && m.key === key) return m.cell === null ? null : m.cell < 0 ? p0 : heartPage([A.pos[3 * m.cell], A.pos[3 * m.cell + 1], A.pos[3 * m.cell + 2]]);
+      if (m && performance.now() - m.at < 400) return m.cell === null ? null : m.cell < 0 ? p0 : heartPage([A.pos[3 * m.cell], A.pos[3 * m.cell + 1], A.pos[3 * m.cell + 2]]);   // (turning: at most a search every 0.4 s)
+      const under = (q) => { const t = api.pick(q.x, q.y, ['tissue']); return !!t && f(t.cell); };
+      const round = (q) => under(q) && [[14, 0], [-14, 0], [0, 14], [0, -14]].every(([a, b]) => under({ x: q.x + a, y: q.y + b }));
+      // (a spot: in sight if a tap on it lands within 8 mm of it; hidden, its ring goes on the same chamber nearest to it in sight)
+      const seen = (q) => { const t = api.pick(q.x, q.y, ['tissue']); return !!t && Math.hypot(M.x[t.cell] - M.x[cell0], M.y[t.cell] - M.y[cell0], M.z[t.cell] - M.z[cell0]) < 8; };
+      let cell = -1;
+      if (cell0 === undefined ? !round(p0) : !seen(p0)) {
+        cell = null;
+        const cand = [];
+        for (let c = 0; c < A.n; c += 2) if (f(c) && A.epi[c]) { const q = heartPage([A.pos[3 * c], A.pos[3 * c + 1], A.pos[3 * c + 2]]); if (q.z < 1 && onCanvas(q, 24)) cand.push([Math.hypot(q.x - p0.x, q.y - p0.y), c, q]); }
+        cand.sort((a, b) => a[0] - b[0]);
+        for (let i = 0; i < cand.length && i < 400; i++) if (round(cand[i][2])) { cell = cand[i][1]; break; }
+      }
+      ringMemo[name] = { key, cell, at: performance.now() };
+      return cell === null ? null : cell < 0 ? p0 : heartPage([A.pos[3 * cell], A.pos[3 * cell + 1], A.pos[3 * cell + 2]]);
+    }
+    const onCanvas = (q, pad = 30) => { const r = cv(); return q.x > r.left + pad && q.x < r.right - pad && q.y > r.top + pad && q.y < r.bottom - pad; };
     const FAMILY = { LM: 'LM', LAD: 'LAD', D1: 'LAD', D2: 'LAD', S1: 'LAD', LCx: 'LCX', OM1: 'LCX', OM2: 'LCX', RCA: 'RCA', AM: 'RCA', PDA: 'RCA', PLV: 'RCA' };
     const NAME = {
       LV: 'the left ventricle', RV: 'the right ventricle', LA: 'the left atrium', RA: 'the right atrium', SEPTUM: 'the septum', IAS: 'the wall between the atria',
@@ -3430,8 +3445,8 @@ body.only .chips { margin-top: 0; }
       get sim() { return S; }, get model() { return M; }, get anatomy() { return A; },
       // a fresh simulation: sinus rhythm at the rate given, normal speed, nothing cut, tinted or blocked
       fresh(bpm = 72) {
-        // (a lesson's rhythm and its conditions go: dual AV-nodal pathways, the accessory pathway, atrial fibrosis)
-        ui.avnrt = null; ui.pendingRhythm = null; ui.rateHeld = false; ui.antiPath = false; ui.struct.ap = ui.struct.dual = ui.struct.fib = false;
+        // (a lesson's rhythm and its conditions go: dual AV-nodal pathways, the accessory pathway)
+        ui.avnrt = null; ui.pendingRhythm = null; ui.rateHeld = false; ui.antiPath = false; ui.struct.ap = ui.struct.dual = false;
         ui.rate = bpm; ui.esc = { ...ESC_DEF }; newSim(); S.setRate(bpm); ui.stopAt = null; setPaused(false); setSpeed(5);
         api.tint(null); api.valves(null); api.fibrous(false); api.arteries(null); api.leads(null); api.labels(false); api.atria(true);
         api.translucent(false); api.vessels(null); vs = {};
@@ -3449,18 +3464,19 @@ body.only .chips { margin-top: 0; }
       },
       stimulate(c) { return S.stimulate(c); },
       sanCell: () => M.sanCell,
+      // AVNRT/AVRT being started: until the extrastimulus has gone in and the loop's first lap is under way (a lesson runs
+      // that part at 1×; a trial that fails tries again at the lesson's speed)
+      inducing: () => !!ui.avnrt && (ui.avnrt.stimAt === undefined || S.t < ui.avnrt.stimAt + 350),
       // the whole heart at rest (no cell depolarized or repolarizing): a new beat can start cleanly
       atRest() { for (let c = 0; c < M.nVox; c++) if (S.tAct[c] > 0 && S.t - S.tAct[c] < S.apd[c] + 0.35 * (S.repW[c] || 100) + 60) return false; return true; },
       // a new simulation at the same settings, everything at rest (a step that starts its own beat after Back)
       restart() { newSim(); },
-      // a rhythm (the course's unit 5): 'sinus' (o.rate), 'af' (o.vr: the ventricular rate; no fibrosis: on this heart AF on
-      // fibrosed atria conducts at near-whole multiples of one cycle), 'flutter' (o.vr, o.variable: set again by the lesson
+      // a rhythm (the course's unit 5): 'sinus' (o.rate), 'af' (o.vr: the ventricular rate), 'flutter' (o.vr, o.variable: set again by the lesson
       // once the circuit's cycle is measured), 'ectopic' (o.cell, o.rate), 'mat' (o.cells, o.rate), and 'avnrt', 'avrt',
       // 'antidromic' started as the simulator starts them (an extrastimulus, retried until the loop runs)
       rhythm(type, o = {}) {
         chooseRhythm('sinus');
         if (S.arrhythmia) S.stopArrhythmia();
-        if (type !== 'af' && ui.struct.fib) setCondition('fib', false);
         if (type === 'sinus' || !type) { for (const id of ['ap', 'dual']) if (ui.struct[id]) setCondition(id, false); if (o.rate) api.rate(o.rate); return; }
         if (['avnrt', 'avrt', 'antidromic'].includes(type)) { startRhythm(type); return; }
         if (o.rate) api.rate(o.rate);
@@ -3635,7 +3651,7 @@ body.only .chips { margin-top: 0; }
       point(name, any) {
         let p = null;
         const corAt = (b, f) => toPage(g3.corPos[b[Math.floor((b.length - 1) * f)]].clone().applyMatrix4(g3.inner.matrixWorld));
-        if (typeof name === 'number') p = heartPage([M.x[name], M.y[name], M.z[name]]);
+        if (typeof name === 'number') { p = heartPage([M.x[name], M.y[name], M.z[name]]); if (!any && name < M.nVox && M.kind[name]) p = regionInSight(`cell${name}`, p, name); }
         else if (Array.isArray(name)) p = heartPage(name);
         else if (name === 'SAN') p = toPage(g3.san.getWorldPosition(new THREE.Vector3()));
         else if (name === 'AP') { if (S.ap) p = heartPage(A.p(S.ap.a).map((v, i) => (v + A.p(S.ap.v)[i]) / 2)); }
@@ -3650,6 +3666,7 @@ body.only .chips { margin-top: 0; }
           const lab = g3.labels.find((l) => l.view === 'cut-dyn' && l.key === ({ LV: 'LV', RV: 'RV', LA: 'LA', RA: 'RA', SEPTUM: 'Septum' })[name]);
           if (ui.view === 'cutaway' && lab && !lab.off) p = heartPage([lab.pos.x, lab.pos.y, lab.pos.z]);
           else { const f = REGION[name], s = [0, 0, 0]; let n = 0; for (let c = 0; c < A.n; c += 3) if (f(c) && A.epi[c]) { s[0] += A.pos[3 * c]; s[1] += A.pos[3 * c + 1]; s[2] += A.pos[3 * c + 2]; n++; } if (n) p = heartPage(s.map((v) => v / n)); }
+          if (p && !any) p = regionInSight(name, p);
         } else if (LH.LEADS.includes(name)) {
           const l = g3.labels.find((q) => q.lead === name && q.view === 'leads' && q.set === 'book'); if (l && l.vis) { const r = cv(); p = { x: r.left + l.sx + l.el.offsetWidth / 2, y: r.top + l.sy + 6 }; }
         }

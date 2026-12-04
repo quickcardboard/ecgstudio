@@ -4056,3 +4056,44 @@ own; no partial credit, no percentages, hints not counted; the first time, a wal
 - Checked on iPhone 13, Pixel 7, iPad Mini and desktop 1440 × 900 (walk-through, suggestions, a term not taught, hint,
   right and wrong results, a finding); all 176 screens of units 1–5 open without an error. Version: Course v15.
 
+## claude/beautiful-hypatia-kf0tl9 round 15: AF as scattered wavelets, no atrial fibrosis; pop-ups for typed answers; rings
+
+The author (2026-12-04): the typed answers' walk-through and hints as pop-ups that close, so the keyboard and the ECG keep
+their size; unit 5 view changes; check the atrial engine (AF starting from a few spots, looking like flutter); then, AF
+looking like AF without fibrosis, remove the fibrosis condition from the whole application; and from now on, what lies
+under a ring must be what it rings.
+
+- **AF, measured** (`afprobe`: 8 s of AF on the app's heart; a breakthrough is an atrial activation no neighbour led into;
+  fronts are separate groups of cells activated in the last 8 ms; local CL cv is each sampled cell's cycle-length spread):
+  - before, no fibrosis: every breakthrough at the 11 fixed foci (11 sites in 8 s), 1.7 fronts;
+  - before, fibrosis (fibHet 0.45): 1.5 breakthroughs/s from 6 sites, ~10 fronts but every cell at a near-constant 123 ms
+    (cv 0.05): one re-entry loop running the atria, as flutter; fibHet 0.3 settled into the same loop on two of three seeds;
+  - after (`afScatter`: 4 random atrial spots every 10–30 ms, only recovered ones responding): 45 breakthroughs/s from
+    210–235 sites, cv 0.11–0.15.
+- **Ventricular response.** The RR intervals were near-whole multiples of ~340 ms (352, 688, 718…): the top of the AV node
+  recovered on its own clock and fired on the next wave. Each impulse entering it now leaves it refractory up to
+  `afAvnTopJitter` 150 ms longer (also the slow pathway's entry); `afRrScale` 0.85 brings the mean rate back to the setting
+  (40 s runs, two seeds: 50 → 48–55, 75 → 73–75, 110 → 101–111, 150 → 138–150; RR cv 0.20–0.31).
+- **Atrial fibrosis removed** (`Sim.setAtrialFibrosis`, `fibCv`, `fibHet`, the condition, its colour and legend, the
+  "AF needs a substrate" message, Training's `struct: 'fib'`; old links with `s=fib` ignore it).
+- Checks: `tools/reader.js` 55/57 (baseline); Training's AF items at 55, 90, 150 keyed AF; `tools/learn_strips.js` all ok
+  (the AF 12-lead: 115 BPM, RR cv 0.33, irregular).
+- **Typed answers:** the walk-through is one pop-up the first time ("Start typing the first letters of the rhythm or
+  finding, then select it from the list. Double tap the tracing to expand the ECG.", the author's words); Hint opens a
+  pop-up (again whenever tapped). OK, a tap outside, Enter or Escape closes them. The sheet no longer changes height.
+- **Unit 5:** 5.1.1, 5.1.3, 5.1.4 the outside four-chamber view (the LA in sight); 5.4.1, 5.4.2, 5.4.4, 5.5.1–5.5.3 the
+  four-chamber cut; 5.4.5 the four-chamber view (the LA appendage); 5.3.1–5.3.2 the tricuspid valve highlighted; 5.6.1
+  starts AVNRT, so 5.6.2 opens with it running; a loop being started runs at 1× until its extrastimulus is in, then at the
+  step's speed (AVRT running 1.4 s after 5.6.3 opens, antidromic 2.0 s after 5.6.4, at 60 BPM: the simulator's 2.5 s
+  hold at 60 is skipped when already at 60; before, at 1/5× and 1/2×, much longer); 5.6.3–5.6.4 no fibrous skeleton;
+  test Q5 at 1/5×.
+- **Rings.** A ring on a region (LA, RV…) goes where a tap lands on that region at its centre and a fingertip all round
+  (the region's middle could be hidden: 5.1.1's LA ring sat on nothing); a ringed spot that is hidden gets its ring on the
+  same chamber nearest it in sight (src/app.js `regionInSight`). New spots: the three wandering-pacemaker spots are cells
+  the cut view shows (low RA, LA by the septum, lateral LA, 84 px apart on a phone; 3 P shapes at 85 BPM, 11 at 120);
+  3.2's base spot is the upper right ventricle in sight (II 2.5 mm up, aVR down; the old LV one was hidden, its ring 59 mm
+  away). A browser audit (`ringaudit`) takes every lesson step with a ring and picks at its centre and around it: all now
+  land on what they ring (AVN rings touch the left bundle at one edge; the AP ring the AV groove's LA and LV; 3.2's RV
+  ring is on the right ventricle in sight, its spot behind).
+- Version: Course v16.
+
