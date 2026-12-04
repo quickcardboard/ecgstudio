@@ -76,12 +76,13 @@ author; this file is the current state. Other documents, only when the task need
   for the coronary arteries; teach slides with their own views and the lead lessons (anterior view) keep theirs.
   The storyboard is the main Google Doc 'ECG course storyboard' (the '-edits' copy is older); read it again only when the
   author says it has changed (the author, 2026-12-04).
-- **AF is the simulator's 2026-12-01 AF everywhere** (2026-12-04, branch `claude/beautiful-hypatia-kf0tl9` round 17): the
-  11 atrial foci on fibrosed atria (fibHet 0.45, the speckled atria), which the author prefers for its fine f waves
-  (~0.04 mV in II; without fibrosis ~0.13 mV, coarse). Round 15's scattered wavelets and the removal of the atrial fibrosis
-  condition are undone; the course's AF now adds fibrosis too (before, it ran AF without it: coarse waves). Known: on
-  fibrosed atria the ventricular response tends toward near-whole multiples of one cycle (a fix, an irregular AV-node
-  entry, was tried in round 15 and is not in).
+- **AF is the simulator's 2026-12-01 AF everywhere** (2026-12-04, branch `claude/beautiful-hypatia-kf0tl9` rounds
+  17–18): the 11 atrial foci on fibrosed atria (fibHet 0.45, the speckled atria), which the author prefers for its fine f
+  waves (~0.04 mV in II; without fibrosis ~0.13 mV, coarse); the course's AF adds fibrosis too. Round 18: the ventricular
+  response meets the setting (50 → ~53, 100 → ~97, 120 → ~118; it tops out near 155–160: 150 → ~142) and is no longer
+  near-whole multiples of one cycle (the AV node's entry recovers irregularly, `afAvnTopJitter`; the gate's wait follows
+  the measured rate, `afRrGain`); a beat at least `afLongShort` (0.55) of the interval before it (a long-short pair at
+  fast rates started a ventricular re-entry: 2 of 12 runs at 130–150 before, 0 of 24 after).
 - **Antidromic AVRT** (2026-12-01): in the simulator's rhythm menu only; Training never generates it (it reads as VT). Its
   pathway (antegrade-only, 40 ms, ERP 240) is set back to normal on any other rhythm, a shock, or the end of the circuit.
 - **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the

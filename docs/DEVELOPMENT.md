@@ -4132,3 +4132,22 @@ on this branch after round 15, the wavelet AF.
 - The fibrosed AF's ventricular response runs about 20% under its setting (as in the simulator: 100 → 72–78/min, 115 →
   91–96, 125 → 108–110; 30 s, three seeds), so unit 5's live AF (5.2) asks 120 for ~100/min, and the strips ask 120
   (af100) and 88 (af72). The engine is left as the simulator has it.
+
+## claude/beautiful-hypatia-kf0tl9 round 18
+
+The author asked for the AV-node fix (round 15's, against near-whole-multiple RR on fibrosed atria) and the AF rate to meet
+the simulator's setting. Measured on the app's heart, fibrosed atria, 30–40 s runs, three to eight seeds.
+
+- `src/engine.js`: `afAvnTopJitter` 150 back (each impulse entering the top of the AV node, fast or slow pathway, leaves it
+  refractory a random 0–150 ms longer during AF; scaled down below a 600 ms target RR so fast rates stay reachable). The
+  gate's wait is `target × _afS`; `_afS` starts at `afRrScale` 0.8 and after each conducted beat moves toward the setting
+  (× (target / measured RR)^`afRrGain` 0.06, held to 0.3–1.3), because the wait for the next wave after the gate reopens
+  differs with the rate and the atria (one fixed scale ran 50 → 60 but 150 → 132). New `afLongShort` 0.55: the next beat no
+  sooner than 0.55 of the last RR. Without it a long-short pair at 130–150 (683 → 290 ms) started a ventricular re-entry
+  that never ended (2 of 12 runs; the old engine, never above ~130, 0 of 12); a T-end limit (`afQtGap` −40 or 0) stopped
+  it too but capped the rate at ~120–135 and halved the RR variation.
+- Results (setting → mean rate, RR cv): 50 → 52–54 (0.24–0.28); 75 → 74–76 (0.18–0.29); 100 → 96–97 (0.23–0.25); 120 →
+  117–120 (0.20–0.23); 130 → 118–133 (0.12–0.20); 150 → 140–146 (0.10–0.18); 170 → 153–160 (0.12–0.16). The first 10 s are
+  within ~10%. No 20 ms RR bin holds more than 20% of beats (before: RR near multiples of ~530/340 ms). 0 runaways in 36.
+- The course asks 100 again (round 17 asked 120); strips af100 and af72 at their names. Training's rate-band note updated.
+- Course v19.

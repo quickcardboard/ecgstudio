@@ -211,7 +211,7 @@
     // refractoriness that varies from cell to cell (×(1 ± fibHet)), so AF wavefronts break into wavelets
     // instead of sweeping the atria as one; in sinus rhythm the P wave is broader.
     fibCv: 1, fibHet: 0.45,
-    afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2,   // AF ventricular response: mean rate, ±fraction of RR
+    afAvnTopJitter: 150, afRrScale: 0.8, afRrGain: 0.06, afLongShort: 0.55, afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2,   // AF ventricular response: mean rate, ±fraction of RR
     afQtGap: -100, afQtJitter: 80, afJoinToQrs: 40,   // AF: the next conducted QRS no earlier than the last beat's T end (qtEnd) plus afQtGap and a random 0–afQtJitter (on the T's last tail at most, as in fast AF); the lower AV node to QRS onset (ms)
     flutterRingSlow: 1.1, flutterIsthmusSlow: 2.8, flutterGateTol: 0.03, flutterRadius: 25, flutterBachmannSlow: 40,
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
@@ -2732,8 +2732,22 @@
       // refractory for a random time around the target RR, so the response
       // is irregularly irregular at the ventricular rate set by the user.
       const avnJoin = this.M.avn[this.M.avn.length - 2];
+      // (and at the top of the node: each impulse that enters leaves it refractory a random while longer, so it does
+      // not fire on its own recovery clock and the response is not whole multiples of one cycle)
+      if (P.afAvnTopJitter && (c === this.M.avn[0] || c === (this.M.avnSlow || [])[0]) && this.arrhythmia && this.arrhythmia.type === 'af') this.refEnd[c] += P.afAvnTopJitter * Math.min(1, 60000 / (this.vResponse || P.afDefaultRate) / 600) * this.rand();   // (less at fast rates, so a rapid response is reachable)
       if (c === avnJoin && this.arrhythmia && this.arrhythmia.type === 'af') {
-        const rr = 60000 / (this.vResponse || P.afDefaultRate);
+        // the mean rate meets the setting: the gate's wait is scaled by _afS (from afRrScale), which follows the beats
+        // conducted, eased toward the setting a little each beat (afRrGain), since the wait for the next wave after the
+        // gate reopens differs with the rate and the atria
+        const target = 60000 / (this.vResponse || P.afDefaultRate);
+        if (this._afS === undefined || this._afTarget !== target) { if (this._afS === undefined) this._afS = P.afRrScale; this._afTarget = target; this._afJoin = null; }
+        let lastRR = 0;
+        if (this._afJoin !== null && this._afJoin !== undefined) { const got = ta - this._afJoin; lastRR = got; if (got > 0 && got < 3 * target) this._afS = Math.max(0.3, Math.min(1.3, this._afS * Math.pow(target / got, P.afRrGain))); }
+        this._afJoin = ta;
+        const rr = target * this._afS;
+        // (no very short interval straight after a long one, at least afLongShort of it: a long-short pair at fast rates
+        // started a ventricular re-entry in the model)
+        if (P.afLongShort && lastRR > 0 && lastRR < 3000) this.refEnd[c] = Math.max(this.refEnd[c], ta + P.afLongShort * lastRR);
         this.refEnd[c] = Math.max(this.refEnd[c], ta + rr * (1 - P.afIrregularity + 2 * P.afIrregularity * this.rand()) - P.afAvnToV);
       }
       // retrograde fast-pathway conduction (AVNRT bookkeeping): the top of the
