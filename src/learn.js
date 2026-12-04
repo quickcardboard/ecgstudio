@@ -1,8 +1,9 @@
 // The ECG course ("Learn"), a prototype: lessons played on the simulator's own heart (index.html?learn). The lessons'
 // text, steps and questions are in src/learn/lessons.json (edit the text there); the choice strips and the ectopic sites
-// in src/learn/strips.json (tools/learn_strips.js). Five layouts, from the storyboard: A the heart on top and the lesson
-// sheet below; B the heart large for a tap, one lead along the bottom; C choices under a small, dimmed heart; D a graph
-// in the sheet; E no heart (tests). The heart is driven through window.ECGStudioApp.learn (src/app.js, learnApi).
+// in src/learn/strips.json (tools/learn_strips.js). The storyboard's three screen types: half and half (A the heart on top
+// and the lesson sheet below; C the same with choices, the heart dimmed; D a graph in the sheet; S paper on top instead
+// of the heart: strips or a 12-lead), full model (B the heart large for a tap, one lead along the bottom) and full text
+// (E no heart). The heart is driven through window.ECGStudioApp.learn (src/app.js, learnApi).
 (function () {
   'use strict';
   if (!/(^|[?&])learn\b/.test(location.search.slice(1))) return;
@@ -18,7 +19,13 @@ body.learn #pane3d > :not(#c3d):not(#labels) { display: none !important; }
 body.learn { --lbar: calc(env(safe-area-inset-top, 0px) + 52px); --lh: calc((100% - var(--lbar)) * 0.5); background: var(--bg); }
 body.learn #pane3d { position: fixed !important; left: 0; right: 0; top: var(--lbar); height: var(--lh); width: auto !important; flex: none !important; border: 0; border-radius: 0; z-index: 1; }
 body.learn.lay-B { --lh: calc(100% - var(--lbar) - var(--lstrip, 96px)); }
-body.learn.lay-E #pane3d, body.learn.lay-home #pane3d { visibility: hidden; }
+body.learn.lay-E #pane3d, body.learn.lay-home #pane3d, body.learn.lay-S #pane3d { visibility: hidden; }
+#learn .l-top { position: fixed; left: 0; right: 0; top: var(--lbar); height: var(--lh); z-index: 1; box-sizing: border-box; padding: 8px 10px; display: none; flex-direction: column; gap: 6px; background: var(--bg); }
+body.learn.lay-S #learn .l-top { display: flex; }
+#learn .l-top canvas { display: block; width: 100%; flex: 1 1 0; min-height: 0; border-radius: 6px; background: #fff; }
+#learn .l-top { justify-content: center; }
+#learn .l-top canvas.one { flex: 0 1 190px; }   /* a single strip: a strip's height, centred, not a sheet of empty paper */
+body.learn.lay-S #learn .l-choice { padding: 8px 11px; font-size: 14.5px; line-height: 1.3; }
 #learn { font: 15px/1.45 var(--font-ui); color: var(--fg); }
 #learn .l-bar { position: fixed; left: 0; right: 0; top: 0; height: var(--lbar); box-sizing: border-box; padding: env(safe-area-inset-top, 0px) 10px 0; display: flex; align-items: center; gap: 10px;
   background: var(--surface); border-bottom: 1px solid var(--line); z-index: 5; }
@@ -103,6 +110,9 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
 #learn .l-score { font: 600 40px/1 var(--font-display); margin: 8px 0 4px; }
 #learn .l-miss { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); font-size: 14px; }
 #learn .l-miss button { margin-top: 8px; font: 600 13px/1 var(--font-ui); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+#learn .l-card { font: 600 21px/1.2 var(--font-display); margin: 0 0 8px; }
+#learn .l-card-h { font: 600 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 6px 0 3px; }
+#learn .l-card-t { margin: 0 0 4px; font-size: 15px; }
 #learn .l-proto { font-size: 12.5px; color: var(--muted); margin-top: 18px; }
 #learn .l-proto a { color: inherit; }
 @media (min-width: 900px) and (orientation: landscape) {
@@ -115,6 +125,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { left: 0; }
   body.learn.lay-E #learn .l-body, body.learn.lay-home #learn .l-body { width: 100%; max-width: 760px; margin: 0 auto; box-sizing: border-box; }
   #learn .l-dim { height: auto; bottom: 0; width: var(--lw); }
+  #learn .l-top { height: auto; bottom: 0; right: auto; width: var(--lw); padding: 14px; }
   #learn .l-float { right: auto; width: calc(var(--lw) - 24px); max-width: none; }
   #learn .l-body { padding: 20px 24px 10px; }
   #learn canvas.l-strip { height: 110px; }
@@ -125,11 +136,11 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const root = document.createElement('div'); root.id = 'learn';
   root.innerHTML = `<div class="l-bar"><button type="button" class="l-x" aria-label="Close">×</button><div class="l-title"><b></b><span></span></div><div class="l-dots" aria-hidden="true"></div></div>
-<div class="l-dim" hidden></div><div class="l-rings" aria-hidden="true"></div><div class="l-float" hidden></div>
+<div class="l-top"></div><div class="l-dim" hidden></div><div class="l-rings" aria-hidden="true"></div><div class="l-float" hidden></div>
 <div class="l-sheet"><div class="l-body"></div><div class="l-btns"></div></div>`;
   document.body.appendChild(root);
   const E = { title: root.querySelector('.l-title b'), sub: root.querySelector('.l-title span'), dots: root.querySelector('.l-dots'), x: root.querySelector('.l-x'),
-    dim: root.querySelector('.l-dim'), rings: root.querySelector('.l-rings'), float: root.querySelector('.l-float'), body: root.querySelector('.l-body'), btns: root.querySelector('.l-btns') };
+    dim: root.querySelector('.l-dim'), top: root.querySelector('.l-top'), rings: root.querySelector('.l-rings'), float: root.querySelector('.l-float'), body: root.querySelector('.l-body'), btns: root.querySelector('.l-btns') };
 
   // ------------------------------------------------------------------ progress
   const prog = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
@@ -155,16 +166,56 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   function fit(cv) { const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return { w, h, dpr }; }
   // range: [min, max] mV shared by the strips shown together, so they are drawn at one gain (10 mm/mV where it fits)
   const stripRange = (ids) => { let lo = -0.3, hi = 0.5; for (const id of ids) if (id && id !== 'flat') for (const v of STR.strips[id].mv) { if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; };
-  function drawFixedStrip(cv, id, label, range) {
+  // a beat's parts on a unit 4 strip (ms from the strip's start), from the waves the engine marked; the beat shaded is the
+  // first whole one (its R two big squares in)
+  function partSpan(s, name) {
+    const bs = s.beats || [], i = Math.max(0, bs.findIndex((b) => b.r >= 350)), b = bs[i], nx = bs[i + 1];
+    if (!b) return null;
+    const [q0, q1] = b.q, [t0, t1] = b.t, p = b.p || [q0 - 120, q0 - 60];
+    return ({ P: p, PR: [p[1], q0], PRi: [p[0], q0], QRS: b.q, Q: [q0, q0 + 20], R: [q0 + 20, b.r + 15], S: [b.r + 15, q1], ST: [q1, t0], T: [t0, t1],
+      STT: [q1, t1], QT: [q0, t1], after: [t1, nx && nx.p ? nx.p[0] : t1 + 150] })[name] || null;
+  }
+  // opts: label (corner), range, shade (a part's name), count (big squares from one R to the next, how many numbered: true all)
+  function drawFixedStrip(cv, id, label, range, opts = {}) {
     const { w, h, dpr } = fit(cv); if (!w) return; const ctx = cv.getContext('2d');
     const s = id === 'flat' ? { ms: 2, mv: new Array(1500).fill(0), lead: '' } : STR.strips[id];
     const [lo, hi] = range || stripRange([id]);
     const win = s.mv.length * s.ms, mm = w / (win * 0.025), g = Math.min(10, (h * 0.86) / ((hi - lo) * mm)), y0 = h / 2 + ((hi + lo) / 2) * g * mm;
     paper(ctx, w, h, mm);
+    const X = (t) => t * 0.025 * mm;
+    const sp = opts.shade && partSpan(s, opts.shade);
+    if (sp) {
+      ctx.fillStyle = 'rgba(27,111,224,0.18)'; ctx.fillRect(X(sp[0]), 0, X(sp[1]) - X(sp[0]), h);
+      ctx.font = `600 ${12 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; ctx.fillStyle = '#1b6fe0'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(opts.shadeLabel || opts.shade.replace('PRi', 'PR').replace('STT', 'ST–T').replace('after', ''), X((sp[0] + sp[1]) / 2), h - 16 * dpr); ctx.textAlign = 'left';
+    }
+    if (opts.count && s.beats) {
+      const bs = s.beats, i = bs.findIndex((b) => b.r >= 350), a = bs[i], b = bs[i + 1];
+      if (a && b) {
+        const n = Math.round((b.r - a.r) / 200), k = opts.count === true ? n : Math.min(n, opts.count);
+        ctx.strokeStyle = '#1b6fe0'; ctx.lineWidth = 2 * dpr;
+        for (const r of [a.r, b.r]) { ctx.beginPath(); ctx.moveTo(X(r), 0); ctx.lineTo(X(r), h); ctx.stroke(); }
+        ctx.font = `700 ${15 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; ctx.fillStyle = '#1b6fe0'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        for (let j = 0; j < k; j++) { const c = a.r + 200 * j + 100; if (c < b.r) ctx.fillText(String(j + 1), X(c), 4 * dpr); }
+        ctx.textAlign = 'left';
+      }
+    }
     ctx.beginPath(); ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1.3 * dpr, 0.28 * mm); ctx.lineJoin = 'round';
     s.mv.forEach((v, i) => { const x = i * s.ms * 0.025 * mm, y = y0 - v * g * mm; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
     ctx.stroke();
     if (label) { ctx.font = `600 ${11 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; ctx.textBaseline = 'top'; const tw = ctx.measureText(label).width; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(3 * dpr, 3 * dpr, tw + 8 * dpr, 16 * dpr); ctx.fillStyle = '#111'; ctx.fillText(label, 7 * dpr, 5 * dpr); }
+  }
+  // a 12-lead (unit tests): four 2.5 s columns of three leads, and lead II along the bottom
+  function drawTwelve(cv, id) {
+    const { w, h, dpr } = fit(cv); if (!w) return; const ctx = cv.getContext('2d'), E12 = STR.twelve[id];
+    const mm = w / 250, rows = 4, rh = h / rows;
+    paper(ctx, w, h, mm);
+    ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1.1 * dpr, 0.25 * mm); ctx.lineJoin = 'round';
+    const g = Math.min(10, (rh * 0.9) / (3.2 * mm));   // (10 mm/mV where a 3.2 mV row fits)
+    const trace = (mv, x0, y0) => { ctx.beginPath(); mv.forEach((v, i) => { const x = x0 + i * E12.ms * 0.025 * mm, y = y0 - v * g * mm; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke(); };
+    ctx.font = `600 ${10 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; ctx.fillStyle = '#111'; ctx.textBaseline = 'top';
+    E12.cols.forEach((col, k) => col.forEach((n, r) => { const y0 = rh * r + rh * 0.58; trace(E12.seg[n], k * w / 4, y0); ctx.fillText(n, k * w / 4 + 3 * dpr, rh * r + 2 * dpr); }));
+    trace(E12.rhythm, 0, rh * 3 + rh * 0.58); ctx.fillText('II', 3 * dpr, rh * 3 + 2 * dpr);
   }
   // a muscle cell's voltage s ms after it fires (a teaching shape on the model cell's own duration)
   const REST = -85, EARLY = 14;   // (EARLY: just past the upstroke's peak, where the 2.1 question stops the curve)
@@ -348,7 +399,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   // ------------------------------------------------------------------ layouts and the sheet
   const view = {};
   function layout(k) {
-    for (const c of ['A', 'B', 'C', 'D', 'E', 'home']) document.body.classList.toggle(`lay-${c}`, c === k);
+    for (const c of ['A', 'B', 'C', 'D', 'E', 'S', 'home']) document.body.classList.toggle(`lay-${c}`, c === k);
     E.dim.hidden = k !== 'C';
     if (k === 'B') E.float.hidden = false; else E.float.hidden = true;
     if (P.stepKey !== `${P.li}.${P.si}` || P.mode !== 'lesson') { document.body.style.removeProperty('--lh'); P.stepLh = null; }
@@ -361,7 +412,20 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   // the heart always has the top half (phones and upright tablets: the author's rule, 2026-12-04); the sheet's text, strip
   // or graph and buttons the bottom half. P.overflow marks a step whose content does not fit there (it scrolls)
   function fitHeart() { P.overflow = E.body.scrollHeight > E.body.clientHeight + 1; }
-  function clearSheet() { E.body.innerHTML = ''; E.btns.innerHTML = ''; view.strip = view.graph = null; view.paperBox = false; }
+  function clearSheet() { E.body.innerHTML = ''; E.btns.innerHTML = ''; view.strip = view.graph = null; view.paperBox = false; view.fixed = []; }
+  // paper drawn from the fixed strips (unit 4): on top of the screen instead of the heart (layout S), or at the bottom of
+  // the sheet; redrawn when the screen changes size
+  function fixedCanvas(spec, into, cls) {
+    const cv = el('canvas', cls || ''); into.appendChild(cv);
+    const draw = () => (spec.twelve ? drawTwelve(cv, spec.twelve) : drawFixedStrip(cv, spec.strip, spec.label !== undefined ? spec.label : STR.strips[spec.strip].lead, spec.range, spec));
+    view.fixed.push(draw); requestAnimationFrame(draw); return cv;
+  }
+  function topPaper(list) {
+    E.top.innerHTML = ''; if (!list) return;
+    const range = stripRange(list.filter((x) => x.strip).map((x) => x.strip));
+    for (const x of list) { const cv = fixedCanvas({ range, ...x }, E.top); if (list.length === 1 && !x.twelve) cv.className = 'one'; }
+  }
+  addEventListener('resize', () => requestAnimationFrame(() => (view.fixed || []).forEach((f) => f())));
   function bar(title, sub, kind) {
     E.title.textContent = title; E.sub.textContent = sub; E.dots.innerHTML = '';
     if (kind === undefined) return;
@@ -418,11 +482,18 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     E.body.appendChild(el('div', 'l-kind', step.kind));
     E.body.appendChild(stepText(step));
     const part = step.parts && step.parts[P.pi], strip = (part && part.strip) || step.strip;
+    topPaper((part && part.top) || step.top);
+    if (step.card) {
+      const c = step.card; E.body.appendChild(el('div', 'l-card', c.name));
+      if (c.why) { E.body.appendChild(el('div', 'l-card-h', 'Why it matters')); E.body.appendChild(el('p', 'l-card-t', c.why)); }
+      if (c.next) { E.body.appendChild(el('div', 'l-card-h', 'What to do next')); E.body.appendChild(el('p', 'l-card-t', c.next)); }
+    }
     if (step.do) { view.said = el('p', 'l-said', ''); E.body.appendChild(view.said); L.onTap((x, y) => onFreeTap(x, y)); }
     // strips and graphs at the bottom of the sheet
     const media = el('div', 'l-media');
     if (strip) { addStrip(Array.isArray(strip) ? strip : [strip], { big: !!step.paper }, media); view.paperBox = step.paper === 'box'; }
     if (step.graph) { const g = el('canvas', 'l-graph'); view.graph = g; view.graphSpec = step.graph; pm.hist = []; media.appendChild(g); }
+    const fx = (part && part.fixed) || step.fixed; if (fx) fixedCanvas(fx, media, 'l-strip');
     if (media.children.length) E.body.appendChild(media);
     navButtons();
     requestAnimationFrame(fitHeart);
@@ -534,7 +605,10 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     E.body.appendChild(el('div', 'l-kind', step.kind));
     if (step.graph && step.graph.static) { const g = el('canvas', 'l-graph'); g.style.height = '110px'; view.graph = g; view.graphSpec = step.graph; E.body.appendChild(g); }
     E.body.appendChild(el('p', 'l-text', q.ask));
-    choiceCards(q.choices.map((c) => ({ text: c.text, strip: c.strip, graph: c.graph })), (i) => { P.answer = i; navButtons('Check', check, true); });
+    // (with paper on top, the choices' strips are drawn there, lettered, and the choices are words)
+    const onTop = step.layout === 'S';
+    topPaper(onTop ? (step.top || q.choices.map((c, i) => ({ strip: c.strip, label: `${String.fromCharCode(65 + i)}` }))) : null);
+    choiceCards(q.choices.map((c) => ({ text: c.text, strip: onTop ? null : c.strip, graph: c.graph })), (i) => { P.answer = i; navButtons('Check', check, true); });
     navButtons('Check', check, false);
     requestAnimationFrame(fitHeart);
     function check() {
@@ -611,7 +685,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
       });
       return;
     }
-    layout('E');
+    layout(q.top ? 'S' : 'E'); topPaper(q.top || null);
     E.body.appendChild(el('p', 'l-text', q.ask));
     if (q.type === 'choice') {
       choiceCards(q.choices.map((t, i) => ({ text: t, strip: q.strips && q.strips[i] })), (i) => { P.answer = i; E.btns.innerHTML = ''; E.btns.appendChild(button('Check', check, true)); });
@@ -636,7 +710,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     }
   }
   function testScore() {
-    const u = P.unit, n = u.test.length; clearSheet(); layout('E');
+    const u = P.unit, n = u.test.length; clearSheet(); topPaper(null); layout('E');
     bar(`Unit ${u.id} test`, 'Score');
     prog.tests[u.id] = Math.max(prog.tests[u.id] || 0, P.score); save();
     E.body.appendChild(el('div', 'l-kind', u.title));
@@ -655,7 +729,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
 
   // ------------------------------------------------------------------ home: the lesson list
   function home() {
-    P.mode = 'home'; clearSheet(); L && L.onTap(null); run.rings = []; run.pace = null; run.stop = null;
+    P.mode = 'home'; clearSheet(); topPaper(null); L && L.onTap(null); run.rings = []; run.pace = null; run.stop = null;
     layout('home'); bar('Learn', 'ECG course · prototype');
     const h = el('div', 'l-home');
     h.appendChild(el('h2', '', 'Learn the ECG from the heart'));
@@ -674,7 +748,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
       }
       h.appendChild(box);
     }
-    const pr = el('p', 'l-proto'); pr.innerHTML = 'Prototype of units 1–3. <a href="?">Open the simulator</a>';
+    const pr = el('p', 'l-proto'); pr.innerHTML = 'Prototype of units 1–4. <a href="?">Open the simulator</a>';
     h.appendChild(pr);
     E.body.appendChild(h);
     if (L) { run.key = {}; L.fresh(80); L.view('outside'); }

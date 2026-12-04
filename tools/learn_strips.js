@@ -133,6 +133,62 @@ const timing = {};
   timing.vector = { septal: 10, main: peak, late: 78 };
   console.log('timing', JSON.stringify(timing));
 }
+
+// Unit 4: sinus strips at set rates (lead II and the chest leads) with each beat's waves marked, for the paper on top of
+// the screen and the shaded strips; and four 12-leads for the unit test. An R wave sits on a big-square line, so the
+// big squares between beats can be counted. Samples every 4 ms, in mV to 0.01.
+const r2 = (v) => Math.round(v * 100) / 100;
+function rhythm(bpm, { arr, junctional } = {}) {
+  const S = new LH.Sim(M, { seed: 1 }), rec = L.map(() => []);
+  S.onSample((t, x) => { for (let i = 0; i < 12; i++) rec[i].push(x[i]); });
+  if (junctional) { S.setBlock('SAN', 'arrest'); S.setEscapeRates({ junctional, ventricular: 0 }); } else S.setRate(bpm);
+  if (arr) S.setSinusArrhythmia(arr);
+  S.run(13000);
+  return { rec, vent: S.log.vent.map((v) => ({ ...v })), atr: S.log.atrial.map((a) => ({ ...a })) };
+}
+const RUNS4 = {};
+const run4 = (key, ...a) => RUNS4[key] || (RUNS4[key] = rhythm(...a));
+// a strip of `lead` from run `key`, `ms` long, starting two big squares before the first R wave after `after` ms
+function strip4(key, args, lead, ms, after = 1500) {
+  const R = run4(key, ...args), li = L.indexOf(lead), x = R.rec[L.indexOf('II')];
+  const rpk = (v) => { let b = Math.round(v.on), bv = -1e9; for (let t = Math.round(v.on); t <= Math.round(v.last) + 10; t++) if (x[t] > bv) { bv = x[t]; b = t; } return b; };
+  const first = R.vent.find((v) => v.on > after), t0 = rpk(first) - 400, t1 = t0 + ms;
+  const beats = [];
+  for (const v of R.vent) {
+    if (v.on < t0 - 300 || v.on > t1) continue;
+    const a = R.atr.filter((q) => q.on < v.on && q.on > v.on - 400).pop();
+    const base = a ? x[Math.max(0, Math.round(a.on) - 20)] : 0, q1 = v.last, te = v.repEnd;
+    let tp = 0; for (let t = Math.round(q1 + 60); t < te; t++) if (Math.abs(x[t] - base) > Math.abs(tp)) tp = x[t] - base;
+    let ton = q1 + 40; while (ton < te && Math.abs(x[Math.round(ton)] - base) < 0.3 * Math.abs(tp)) ton += 1;
+    const o = (t) => Math.round(t - t0);
+    beats.push({ p: a ? [o(a.on), o(a.last)] : null, q: [o(v.on), o(q1)], r: o(rpk(v)), t: [o(ton), o(te)] });
+  }
+  const mv = R.rec[li].slice(t0, t1).filter((_, i) => i % 4 === 0).map(r2);
+  return { lead, ms: 4, mv, beats };
+}
+const U4 = [
+  ['II-80', 's80', [80], 'II', 3000], ['V1-80', 's80', [80], 'V1', 3000], ['V2-80', 's80', [80], 'V2', 3000], ['V3-80', 's80', [80], 'V3', 3000],
+  ['V4-80', 's80', [80], 'V4', 3000], ['V5-80', 's80', [80], 'V5', 3000], ['V6-80', 's80', [80], 'V6', 3000],
+  ['II-100', 's100', [100], 'II', 3000],
+  ['II-50q', 's50', [50], 'II', 4400], ['II-75q', 's75', [75], 'II', 4400], ['II-100q', 's100', [100], 'II', 4400],
+  ['II-60q', 's60', [60], 'II', 3600], ['II-120q', 's120', [120], 'II', 3600], ['II-j120q', 'j120', [120, { junctional: 120 }], 'II', 3600],
+  ['II-45', 's45', [45], 'II', 6000], ['II-125', 's125', [125], 'II', 6000], ['II-arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }], 'II', 6000],
+  ['II-75t', 's75', [75], 'II', 4000], ['II-150t', 's150', [150], 'II', 4000],
+];
+for (const [id, key, args, lead, ms] of U4) {
+  const s = strip4(key, args, lead, ms), rr = s.beats.map((b) => b.r);
+  out.strips[id] = s;
+  console.log(`u4  ${id.padEnd(9)} R at ${rr.join(', ')} ms; P ${s.beats.filter((b) => b.p).length}/${s.beats.length}`);
+}
+// 12-leads: 10 s; each lead's 2.5 s column (I, II, III | aVR, aVL, aVF | V1–V3 | V4–V6) and lead II for the rhythm strip
+const COLS = [['I', 'II', 'III'], ['aVR', 'aVL', 'aVF'], ['V1', 'V2', 'V3'], ['V4', 'V5', 'V6']];
+out.twelve = {};
+for (const [id, key, args] of [['sinus80', 's80', [80]], ['sinus48', 's48', [48]], ['sinus118', 's118', [118]], ['arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }]]]) {
+  const R = run4(key, ...args), t0 = 2000, seg = {};
+  COLS.forEach((col, k) => { for (const n of col) seg[n] = R.rec[L.indexOf(n)].slice(t0 + k * 2500, t0 + (k + 1) * 2500).filter((_, i) => i % 4 === 0).map(r2); });
+  out.twelve[id] = { ms: 4, cols: COLS, seg, rhythm: R.rec[L.indexOf('II')].slice(t0, t0 + 10000).filter((_, i) => i % 4 === 0).map(r2) };
+  console.log(`u4  12-lead ${id}`);
+}
 out.timing = timing;
 if (bad) { console.error(`${bad} strip(s) do not show what the lessons say: not written`); process.exit(1); }
 fs.writeFileSync(path.join(root, 'src/learn/strips.json'), JSON.stringify(out));

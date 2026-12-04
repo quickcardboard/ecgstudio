@@ -57,13 +57,16 @@ author; this file is the current state. Other documents, only when the task need
 
 ## Open items
 
-- **Course prototype, units 1–3** (2026-12-03, branch `claude/beautiful-hypatia-kf0tl9`, not merged: the author asked for no
+- **Course prototype, units 1–4** (2026-12-03, branch `claude/beautiful-hypatia-kf0tl9`, not merged: the author asked for no
   merge into `milestone-1` until every lesson is done and ready for testing): `index.html?learn` (`&lesson=2.1`,
   `&test=1`), the player `src/learn.js`, the text `src/learn/lessons.json` from the author's storyboard (Google Doc), the
   engine's strips `src/learn/strips.json` (`node tools/learn_strips.js`, rerun after engine changes). Lesson 0 and the
   app shell's tab are not built yet. The author's first edits (units 1–3) are in; DEVELOPMENT.md,
   `claude/beautiful-hypatia-kf0tl9 round 1` to `round 5`. The author's layout rule: with the heart shown (phones, upright
   tablets) the heart has the top half and the text the bottom half; text that would not fit goes back to the author.
+  Screen types (the author, 2026-12-04): half and half, full model, full text; a screen about the strip itself puts the
+  paper (strips, a 12-lead) in the top half instead of the heart (layout `S`). Unit 4 built (round 7); its end card
+  4.4.5 is 29 px too long on an iPhone 13 (with the author).
 - **Antidromic AVRT** (2026-12-01): in the simulator's rhythm menu only; Training never generates it (it reads as VT). Its
   pathway (antegrade-only, 40 ms, ERP 240) is set back to normal on any other rhythm, a shock, or the end of the circuit.
 - **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the

@@ -3911,3 +3911,22 @@ Beats: every paced example is at 80 bpm (`every` 750 ms; it was 800–1400), eve
 
 The unit tests' choice, order and curve questions now behave like the tap-on-the-heart ones (the author's request): a
 right answer says "Correct." and moves to the next question after 1 s; a wrong one shows the answer and waits for Next.
+
+## claude/beautiful-hypatia-kf0tl9 round 7: unit 4, paper on top
+
+Unit 4 (the cardiac cycle and normal sinus rhythm: lessons 4.1–4.4 and the unit test) from the storyboard, with the
+author's edits and conventions. The author's rule for it: a half-and-half screen that needs a strip rather than the heart
+puts the strips in the top half (layout `S` in `src/learn.js`: the heart hidden, `top` lists fixed strips or a 12-lead).
+- `tools/learn_strips.js` also writes the unit's strips: sinus at set rates (lead II, V1–V6 at 80), a junctional rhythm at
+  120, sinus arrhythmia, each beat's waves marked from the engine's own log (atrial and ventricular activation, end of
+  repolarization; the T's start from the trace), the first whole beat's R on a big-square line; and four 12-leads for the
+  test (sinus 80, 48, 118, sinus arrhythmia). The 21 older strips, the sites and the timing are unchanged.
+- Strips can shade one part of a beat (P, PR, Q, R, S, QRS, ST, T, QT, after) and count the big squares between two R
+  waves; 4.1.2 and 4.2.2 stop the beat at each stage with the matching part shaded on a strip at the bottom of the sheet.
+- A question with strips on top letters them A, B, C and its choices are words (4.2.4, 4.3.4, 4.4.4); test questions take
+  `top` too. End cards (`card`: name, why it matters, what to do next).
+- Not built: the blood-flow arrows and valve movement of 4.1.2 (the chambers are tinted instead); the test's part credit
+  for sinus rhythm on question 10; question 9 asks rhythm and first step in one. The junctional strip of 4.4.4 shows a
+  small retrograde P after each QRS, so its choice reads "No P before the QRS".
+- Checks: every unit 4 step, part and test question on an iPhone 13, a Pixel 7 and an iPad Mini fits the bottom half
+  except the end card 4.4.5 on the iPhone 13 (29 px; with the author); units 1–3 unchanged; no page errors.
