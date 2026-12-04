@@ -3941,3 +3941,9 @@ choices are the strips' letters only, side by side; test question 9 a 12-lead of
 feedback A reads "Rate 90" (the storyboard's "Rate 60" was for the old strip). The parts of 4.1.2 and 4.2.2 wait for Next.
 The strips no longer used (50, 60/min, junctional 120, sinus 118 12-lead) are gone. Every unit 4 screen fits on an
 iPhone 13.
+
+## claude/beautiful-hypatia-kf0tl9 round 9: strip answers on a full-text screen
+
+The author: a question whose answers are strips, and that needs no heart, uses the full text layout (E): 4.2.4, 4.3.4 and
+4.4.4 show the question at the top and the strips as the answer rows (no letter-only rows, no strips on top). 4.2.4's
+strips carry no lead name (it was the answer); a wrong answer without text names the right one by its letter.

@@ -1,5 +1,5 @@
 {
-  "note": "The course (src/learn.js, index.html?learn). Text is shown word for word: edit it here. Storyboard: 'ECG course storyboard' (Google Docs), units 1-4, with the author's edits of 2026-12-03. Heart settings per step: view (outside, four, cut, valves, short, below, left, lad, above, fronthigh, ostia, lmsplit, rightpost, lcx, rcapost, sanright), focus (zoom to a site), labels, tint (regions, or region: colour), valves, fibrous (on, hi), translucent, vessels (AO, PA, VC, PV), arteries, leads {show, hi, vector}, speed (1, 0.5, 0.2, 0.1, 0.05), rate, quiet (no beats unless fired), pace (SAN or site:<name> every <ms>), beat (fire once; 'SAN?' carries on the beat already running when its freeze frame is still ahead), stop {from: san|qrs|cell, after}, paused, ring, dim (false: the question's heart not dimmed). Layout S: paper on top instead of the heart: top [{strip, shade, count, label} or {twelve}] (a step's, a part's or a test question's); fixed {strip, shade}: a fixed strip at the bottom of the sheet; shade: P, PR, PRi, Q, R, S, QRS, ST, T, STT, QT, after; card {name, why, next}: an end card. A step's captions: 'list' adds each part's caption to a list. Sites and strips: src/learn/strips.json (tools/learn_strips.js).",
+  "note": "The course (src/learn.js, index.html?learn). Text is shown word for word: edit it here. Storyboard: 'ECG course storyboard' (Google Docs), units 1-4, with the author's edits of 2026-12-03. Heart settings per step: view (outside, four, cut, valves, short, below, left, lad, above, fronthigh, ostia, lmsplit, rightpost, lcx, rcapost, sanright), focus (zoom to a site), labels, tint (regions, or region: colour), valves, fibrous (on, hi), translucent, vessels (AO, PA, VC, PV), arteries, leads {show, hi, vector}, speed (1, 0.5, 0.2, 0.1, 0.05), rate, quiet (no beats unless fired), pace (SAN or site:<name> every <ms>), beat (fire once; 'SAN?' carries on the beat already running when its freeze frame is still ahead), stop {from: san|qrs|cell, after}, paused, ring, dim (false: the question's heart not dimmed). Layout S: paper on top instead of the heart (a question whose answers are strips and needs no heart: full text, E, its choices the strips): top [{strip, shade, count, label} or {twelve}] (a step's, a part's or a test question's); fixed {strip, shade}: a fixed strip at the bottom of the sheet; shade: P, PR, PRi, Q, R, S, QRS, ST, T, STT, QT, after; card {name, why, next}: an end card. A step's captions: 'list' adds each part's caption to a list. Sites and strips: src/learn/strips.json (tools/learn_strips.js).",
   "kinds": ["Set-up", "Teach", "Predict", "Watch", "Explain"],
   "units": [
     {
@@ -495,11 +495,11 @@
                 { "top": [{ "strip": "V4-80" }], "auto": 1500 }, { "top": [{ "strip": "V5-80" }], "auto": 1500 }, { "top": [{ "strip": "V6-80" }], "auto": 1500 },
                 { "top": [{ "strip": "V1-80" }, { "strip": "V2-80" }, { "strip": "V3-80" }, { "strip": "V4-80" }, { "strip": "V5-80" }, { "strip": "V6-80" }] }
               ] },
-            { "kind": "Predict", "layout": "S", "heart": { "view": "outside", "paused": true },
+            { "kind": "Predict", "layout": "E", "heart": { "view": "outside", "paused": true },
               "question": { "ask": "Which strip is V1 from a normal beat?",
                 "choices": [
-                  { "text": "Small r, deep S, small T.", "strip": "V1-80", "correct": true },
-                  { "text": "Tall R, small s, upright T.", "strip": "V6-80", "feedback": "That is V6: the left ventricle depolarizes toward it." },
+                  { "text": "Small r, deep S, small T.", "strip": "V1-80", "label": "", "correct": true },
+                  { "text": "Tall R, small s, upright T.", "strip": "V6-80", "label": "", "feedback": "That is V6: the left ventricle depolarizes toward it." },
                   { "text": "A flat line.", "strip": "flat" }
                 ] } },
             { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "leads": { "show": "all", "vector": false } },
@@ -524,7 +524,7 @@
                 { "text": "QRS: narrow and sharp, less than three small squares.", "top": [{ "strip": "II-100", "shade": "QRS" }] },
                 { "text": "QT: the T ends before halfway to the next beat.", "top": [{ "strip": "II-100", "shade": "QT" }] }
               ] },
-            { "kind": "Predict", "layout": "S", "heart": { "view": "outside", "paused": true },
+            { "kind": "Predict", "layout": "E", "heart": { "view": "outside", "paused": true },
               "question": { "ask": "Which strip has a rate of about 100?",
                 "choices": [
                   { "text": "", "strip": "II-75q", "feedback": "4 squares, 75 BPM." },
@@ -549,7 +549,7 @@
                 { "text": "Faster than 100: sinus tachycardia (fever, pain, exercise, blood loss).", "top": [{ "strip": "II-125", "label": "II · 125/min" }] },
                 { "text": "Speeding up and slowing with breathing: sinus arrhythmia, normal, especially in the young.", "top": [{ "strip": "II-arr", "label": "II · sinus arrhythmia" }] }
               ] },
-            { "kind": "Predict", "layout": "S", "heart": { "view": "outside", "paused": true },
+            { "kind": "Predict", "layout": "E", "heart": { "view": "outside", "paused": true },
               "question": { "ask": "Which strip is sinus tachycardia?",
                 "choices": [
                   { "text": "", "strip": "II-90q", "feedback": "Rate 90: normal." },

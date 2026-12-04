@@ -76,10 +76,9 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
 #learn .l-choices { display: flex; flex-direction: column; gap: 5px; margin: 2px 0 2px; }
 #learn .l-choice { display: block; width: 100%; text-align: left; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--raised); color: var(--fg);
   font: 500 15px/1.35 var(--font-ui); cursor: pointer; touch-action: manipulation; }
-#learn .l-choices.letters { flex-direction: row; flex-wrap: wrap; }
-#learn .l-choices.letters .l-choice { flex: 1 1 0; text-align: center; font-size: 17px; }
-#learn .l-choices.letters .l-letter { font-size: 17px; color: var(--fg); margin: 0; }
-#learn .l-choices.letters .l-fb { flex-basis: 100%; }
+/* full text: a choice that is a strip alone (its letter, then the strip across the row, taller) */
+#learn .l-choice.m.only .l-ct { flex: 0 0 auto; }
+body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 #learn .l-choice .l-letter { font: 600 13px/1 var(--font-data); color: var(--muted); margin-right: 6px; }
 #learn .l-choice canvas { display: block; width: 100%; height: 78px; margin-top: 8px; border-radius: 5px; background: #fff; }
 #learn .l-choice canvas.g { background: #0e1820; height: 70px; }
@@ -612,26 +611,26 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     // (with paper on top, the choices' strips are drawn there, lettered, and the choices are words)
     const onTop = step.layout === 'S';
     topPaper(onTop ? (step.top || q.choices.map((c, i) => ({ strip: c.strip, label: `${String.fromCharCode(65 + i)}` }))) : null);
-    choiceCards(q.choices.map((c) => ({ text: c.text, strip: onTop ? null : c.strip, graph: c.graph })), (i) => { P.answer = i; navButtons('Check', check, true); });
+    choiceCards(q.choices.map((c) => ({ text: c.text, strip: onTop ? null : c.strip, graph: c.graph, label: c.label })), (i) => { P.answer = i; navButtons('Check', check, true); });
     navButtons('Check', check, false);
     requestAnimationFrame(fitHeart);
     function check() {
       const i = P.answer, c = q.choices[i], right = q.choices.findIndex((x) => x.correct);
       markChoices(i, right, c.correct ? (q.right || null) : (c.feedback || null));
-      E.body.appendChild(el('p', `l-verdict ${c.correct ? 'ok' : 'no'}`, c.correct ? 'Correct.' : `The answer: ${q.choices[right].text}`));
+      E.body.appendChild(el('p', `l-verdict ${c.correct ? 'ok' : 'no'}`, c.correct ? 'Correct.' : `The answer: ${q.choices[right].text || `${String.fromCharCode(65 + right)}.`}`));
       navButtons();
       E.body.scrollTop = E.body.scrollHeight;
     }
   }
   function choiceCards(list, onPick) {
     const box = el('div', 'l-choices'); E.body.appendChild(box);
-    if (list.every((c) => !c.text)) box.classList.add('letters');   // (choices that are only the letters of the strips on top: side by side)
     const range = stripRange(list.map((c) => c.strip));
     list.forEach((c, i) => {
       const b = el('button', 'l-choice'); b.type = 'button';
       const ct = el('span', 'l-ct'); ct.appendChild(el('span', 'l-letter', `${String.fromCharCode(65 + i)}.`)); ct.appendChild(document.createTextNode(c.text)); b.appendChild(ct);
       if (c.strip || c.graph) b.classList.add('m');
-      if (c.strip) { const cv = el('canvas'); b.appendChild(cv); requestAnimationFrame(() => drawFixedStrip(cv, c.strip, c.strip === 'flat' ? '' : STR.strips[c.strip].lead, range)); }
+      if (!c.text) b.classList.add('only');
+      if (c.strip) { const cv = el('canvas'); b.appendChild(cv); requestAnimationFrame(() => drawFixedStrip(cv, c.strip, c.strip === 'flat' || c.label !== undefined ? c.label || '' : STR.strips[c.strip].lead, range)); }
       if (c.graph) { const cv = el('canvas', 'g'); b.appendChild(cv); requestAnimationFrame(() => drawMiniGraph(cv, c.graph)); }
       b.addEventListener('click', () => { if (box.dataset.locked) return; for (const x of box.children) x.classList.remove('sel'); b.classList.add('sel'); onPick(i); });
       box.appendChild(b);
