@@ -138,11 +138,12 @@ const timing = {};
 // the screen and the shaded strips; and four 12-leads for the unit test. An R wave sits on a big-square line, so the
 // big squares between beats can be counted. Samples every 4 ms, in mV to 0.01.
 const r2 = (v) => Math.round(v * 100) / 100;
-function rhythm(bpm, { arr, junctional } = {}) {
+function rhythm(bpm, { arr, junctional, af } = {}) {
   const S = new LH.Sim(M, { seed: 1 }), rec = L.map(() => []);
   S.onSample((t, x) => { for (let i = 0; i < 12; i++) rec[i].push(x[i]); });
   if (junctional) { S.setBlock('SAN', 'arrest'); S.setEscapeRates({ junctional, ventricular: 0 }); } else S.setRate(bpm);
   if (arr) S.setSinusArrhythmia(arr);
+  if (af) { S.run(300); S.startArrhythmia('af'); S.setVentricularResponse(bpm); }
   S.run(13000);
   return { rec, vent: S.log.vent.map((v) => ({ ...v })), atr: S.log.atrial.map((a) => ({ ...a })) };
 }
@@ -167,11 +168,11 @@ function strip4(key, args, lead, ms, after = 1500) {
   return { lead, ms: 4, mv, beats };
 }
 const U4 = [
-  ['II-80', 's80', [80], 'II', 3000], ['V1-80', 's80', [80], 'V1', 3000], ['V2-80', 's80', [80], 'V2', 3000], ['V3-80', 's80', [80], 'V3', 3000],
+  ['II-80', 's80', [80], 'II', 3000], ['I-80', 's80', [80], 'I', 3000], ['V1-80', 's80', [80], 'V1', 3000], ['V2-80', 's80', [80], 'V2', 3000], ['V3-80', 's80', [80], 'V3', 3000],
   ['V4-80', 's80', [80], 'V4', 3000], ['V5-80', 's80', [80], 'V5', 3000], ['V6-80', 's80', [80], 'V6', 3000],
   ['II-100', 's100', [100], 'II', 3000],
-  ['II-50q', 's50', [50], 'II', 4400], ['II-75q', 's75', [75], 'II', 4400], ['II-100q', 's100', [100], 'II', 4400],
-  ['II-60q', 's60', [60], 'II', 3600], ['II-120q', 's120', [120], 'II', 3600], ['II-j120q', 'j120', [120, { junctional: 120 }], 'II', 3600],
+  ['II-75q', 's75', [75], 'II', 4400], ['II-100q', 's100', [100], 'II', 4400], ['II-120q', 's120', [120], 'II', 4400],
+  ['II-90q', 's90', [90], 'II', 4000], ['II-110q', 's110', [110], 'II', 4000], ['II-af100q', 'af100', [100, { af: true }], 'II', 4000],
   ['II-45', 's45', [45], 'II', 6000], ['II-125', 's125', [125], 'II', 6000], ['II-arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }], 'II', 6000],
   ['II-75t', 's75', [75], 'II', 4000], ['II-150t', 's150', [150], 'II', 4000],
 ];
@@ -183,7 +184,7 @@ for (const [id, key, args, lead, ms] of U4) {
 // 12-leads: 10 s; each lead's 2.5 s column (I, II, III | aVR, aVL, aVF | V1–V3 | V4–V6) and lead II for the rhythm strip
 const COLS = [['I', 'II', 'III'], ['aVR', 'aVL', 'aVF'], ['V1', 'V2', 'V3'], ['V4', 'V5', 'V6']];
 out.twelve = {};
-for (const [id, key, args] of [['sinus80', 's80', [80]], ['sinus48', 's48', [48]], ['sinus118', 's118', [118]], ['arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }]]]) {
+for (const [id, key, args] of [['sinus80', 's80', [80]], ['sinus48', 's48', [48]], ['af72', 'af72', [72, { af: true }]], ['arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }]]]) {
   const R = run4(key, ...args), t0 = 2000, seg = {};
   COLS.forEach((col, k) => { for (const n of col) seg[n] = R.rec[L.indexOf(n)].slice(t0 + k * 2500, t0 + (k + 1) * 2500).filter((_, i) => i % 4 === 0).map(r2); });
   out.twelve[id] = { ms: 4, cols: COLS, seg, rhythm: R.rec[L.indexOf('II')].slice(t0, t0 + 10000).filter((_, i) => i % 4 === 0).map(r2) };

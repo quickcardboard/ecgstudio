@@ -462,26 +462,26 @@
                   { "text": "T wave.", "feedback": "The T is repolarization; the squeeze starts after the QRS." }
                 ] } },
             { "kind": "Explain", "layout": "A", "heart": { "view": "outside" }, "fixed": { "strip": "II-80" },
-              "text": "Electricity first, then the squeeze. The P leads the atrial squeeze, the QRS leads the ventricular squeeze, and the heart relaxes after the T.",
+              "text": "Stimulus, then contraction. The P leads the atrial contraction, the QRS leads the ventricular contraction, and the heart relaxes after the T wave.",
               "button": "Next lesson" }
           ]
         },
         {
           "id": "4.2", "title": "The normal beat, wave by wave",
           "steps": [
-            { "kind": "Set-up", "layout": "A", "heart": { "view": "cut", "speed": 0.05, "leads": { "show": ["II"], "vector": true } }, "strip": "II",
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "cut", "speed": 0.2, "leads": { "show": ["II"], "vector": true } }, "strip": "II",
               "text": "Now each wave of a normal beat, and why it has its shape in lead II." },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.05, "leads": { "show": ["II"], "vector": true } },
+            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.2, "leads": { "show": ["II"], "vector": true } },
               "mode": "replace", "parts": [
                 { "text": "P: the atria depolarize from the sinus node down and to the left, toward lead II: a small upward bump.", "fixed": { "strip": "II-80", "shade": "P" },
                   "heart": { "beat": "SAN", "stop": { "from": "san", "after": "atria50" } } },
-                { "text": "PR: the AV node holds the wave. Too few cells to draw anything: a flat line.", "fixed": { "strip": "II-80", "shade": "PR" },
+                { "text": "PR: the AV node delays the stimulus. No voltage change as seen by the ECG a flat line.", "fixed": { "strip": "II-80", "shade": "PR" },
                   "heart": { "stop": { "from": "san", "after": "avnHold" }, "ring": ["AVN"] } },
                 { "text": "Q: the septum depolarizes from left to right, a little away from lead II: a small dip (not always seen).", "fixed": { "strip": "II-80", "shade": "Q" },
                   "heart": { "stop": { "from": "qrs", "after": "septal" }, "ring": [] } },
                 { "text": "R: both ventricles depolarize; the big left ventricle pulls toward lead II: the tall spike.", "fixed": { "strip": "II-80", "shade": "R" },
                   "heart": { "stop": { "from": "qrs", "after": "main" } } },
-                { "text": "S: the last parts, at the base, depolarize upward and away: a small dip.", "fixed": { "strip": "II-80", "shade": "S" },
+                { "text": "S: depolarization upwards towards the base: a small dip.", "fixed": { "strip": "II-80", "shade": "S" },
                   "heart": { "stop": { "from": "qrs", "after": "late" } } },
                 { "text": "ST: every ventricular cell is depolarized; nothing is moving: flat.", "fixed": { "strip": "II-80", "shade": "ST" },
                   "heart": { "stop": { "from": "qrs", "after": 170 } } },
@@ -503,7 +503,7 @@
                   { "text": "A flat line.", "strip": "flat" }
                 ] } },
             { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "leads": { "show": "all", "vector": false } },
-              "text": "Every wave has a reason: what depolarized, which way it went, and where the lead sits.",
+              "text": "Every wave describes a region and depolarization/repolarization direction during the cardiac cycle.",
               "button": "Next lesson" }
           ]
         },
@@ -511,9 +511,9 @@
           "id": "4.3", "title": "Rate and intervals by eye",
           "steps": [
             { "kind": "Set-up", "layout": "S", "heart": { "view": "outside", "paused": true }, "top": [{ "strip": "II-100" }],
-              "text": "You do not need a ruler. Count big squares." },
+              "text": "You do not need a calculator or ruler to estimate the heart rate. Count big squares." },
             { "kind": "Teach", "layout": "S", "heart": { "view": "outside", "paused": true },
-              "text": "Rate: count the big squares between two beats. 1 = 300, 2 = 150, 3 = 100, 4 = 75, 5 = 60, 6 = 50. (300 ÷ the number of big squares.)",
+              "text": "Rate: count the big squares between two beats. Divide 300 by the number of big squares and you get the heart rate in BPM",
               "parts": [
                 { "top": [{ "strip": "II-100", "count": 1 }], "auto": 700 }, { "top": [{ "strip": "II-100", "count": 2 }], "auto": 700 },
                 { "top": [{ "strip": "II-100", "count": 3 }] }
@@ -527,12 +527,12 @@
             { "kind": "Predict", "layout": "S", "heart": { "view": "outside", "paused": true },
               "question": { "ask": "Which strip has a rate of about 100?",
                 "choices": [
-                  { "text": "Beats 6 big squares apart.", "strip": "II-50q", "feedback": "6 squares = 50." },
-                  { "text": "Beats 4 big squares apart.", "strip": "II-75q", "feedback": "4 squares = 75." },
-                  { "text": "Beats 3 big squares apart.", "strip": "II-100q", "correct": true }
+                  { "text": "", "strip": "II-75q", "feedback": "4 squares, 75 BPM." },
+                  { "text": "", "strip": "II-100q", "correct": true },
+                  { "text": "", "strip": "II-120q", "feedback": "2.5 squares, 120 BPM." }
                 ] } },
             { "kind": "Explain", "layout": "S", "heart": { "view": "outside", "paused": true }, "top": [{ "strip": "II-100" }],
-              "text": "Rate, PR, QRS and QT, all by eye. Use the numbers only when you are unsure.",
+              "text": "Most of the time, you don’t need a caliper to analyse an ECG.",
               "button": "Next lesson" }
           ]
         },
@@ -540,9 +540,9 @@
           "id": "4.4", "title": "Normal sinus rhythm",
           "steps": [
             { "kind": "Set-up", "layout": "A", "heart": { "view": "outside", "ring": ["SAN"] }, "strip": "II",
-              "text": "When every beat starts at the sinus node and follows the wiring, the rhythm is called sinus rhythm." },
-            { "kind": "Teach", "layout": "S", "heart": { "view": "outside", "paused": true }, "top": [{ "strip": "II-80" }],
-              "text": "You can tell from lead II: a P before every QRS, every P the same shape and upright, and a QRS after every P." },
+              "text": "When every beat starts at the sinus node, the rhythm is called sinus rhythm." },
+            { "kind": "Teach", "layout": "S", "heart": { "view": "outside", "paused": true }, "top": [{ "strip": "I-80" }, { "strip": "II-80" }],
+              "text": "There is a P wave before every QRS, the PR interval is constant, and P waves are upright in leads I and II." },
             { "kind": "Teach", "layout": "S", "heart": { "view": "outside", "paused": true },
               "mode": "replace", "parts": [
                 { "text": "Slower than 60: sinus bradycardia (often normal in athletes and during sleep).", "top": [{ "strip": "II-45", "label": "II · 45/min" }] },
@@ -552,28 +552,26 @@
             { "kind": "Predict", "layout": "S", "heart": { "view": "outside", "paused": true },
               "question": { "ask": "Which strip is sinus tachycardia?",
                 "choices": [
-                  { "text": "P before every QRS, beats 5 big squares apart.", "strip": "II-60q", "feedback": "Rate 60: normal." },
-                  { "text": "P before every QRS, beats 2.5 big squares apart.", "strip": "II-120q", "correct": true },
-                  { "text": "No P before the QRS, beats 2.5 big squares apart.", "strip": "II-j120q", "feedback": "No P before the QRS: not sinus." }
+                  { "text": "", "strip": "II-90q", "feedback": "Rate 90: normal." },
+                  { "text": "", "strip": "II-110q", "correct": true },
+                  { "text": "", "strip": "II-af100q", "feedback": "No P waves: not sinus." }
                 ] } },
             { "kind": "Explain", "layout": "A", "heart": { "view": "outside" },
-              "card": { "name": "Normal sinus rhythm (and sinus bradycardia, sinus tachycardia, sinus arrhythmia)",
-                "why": "The normal rhythm. A fast or slow sinus rhythm is usually the body's response to something.",
-                "next": "Sinus tachycardia: look for the cause (pain, fever, bleeding, dehydration). Sinus bradycardia: fine if the patient is well; check medicines if not." },
+              "card": { "name": "Sinus rhythm is the normal rhythm of the heart. Sinus bradycardia and sinus tachycardia are considered normal as well, unless the patient is symptomatic or are associated with other conditions." },
               "button": "Unit 4 test" }
           ]
         }
       ],
       "test": [
         { "type": "choice", "ask": "The P wave is…", "choices": ["the atria depolarizing", "the ventricles depolarizing", "repolarization", "the AV node"], "answer": 0, "lesson": "4.1" },
-        { "type": "choice", "ask": "During the PR segment…", "choices": ["the AV node holds the beat while the ventricles fill", "the ventricles squeeze", "the atria repolarize", "nothing happens in the heart"], "answer": 0, "lesson": "4.1" },
+        { "type": "choice", "ask": "During the PR segment…", "choices": ["the AV node delays the stimulus as the ventricles fill", "the ventricles squeeze", "the atria repolarize", "nothing happens in the heart"], "answer": 0, "lesson": "4.1" },
         { "type": "choice", "ask": "The ventricles are pushing blood out. Which part of the ECG has just happened?", "choices": ["P", "QRS", "After the T"], "answer": 1, "lesson": "4.1" },
         { "type": "choice", "ask": "Why is the R wave small in V1?", "choices": ["The left ventricle depolarizes away from V1", "V1 is far from the heart", "The atria cover it", "The right ventricle is dead"], "answer": 0, "lesson": "4.2" },
         { "type": "choice", "ask": "Rate?", "top": [{ "strip": "II-75t" }], "choices": ["50", "75", "100", "150"], "answer": 1, "lesson": "4.3" },
         { "type": "choice", "ask": "Rate?", "top": [{ "strip": "II-150t" }], "choices": ["75", "100", "150", "300"], "answer": 2, "lesson": "4.3" },
         { "type": "choice", "ask": "Rhythm?", "top": [{ "twelve": "sinus80" }], "choices": ["Sinus rhythm", "Sinus bradycardia", "Sinus tachycardia", "Not sinus"], "answer": 0, "lesson": "4.4" },
         { "type": "choice", "ask": "Rhythm?", "top": [{ "twelve": "sinus48" }], "choices": ["Sinus rhythm", "Sinus bradycardia", "Sinus tachycardia"], "answer": 1, "lesson": "4.4" },
-        { "type": "choice", "ask": "Rhythm, and the first thing to do?", "top": [{ "twelve": "sinus118" }], "choices": ["Sinus tachycardia: look for the cause", "Sinus tachycardia: shock", "Sinus tachycardia: give a drug to slow it", "Sinus rhythm: nothing"], "answer": 0, "lesson": "4.4" },
+        { "type": "choice", "ask": "Rhythm?", "top": [{ "twelve": "af72" }], "choices": ["Sinus rhythm", "Sinus tachycardia", "Not sinus rhythm, no P waves"], "answer": 2, "lesson": "4.4" },
         { "type": "choice", "ask": "Rhythm?", "top": [{ "twelve": "arr" }], "choices": ["Sinus rhythm", "Sinus arrhythmia"], "answer": 1, "lesson": "4.4" }
       ]
     }

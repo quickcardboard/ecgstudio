@@ -66,7 +66,8 @@ author; this file is the current state. Other documents, only when the task need
   tablets) the heart has the top half and the text the bottom half; text that would not fit goes back to the author.
   Screen types (the author, 2026-12-04): half and half, full model, full text; a screen about the strip itself puts the
   paper (strips, a 12-lead) in the top half instead of the heart (layout `S`). Unit 4 built (round 7); its end card
-  4.4.5 is 29 px too long on an iPhone 13 (with the author).
+  The storyboard is the main Google Doc 'ECG course storyboard' (the '-edits' copy is older); read it again only when the
+  author says it has changed (the author, 2026-12-04).
 - **Antidromic AVRT** (2026-12-01): in the simulator's rhythm menu only; Training never generates it (it reads as VT). Its
   pathway (antegrade-only, 40 ms, ERP 240) is set back to normal on any other rhythm, a shock, or the end of the circuit.
 - **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the

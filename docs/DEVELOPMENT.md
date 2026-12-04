@@ -3930,3 +3930,14 @@ puts the strips in the top half (layout `S` in `src/learn.js`: the heart hidden,
   small retrograde P after each QRS, so its choice reads "No P before the QRS".
 - Checks: every unit 4 step, part and test question on an iPhone 13, a Pixel 7 and an iPad Mini fits the bottom half
   except the end card 4.4.5 on the iPhone 13 (29 px; with the author); units 1–3 unchanged; no page errors.
+
+## claude/beautiful-hypatia-kf0tl9 round 8: unit 4 from the author's latest storyboard
+
+Round 7 was built from a storyboard read earlier in the day; the author had since edited unit 4. Now from the latest:
+new text in 4.1.4, 4.2.2 (PR, S), 4.2.5, 4.3.1, 4.3.2, 4.3.5, 4.4.1, 4.4.2 (with lead I added on top: the P upright in I
+and II), the end card 4.4.5 (one sentence, shown at text size: it now fits), test question 2; 4.2.1 and 4.2.2 at 1/5×;
+4.3.4's strips at 75, 100 and 120/min and 4.4.4's at sinus 90, sinus 110 and atrial fibrillation (about 100); their
+choices are the strips' letters only, side by side; test question 9 a 12-lead of atrial fibrillation at 72. 4.4.4's
+feedback A reads "Rate 90" (the storyboard's "Rate 60" was for the old strip). The parts of 4.1.2 and 4.2.2 wait for Next.
+The strips no longer used (50, 60/min, junctional 120, sinus 118 12-lead) are gone. Every unit 4 screen fits on an
+iPhone 13.

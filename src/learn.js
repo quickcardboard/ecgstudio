@@ -76,6 +76,10 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
 #learn .l-choices { display: flex; flex-direction: column; gap: 5px; margin: 2px 0 2px; }
 #learn .l-choice { display: block; width: 100%; text-align: left; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--raised); color: var(--fg);
   font: 500 15px/1.35 var(--font-ui); cursor: pointer; touch-action: manipulation; }
+#learn .l-choices.letters { flex-direction: row; flex-wrap: wrap; }
+#learn .l-choices.letters .l-choice { flex: 1 1 0; text-align: center; font-size: 17px; }
+#learn .l-choices.letters .l-letter { font-size: 17px; color: var(--fg); margin: 0; }
+#learn .l-choices.letters .l-fb { flex-basis: 100%; }
 #learn .l-choice .l-letter { font: 600 13px/1 var(--font-data); color: var(--muted); margin-right: 6px; }
 #learn .l-choice canvas { display: block; width: 100%; height: 78px; margin-top: 8px; border-radius: 5px; background: #fff; }
 #learn .l-choice canvas.g { background: #0e1820; height: 70px; }
@@ -484,7 +488,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
     const part = step.parts && step.parts[P.pi], strip = (part && part.strip) || step.strip;
     topPaper((part && part.top) || step.top);
     if (step.card) {
-      const c = step.card; E.body.appendChild(el('div', 'l-card', c.name));
+      const c = step.card; E.body.appendChild(el(c.why || c.next ? 'div' : 'p', c.why || c.next ? 'l-card' : 'l-text', c.name));   // (a name alone, a sentence: text size)
       if (c.why) { E.body.appendChild(el('div', 'l-card-h', 'Why it matters')); E.body.appendChild(el('p', 'l-card-t', c.why)); }
       if (c.next) { E.body.appendChild(el('div', 'l-card-h', 'What to do next')); E.body.appendChild(el('p', 'l-card-t', c.next)); }
     }
@@ -621,6 +625,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
   }
   function choiceCards(list, onPick) {
     const box = el('div', 'l-choices'); E.body.appendChild(box);
+    if (list.every((c) => !c.text)) box.classList.add('letters');   // (choices that are only the letters of the strips on top: side by side)
     const range = stripRange(list.map((c) => c.strip));
     list.forEach((c, i) => {
       const b = el('button', 'l-choice'); b.type = 'button';
