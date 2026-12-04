@@ -4097,3 +4097,17 @@ under a ring must be what it rings.
   ring is on the right ventricle in sight, its spot behind).
 - Version: Course v16.
 
+## claude/beautiful-hypatia-kf0tl9 round 16: default views
+
+The author (2026-12-04): apart from teach slides with their own views and the lead lessons (the anterior view), the
+four-chamber cut is the default for explaining and predicting rhythms and conduction, and the four-chamber outside view
+for the coronary arteries; e.g. the artery taps start there and the student turns the heart to find the artery.
+
+- Units 4–5: every slide still on the plain front view (`outside`) is now the cut (29 slides, including those that show
+  strips instead of the heart, so the heart does not swing round between slides); 5.1.1 the cut (5.1.3–5.1.4 keep the
+  four-chamber view the author asked for; 5.4.5 keeps it, the LA appendage ringed is in sight only there).
+- 1.3.4's three artery taps and the unit 1 test's artery tap start from the four-chamber view (before: each turned the
+  heart to its answer); 1.3.5's end card too. Unit 3 (leads) and the teach slides with set views are unchanged.
+- Rings on the changed slides audited (all on what they ring); in 1.3.4's view a tap finds the LAD, the circumflex,
+  the RCA and the left main. Version: Course v17.
+

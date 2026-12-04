@@ -1,5 +1,5 @@
 {
-  "version": "Course v16 (2026-12-04)",
+  "version": "Course v17 (2026-12-04)",
   "note": "The course (src/learn.js, index.html?learn). Text is shown word for word: edit it here. Storyboard: 'ECG course storyboard' (Google Docs), units 1-5, with the author's edits of 2026-12-04. Heart settings per step: view (outside, four, cut, valves, short, below, left, lad, above, fronthigh, ostia, lmsplit, rightpost, lcx, rcapost, sanright), focus (zoom to a site), labels, tint (regions, or region: colour), valves, fibrous (on, hi), translucent, vessels (AO, PA, VC, PV), arteries, leads {show, hi, vector}, speed (1, 0.5, 0.2, 0.1, 0.05), rate, quiet (no beats unless fired), pace (SAN or site:<name> every <ms>), beat (fire once; 'SAN?' carries on the beat already running when its freeze frame is still ahead), stop {from: san|qrs|cell, after}, paused, ring, dim (false: the question's heart not dimmed). Layout S: paper on top instead of the heart (a question whose answers are strips and needs no heart: full text, E, its choices the strips): top [{strip, shade, count, label} or {twelve}] (a step's, a part's or a test question's; on a full-text step, E, the strips fill the sheet under the text, baselines centred, and slots keeps room for strips still to come); a 12-lead is drawn as in Training (phones: swipe limb/chest leads; double-tap: full ECG); fixed {strip, shade}: a fixed strip at the bottom of the sheet; shade: P, PR, PRi, Q, R, S, QRS, ST, T, STT, QT, after; card {name, criteria} (or {items: [{name, criteria}]}): an end card, 'Name. Criteria.' (units 1-4: {name} alone, a sentence); rhythm {type: af|flutter|ectopic|mat|avnrt|avrt|antidromic|sinus, cell, cells, rate, vr, variable, after}; pac {cell, every}; ring AP (the accessory pathway); do.action 'pac' (with hint, said) and afterHeart (the heart after the tap); a test question with heart runs on the live heart. A test question of type 'read' (a 12-lead, from unit 4) is answered by typing, as in Training: key {rhythm, findings, alt}, hint (one per question), explain (the result screen); the terms offered are Training's (src/training_vocab.txt), limited to the units' vocab lists so far. A step's captions: 'list' adds each part's caption to a list. Sites and strips: src/learn/strips.json (tools/learn_strips.js).",
   "kinds": ["Set-up", "Teach", "Predict", "Watch", "Explain"],
   "units": [
@@ -96,12 +96,12 @@
               "text": "The right coronary artery (RCA) wraps around the right side and usually feeds the inferior wall, the right ventricle and the AV node." },
             { "kind": "Predict", "layout": "B", "heart": { "paused": true },
               "tap": { "pick": ["artery"], "items": [
-                { "ask": "Tap the artery that feeds the anterior wall.", "target": ["LAD"], "view": "lad" },
-                { "ask": "Tap the artery that feeds the posterior and inferior wall.", "target": ["RCA"], "view": "rcapost" },
-                { "ask": "Tap the artery that feeds the lateral wall.", "target": ["LCX"], "view": "left" }
+                { "ask": "Tap the artery that feeds the anterior wall.", "target": ["LAD"], "view": "four" },
+                { "ask": "Tap the artery that feeds the posterior and inferior wall.", "target": ["RCA"], "view": "four" },
+                { "ask": "Tap the artery that feeds the lateral wall.", "target": ["LCX"], "view": "four" }
               ],
               "names": { "LAD": "That is the LAD. It feeds the anterior wall and most of the septum.", "LCX": "That is the circumflex. It feeds the lateral wall.", "RCA": "That is the RCA. It feeds the posterior and inferior wall.", "LM": "That is the left main. It splits into the LAD and the circumflex." } } },
-            { "kind": "Explain", "layout": "A", "heart": { "view": "lad", "paused": true, "tint": { "LAD": "gold", "LCX": "teal", "RCA": "violet" } },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "four", "paused": true, "tint": { "LAD": "gold", "LCX": "teal", "RCA": "violet" } },
               "text": "Three major arteries feed three major regions of the heart. LAD to the anterior, circumflex to the lateral, and RCA to the inferior.",
               "button": "Next lesson" }
           ]
@@ -145,7 +145,7 @@
         { "type": "tap", "ask": "Tap the aortic valve.", "pick": ["valve"], "target": ["AOV"], "view": "valves", "lesson": "1.2" },
         { "type": "choice", "ask": "Which chamber has the thickest wall?", "choices": ["Right atrium", "Left atrium", "Right ventricle", "Left ventricle"], "answer": 3, "lesson": "1.1" },
         { "type": "choice", "ask": "What does the fibrous skeleton do to the heart's electrical signal?", "choices": ["Blocks it everywhere except the AV node", "Speeds it up", "Starts it", "Nothing"], "answer": 0, "lesson": "1.2" },
-        { "type": "tap", "ask": "Tap the artery that feeds the inferior wall.", "pick": ["artery"], "target": ["RCA"], "view": "outside", "lesson": "1.3" },
+        { "type": "tap", "ask": "Tap the artery that feeds the inferior wall.", "pick": ["artery"], "target": ["RCA"], "view": "four", "lesson": "1.3" },
         { "type": "choice", "ask": "The LAD feeds…", "choices": ["the anterior wall and most of the septum", "the lateral wall", "the inferior wall", "the right atrium"], "answer": 0, "lesson": "1.3" },
         { "type": "tap", "ask": "Tap the sinus node.", "pick": ["cs"], "target": ["SAN"], "view": "cut", "lesson": "1.4" },
         { "type": "order", "ask": "Put in order the conduction pathway.", "items": ["Sinus node", "Atria", "AV node", "His bundle", "Bundle branches", "Purkinje fibres"], "lesson": "1.4" },
@@ -463,7 +463,7 @@
                   { "text": "QRS.", "correct": true },
                   { "text": "T wave.", "feedback": "The T is repolarization; the squeeze starts after the QRS." }
                 ] } },
-            { "kind": "Explain", "layout": "A", "heart": { "view": "outside" }, "fixed": { "strip": "II-80" },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "cut" }, "fixed": { "strip": "II-80" },
               "text": "Stimulus, then contraction. The P leads the atrial contraction, the QRS leads the ventricular contraction, and the heart relaxes after the T wave.",
               "button": "Next lesson" }
           ]
@@ -490,7 +490,7 @@
                 { "text": "T: repolarization, outside to inside: upright (lesson 3.4).", "fixed": { "strip": "II-80", "shade": "T" },
                   "heart": { "stop": { "from": "qrs", "after": 330 } } }
               ] },
-            { "kind": "Teach", "layout": "E", "heart": { "view": "outside", "paused": true }, "slots": 6,
+            { "kind": "Teach", "layout": "E", "heart": { "view": "cut", "paused": true }, "slots": 6,
               "text": "Across the chest, the R wave grows: small in V1 (the left ventricle depolarizes away from it), tall by V5–V6 (the left ventricle depolarizes toward them).",
               "parts": [
                 { "top": [{ "strip": "V1-80" }], "auto": 1500 },
@@ -500,14 +500,14 @@
                 { "top": [{ "strip": "V1-80" }, { "strip": "V2-80" }, { "strip": "V3-80" }, { "strip": "V4-80" }, { "strip": "V5-80" }], "auto": 1500 },
                 { "top": [{ "strip": "V1-80" }, { "strip": "V2-80" }, { "strip": "V3-80" }, { "strip": "V4-80" }, { "strip": "V5-80" }, { "strip": "V6-80" }] }
               ] },
-            { "kind": "Predict", "layout": "E", "heart": { "view": "outside", "paused": true },
+            { "kind": "Predict", "layout": "E", "heart": { "view": "cut", "paused": true },
               "question": { "ask": "Which strip is V1 from a normal beat?",
                 "choices": [
                   { "text": "Small r, deep S, small T.", "strip": "V1-80", "label": "", "correct": true },
                   { "text": "Tall R, small s, upright T.", "strip": "V6-80", "label": "", "feedback": "That is V6: the left ventricle depolarizes toward it." },
                   { "text": "A flat line.", "strip": "flat" }
                 ] } },
-            { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "leads": { "show": "all", "vector": false } },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "cut", "leads": { "show": "all", "vector": false } },
               "text": "Every wave describes a region and depolarization/repolarization direction during the cardiac cycle.",
               "button": "Next lesson" }
           ]
@@ -515,28 +515,28 @@
         {
           "id": "4.3", "title": "Rate and intervals by eye",
           "steps": [
-            { "kind": "Set-up", "layout": "S", "heart": { "view": "outside", "paused": true }, "top": [{ "strip": "II-100" }],
+            { "kind": "Set-up", "layout": "S", "heart": { "view": "cut", "paused": true }, "top": [{ "strip": "II-100" }],
               "text": "You do not need a calculator or ruler to estimate the heart rate. Count big squares." },
-            { "kind": "Teach", "layout": "S", "heart": { "view": "outside", "paused": true },
+            { "kind": "Teach", "layout": "S", "heart": { "view": "cut", "paused": true },
               "text": "Rate: count the big squares between two beats. Divide 300 by the number of big squares and you get the heart rate in BPM",
               "parts": [
                 { "top": [{ "strip": "II-100", "count": 1 }], "auto": 700 }, { "top": [{ "strip": "II-100", "count": 2 }], "auto": 700 },
                 { "top": [{ "strip": "II-100", "count": 3 }] }
               ] },
-            { "kind": "Teach", "layout": "S", "heart": { "view": "outside", "paused": true },
+            { "kind": "Teach", "layout": "S", "heart": { "view": "cut", "paused": true },
               "mode": "replace", "parts": [
                 { "text": "PR: the P sits close to the QRS, less than one big square.", "top": [{ "strip": "II-100", "shade": "PRi" }] },
                 { "text": "QRS: narrow and sharp, less than three small squares.", "top": [{ "strip": "II-100", "shade": "QRS" }] },
                 { "text": "QT: the T ends before halfway to the next beat.", "top": [{ "strip": "II-100", "shade": "QT" }] }
               ] },
-            { "kind": "Predict", "layout": "E", "heart": { "view": "outside", "paused": true },
+            { "kind": "Predict", "layout": "E", "heart": { "view": "cut", "paused": true },
               "question": { "ask": "Which strip has a rate of about 100?",
                 "choices": [
                   { "text": "", "strip": "II-75q", "feedback": "4 squares, 75 BPM." },
                   { "text": "", "strip": "II-100q", "correct": true },
                   { "text": "", "strip": "II-120q", "feedback": "2.5 squares, 120 BPM." }
                 ] } },
-            { "kind": "Explain", "layout": "S", "heart": { "view": "outside", "paused": true }, "top": [{ "strip": "II-100" }],
+            { "kind": "Explain", "layout": "S", "heart": { "view": "cut", "paused": true }, "top": [{ "strip": "II-100" }],
               "text": "Most of the time, you don’t need a caliper to analyse an ECG.",
               "button": "Next lesson" }
           ]
@@ -544,24 +544,24 @@
         {
           "id": "4.4", "title": "Normal sinus rhythm",
           "steps": [
-            { "kind": "Set-up", "layout": "A", "heart": { "view": "outside", "ring": ["SAN"] }, "strip": "II",
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "cut", "ring": ["SAN"] }, "strip": "II",
               "text": "When every beat starts at the sinus node, the rhythm is called sinus rhythm." },
-            { "kind": "Teach", "layout": "S", "heart": { "view": "outside", "paused": true }, "top": [{ "strip": "I-80" }, { "strip": "II-80" }],
+            { "kind": "Teach", "layout": "S", "heart": { "view": "cut", "paused": true }, "top": [{ "strip": "I-80" }, { "strip": "II-80" }],
               "text": "There is a P wave before every QRS, the PR interval is constant, and P waves are upright in leads I and II." },
-            { "kind": "Teach", "layout": "S", "heart": { "view": "outside", "paused": true },
+            { "kind": "Teach", "layout": "S", "heart": { "view": "cut", "paused": true },
               "mode": "replace", "parts": [
                 { "text": "Slower than 60: sinus bradycardia (often normal in athletes and during sleep).", "top": [{ "strip": "II-45", "label": "II · 45 BPM" }] },
                 { "text": "Faster than 100: sinus tachycardia (fever, pain, exercise, blood loss).", "top": [{ "strip": "II-125", "label": "II · 125 BPM" }] },
                 { "text": "Speeding up and slowing with breathing: sinus arrhythmia, normal, especially in the young.", "top": [{ "strip": "II-arr", "label": "II · sinus arrhythmia" }] }
               ] },
-            { "kind": "Predict", "layout": "E", "heart": { "view": "outside", "paused": true },
+            { "kind": "Predict", "layout": "E", "heart": { "view": "cut", "paused": true },
               "question": { "ask": "Which strip is sinus tachycardia?",
                 "choices": [
                   { "text": "", "strip": "II-90q", "feedback": "Rate 90: normal." },
                   { "text": "", "strip": "II-110q", "correct": true },
                   { "text": "", "strip": "II-af100q", "feedback": "No P waves: not sinus." }
                 ] } },
-            { "kind": "Explain", "layout": "A", "heart": { "view": "outside" },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "cut" },
               "card": { "name": "Sinus rhythm is the normal rhythm of the heart. Sinus bradycardia and sinus tachycardia are considered normal as well, unless the patient is symptomatic or are associated with other conditions." },
               "button": "Unit 4 test" }
           ]
@@ -587,11 +587,11 @@
         {
           "id": "5.1", "title": "An early beat from the atria",
           "steps": [
-            {"kind": "Set-up", "layout": "A", "heart": {"view": "four", "rate": 80, "ring": ["LA"]}, "text": "Sometimes another spot in the atria depolarizes early, before the sinus node."},
-            {"kind": "Teach", "layout": "A", "heart": {"view": "outside", "rate": 80, "pac": {"cell": "site:laa", "every": 4}}, "strip": "II", "text": "It starts somewhere else, so the wave crosses the atria a different way and the P has a different shape. It still goes through the AV node and the conduction system, so the QRS stays narrow."},
+            {"kind": "Set-up", "layout": "A", "heart": {"view": "cut", "rate": 80, "ring": ["LA"]}, "text": "Sometimes another spot in the atria depolarizes early, before the sinus node."},
+            {"kind": "Teach", "layout": "A", "heart": {"view": "cut", "rate": 80, "pac": {"cell": "site:laa", "every": 4}}, "strip": "II", "text": "It starts somewhere else, so the wave crosses the atria a different way and the P has a different shape. It still goes through the AV node and the conduction system, so the QRS stays narrow."},
             {"kind": "Predict", "layout": "C", "heart": {"view": "four", "rate": 80, "paused": true, "ring": ["LA"]}, "question": {"ask": "An early beat starts in the left atrium. What will lead II show for that beat?", "choices": [{"text": "An early P of a different shape, then a narrow QRS.", "correct": true}, {"text": "An early wide QRS with no P.", "feedback": "That would be a beat from the ventricles; this one starts in the atria and uses the wiring."}, {"text": "A normal beat on time."}]}},
             {"kind": "Watch", "layout": "B", "heart": {"view": "four", "rate": 80}, "strip": "II", "do": {"ask": "Tap the left atrium to start an early beat.", "pick": ["tissue"], "accept": ["LA"], "action": "pac", "hint": "Tap the left atrium.", "said": "An early beat starts there…", "wait": 3500}, "afterHeart": {"speed": 0.2, "pac": {"cell": "site:laa", "every": 4}}, "text": "The early P has a different shape; the QRS stays narrow."},
-            {"kind": "Explain", "layout": "A", "heart": {"view": "outside", "rate": 80, "pac": {"cell": "site:laa", "every": 4}}, "strip": "II", "card": {"name": "Premature atrial contraction (PAC).", "criteria": "An early beat that starts from the atrium. Narrow QRS, abnormal P wave if P wave is present."}, "button": "Next lesson"}
+            {"kind": "Explain", "layout": "A", "heart": {"view": "cut", "rate": 80, "pac": {"cell": "site:laa", "every": 4}}, "strip": "II", "card": {"name": "Premature atrial contraction (PAC).", "criteria": "An early beat that starts from the atrium. Narrow QRS, abnormal P wave if P wave is present."}, "button": "Next lesson"}
           ]
         },
         {
@@ -600,7 +600,7 @@
             {"kind": "Set-up", "layout": "A", "heart": {"view": "cut", "rate": 80}, "strip": "II", "text": "In atrial fibrillation, scarred (fibrosed) atria depolarize chaotically, from many spots at once."},
             {"kind": "Teach", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "af", "vr": 100}}, "strip": "II", "text": "No single coordinated wave crosses the atria, so there is no proper P wave. The atria quiver instead of contracting."},
             {"kind": "Teach", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "af", "vr": 100}, "ring": ["AVN"]}, "strip": "II", "text": "The AV node lets some of these through, at random moments. So the ventricles beat at random intervals. The heart rate is irregular."},
-            {"kind": "Predict", "layout": "E", "heart": {"view": "outside", "rate": 80, "paused": true}, "question": {"ask": "No P waves, and the ventricles beat at random. What does lead II look like?", "choices": [{"text": "Regular beats with a P before each.", "strip": "II-80", "feedback": "That is sinus rhythm."}, {"text": "Irregular narrow beats, a wavy baseline, no P waves.", "strip": "II-af", "correct": true}, {"text": "A regular sawtooth baseline.", "strip": "II-fl4", "feedback": "A regular sawtooth comes from one big circling wave: the next lesson."}]}},
+            {"kind": "Predict", "layout": "E", "heart": {"view": "cut", "rate": 80, "paused": true}, "question": {"ask": "No P waves, and the ventricles beat at random. What does lead II look like?", "choices": [{"text": "Regular beats with a P before each.", "strip": "II-80", "feedback": "That is sinus rhythm."}, {"text": "Irregular narrow beats, a wavy baseline, no P waves.", "strip": "II-af", "correct": true}, {"text": "A regular sawtooth baseline.", "strip": "II-fl4", "feedback": "A regular sawtooth comes from one big circling wave: the next lesson."}]}},
             {"kind": "Watch", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "af", "vr": 100}}, "strip": "II", "text": "Irregularly irregular: no pattern at all to the spacing.", "parts": [{"caption": "1×", "auto": 7000}, {"caption": "1/5×", "heart": {"speed": 0.2}}]},
             {"kind": "Explain", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "af", "vr": 100}}, "strip": "II", "card": {"name": "Atrial fibrillation.", "criteria": "Irregular rhythm, no P wave, chaotic baseline."}, "button": "Next lesson"}
           ]
@@ -611,7 +611,7 @@
             {"kind": "Set-up", "layout": "A", "heart": {"view": "cut", "rate": 80, "ring": ["TV"], "valves": ["TV"]}, "text": "In atrial flutter, one wave gets caught in a loop around the tricuspid valve, going round and round, about 300 times per minute."},
             {"kind": "Teach", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "flutter", "vr": 75}, "speed": 0.2, "ring": ["TV"], "valves": ["TV"]}, "strip": "II", "text": "Each lap draws one tooth. The loop never stops, so there is no flat baseline: a sawtooth, clearest in II, III and aVF."},
             {"kind": "Teach", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "flutter", "vr": 75}, "speed": 0.2, "ring": ["AVN"]}, "strip": "II", "text": "The AV node cannot pass five beats a second. It lets one through every second, third or fourth lap. The conduction can also be variable, like atrial fibrillation."},
-            {"kind": "Predict", "layout": "E", "heart": {"view": "outside", "rate": 80, "paused": true}, "question": {"ask": "The atria flutter. What does the lead II baseline look like?", "choices": [{"text": "Flat with a P before each QRS.", "strip": "II-80", "feedback": "Flat with P waves is sinus rhythm."}, {"text": "Wavy and irregular.", "strip": "II-af", "feedback": "That is atrial fibrillation: many small waves, not one loop."}, {"text": "A regular sawtooth, several teeth between narrow QRS complexes.", "strip": "II-fl4", "correct": true}]}},
+            {"kind": "Predict", "layout": "E", "heart": {"view": "cut", "rate": 80, "paused": true}, "question": {"ask": "The atria flutter. What does the lead II baseline look like?", "choices": [{"text": "Flat with a P before each QRS.", "strip": "II-80", "feedback": "Flat with P waves is sinus rhythm."}, {"text": "Wavy and irregular.", "strip": "II-af", "feedback": "That is atrial fibrillation: many small waves, not one loop."}, {"text": "A regular sawtooth, several teeth between narrow QRS complexes.", "strip": "II-fl4", "correct": true}]}},
             {"kind": "Watch", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "flutter", "vr": 75}}, "strip": "II", "mode": "replace", "parts": [{"text": "Four teeth, one QRS."}, {"text": "When every second lap gets through, the teeth hide inside the QRS and T. A regular rate near 150 with odd looking “P” should make you think of flutter.", "heart": {"rhythm": {"type": "flutter", "vr": 150}}}]},
             {"kind": "Explain", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "flutter", "vr": 75}}, "strip": "II", "card": {"name": "Atrial flutter.", "criteria": "Sawtooth baseline, rhythm can be regular or variable conduction."}, "button": "Next lesson"}
           ]
@@ -621,10 +621,10 @@
           "steps": [
             {"kind": "Set-up", "layout": "A", "heart": {"view": "cut", "rate": 80, "ring": ["SAN"]}, "text": "Sometimes a spot in the atria other than the sinus node depolarizes a little faster than it, and takes over every beat. This is ectopic atrial rhythm, or atrial tachycardia."},
             {"kind": "Teach", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "ectopic", "cell": "site:lowra", "rate": 85}, "speed": 0.2, "ring": ["site:lowra"], "leads": {"show": ["II"]}}, "strip": "II", "text": "The wave starts in the inferior right atrium and spreads superiorly, away from lead II: the P wave is inverted in II, III and aVF. It still goes through the AV node and the conduction system, so the QRS stays narrow."},
-            {"kind": "Predict", "layout": "E", "heart": {"view": "outside", "rate": 80, "paused": true}, "question": {"ask": "A spot in the inferior right atrium sets the rhythm at 85 BPM. Which lead II strip shows it?", "choices": [{"text": "Upright P before each narrow QRS.", "strip": "II-s85", "feedback": "Upright P waves in II come from the sinus node."}, {"text": "Inverted P before each narrow QRS, regular.", "strip": "II-ectra", "correct": true}, {"text": "No P waves, irregular.", "strip": "II-af", "feedback": "No P waves and an irregular rhythm: atrial fibrillation."}]}},
+            {"kind": "Predict", "layout": "E", "heart": {"view": "cut", "rate": 80, "paused": true}, "question": {"ask": "A spot in the inferior right atrium sets the rhythm at 85 BPM. Which lead II strip shows it?", "choices": [{"text": "Upright P before each narrow QRS.", "strip": "II-s85", "feedback": "Upright P waves in II come from the sinus node."}, {"text": "Inverted P before each narrow QRS, regular.", "strip": "II-ectra", "correct": true}, {"text": "No P waves, irregular.", "strip": "II-af", "feedback": "No P waves and an irregular rhythm: atrial fibrillation."}]}},
             {"kind": "Watch", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "ectopic", "cell": "site:lowra", "rate": 85, "after": 4000}, "ring": ["site:lowra"]}, "strip": "II", "text": "When the new spot takes over, the P wave turns over; the rate barely changes."},
             {"kind": "Watch", "layout": "A", "heart": {"view": "four", "rate": 80, "rhythm": {"type": "ectopic", "cell": "site:laa", "rate": 85, "after": 4000}, "ring": ["site:laa"]}, "strip": ["I", "II"], "text": "When the stimulus starts in the left atrium, P waves can be upright in lead II, but inverted in lead I."},
-            {"kind": "Explain", "layout": "A", "heart": {"view": "outside", "rate": 80, "rhythm": {"type": "ectopic", "cell": "site:lowra", "rate": 85}}, "strip": "II", "card": {"name": "Ectopic atrial rhythm or atrial tachycardia.", "criteria": "An abnormal P wave (inverted in either lead I or II), P wave before each QRS."}, "button": "Next lesson"}
+            {"kind": "Explain", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "ectopic", "cell": "site:lowra", "rate": 85}}, "strip": "II", "card": {"name": "Ectopic atrial rhythm or atrial tachycardia.", "criteria": "An abnormal P wave (inverted in either lead I or II), P wave before each QRS."}, "button": "Next lesson"}
           ]
         },
         {
@@ -633,8 +633,8 @@
             {"kind": "Set-up", "layout": "A", "heart": {"view": "cut", "rate": 80, "ring": ["site:mat0", "site:mat1", "site:mat2"]}, "text": "Sometimes several spots in the atria take turns starting the beats. When the rate is below 100 BPM, it is called wandering atrial pacemaker. Above 100 it is called multifocal atrial tachycardia."},
             {"kind": "Teach", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "mat", "cells": "site:mat", "rate": 85}, "ring": ["site:mat0", "site:mat1", "site:mat2"]}, "strip": "II", "text": "Each spot draws its own P shape, and the beats come at slightly different times."},
             {"kind": "Predict", "layout": "C", "heart": {"view": "cut", "rate": 80, "paused": true, "ring": ["site:mat0", "site:mat1", "site:mat2"]}, "question": {"ask": "Three spots take turns. What will lead II show?", "choices": [{"text": "One P shape, regular.", "feedback": "One P shape means one starting point."}, {"text": "At least three different P shapes, slightly irregular, narrow QRS.", "correct": true}, {"text": "No P waves at all.", "feedback": "There are P waves; they just change shape."}]}},
-            {"kind": "Watch", "layout": "A", "heart": {"view": "outside", "rate": 80, "rhythm": {"type": "mat", "cells": "site:mat", "rate": 85}}, "strip": "II", "parts": [{"caption": "85 BPM"}, {"caption": "120 BPM", "heart": {"rhythm": {"type": "mat", "cells": "site:mat", "rate": 120}}}]},
-            {"kind": "Explain", "layout": "A", "heart": {"view": "outside", "rate": 80, "rhythm": {"type": "mat", "cells": "site:mat", "rate": 85}}, "strip": "II", "card": {"name": "Wandering atrial pacemaker (under 100 BPM) and multifocal atrial tachycardia (over 100 BPM).", "criteria": "At least 3 different P wave morphologies."}, "button": "Next lesson"}
+            {"kind": "Watch", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "mat", "cells": "site:mat", "rate": 85}}, "strip": "II", "parts": [{"caption": "85 BPM"}, {"caption": "120 BPM", "heart": {"rhythm": {"type": "mat", "cells": "site:mat", "rate": 120}}}]},
+            {"kind": "Explain", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "mat", "cells": "site:mat", "rate": 85}}, "strip": "II", "card": {"name": "Wandering atrial pacemaker (under 100 BPM) and multifocal atrial tachycardia (over 100 BPM).", "criteria": "At least 3 different P wave morphologies."}, "button": "Next lesson"}
           ]
         },
         {
@@ -644,7 +644,7 @@
             {"kind": "Teach", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "avnrt"}, "speed": 0.2, "ring": ["AVN"]}, "strip": "II", "text": "Each lap goes down the conduction system, so the QRS is narrow. The atria are depolarized backwards at the same time, so the P hides inside the QRS. This is called AVNRT."},
             {"kind": "Teach", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "avrt"}, "speed": 0.2, "ring": ["AP"]}, "strip": "II", "text": "With an extra pathway across the fibrous skeleton, the loop can be bigger: down the AV node, back up the pathway. This is called orthodromic AVRT."},
             {"kind": "Teach", "layout": "A", "heart": {"view": "cut", "rate": 60, "rhythm": {"type": "antidromic"}, "speed": 0.5, "ring": ["AP"]}, "strip": "II", "text": "The loop can also travel in the opposite direction, down the accessory pathway, and up the AV node. Ventricular depolarization doesn’t use the conduction system, and QRS is wide. This is antidromic AVRT."},
-            {"kind": "Predict", "layout": "E", "heart": {"view": "outside", "rate": 80, "paused": true}, "question": {"ask": "A loop drives the heart through the conduction system, 180 times a minute. What does lead II show?", "choices": [{"text": "Fast, regular, narrow beats with no clear P.", "strip": "II-avnrt", "correct": true}, {"text": "Fast, wide beats.", "strip": "II-vt", "feedback": "The wave uses the wiring, so the beats are narrow."}, {"text": "Irregular beats with a wavy baseline.", "strip": "II-af", "feedback": "That is AF; this loop is perfectly regular."}]}},
+            {"kind": "Predict", "layout": "E", "heart": {"view": "cut", "rate": 80, "paused": true}, "question": {"ask": "A loop drives the heart through the conduction system, 180 times a minute. What does lead II show?", "choices": [{"text": "Fast, regular, narrow beats with no clear P.", "strip": "II-avnrt", "correct": true}, {"text": "Fast, wide beats.", "strip": "II-vt", "feedback": "The wave uses the wiring, so the beats are narrow."}, {"text": "Irregular beats with a wavy baseline.", "strip": "II-af", "feedback": "That is AF; this loop is perfectly regular."}]}},
             {"kind": "Watch", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "avnrt"}}, "strip": "II", "parts": [{"caption": "AVNRT, about 175 BPM"}, {"caption": "AVRT, about 200 BPM", "heart": {"rhythm": {"type": "avrt"}}}]},
             {"kind": "Explain", "layout": "A", "heart": {"view": "cut", "rate": 80, "rhythm": {"type": "avnrt"}}, "card": {"items": [{"name": "AVNRT.", "criteria": "A reentry loop through the AV node. No P waves seen, heart rate 140-180 BPM."}, {"name": "AVRT.", "criteria": "A reentry loop through the accessory pathway. Heart rate >200 BPM. QRS can be narrow (orthodromic) or wide (antidromic)."}]}, "button": "Unit 5 test"}
           ]

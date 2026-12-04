@@ -72,6 +72,8 @@ author; this file is the current state. Other documents, only when the task need
   result screen (round 14); its walk-through and hints are pop-ups (round 15). Rings: what lies under a ring is what it
   names (round 15: rings on a region go on the part in sight; a hidden spot's ring on the same chamber nearest it in sight;
   `ringaudit` in round 15 checks every ring).
+  Default views (the author, round 16): the four-chamber cut for rhythms and conduction, the four-chamber outside view
+  for the coronary arteries; teach slides with their own views and the lead lessons (anterior view) keep theirs.
   The storyboard is the main Google Doc 'ECG course storyboard' (the '-edits' copy is older); read it again only when the
   author says it has changed (the author, 2026-12-04).
 - **AF is scattered wavelets; the atrial fibrosis condition is gone** (2026-12-04, branch `claude/beautiful-hypatia-kf0tl9`
