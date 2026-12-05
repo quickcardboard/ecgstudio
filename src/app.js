@@ -393,15 +393,26 @@
     resize3D();
   }
 
+  // (the course's heart area: an element as tall as --lh, src/learn.js; 0 where the course does not set it)
+  function learnVisH() {
+    let pr = g3.lhProbe;
+    if (!pr) { pr = g3.lhProbe = document.createElement('div'); pr.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:var(--lh, 0px);visibility:hidden;pointer-events:none'; document.body.appendChild(pr); new ResizeObserver(() => resize3D()).observe(pr); }
+    return pr.offsetHeight;
+  }
   function resize3D() {
     const el = $('pane3d'), w = el.clientWidth, h = el.clientHeight;
     if (!w || !h || !g3.renderer) return;
-    g3.renderer.setSize(w, h, false);
-    g3.camera.aspect = w / h;
+    if (w !== g3.drawWH?.[0] || h !== g3.drawWH?.[1]) { g3.drawWH = [w, h]; g3.renderer.setSize(w, h, false); }
+    // the course (phones, upright tablets): the 3D view keeps its full height under the lesson's sheet, and the heart is
+    // framed in the part above the sheet (its height: --lh, measured). Resizing the view at every change of layout made the
+    // browser throw its drawing surfaces away and make new ones; a Pixel 8 lost the 3D view after a few (2026-12-05)
+    const hv = LEARN ? Math.min(h, Math.max(1, learnVisH() || h)) : h;
+    g3.visH = hv;
+    g3.camera.aspect = w / hv;
     // tall, narrow views (the full-screen heart on a phone) keep the width of the
     // two-pane framing: the vertical field of view widens instead of cropping the sides
     const FIT = 0.85;
-    g3.camera.fov = w / h < FIT ? 2 * Math.atan(Math.tan(16 * Math.PI / 180) * FIT / (w / h)) * 180 / Math.PI : 32;
+    g3.camera.fov = w / hv < FIT ? 2 * Math.atan(Math.tan(16 * Math.PI / 180) * FIT / (w / hv)) * 180 / Math.PI : 32;
     // (the heart no longer moves aside when the control panel opens: it jumped each time a menu opened or closed on larger
     // screens; the panel covers it instead (the author, 2026-11-27))
     // centre the heart in the space between the tab row above and the view bar below, measured (it was shifted down by 6% of
@@ -411,9 +422,9 @@
     const top = tb && tb.offsetHeight ? Math.max(0, tb.getBoundingClientRect().bottom - pr.top) : 0;
     const bot = vbar && vbar.offsetHeight ? Math.max(0, pr.bottom - vbar.getBoundingClientRect().top) : 0;
     const down = Math.round((top - bot) / 2);
-    g3.camera.setViewOffset(w, h, 0, -down, w, h);
+    g3.camera.setViewOffset(w, hv, 0, -down, w, h);   // (the frame w × hv at the top; the view goes on below it, under the sheet)
     g3.camera.updateProjectionMatrix();
-    if (LEARN && g3.learnRefit && (w !== g3.learnWH?.[0] || h !== g3.learnWH?.[1])) { g3.learnWH = [w, h]; g3.learnRefit(); }   // (the course: the view refits its pane when the pane changes size)
+    if (LEARN && g3.learnRefit && (w !== g3.learnWH?.[0] || hv !== g3.learnWH?.[1])) { g3.learnWH = [w, hv]; g3.learnRefit(); }   // (the course: the view refits its pane when the pane changes size)
   }
 
   function decodeB64(s, Type) {
@@ -3341,6 +3352,8 @@ body.only .chips { margin-top: 0; }
   // ---------------------------------------------------------------------------
   function learnApi() {
     const cv = () => $('c3d').getBoundingClientRect();
+    // (the part of the view above the lesson's sheet: where the heart is framed, and what can be seen and tapped)
+    const vis = () => { const r = cv(), h = Math.min(r.height, g3.visH || r.height); return { left: r.left, top: r.top, width: r.width, height: h, right: r.right, bottom: r.top + h }; };
     const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
     const toPage = (w) => { const p = w.clone().project(g3.camera), r = cv(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height, z: p.z }; };
     const heartPage = (p) => toPage(V(p).applyMatrix4(g3.inner.matrixWorld));
@@ -3348,7 +3361,7 @@ body.only .chips { margin-top: 0; }
     // chamber, cut away) or lands on something else, the region's visible spot nearest to it, a fingertip of it all round
     const ringMemo = {};
     function regionInSight(name, p0, cell0) {
-      const r = cv(), f = cell0 === undefined ? REGION[name] : (c) => A.label[c] === A.label[cell0] && !!A.epi[c];
+      const r = vis(), f = cell0 === undefined ? REGION[name] : (c) => A.label[c] === A.label[cell0] && !!A.epi[c];
       const key = [g3.camera.position.toArray(), g3.camera.quaternion.toArray(), g3.world.quaternion.toArray(), g3.inner.position.toArray(), ui.cutFrac, ui.view, r.width, r.height, r.left, r.top].join();
       const m = ringMemo[name];
       if (m && m.key === key) return m.cell === null ? null : m.cell < 0 ? p0 : heartPage([A.pos[3 * m.cell], A.pos[3 * m.cell + 1], A.pos[3 * m.cell + 2]]);
@@ -3596,10 +3609,10 @@ body.only .chips { margin-top: 0; }
         fit(); fit();
         const tags = ui.leads && g3.leadShow ? g3.labels.filter((l) => l.view === 'leads' && l.set === 'book' && l.lead && g3.leadShow.has(l.lead)) : [];
         if (tags.length) {
-          const r = cv();
+          const r = vis(), H = cv().height;
           for (let it = 0; it < 5; it++) {
             let m = 0;
-            for (const l of tags) { const q = l.pos.clone().applyMatrix4(g3.leads.matrixWorld).project(cam); m = Math.max(m, Math.abs(q.x) / (1 - 2 * 30 / r.width), Math.abs(q.y) / (1 - 2 * 18 / r.height)); }
+            for (const l of tags) { const q = l.pos.clone().applyMatrix4(g3.leads.matrixWorld).project(cam), y = ((1 - q.y) / 2 * H - r.height / 2) / (r.height / 2); m = Math.max(m, Math.abs(q.x) / (1 - 2 * 30 / r.width), Math.abs(y) / (1 - 2 * 18 / r.height)); }
             if (!(m > 1.02)) break;   // (only ever farther: the view's own distance is the closest)
             d *= m; place(d);
           }
@@ -3722,7 +3735,7 @@ body.only .chips { margin-top: 0; }
         }
         if (!p) return null;
         if (any) return p;
-        const r = cv(); if (p.z > 1 || p.x < r.left || p.x > r.right || p.y < r.top || p.y > r.bottom) return null;
+        const r = vis(); if (p.z > 1 || p.x < r.left || p.x > r.right || p.y < r.top || p.y > r.bottom) return null;
         return p;
       },
       // what a tap at page point (x, y) lands on: { kind, id, cell } (null: empty space)

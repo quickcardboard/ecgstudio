@@ -17,7 +17,7 @@
 body.learn header.top, body.learn #paneEcg, body.learn #divider, body.learn #mTabs, body.learn #controls, body.learn .viewbar, body.learn #mMenu,
 body.learn #pane3d > :not(#c3d):not(#labels) { display: none !important; }
 body.learn { --lbar: calc(env(safe-area-inset-top, 0px) + 52px); --lh: calc((100% - var(--lbar)) * 0.5); background: var(--bg); }
-body.learn #pane3d { position: fixed !important; left: 0; right: 0; top: var(--lbar); height: var(--lh); width: auto !important; flex: none !important; border: 0; border-radius: 0; z-index: 1; }
+body.learn #pane3d { position: fixed !important; left: 0; right: 0; top: var(--lbar); bottom: 0; height: auto !important; width: auto !important; flex: none !important; border: 0; border-radius: 0; z-index: 1; }
 body.learn.lay-B { --lh: calc(100% - var(--lbar) - var(--lstrip, 96px)); }
 body.learn.lay-E #pane3d, body.learn.lay-home #pane3d, body.learn.lay-S #pane3d, body.learn.lay-K #pane3d { visibility: hidden; }
 body.learn.lay-K { --lh: max(170px, calc(100% - var(--lbar) - var(--lkb, 360px))); }   /* a typed answer: the ECG on top, the answer and keyboard below at their own height */

@@ -4210,3 +4210,23 @@ view 0.4 MB. The draw ran every animation frame, paused or not: on a 120 Hz scre
   not lost the view (it has no course yet).
 - `ECGStudioApp.scene` added for tests. Course v22.
 
+
+## claude/beautiful-hypatia-kf0tl9 round 22
+
+The Pixel 8 lost the 3D view again in the course (from unit 3 into unit 4), never in the simulator or the app, even in VF
+with the cut view turning. Measured: the simulator's canvas keeps one size; the course resized it at almost every step
+(the heart's area changes with the layout: full heart, half and half, text only; e.g. 618×591 ↔ 618×1063 on a Pixel 7),
+and each resize makes the browser throw away its drawing surfaces and allocate new ones. The author's choice: keep the
+layouts as they look, with one fixed canvas.
+
+- `src/learn.js`: the course's 3D pane is fixed from the top bar to the bottom of the screen, whatever the layout; the
+  lesson's sheet covers its lower part.
+- `src/app.js` (`resize3D`): the renderer is resized only when the pane's size changes (turning the device, a window
+  resize). The heart is framed in the visible part above the sheet (`--lh`, measured by a hidden probe element):
+  the camera's aspect and field of view come from that part, and `setViewOffset` draws the frame at the top with the
+  view continuing below it. The learn API's checks of what is in sight (regions, the lead tags, ring points) use the
+  visible part.
+- Checked (Chromium, Pixel 7, iPad Mini, Pixel 7 sideways): one canvas size per device across the steps and the unit 1
+  test; the 6.1.5 ring tap works; the heart's framing matches v22. Headless full-page screenshots of the larger canvas can
+  show empty areas; the canvas's own frames read back correct, and frames the loop skips make no WebGL calls.
+- Course v23.

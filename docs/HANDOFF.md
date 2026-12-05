@@ -59,6 +59,7 @@ author; this file is the current state. Other documents, only when the task need
 
 - **WebGL context loss** (2026-12-05, round 20): the page says the 3D view stopped and reloads where the student was; a
   Pixel 8 lost the course's heart repeatedly (cause not found; Chrome then blocks 3D for the site until it restarts).
+- **Course canvas fixed size** (2026-12-05, round 22): the course's 3D canvas no longer resizes with the layout (each resize reallocated GPU surfaces; suspected cause of the Pixel 8's lost 3D view); the heart is framed above the sheet with `setViewOffset`. Not yet confirmed on the phone.
 - **Course prototype, units 1–6** (2026-12-03; unit 6, ventricular rhythms, 2026-12-04, round 19, branch `claude/beautiful-hypatia-kf0tl9`, not merged: the author asked for no
   merge into `milestone-1` until every lesson is done and ready for testing): `index.html?learn` (`&lesson=2.1`,
   `&test=1`), the player `src/learn.js`, the text `src/learn/lessons.json` from the author's storyboard (Google Doc), the
