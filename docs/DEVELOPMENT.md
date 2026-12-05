@@ -4264,3 +4264,46 @@ v22, so without rounds 22–24). Measured: the course drew the hidden heart at t
 
 - `src/app.js`: the course's screens that hide the heart (the lesson list, full text, paper on top, a typed answer:
   `lay-home/E/S/K`) do not draw it (Chromium, Pixel 7: 0 frames in 2 s on the list; heart steps unchanged). Course v25.
+
+## claude/beautiful-hypatia-kf0tl9 round 26
+
+The author's list on Course v25 (their step numbers count the old five kind-dots: set-up 1, teach 2, predict 3, watch 4,
+explain 5).
+
+- Player (`src/learn.js`):
+  - The header dots now show one dot per screen of the lesson (no five-dot limit). When they do not fit beside the
+    title, they become a "2 / 11" counter.
+  - The tap screens laid out half and half show their kind heading (Predict, Watch…) in the sheet.
+  - A small speed word sits at the heart's lower right (½×, ⅕×, 1×). It is not tappable, and it is hidden while paused
+    and on the screens without the heart.
+  - Guard: if a tap sets off fibrillation, flutter or VT (or a fast run) that the screen is not teaching, the heart is
+    shocked and the screen's rhythm restarts after 1 s, with a short note. Checked: VF started behind 6.1.2 is shocked.
+- `src/app.js`: the lead-tag fit uses the tags' base positions, so highlighting leads no longer moves the camera. On
+  3.1.2 the sinus node stays at the same screen point through all six parts (before, it moved once by 4–6 px).
+  `inducing()` stays true while a re-entry run is being started.
+- `src/learn/lessons.json` (Course v26):
+  - Unit 2: the SA/AV teach curves use AV 45/min (not a multiple of the SA rate). Test: Q4 A "It is refractory", Q5
+    "Which part of the heart normally sets the rate?", Q7 "Tap the location of a back-up pacemaker."
+  - Unit 3:
+    - 3.2's teach speed is ⅕, and its asks read "The same beat: what will aVR show?"
+    - A new Watch screen after 3.2's Watch: the quiet heart; tapping the muscle starts a beat and leads I, aVF and aVR
+      draw it.
+    - 3.3's septum text was rewritten.
+    - 3.5's regions are on separate lines, and the anterior answer is V3–V4.
+    - 3.6.2: "Five small squares make up a big square…".
+    - Test Q2: "Tap the chest lead over the right ventricle."
+  - Unit 4: full wave names throughout the course (P wave, QRS complex, T wave, ST segment, QT interval…; about 70
+    strings). 4.1.2 and 4.1.3 use "QRS complex".
+  - Unit 5: 5.2's ⅕-speed watch screen was dropped.
+  - Unit 6:
+    - The four-chamber cut is the default view (the course note says so for later units).
+    - 6.1's PVCs come every third beat, so the strip shows them; the manual bigeminy screen was dropped.
+    - The VT focus moved from `site:vt` (it often did not capture: the strip showed sinus beats) to `site:spot`
+      (left-ventricular muscle on the cut). It gives wide, alike complexes with a discordant T wave.
+    - 6.4.3 asks "What can lead II look like for ventricular fibrillation?"
+    - Test Q2, Q7 and Q9 are typed 12-lead reads (PVC with sinus given, torsades, VF), each with a hint and an
+      explanation.
+- `tools/learn_strips.js`: the 12-lead list adds `pvc80`, `tdp` and `vf` (from 2 s); `src/learn/strips.json` was
+  regenerated (other strips unchanged).
+- Checked: Pixel 7 (the dots and the counter, the speed word, 3.2's new screen, 3.5.2, unit 6 in the cut view, 6.2.2's
+  strip, the unit 6 test 12-leads).

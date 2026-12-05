@@ -63,6 +63,14 @@ author; this file is the current state. Other documents, only when the task need
 - **Phones sideways** (2026-12-05, round 23): the lessons and Training show "Turn your phone upright" (the full-screen 12-lead excepted); the simulator still works sideways.
 - **No full-model view** (2026-12-05, round 24): the course's tap steps and test taps are half and half, the ask in the sheet.
 - **Hidden heart not drawn** (2026-12-05, round 25): the course does not draw the 3D view on screens that hide it (the lesson list among them, where the Pixel 8 lost it on v22). Phone test pending.
+- **Course v26** (2026-12-05, round 26):
+  - Dots: one per screen, or an "n / N" counter when they do not fit.
+  - A speed word on heart screens.
+  - The arrhythmia guard: shock, then restart the screen's rhythm.
+  - Four-chamber cut by default from unit 6.
+  - Full wave names.
+  - 6.2's VT focus now captures.
+  - Typed 12-leads in unit 6 test Q2/Q7/Q9.
 - **Course prototype, units 1–6** (2026-12-03; unit 6, ventricular rhythms, 2026-12-04, round 19, branch `claude/beautiful-hypatia-kf0tl9`, not merged: the author asked for no
   merge into `milestone-1` until every lesson is done and ready for testing): `index.html?learn` (`&lesson=2.1`,
   `&test=1`), the player `src/learn.js`, the text `src/learn/lessons.json` from the author's storyboard (Google Doc), the

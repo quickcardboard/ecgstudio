@@ -3518,7 +3518,9 @@ body.only .chips { margin-top: 0; }
       sanCell: () => M.sanCell,
       // AVNRT/AVRT being started: until the extrastimulus has gone in and the loop's first lap is under way (a lesson runs
       // that part at 1×; a trial that fails tries again at the lesson's speed)
-      inducing: () => !!ui.avnrt && (ui.avnrt.stimAt === undefined || S.t < ui.avnrt.stimAt + 350),
+      // (true until the loop is confirmed running, or given up: the course plays it at 1× until then; it was false 350 ms
+      // after each try, so the lesson slowed down between tries, the author 2026-12-05)
+      inducing: () => !!ui.avnrt,
       // the whole heart at rest (no cell depolarized or repolarizing): a new beat can start cleanly
       atRest() { for (let c = 0; c < M.nVox; c++) if (S.tAct[c] > 0 && S.t - S.tAct[c] < S.apd[c] + 0.35 * (S.repW[c] || 100) + 60) return false; return true; },
       // a new simulation at the same settings, everything at rest (a step that starts its own beat after Back)
@@ -3610,12 +3612,13 @@ body.only .chips { margin-top: 0; }
           vs.rolled = true;
         }
         fit(); fit();
+        // (each tag fitted as if highlighted, 1.12× out: highlighting one lead after another does not move the camera, 3.1.2)
         const tags = ui.leads && g3.leadShow ? g3.labels.filter((l) => l.view === 'leads' && l.set === 'book' && l.lead && g3.leadShow.has(l.lead)) : [];
         if (tags.length) {
           const r = vis(), H = cv().height;
           for (let it = 0; it < 5; it++) {
             let m = 0;
-            for (const l of tags) { const q = l.pos.clone().applyMatrix4(g3.leads.matrixWorld).project(cam), y = ((1 - q.y) / 2 * H - r.height / 2) / (r.height / 2); m = Math.max(m, Math.abs(q.x) / (1 - 2 * 30 / r.width), Math.abs(y) / (1 - 2 * 18 / r.height)); }
+            for (const l of tags) { const q = (l.base || l.pos).clone().multiplyScalar(1.12).applyMatrix4(g3.leads.matrixWorld).project(cam), y = ((1 - q.y) / 2 * H - r.height / 2) / (r.height / 2); m = Math.max(m, Math.abs(q.x) / (1 - 2 * 30 / r.width), Math.abs(y) / (1 - 2 * 18 / r.height)); }
             if (!(m > 1.02)) break;   // (only ever farther: the view's own distance is the closest)
             d *= m; place(d);
           }

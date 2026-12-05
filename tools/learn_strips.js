@@ -334,8 +334,8 @@ const COLS = [['I', 'II', 'III'], ['aVR', 'aVL', 'aVF'], ['V1', 'V2', 'V3'], ['V
 out.twelve = {};
 for (const [id, key, args] of [['sinus80', 's80', [80]], ['sinus48', 's48', [48]], ['af72', 'af72', [72, { af: true }]], ['arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }]],
   ...['af100', 'fl4', 'avnrt', 's120', 'ectra', 'mat120', 'pac80', 'lbbb75', 'vt180'].map((k) => [k, k, U5RUN[k]]),
-  ...['vbig80', 'vtrig80', 'coup80', 'nsvt80', 'rbbb80', 'afpvc'].map((k) => [k, k, U6RUN[k]])]) {
-  const R = run4(key, ...args), a1 = (U5RUN[key] && U5RUN[key][1]) || {}, t0 = a1.flutter || a1.induce ? 4500 : U5RUN[key] || U6RUN[key] ? 2500 : 2000, seg = {};
+  ...['vbig80', 'vtrig80', 'coup80', 'nsvt80', 'rbbb80', 'afpvc', 'pvc80', 'tdp', 'vf'].map((k) => [k, k, U6RUN[k]])]) {   // (pvc80, tdp, vf: the unit 6 test's 12-leads, 2026-12-05)
+  const R = run4(key, ...args), a1 = (U5RUN[key] && U5RUN[key][1]) || {}, t0 = a1.flutter || a1.induce || key === 'tdp' || key === 'vf' ? 4500 : U5RUN[key] || U6RUN[key] ? 2500 : 2000, seg = {};   // (torsades and VF start at 2 s)
   COLS.forEach((col, k) => { for (const n of col) seg[n] = R.rec[L.indexOf(n)].slice(t0 + k * 2500, t0 + (k + 1) * 2500).filter((_, i) => i % 4 === 0).map(r2); });
   out.twelve[id] = { ms: 4, cols: COLS, seg, rhythm: R.rec[L.indexOf('II')].slice(t0, t0 + 10000).filter((_, i) => i % 4 === 0).map(r2) };
   console.log(`u4  12-lead ${id}`);
