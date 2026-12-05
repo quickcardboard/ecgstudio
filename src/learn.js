@@ -499,7 +499,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (ch('pvc', eff.pvc)) run.pvcs = eff.pvc ? { cell: siteCell(eff.pvc.cell), every: eff.pvc.every || 4, n: 0, seen: L.sim.log.vent.length } : null;
     L.speed(eff.speed); run.speed = eff.speed; run.fastInd = false;
     run.pace = eff.pace ? { cell: eff.pace === 'SAN' ? L.sanCell() : siteCell(eff.pace), every: eff.every || 1000 } : null;
-    if (layer.pace && run.paceKey !== JSON.stringify([layer.pace, layer.every])) { run.paceKey = JSON.stringify([layer.pace, layer.every]); run.lastPace = L.sim.t - (eff.every || 1000) + 250; }
+    if (layer.pace && run.paceKey !== JSON.stringify([layer.pace, layer.every])) { run.paceKey = JSON.stringify([layer.pace, layer.every]); run.lastPace = L.sim.t - (eff.every || 1000) + (isStep ? 250 : 0); }   // (a part's pacing: its first beat at once)
     if (!eff.pace) run.paceKey = null;
     run.rings = eff.ring || [];
     if (layer.beat) { const c = layer.beat === 'SAN' ? L.sanCell() : siteCell(layer.beat); L.stimulate(c); run.beatT0 = L.sim.t; }
@@ -1130,9 +1130,14 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   const wait = setInterval(() => {
     if (!window.ECGStudioApp || !window.ECGStudioApp.learn) return;
     clearInterval(wait); L = window.ECGStudioApp.learn;
-    window.ECGLearn = { P, run, start: startLesson, test: startTest, testQ: (i) => { P.qi = i; testQuestion(); }, home, data: DATA };   // (for tests)
+    // (where: the step or test question the student is on, for a reload after the browser took the 3D view back, src/app.js)
+    const where = () => (P.mode === 'lesson' ? { lesson: cur().lesson.id, si: P.si } : P.mode === 'test' ? { test: P.unit.id, qi: P.qi, score: P.score, misses: P.misses.map((q) => P.unit.test.indexOf(q)) } : {});
+    window.ECGLearn = { P, run, start: startLesson, test: startTest, testQ: (i) => { P.qi = i; testQuestion(); }, home, data: DATA, where };   // (for tests)
     const m = /(?:^|[?&])lesson=([\d.]+)/.exec(location.search), tm = /(?:^|[?&])test=(\d+)/.exec(location.search);
-    if (m) startLesson(m[1]); else if (tm) startTest(+tm[1]); else home();
+    let back = null; try { back = JSON.parse(sessionStorage.getItem('learnResume') || 'null'); sessionStorage.removeItem('learnResume'); } catch (e) { back = null; }
+    if (back && back.lesson) startLesson(back.lesson, back.si || 0);
+    else if (back && back.test) { startTest(back.test); P.score = back.score || 0; P.misses = (back.misses || []).map((i) => P.unit.test[i]).filter(Boolean); if (back.qi) { P.qi = back.qi; testQuestion(); } }
+    else if (m) startLesson(m[1]); else if (tm) startTest(+tm[1]); else home();
     requestAnimationFrame(frame);
   }, 100);
 })();

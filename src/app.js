@@ -54,7 +54,7 @@
     $('loading').hidden = true;
     // handle for automation (tests, future quiz mode): simulator, model and a projector
     window.ECGStudioApp = {
-      get sim() { return S; }, model: M, perf, quality: Q,
+      get sim() { return S; }, model: M, perf, quality: Q, get gl() { return g3.renderer && g3.renderer.info; },
       ischemia: {
         narrow(node) { captureRef(); const id = S.addStenosis(node); if (!ui.ischH) setIschTime(1); else S.setIschemiaTime(ui.ischH); recolorIschemia(); renderIschList(); return id; },
         occlude(node) { captureRef(); const id = S.addOcclusion(node); if (!ui.ischH) setIschTime(1); else S.setIschemiaTime(ui.ischH); recolorIschemia(); renderIschList(); return id; },
@@ -333,12 +333,30 @@
   // ---------------------------------------------------------------------------
   // 3D view
   // ---------------------------------------------------------------------------
+  function reloadHeart() {
+    try {
+      if (window.ECGLearn && window.ECGLearn.where) sessionStorage.setItem('learnResume', JSON.stringify(window.ECGLearn.where()));
+      else if (!LEARN) history.replaceState(null, '', scenarioLink());
+    } catch (e) { /* (a reload all the same) */ }
+    location.reload();
+  }
   function init3D() {
     const canvas = $('c3d');
     const R = g3.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     R.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
     R.localClippingEnabled = true;
     R.setClearColor(0x13202b, 1);
+    // the browser can take the 3D view back (a phone's graphics chip resetting, memory running short): the heart froze or
+    // turned into the browser's sad face and stayed so. Say so, and reload where the student was (the course at the same
+    // step, the simulator with its scenario); at once if the browser gives the view back by itself
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault(); console.warn('WebGL context lost');
+      const box = $('loading'); box.hidden = false;
+      box.querySelector('b').textContent = 'The 3D view stopped';
+      setLoading('The browser took the 3D view back (this can happen on phones). Reload to carry on where you were.');
+      if (!box.querySelector('.lostBtn')) { const b = document.createElement('button'); b.className = 'lostBtn'; b.textContent = 'Reload'; b.addEventListener('click', reloadHeart); box.querySelector('.sheet').appendChild(b); }
+    });
+    canvas.addEventListener('webglcontextrestored', () => reloadHeart());
     const scene = g3.scene = new THREE.Scene();
     const cam = g3.camera = new THREE.PerspectiveCamera(32, 1, 1, 3000);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3040, 0.75));

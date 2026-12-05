@@ -1,5 +1,5 @@
 {
-  "version": "Course v20 (2026-12-04)",
+  "version": "Course v21 (2026-12-05)",
   "note": "The course (src/learn.js, index.html?learn). Text is shown word for word: edit it here. Storyboard: 'ECG course storyboard' (Google Docs), units 1-6, with the author's edits of 2026-12-04. Heart settings per step: view (outside, four, cut, valves, short, below, left, lad, above, fronthigh, ostia, lmsplit, rightpost, lcx, rcapost, sanright), focus (zoom to a site), labels, tint (regions, or region: colour), valves, fibrous (on, hi), translucent, vessels (AO, PA, VC, PV), arteries, leads {show, hi, vector}, speed (1, 0.5, 0.2, 0.1, 0.05), rate, quiet (no beats unless fired), pace (SAN or site:<name> every <ms>), beat (fire once; 'SAN?' carries on the beat already running when its freeze frame is still ahead), stop {from: san|qrs|cell, after}, paused, ring, dim (false: the question's heart not dimmed). Layout S: paper on top instead of the heart (a question whose answers are strips and needs no heart: full text, E, its choices the strips): top [{strip, shade, count, label} or {twelve}] (a step's, a part's or a test question's; on a full-text step, E, the strips fill the sheet under the text, baselines centred, and slots keeps room for strips still to come); a 12-lead is drawn as in Training (phones: swipe limb/chest leads; double-tap: full ECG); fixed {strip, shade}: a fixed strip at the bottom of the sheet; shade: P, PR, PRi, Q, R, S, QRS, ST, T, STT, QT, after; card {name, criteria} (or {items: [{name, criteria}]}): an end card, 'Name. Criteria.' (units 1-4: {name} alone, a sentence); rhythm {type: af|flutter|ectopic|mat|avnrt|avrt|antidromic|vt|tdp|vf|sinus, cell, cells, rate, vr, variable, after}; pac {cell, every}; pvc {cell, every: after every n-th conducted beat}; ring AP (the accessory pathway); do.action 'pac' or 'pvc' (with hint, said; then {ask, said}: a second ask, the same tap as often as the student likes, Next ends it) and afterHeart (the heart after the tap); a test question with heart runs on the live heart. A test question of type 'read' (a 12-lead, from unit 4) is answered by typing, as in Training: key {rhythm, findings, alt, optional: findings also right alongside the key's}, given (a rhythm filled in already: the student types the findings), hint (one per question), explain (the result screen); the terms offered are Training's (src/training_vocab.txt), limited to the units' vocab lists so far. A step's captions: 'list' adds each part's caption to a list. Sites and strips: src/learn/strips.json (tools/learn_strips.js).",
   "kinds": ["Set-up", "Teach", "Predict", "Watch", "Explain"],
   "units": [
@@ -110,13 +110,13 @@
           "id": "1.4", "title": "The wiring",
           "steps": [
             { "kind": "Set-up", "layout": "A", "heart": { "view": "cut", "paused": true },
-              "text": "Inside the heart runs a fast wiring system that tells every part when to squeeze. This is the stimulus highway." },
+              "text": "Inside the heart runs a fast conduction pathway that tells each part when to contract." },
             { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.5 }, "mode": "replace",
               "parts": [
                 { "text": "The sinus node, located in the right atrium beside the superior vena cava, is the usual pacemaker of the heart, and starts each beat.", "heart": { "beat": "SAN", "stop": { "from": "san", "after": 8 }, "ring": ["SAN"] } },
                 { "text": "The wave spreads across both atria.", "heart": { "stop": { "from": "san", "after": "atria50" }, "ring": ["RA", "LA"] } },
-                { "text": "The AV node is the only gate through the fibrous skeleton (lesson 1.2). It holds the wave for a moment, allowing the ventricles to fill.", "heart": { "stop": { "from": "san", "after": "avnHold" }, "ring": ["AVN"] } },
-                { "text": "The bundle of His carries it into the septum.", "heart": { "stop": { "from": "san", "after": "his" }, "ring": ["HIS"] } },
+                { "text": "The AV node is the only gate through the fibrous skeleton. It delays the stimulus, allowing the ventricles to fill.", "heart": { "stop": { "from": "san", "after": "avnHold" }, "ring": ["AVN"] } },
+                { "text": "The bundle of His carries the stimulus into the septum.", "heart": { "stop": { "from": "san", "after": "his" }, "ring": ["HIS"] } },
                 { "text": "It splits into the right and left bundle branches.", "heart": { "stop": { "from": "san", "after": "bundles" }, "ring": ["RBB", "LBB"] } },
                 { "text": "The left bundle branch splits again into the anterior and posterior fascicles", "heart": { "stop": { "from": "san", "after": "fascicles" }, "ring": ["LAF", "LPF"] } },
                 { "text": "The Purkinje fibres spread it under the inner surface of both ventricles.", "heart": { "stop": { "from": "san", "after": "purkinje" }, "ring": [] } }
@@ -125,7 +125,7 @@
               "text": "The wiring lies on the inside surface (the endocardium). From there the wave crosses the wall to the outside (the epicardium).",
               "parts": [
                 { "heart": { "tint": ["ENDO"], "paused": true }, "auto": 2500 },
-                { "heart": { "tint": null, "paused": false, "pace": "SAN", "every": 750 } }
+                { "heart": { "tint": null, "paused": false, "pace": "SAN", "every": 600 } }
               ] },
             { "kind": "Predict", "layout": "B", "heart": { "view": "cut", "paused": true },
               "tap": { "pick": ["cs"], "items": [
@@ -461,7 +461,7 @@
                 "choices": [
                   { "text": "P wave.", "feedback": "The P is the atria depolarizing, not the ventricles." },
                   { "text": "QRS.", "correct": true },
-                  { "text": "T wave.", "feedback": "The T is repolarization; the squeeze starts after the QRS." }
+                  { "text": "T wave.", "feedback": "The T is repolarization; contraction starts after the QRS." }
                 ] } },
             { "kind": "Explain", "layout": "A", "heart": { "view": "cut" }, "fixed": { "strip": "II-80" },
               "text": "Stimulus, then contraction. The P leads the atrial contraction, the QRS leads the ventricular contraction, and the heart relaxes after the T wave.",
@@ -569,7 +569,7 @@
       ],
       "test": [
         { "type": "choice", "ask": "The P wave is…", "choices": ["the atria depolarizing", "the ventricles depolarizing", "repolarization", "the AV node"], "answer": 0, "lesson": "4.1" },
-        { "type": "choice", "ask": "During the PR segment…", "choices": ["the AV node delays the stimulus as the ventricles fill", "the ventricles squeeze", "the atria repolarize", "nothing happens in the heart"], "answer": 0, "lesson": "4.1" },
+        { "type": "choice", "ask": "During the PR segment…", "choices": ["the AV node delays the stimulus as the ventricles fill", "the ventricles contract", "the atria repolarize", "nothing happens in the heart"], "answer": 0, "lesson": "4.1" },
         { "type": "choice", "ask": "The ventricles are pushing blood out. Which part of the ECG has just happened?", "choices": ["P", "QRS", "After the T"], "answer": 1, "lesson": "4.1" },
         { "type": "choice", "ask": "Why is the R wave small in V1?", "choices": ["The left ventricle depolarizes away from V1", "V1 is far from the heart", "The atria cover it", "The right ventricle is dead"], "answer": 0, "lesson": "4.2" },
         { "type": "choice", "ask": "Rate?", "top": [{ "strip": "II-75t" }], "choices": ["50", "75", "100", "150"], "answer": 1, "lesson": "4.3" },

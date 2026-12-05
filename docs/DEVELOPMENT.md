@@ -4175,3 +4175,22 @@ Result for each whole 12-lead; their management questions kept as "Then, on the 
   the sinus-with-RBBB item asks only the rhythm.
 - Course v20.
 
+## claude/beautiful-hypatia-kf0tl9 round 20
+
+The author's edits and a report: on a Pixel 8 (Brave, Chrome) the lessons' heart turned into the browser's sad face partway
+through the unit 1 test, and reloading did not help (the simulator on ecgstudio.app still worked; incognito worked).
+
+- Text: 1.4.1 "Inside the heart runs a fast conduction pathway that tells each part when to contract."; 1.4.2 the AV node
+  "delays the stimulus, allowing the ventricles to fill", the bundle of His "carries the stimulus into the septum". The
+  author's rule: contract, not squeeze (5.1 feedback and the unit 4 test changed too).
+- 1.4.3 (the short-axis cut): its paced beats start at once when the step's second part starts (a part's pacing no
+  longer waits 250 ms of simulation, 1.25 s at 1/5×; a step's still does), every 600 ms (100 BPM; was 750).
+- WebGL context loss (`src/app.js`): the 3D canvas's `webglcontextlost` is caught (default prevented) and the loading panel
+  says the 3D view stopped, with Reload; `webglcontextrestored` reloads at once. The reload resumes where the student was:
+  the course at the same step or test question (score and misses kept; `ECGLearn.where()`, sessionStorage
+  `learnResume`), the simulator with its scenario link. Checked in Chromium with WEBGL_lose_context. Measured first: no
+  GPU memory growth through units 1–2 and their tests (geometries 61, programs 11, steady). Chrome blocks 3D for a site
+  after GPU resets until the browser restarts (the sad face that reload did not clear); the cause of the resets on the
+  phone is not found yet. `ECGStudioApp.gl` (the renderer's info) added for tests.
+- Course v21.
+
