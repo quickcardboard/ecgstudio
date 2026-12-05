@@ -4320,3 +4320,9 @@ across the whole header. Also asked to fix spelling and grammar (with the storyb
     Purkinje fibers);
   - "Q:/R:/S:" became "Q wave/R wave/S wave";
   - 3.4.6 now compares the T wave with the QRS complex (ventricular depolarization), not with contraction.
+- Storyboard (Google Doc "ECG course storyboard") rewritten to match:
+  - units 1–6 are generated from `lessons.json` (word for word), with a new "How to read" section (screen types, the
+    number and red bar, the speed word, the guard, typed answers with the rhythm given);
+  - units 7–14 follow the same conventions: half and half with the ask in the sheet (no full-model screens), end cards
+    as Explain screens, full wave names, US spelling, and test questions on a strip turned into whole 12-leads, typed;
+  - "travelled" in 2.3.4 became "traveled" (lessons and doc).

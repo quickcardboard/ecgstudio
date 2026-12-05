@@ -218,7 +218,7 @@
               "do": { "pick": ["tissue"], "accept": ["LV", "RV", "SEPTUM", "LA", "RA"], "action": "stimulate" },
               "text": "If a stimulus starts outside the conduction system, it crawls from cell to cell, taking about twice as long. Try tapping other areas of the ventricles and the atria." },
             { "kind": "Predict", "layout": "C", "heart": { "view": "cut", "paused": true },
-              "question": { "ask": "Which beat travelled through the conduction system?",
+              "question": { "ask": "Which beat traveled through the conduction system?",
                 "choices": [
                   { "text": "A narrow beat (lead II).", "strip": "II-normal", "correct": true },
                   { "text": "A wide beat (lead II).", "strip": "II-wide", "feedback": "Wide means slow: the wave crawled through muscle." }
