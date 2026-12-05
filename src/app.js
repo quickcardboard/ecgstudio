@@ -54,7 +54,7 @@
     $('loading').hidden = true;
     // handle for automation (tests, future quiz mode): simulator, model and a projector
     window.ECGStudioApp = {
-      get sim() { return S; }, model: M, perf, quality: Q, get gl() { return g3.renderer && g3.renderer.info; },
+      get sim() { return S; }, model: M, perf, quality: Q, get gl() { return g3.renderer && g3.renderer.info; }, get scene() { return g3.scene; },
       ischemia: {
         narrow(node) { captureRef(); const id = S.addStenosis(node); if (!ui.ischH) setIschTime(1); else S.setIschemiaTime(ui.ischH); recolorIschemia(); renderIschList(); return id; },
         occlude(node) { captureRef(); const id = S.addOcclusion(node); if (!ui.ischH) setIschTime(1); else S.setIschemiaTime(ui.ischH); recolorIschemia(); renderIschList(); return id; },
@@ -260,6 +260,7 @@
       else if (Q.every > 1) Q.every--;
     }
   }
+  const DRAW_GAP = matchMedia('(pointer: coarse)').matches ? 30 : 14;
   function loop(now) {
     // (in the app, while another module is showing: no simulation and no drawing; the heart waits where it was)
     if (ui.offstage) { ui.last = now; requestAnimationFrame(loop); return; }
@@ -305,7 +306,9 @@
     }
     stageColour();
     const t1 = performance.now();
-    if (++Q.frame % Q.every === 0 || ui.paused) update3D();
+    // (the 3D view at most ~60 fps, ~30 on touch screens: a phone at 120 Hz drew the heart, and sent its colours to the
+    // graphics chip, 120 times a second; with the four-chamber cut, 1.5 MB a frame, and a Pixel 8 lost the view)
+    if ((++Q.frame % Q.every === 0 || ui.paused) && now - (g3.lastDraw || 0) >= DRAW_GAP) { g3.lastDraw = now; update3D(); }
     const t2 = performance.now();
     const fullNow = ecg.full; drawECG(); popFrame(fullNow); drawPhone();
     perf.t3d += t2 - t1; perf.tEcg += performance.now() - t2; perf.frames++;
@@ -1418,6 +1421,11 @@
   }
 
   function update3D() {
+    // paused (a lesson's freeze frame, a question): the colours are sent again only when the time moved, the cut moved,
+    // or every 250 ms (a tint or a condition shows within that); the camera still turns every frame
+    const now = performance.now();
+    if (ui.paused && S.t === g3.colT && !g3.planeDirty && now - (g3.colAt || 0) < 250) { g3.controls.update(); rollView(); g3.renderer.render(g3.scene, g3.camera); updateOverlays(); return; }
+    g3.colT = S.t; g3.colAt = now;
     const t = S.t, vc = g3.voxCol;
     const ischemic = S.insults.length > 0 || S.atrialFibrosis, rc = g3.learnRest || g3.restCol;   // (per-cell resting colours: ischemia, atrial fibrosis; a lesson's tint)
     for (let c = 0; c < M.nVox; c++) if (M.kind[c]) {
@@ -3611,6 +3619,7 @@ body.only .chips { margin-top: 0; }
       // tint regions a highlight colour and dim the rest: names in REGION, or [name, [r, g, b]] pairs (the first that
       // matches wins); null: normal colours
       tint(names) {
+        g3.colAt = 0;   // (the new colours at the next frame, paused or not)
         if (!names || !names.length) { g3.learnRest = null; return; }
         const tests = names.map((n) => (Array.isArray(n) ? [REGION[n[0]], n[1]] : [REGION[n], HI])).filter((x) => x[0]), rc = g3.learnRest = new Float32Array(M.nVox * 3);
         for (let c = 0; c < M.nVox; c++) {

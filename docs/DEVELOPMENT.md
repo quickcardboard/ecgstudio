@@ -4194,3 +4194,19 @@ through the unit 1 test, and reloading did not help (the simulator on ecgstudio.
   phone is not found yet. `ECGStudioApp.gl` (the renderer's info) added for tests.
 - Course v21.
 
+## claude/beautiful-hypatia-kf0tl9 round 21
+
+The Pixel 8 report again, with Brave's `brave://gpu` log: "GL_CONTEXT_LOST_KHR … Context reset detected … Restarting GPU
+process due to unrecoverable error", and "The GPU process was protected from out of memory kill". The losses came as the
+four-chamber cut opened: unit 1 at lesson 1.4 (and in its test), unit 4 at its start (from unit 3). Measured (Chromium,
+Pixel 7 emulation): the cut view draws 236k triangles in 60 calls (the external view 68k in 38) and sends 1.5 MB of
+vertex colours to the GPU each frame (the cap grid, 37k vertices, 447 kB; the tissue meshes drawn twice); the external
+view 0.4 MB. The draw ran every animation frame, paused or not: on a 120 Hz screen ~180 MB/s, in a freeze frame too.
+
+- `src/app.js`: the 3D view is drawn at most every 14 ms (~60 fps; a 120 Hz screen drew it 120 times a second), every
+  30 ms on touch screens (`DRAW_GAP`, pointer: coarse). Paused, the colours are recomputed and sent only when the
+  simulated time or the cut moved, a lesson's tint changed, or every 250 ms; the camera still turns at the frame rate.
+- Not confirmed on the phone yet: the cause is inferred (GPU memory and bandwidth in the cut view); the native app has
+  not lost the view (it has no course yet).
+- `ECGStudioApp.scene` added for tests. Course v22.
+
