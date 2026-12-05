@@ -4256,3 +4256,11 @@ the bottom half.
 - Checked: Pixel 7, iPad Mini, desktop 1440×900 (1.1.4, 6.1.5 and its tap, unit 1 test); the ring audit unchanged
   except 3.2.3's lateral-LV marker, which picks the septum at its centre in the build before rounds 22–24 too (a marker,
   not a tap). Course v24.
+
+## claude/beautiful-hypatia-kf0tl9 round 25
+
+The Pixel 8 lost the 3D view on the course's lesson list, before any lesson (Brave freshly started; the page was a cached
+v22, so without rounds 22–24). Measured: the course drew the hidden heart at the full rate on every screen without it.
+
+- `src/app.js`: the course's screens that hide the heart (the lesson list, full text, paper on top, a typed answer:
+  `lay-home/E/S/K`) do not draw it (Chromium, Pixel 7: 0 frames in 2 s on the list; heart steps unchanged). Course v25.

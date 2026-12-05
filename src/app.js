@@ -308,7 +308,10 @@
     const t1 = performance.now();
     // (the 3D view at most ~60 fps, ~30 on touch screens: a phone at 120 Hz drew the heart, and sent its colours to the
     // graphics chip, 120 times a second; with the four-chamber cut, 1.5 MB a frame, and a Pixel 8 lost the view)
-    if ((++Q.frame % Q.every === 0 || ui.paused) && now - (g3.lastDraw || 0) >= DRAW_GAP) { g3.lastDraw = now; update3D(); }
+    // (the course's screens without the heart, the lesson list, text, paper on top: the hidden heart is not drawn; a Pixel 8
+    // lost the 3D view on the lesson list, 2026-12-05)
+    const hidden3D = LEARN && document.body.matches('.lay-home, .lay-E, .lay-S, .lay-K');
+    if (!hidden3D && (++Q.frame % Q.every === 0 || ui.paused) && now - (g3.lastDraw || 0) >= DRAW_GAP) { g3.lastDraw = now; update3D(); }
     const t2 = performance.now();
     const fullNow = ecg.full; drawECG(); popFrame(fullNow); drawPhone();
     perf.t3d += t2 - t1; perf.tEcg += performance.now() - t2; perf.frames++;
