@@ -4331,3 +4331,41 @@ across the whole header. Also asked to fix spelling and grammar (with the storyb
 
 The author: the header shows the screen number on every screen. `src/learn.js`: the dots are gone; every lesson screen
 shows its number ("10") and the red progress bar across the header (Course v28). Storyboard's "How to read" updated.
+
+## claude/beautiful-hypatia-kf0tl9 round 29
+
+The author: make units 7, 8 and 9 from the updated storyboard; fix grammar and spelling; replace the "next steps"
+questions (a purely ECG-reading course, not medical advice; noted in the storyboard's conventions).
+
+- Measured first on the app's heart (`LH.hypertrophyOptions({})`):
+  - pauses: a sinus pause timed 300 ms after a beat (gap 3.3× the P–P), SA exit block 4:3 (gaps exactly 2.0×);
+  - escapes: junctional 50 (narrow, no P before the QRS), idioventricular 35 (sinus arrest with His block, junctional
+    silent: QRS 135 ms);
+  - AV blocks: first degree (PR 246 ms), Wenckebach at 72/min (6:5, PR 192 → 438 ms; at 80/min only 3:2), Mobitz II in
+    the His bundle (4:3, PR 134 ms), 2:1, complete block (junctional 45, or His block with a ventricular escape at 35);
+  - WPW (left lateral): PR 76 ms, QRS 140 ms.
+  - Bundle branches: the live model draws RBBB (rSR′ in V1), LBBB (QS in V1, broad R in V6), LAFB (I up, II down) and
+    RBBB with LAFB (II down) well enough for the lessons. LPFB is weaker on it (I an rS, net about zero).
+  - RBBB alone on the live model reads −35° by net deflections, so the unit 9 test 12-leads with RBBB (RBBB, RBBB with
+    LAFB, AF with RBBB) and LPFB use Training's presets (`LH.BLOCK_PRESETS`): RBBB −12°, RBBB+LAFB −54°, LPFB 100° (net deflections).
+  - The lesson player does not rebuild the heart for a preset.
+- `src/app.js` (`learnApi`): `block(map)` (the blocks per site; sites not named are cleared), `escape({ j, v })`,
+  `ap(on)`; `pick` takes `'ap'` (the accessory pathway's marker, any view); the names list adds AP.
+- `src/learn.js`:
+  - heart keys `block`, `escape` and `ap`; a `do` tap with `action: 'cut'` cuts a branch (`cut`: a block map);
+  - a test tap question's own `heart` (the pathway for unit 8's tap);
+  - a read key's `altFindings` (other sets also right: bifascicular block for RBBB with LAFB).
+- `tools/learn_strips.js`:
+  - `rhythm()` takes `blk`, `esc`, `ap`, `pauseAt` and `pre`;
+  - 19 checked runs (`U7RUN`): rate, P waves, pause ratios, PR groups, drops, QRS width, V1 and the axis by net
+    deflection;
+  - 18 strips (lead II for the cards, V1/V6/I for unit 9) and 19 12-leads.
+- `src/learn/lessons.json` (Course v29): units 7 (4 lessons), 8 (5) and 9 (6), each with a 10-question test and its vocab.
+  Changes from the storyboard:
+  - the three next-step questions were replaced with reading questions: U7 Q6 (wide QRS at 30/min, no P: where do the
+    beats start?), U8 Q6 (what tells Mobitz I from II: the PR intervals before the drop), U9 Q4 (the T wave in V1 in
+    LBBB: discordant, up);
+  - 8.2.2 shows the Wenckebach live on lead II instead of a shaded fixed strip;
+  - SA exit block drops every fifth beat (two or more pauses on the test ECG);
+  - grammar: "PR interval" (not segment) longer than a big square; −30° to +90°; the stray ",;" in the LPFB card;
+    9.2.3 asks about V1 throughout.

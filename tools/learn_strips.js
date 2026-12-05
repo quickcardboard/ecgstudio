@@ -172,13 +172,22 @@ const coupling = (bpm) => Math.round(0.65 * 60000 / bpm);   // (a PAC 65% of the
 // (unit 6: PVCs from the left ventricle's lower free wall (the lessons' ringed spot): vpat { every: after every n-th
 // conducted beat }, or vat [{ t, n, cyc }]: n PVCs (cyc ms apart) after the first conducted beat past t; each PVC
 // max(400 ms, 55% of the RR, the QT + 40) after that beat's QRS, as Training times them; torsades, VF, RBBB)
-function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt, lbbb, rbbb, vpat, vat, tdp, vf } = {}) {
-  const S = new LH.Sim(M, { seed: 1 }), rec = L.map(() => []);
+// (units 7-9: blk [[site, type, opts]]: conduction blocks; esc { junctional, ventricular }: escape rates; ap: the accessory
+// pathway; pauseAt { at, ms, escape }: one sinus pause; pre: a block preset of the engine (LH.BLOCK_PRESETS, Training's
+// RBBB and LPFB hearts))
+const PRE = {};
+const modelFor = (pre) => (pre ? PRE[pre] || (PRE[pre] = new LH.Model(A, { ...ho.params, ...LH.BLOCK_PRESETS[pre] })) : M);
+function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt, lbbb, rbbb, vpat, vat, tdp, vf, blk, esc, ap, pauseAt, pre } = {}) {
+  const S = new LH.Sim(modelFor(pre), { seed: 1 }), rec = L.map(() => []);
   S.onSample((t, x) => { for (let i = 0; i < 12; i++) rec[i].push(x[i]); });
   if (junctional) { S.setBlock('SAN', 'arrest'); S.setEscapeRates({ junctional, ventricular: 0 }); } else S.setRate(induce || vt || flutter ? 72 : bpm);   // (flutter: a fast sinus setting tightens the AV node, and 2:1 flutter then conducts nothing)
   if (arr) S.setSinusArrhythmia(arr);
   if (lbbb) S.setBlock('LBB', 'complete');
   if (rbbb) S.setBlock('RBB', 'complete');
+  if (esc) S.setEscapeRates(esc);
+  for (const [site, type, o] of blk || []) S.setBlock(site, type, o || {});
+  if (ap) S.setAccessoryPathway('left-lateral');
+  if (pauseAt) { S.run(pauseAt.at); S.setBlock('SAN', 'pause', { ms: pauseAt.ms, escape: !!pauseAt.escape }); }
   if (tdp) { S.run(2000); S.startArrhythmia('tdp'); }
   if (vf) { S.run(2000); S.startArrhythmia('vf'); }
   if (af) { S.setAtrialFibrosis(true); S.run(300); S.startArrhythmia('af'); S.setVentricularResponse(bpm); }
@@ -329,13 +338,89 @@ for (const [id, key, ms, after] of [['II-pvc', 'pvc80', 6000, 2600], ['II-vbig',
 }
 // (VF windows where the waves' size changes most: 0.4 to 1.2 mV peak to peak, 400 ms at a time, seed 1)
 for (const [id, ms, from] of [['II-vf', 3000, 10200], ['II-vf6', 6000, 9000]]) out.strips[id] = { lead: 'II', ms: 4, mv: run4('vf', ...U6RUN.vf).rec[L.indexOf('II')].slice(from, from + ms).filter((_, i) => i % 4 === 0).map(r2), beats: [] };
+// Units 7-9: pauses, escape rhythms, AV blocks, WPW, bundle branch and fascicular blocks; each run checked for what the
+// lessons and the tests say it shows. A sinus pause is timed from 300 ms after a beat, so the gap is not a multiple of the
+// P–P interval; SA exit block drops every fifth P–QRS (the gap two P–P intervals); Wenckebach at 72/min (6:5, the PR
+// 190 → 440 ms), Mobitz II in the His bundle (4:3); complete block with a junctional escape at 45 or (block in the His
+// bundle) a ventricular one at 35; RBBB, LPFB and RBBB with LAFB for the tests on Training's preset hearts (the live
+// model's RBBB has a left axis: lesson 9.1 does not show the axis, lesson 9.6 shows RBBB with LAFB on it)
+const U7RUN = {
+  pause80: [80, { pauseAt: { at: 6300, ms: 2200 } }], pauseEsc80: [80, { pauseAt: { at: 6300, ms: 2000, escape: true } }],
+  saexit80: [80, { blk: [['SAN', 'sa-exit', { n: 5 }]] }], junc50: [50, { junctional: 50 }],
+  idio35: [35, { blk: [['SAN', 'arrest'], ['HIS', 'complete']], esc: { junctional: 0, ventricular: 35 } }],
+  af80: [80, { af: true }], pvc2_80: [80, { vat: [{ t: 4000, n: 1 }, { t: 8500, n: 1 }] }],
+  avb1: [80, { blk: [['AVN', 'first']] }], wenck72: [72, { blk: [['AVN', 'wenckebach']] }], mob2: [80, { blk: [['HIS', 'mobitz2', { n: 4 }]] }],
+  chbj45: [80, { blk: [['AVN', 'complete']], esc: { junctional: 45 } }], chbv35: [80, { blk: [['HIS', 'complete']], esc: { junctional: 0, ventricular: 35 } }],
+  wpw80: [80, { ap: true }],
+  lbbb80: [80, { lbbb: true }], rbbbP80: [80, { rbbb: true, pre: 'rbbb' }], lafb80: [80, { blk: [['LAF', 'complete']] }],
+  lpfbP80: [80, { blk: [['LPF', 'complete']], pre: 'lpfb' }], bifP80: [80, { rbbb: true, blk: [['LAF', 'complete']], pre: 'rbbb' }],
+  afrbbbP: [80, { af: true, rbbb: true, pre: 'rbbb' }],
+};
+{
+  // (the axis as a reader takes it: the net deflection, R minus S, in I and aVF)
+  const area = (R, v, lead) => { const x = R.rec[L.indexOf(lead)], b = x[Math.round(v.on) - 5]; let mx = -9, mn = 9; for (let t = Math.round(v.on); t <= Math.round(v.last) + 5; t++) { mx = Math.max(mx, x[t] - b); mn = Math.min(mn, x[t] - b); } return mx + mn; };
+  const term = (R, v, lead) => { const x = R.rec[L.indexOf(lead)], b = x[Math.round(v.on) - 5]; let m = -9; for (let t = Math.round(v.last) - 50; t <= Math.round(v.last); t++) m = Math.max(m, x[t] - b); return m; };
+  const CHECK = {
+    pause80: (o) => o.long.length === 1 && o.long[0] > 2.4 && Math.abs(o.long[0] - Math.round(o.long[0])) > 0.2 && o.noP === 0,
+    pauseEsc80: (o) => o.long.length >= 1 && o.noP === 1 && o.qrs < 110,
+    saexit80: (o) => o.long.length >= 2 && o.long.every((r) => Math.abs(r - 2) < 0.04) && o.noP === 0,
+    junc50: (o) => Math.abs(o.hr - 50) < 2 && o.noP === o.n && o.qrs < 110,
+    idio35: (o) => Math.abs(o.hr - 35) < 2 && o.noP === o.n && o.qrs >= 120 && o.atrN === 0,
+    af80: (o) => o.hr > 65 && o.hr < 95 && o.cv > 0.12,
+    pvc2_80: (o) => /^n+wn+wn+$/.test(o.pat),
+    avb1: (o) => o.pr.every((x) => x > 220 && x < 300) && Math.max(...o.pr) - Math.min(...o.pr) < 10 && o.drops === 0,
+    wenck72: (o) => o.drops >= 2 && o.groups.length >= 1 && o.groups.every((g) => g.length >= 4 && g.every((x, i) => !i || x > g[i - 1] + 20)),
+    mob2: (o) => o.drops >= 2 && Math.max(...o.pr) - Math.min(...o.pr) < 10,
+    chbj45: (o) => Math.abs(o.hr - 45) < 2 && Math.abs(o.atr - 80) < 2 && o.qrs < 110 && Math.max(...o.prAll) - Math.min(...o.prAll) > 100,
+    chbv35: (o) => Math.abs(o.hr - 35) < 2 && Math.abs(o.atr - 80) < 2 && o.qrs >= 120,
+    wpw80: (o) => o.pr.every((x) => x < 120) && o.qrs >= 110,
+    lbbb80: (o) => o.qrs >= 120 && o.v1 < -0.8 && o.v1t < 0.1,
+    rbbbP80: (o) => o.qrs >= 120 && o.v1t > 0.3 && o.ax > -30,
+    lafb80: (o) => o.qrs < 120 && o.ax <= -40,
+    lpfbP80: (o) => o.qrs < 120 && o.ax >= 90,
+    bifP80: (o) => o.qrs >= 120 && o.v1t > 0.3 && o.ax <= -45,
+    afrbbbP: (o) => o.cv > 0.12 && o.qrs >= 120 && o.v1t > 0.3,
+  };
+  for (const [key, args] of Object.entries(U7RUN)) {
+    const R = run4(key, ...args), V = R.vent.filter((v) => v.on > 2500 && v.on < 12500), rr = V.slice(1).map((v, i) => v.on - V[i].on);
+    const As = R.atr.filter((a) => a.on > 2300 && a.on < 12500), pp = As.slice(1).map((a, i) => a.on - As[i].on), med = pp.slice().sort((a, b) => a - b)[pp.length >> 1];
+    const mean = rr.reduce((a, b) => a + b, 0) / rr.length, cv = Math.sqrt(rr.reduce((a, b) => a + (b - mean) ** 2, 0) / rr.length) / mean;
+    const prOf = (v) => { const a = R.atr.filter((q) => q.on < v.on - 30 && q.on > v.on - 500).pop(); return a ? v.on - a.on : null; };
+    const prAll = V.map(prOf).filter((x) => x !== null), pr = prAll;
+    // dropped P waves: a P with no QRS before the next P; PR groups between drops (Wenckebach)
+    const groups = []; let g = [], drops = 0;
+    for (const a of As) { const nx = R.atr.find((q) => q.on > a.on + 50), v = V.find((w) => w.on > a.on + 30 && w.on < (nx ? nx.on : a.on + 600) + 30); if (v) g.push(Math.round(v.on - a.on)); else { drops++; if (g.length) groups.push(g); g = []; } }
+    if (groups.length) groups.shift();   // (the first group is cut by the strip's start)
+    const v0 = V[Math.min(2, V.length - 1)], wide = (v) => v.last - v.on >= 120;
+    const o = { n: V.length, hr: Math.round(60000 * rr.length / (V[V.length - 1].on - V[0].on)), atr: pp.length ? Math.round(60000 / med) : 0, atrN: As.length, cv: Math.round(cv * 100) / 100,
+      qrs: Math.round(Math.max(...V.filter((v) => !(args[1].vat || []).length || !wide(v)).map((v) => v.last - v.on))), noP: V.filter((v) => prOf(v) === null || prOf(v) > 450).length,
+      long: pp.filter((x) => x > 1.5 * med).map((x) => Math.round((x / med) * 100) / 100), pr: pr.map(Math.round), prAll, drops, groups,
+      pat: V.map((v) => (wide(v) ? 'w' : 'n')).join(''), ax: Math.round(Math.atan2(area(R, v0, 'aVF'), area(R, v0, 'I')) * 180 / Math.PI),
+      v1: (() => { const x = R.rec[L.indexOf('V1')], b = x[Math.round(v0.on) - 5]; let m = 9; for (let t = Math.round(v0.on); t <= Math.round(v0.last); t++) m = Math.min(m, x[t] - b); return m; })(), v1t: term(R, v0, 'V1') };
+    const ok = CHECK[key](o); if (!ok) bad++;
+    console.log(`${ok ? 'ok ' : 'BAD'} u7 ${key.padEnd(10)} HR ${o.hr} atrial ${o.atr} cv ${o.cv} QRS ${o.qrs} noP ${o.noP}/${o.n} long ${o.long.join(',')} PR ${[...new Set(o.pr)].slice(0, 8).join(' ')} drops ${o.drops} groups ${JSON.stringify(o.groups)} ${o.pat} axis ${o.ax} V1 min ${o.v1.toFixed(2)} end ${o.v1t.toFixed(2)}`);
+  }
+}
+// strips for the lessons' cards: lead II (V1, I, II for unit 9), 3 s; the pauses 6 s, the AV blocks 6 s
+for (const [id, key, lead, ms, after] of [
+  ['II-pause', 'pause80', 'II', 6000, 4600], ['II-saexit', 'saexit80', 'II', 6000, 3000], ['II-pvc3', 'pvc80', 'II', 3000, 3400],
+  ['II-junc', 'junc50', 'II', 3000, 3000], ['II-idio', 'idio35', 'II', 3000, 3000],
+  ['II-avb1', 'avb1', 'II', 3000, 3000], ['II-wenck', 'wenck72', 'II', 6000, 3000], ['II-mob2', 'mob2', 'II', 6000, 3000],
+  ['II-chb', 'chbj45', 'II', 6000, 3000], ['II-chbv', 'chbv35', 'II', 6000, 3000], ['II-wpw', 'wpw80', 'II', 3000, 3000],
+  ['V1-rbbb', 'rbbb80', 'V1', 3000, 3000], ['V1-lbbb', 'lbbb80', 'V1', 3000, 3000], ['V6-lbbb', 'lbbb80', 'V6', 3000, 3000],
+  ['I-lafb', 'lafb80', 'I', 3000, 3000], ['II-lafb', 'lafb80', 'II', 3000, 3000], ['I-lpfb', 'lpfbP80', 'I', 3000, 3000], ['II-lpfb', 'lpfbP80', 'II', 3000, 3000],
+]) {
+  const args = U7RUN[key] || U6RUN[key], s = strip4(key, args, lead, ms, after); out.strips[id] = s;
+  console.log(`u7  ${id.padEnd(9)} R at ${s.beats.map((b) => b.r).join(', ')} ms`);
+}
 // 12-leads: 10 s; each lead's 2.5 s column (I, II, III | aVR, aVL, aVF | V1–V3 | V4–V6) and lead II for the rhythm strip
 const COLS = [['I', 'II', 'III'], ['aVR', 'aVL', 'aVF'], ['V1', 'V2', 'V3'], ['V4', 'V5', 'V6']];
 out.twelve = {};
 for (const [id, key, args] of [['sinus80', 's80', [80]], ['sinus48', 's48', [48]], ['af72', 'af72', [72, { af: true }]], ['arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }]],
   ...['af100', 'fl4', 'avnrt', 's120', 'ectra', 'mat120', 'pac80', 'lbbb75', 'vt180'].map((k) => [k, k, U5RUN[k]]),
-  ...['vbig80', 'vtrig80', 'coup80', 'nsvt80', 'rbbb80', 'afpvc', 'pvc80', 'tdp', 'vf'].map((k) => [k, k, U6RUN[k]])]) {   // (pvc80, tdp, vf: the unit 6 test's 12-leads, 2026-12-05)
-  const R = run4(key, ...args), a1 = (U5RUN[key] && U5RUN[key][1]) || {}, t0 = a1.flutter || a1.induce || key === 'tdp' || key === 'vf' ? 4500 : U5RUN[key] || U6RUN[key] ? 2500 : 2000, seg = {};   // (torsades and VF start at 2 s)
+  ...['vbig80', 'vtrig80', 'coup80', 'nsvt80', 'rbbb80', 'afpvc', 'pvc80', 'tdp', 'vf'].map((k) => [k, k, U6RUN[k]]),
+  ...Object.keys(U7RUN).map((k) => [k, k, U7RUN[k]])]) {   // (pvc80, tdp, vf: the unit 6 test's 12-leads, 2026-12-05)
+  const R = run4(key, ...args), a1 = (U5RUN[key] && U5RUN[key][1]) || {}, t0 = a1.flutter || a1.induce || key === 'tdp' || key === 'vf' ? 4500 : U5RUN[key] || U6RUN[key] || U7RUN[key] ? 2500 : 2000, seg = {};   // (torsades and VF start at 2 s)
   COLS.forEach((col, k) => { for (const n of col) seg[n] = R.rec[L.indexOf(n)].slice(t0 + k * 2500, t0 + (k + 1) * 2500).filter((_, i) => i % 4 === 0).map(r2); });
   out.twelve[id] = { ms: 4, cols: COLS, seg, rhythm: R.rec[L.indexOf('II')].slice(t0, t0 + 10000).filter((_, i) => i % 4 === 0).map(r2) };
   console.log(`u4  12-lead ${id}`);

@@ -72,6 +72,7 @@ author; this file is the current state. Other documents, only when the task need
   - 6.2's VT focus now captures.
   - Typed 12-leads in unit 6 test Q2/Q7/Q9.
 - **Course v28** (2026-12-05, round 28): the header shows the screen number and a red progress bar on every screen.
+- **Course v29** (2026-12-05, round 29): units 7–9 (pauses and escapes, AV blocks and WPW, bundle branch and fascicular blocks) with tests; no next-step questions (a reading course). Unit 9 test 12-leads with RBBB or LPFB use Training's presets.
 - **Course v27** (2026-12-05, round 27):
   - Long lessons show the screen number and a red progress bar across the header.
   - A grammar pass over the lesson text.

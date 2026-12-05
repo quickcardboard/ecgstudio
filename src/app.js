@@ -3391,7 +3391,7 @@ body.only .chips { margin-top: 0; }
       MV: 'the mitral valve', TV: 'the tricuspid valve', AOV: 'the aortic valve', PUV: 'the pulmonary valve',
       LM: 'the left main', LAD: 'the LAD', LCX: 'the circumflex', RCA: 'the right coronary artery (RCA)',
       SAN: 'the sinus node', AVN: 'the AV node', HIS: 'the bundle of His', LBB: 'the left bundle branch', RBB: 'the right bundle branch', LAF: 'the left anterior fascicle', LPF: 'the left posterior fascicle',
-      AO: 'the aorta', PA: 'the pulmonary trunk', VEIN: 'a vein',
+      AO: 'the aorta', PA: 'the pulmonary trunk', VEIN: 'a vein', AP: 'the accessory pathway',
     };
     for (const n of LH.LEADS) NAME[n] = `lead ${n}`;
     const VALVE = { MV: 7, TV: 8, AOV: 9, PUV: 10 }, VALVE_LM = { MV: 'MV', TV: 'TV', AOV: 'AoV', PUV: 'PuV' };
@@ -3515,6 +3515,22 @@ body.only .chips { margin-top: 0; }
         S.setEscapeRates(on ? { junctional: 0, ventricular: 0 } : { junctional: ui.esc.j, ventricular: ui.esc.v });
       },
       stimulate(c) { return S.stimulate(c); },
+      // conduction blocks (the course's units 7-9): { SAN: 'pause' | ['sa-exit', { n }] | 'arrest' | 'pauses', AVN: 'first' |
+      // 'wenckebach' | 'complete', HIS: ['mobitz2', { n }] | 'complete', RBB, LBB, LAF, LPF: 'complete' }; a site not named
+      // has its block taken away; null: none
+      block(map) {
+        for (const site of ['SAN', 'AVN', 'HIS', 'LBB', 'RBB', 'LAF', 'LPF']) {
+          const b = map && map[site], [type, o] = Array.isArray(b) ? b : [b, {}];
+          if (type) S.setBlock(site, type, o || {}); else if (S.blocks[site]) S.setBlock(site, null);
+        }
+      },
+      // the escape pacemakers' rates (bpm; 0: that escape does not fire); null: the simulator's own (48 and 32)
+      escape(o) {
+        ui.esc = { j: o && o.j != null ? o.j : ESC_DEF.j, v: o && o.v != null ? o.v : ESC_DEF.v };
+        S.setEscapeRates({ junctional: ui.esc.j, ventricular: ui.esc.v });
+      },
+      // the accessory pathway (WPW, left lateral) on or off
+      ap(on) { if (!!ui.struct.ap !== !!on) setCondition('ap', !!on); },
       sanCell: () => M.sanCell,
       // AVNRT/AVRT being started: until the extrastimulus has gone in and the loop's first lap is under way (a lesson runs
       // that part at 1×; a trial that fails tries again at the lesson's speed)
@@ -3753,6 +3769,7 @@ body.only .chips { margin-top: 0; }
           for (const l of g3.labels) if (l.lead && l.vis) { const d = (l.sx + l.el.offsetWidth / 2 - x) ** 2 + (l.sy + 6 - y) ** 2; if (d < bd) { bd = d; best = l.lead; } }
           if (best) return { kind: 'lead', id: best };
         }
+        if (wants('ap') && pathwayAt(x, y)) return { kind: 'ap', id: 'AP' };   // (the accessory pathway's marker, in any view)
         if (wants('cs')) {
           const site = ui.view === 'cutaway' ? conductionAt(ray, x, y) : ray.intersectObject(g3.sanPick, false).length && g3.san.visible ? 'SAN' : null;
           if (site) return { kind: 'cs', id: site };
@@ -3874,7 +3891,11 @@ body.only .chips { margin-top: 0; }
     const W = cv.clientWidth, H = cv.clientHeight;
     if (!W || !H) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(W * dpr), h = Math.round(H * dpr);
-    const mm = w / (win * 0.025), pxPerMs = 0.025 * mm, gain = fit ? Math.min(10 * mm, h / leads.length / 3) : 10 * mm, key = `${w}x${h}:${win}`;
+    // (fit: a row holds −1.2 to +1.8 mV, widened, for as long as the strip is shown, to what the leads have drawn in the
+    // window: a ventricular escape's deep S in II, units 7-9)
+    if (fit) for (const n of leads) { const b = ecg.buf[LH.LEADS.indexOf(n)]; for (let t = Math.max(0, Math.floor(S.t) - win); t <= S.t; t += 4) { const v = b[bufIdx(t)]; if (v < (cv.fitLo ?? -1.2)) cv.fitLo = v; if (v > (cv.fitHi ?? 1.8)) cv.fitHi = v; } }
+    const lo = fit ? Math.min(-1.2, cv.fitLo ?? -1.2) - 0.05 * (cv.fitLo < -1.2) : -1.2, hi = fit ? Math.max(1.8, cv.fitHi ?? 1.8) + 0.05 * (cv.fitHi > 1.8) : 1.8;
+    const mm = w / (win * 0.025), pxPerMs = 0.025 * mm, gain = fit ? Math.min(10 * mm, h / leads.length / (hi - lo)) : 10 * mm, key = `${w}x${h}:${win}`;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     if (cv.gridKey !== key) { cv.grid = paperGrid(w, h, mm); cv.gridKey = key; }
     const ctx = cv.getContext('2d');
@@ -3882,7 +3903,7 @@ body.only .chips { margin-top: 0; }
     const now = Math.floor(S.t), ws = Math.floor(now / win) * win, rowH = h / leads.length;
     ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1.1 * dpr / 1.5, 0.3 * mm); ctx.lineJoin = 'round';
     leads.forEach((n, i) => {
-      const buf = ecg.buf[LH.LEADS.indexOf(n)], y0 = rowH * (i + 0.6);
+      const buf = ecg.buf[LH.LEADS.indexOf(n)], y0 = rowH * (i + (fit ? hi / (hi - lo) : 0.6));
       ctx.beginPath();
       stripTrace(ctx, buf, ws, now + 1, 0, y0, gain, pxPerMs);                                   // this sweep
       const t0 = Math.max(0, now - win + ERASE);                                                // the last one, ahead of the cursor
