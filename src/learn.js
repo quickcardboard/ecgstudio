@@ -106,7 +106,8 @@ body.learn.lay-S #learn .l-choice { padding: 8px 11px; font-size: 14.5px; line-h
 #learn .l-dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--line); display: block; }
 #learn .l-dots i.on { background: var(--accent); width: 18px; }
 #learn .l-dots i.done { background: var(--muted); }
-#learn .l-dots.count { font: 600 12px/1 var(--font-data); color: var(--muted); letter-spacing: 0.04em; white-space: nowrap; padding: 4px 8px; border-radius: 10px; background: var(--raised); }
+#learn .l-dots.count { font: 600 13px/1 var(--font-data); color: var(--muted); white-space: nowrap; min-width: 22px; text-align: center; }
+#learn .l-prog { position: absolute; left: 0; bottom: -1px; height: 3px; width: 0; background: var(--accent); transition: width 0.25s; pointer-events: none; }   /* the lesson's progress across the whole header (with the screen number, where the dots do not fit) */
 #learn .l-sheet { position: fixed; left: 0; right: 0; bottom: 0; top: calc(var(--lbar) + var(--lh)); z-index: 3; background: var(--surface); display: flex; flex-direction: column;
   border-top: 1px solid var(--line); }
 body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var(--lbar); }
@@ -226,12 +227,12 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const root = document.createElement('div'); root.id = 'learn';
-  root.innerHTML = `<div class="l-bar"><button type="button" class="l-x" aria-label="Close">×</button><div class="l-title"><b></b><span></span></div><div class="l-dots" role="img"></div><div class="l-ver"></div></div>
+  root.innerHTML = `<div class="l-bar"><button type="button" class="l-x" aria-label="Close">×</button><div class="l-title"><b></b><span></span></div><div class="l-dots" role="img"></div><div class="l-ver"></div><i class="l-prog" hidden></i></div>
 <div class="l-top"></div><div class="l-dim" hidden></div><div class="l-rings" aria-hidden="true"></div><div class="l-float" hidden></div><div class="l-speed" aria-hidden="true" hidden></div><div class="l-toast" role="status" hidden></div>
 <div class="l-sheet"><div class="l-body"></div><div class="l-btns"></div></div>`;
   document.body.appendChild(root);
   const up = document.createElement('div'); up.className = 'upright'; up.innerHTML = '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="3.5"/><path d="M29 39h6"/><path d="M10 40a22 22 0 0 0 16 16"/><path d="M26 50v6h-6"/></svg><div>Turn your phone upright</div><small>The lessons are made for a phone held upright. On a tablet or a computer they also work sideways.</small>'; document.body.appendChild(up);
-  const E = { speed: root.querySelector('.l-speed'), toast: root.querySelector('.l-toast'), title: root.querySelector('.l-title b'), sub: root.querySelector('.l-title span'), dots: root.querySelector('.l-dots'), x: root.querySelector('.l-x'),
+  const E = { speed: root.querySelector('.l-speed'), toast: root.querySelector('.l-toast'), title: root.querySelector('.l-title b'), sub: root.querySelector('.l-title span'), dots: root.querySelector('.l-dots'), prog: root.querySelector('.l-prog'), x: root.querySelector('.l-x'),
     dim: root.querySelector('.l-dim'), top: root.querySelector('.l-top'), rings: root.querySelector('.l-rings'), float: root.querySelector('.l-float'), body: root.querySelector('.l-body'), btns: root.querySelector('.l-btns') };
   root.querySelector('.l-ver').textContent = DATA.version || '';
 
@@ -658,10 +659,10 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   }
   addEventListener('resize', () => requestAnimationFrame(() => { drawDots(); (view.fixed || []).forEach((f) => f()); if (view.full12) view.full12(); }));
   // the step dots: one per screen of the lesson (each named by its kind: Set-up, Teach, Predict, …), the current one long,
-  // those before it filled; where they do not fit beside the title, "3 / 9" instead (the author, 2026-12-05: lessons have
-  // more than five screens; the five dots were the five kinds)
+  // those before it filled; where they do not fit beside the title, the screen's number alone ("10") and a red progress bar
+  // across the whole header (the author, 2026-12-05: lessons have more than five screens; the five dots were the five kinds)
   function bar(title, sub, kind) {
-    E.title.textContent = title; E.sub.textContent = sub; E.dots.innerHTML = ''; P.dots = null;
+    E.title.textContent = title; E.sub.textContent = sub; E.dots.innerHTML = ''; P.dots = null; E.prog.hidden = true;
     if (kind === undefined) return;
     const { lesson } = cur();
     P.dots = { kinds: lesson.steps.map((x) => x.kind), k: P.si };
@@ -669,10 +670,12 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   }
   function drawDots() {
     const D = P.dots, b = E.dots; if (!D) return;
-    b.classList.remove('count'); b.innerHTML = '';
+    b.classList.remove('count'); b.innerHTML = ''; E.prog.hidden = true;
     D.kinds.forEach((k, i) => { const d = el('i'); if (i === D.k) d.className = 'on'; else if (i < D.k) d.className = 'done'; d.title = k; b.appendChild(d); });
     b.setAttribute('aria-label', `Screen ${D.k + 1} of ${D.kinds.length}`);
-    if (E.title.scrollWidth > E.title.clientWidth + 1 || b.offsetWidth > Math.max(84, innerWidth * 0.24)) { b.classList.add('count'); b.textContent = `${D.k + 1} / ${D.kinds.length}`; }
+    if (E.title.scrollWidth > E.title.clientWidth + 1 || b.offsetWidth > Math.max(84, innerWidth * 0.24)) {
+      b.classList.add('count'); b.textContent = `${D.k + 1}`; E.prog.hidden = false; E.prog.style.width = `${(100 * (D.k + 1)) / D.kinds.length}%`;
+    }
   }
   function addStrip(leads, opts = {}, into = E.body) {
     const cv = el('canvas', 'l-strip'); cv.setAttribute('aria-label', `Lead ${leads.join(', ')}`);

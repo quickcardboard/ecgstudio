@@ -4307,3 +4307,16 @@ explain 5).
   regenerated (other strips unchanged).
 - Checked: Pixel 7 (the dots and the counter, the speed word, 3.2's new screen, 3.5.2, unit 6 in the cut view, 6.2.2's
   strip, the unit 6 test 12-leads).
+
+## claude/beautiful-hypatia-kf0tl9 round 27
+
+The author: instead of the "10 / 11" counter, the screen's number alone ("10"), with a progress bar in the accent red
+across the whole header. Also asked to fix spelling and grammar (with the storyboard update).
+
+- `src/learn.js`: where the dots do not fit, the header shows the screen's number and a 3 px red bar along its lower edge,
+  as long as the share of the lesson done. Lessons whose dots fit keep the dots.
+- `src/learn/lessons.json` (Course v27): a grammar and spelling pass:
+  - full stops added, agreement fixed ("two below that pump"), US spellings (depolarization, organized, analyze,
+    Purkinje fibers);
+  - "Q:/R:/S:" became "Q wave/R wave/S wave";
+  - 3.4.6 now compares the T wave with the QRS complex (ventricular depolarization), not with contraction.

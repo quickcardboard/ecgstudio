@@ -71,6 +71,9 @@ author; this file is the current state. Other documents, only when the task need
   - Full wave names.
   - 6.2's VT focus now captures.
   - Typed 12-leads in unit 6 test Q2/Q7/Q9.
+- **Course v27** (2026-12-05, round 27):
+  - Long lessons show the screen number and a red progress bar across the header.
+  - A grammar pass over the lesson text.
 - **Course prototype, units 1–6** (2026-12-03; unit 6, ventricular rhythms, 2026-12-04, round 19, branch `claude/beautiful-hypatia-kf0tl9`, not merged: the author asked for no
   merge into `milestone-1` until every lesson is done and ready for testing): `index.html?learn` (`&lesson=2.1`,
   `&test=1`), the player `src/learn.js`, the text `src/learn/lessons.json` from the author's storyboard (Google Doc), the
