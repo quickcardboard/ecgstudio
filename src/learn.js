@@ -18,7 +18,8 @@ body.learn header.top, body.learn #paneEcg, body.learn #divider, body.learn #mTa
 body.learn #pane3d > :not(#c3d):not(#labels) { display: none !important; }
 body.learn { --lbar: calc(env(safe-area-inset-top, 0px) + 52px); --lh: calc((100% - var(--lbar)) * 0.5); background: var(--bg); }
 body.learn #pane3d { position: fixed !important; left: 0; right: 0; top: var(--lbar); bottom: 0; height: auto !important; width: auto !important; flex: none !important; border: 0; border-radius: 0; z-index: 1; }
-body.learn.lay-B { --lh: calc(100% - var(--lbar) - var(--lstrip, 96px)); }
+/* (layout B, a tap on the heart: half and half like A since 2026-12-05, the ask and what it said at the top of the sheet; the
+   full-model view did not make the heart larger, the author) */
 body.learn.lay-E #pane3d, body.learn.lay-home #pane3d, body.learn.lay-S #pane3d, body.learn.lay-K #pane3d { visibility: hidden; }
 body.learn.lay-K { --lh: max(170px, calc(100% - var(--lbar) - var(--lkb, 360px))); }   /* a typed answer: the ECG on top, the answer and keyboard below at their own height */
 #learn .l-top { position: fixed; left: 0; right: 0; top: var(--lbar); height: var(--lh); z-index: 1; box-sizing: border-box; padding: 8px 10px; display: none; flex-direction: column; gap: 6px; background: var(--bg); }
@@ -137,6 +138,9 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
 #learn .l-float small { display: block; font-weight: 500; font-size: 13.5px; margin-top: 4px; color: #ffd166; }
 #learn .l-float small.ok { color: #7ee2a8; }
 #learn .l-float .l-skip { pointer-events: auto; margin-top: 8px; font: 500 13px/1 var(--font-ui); background: none; border: 1px solid rgba(255,255,255,0.3); color: #dfe7ee; border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+#learn .l-body > .l-float { position: static; margin: 0 0 10px; max-width: none; width: auto; padding: 0; border: 0; border-radius: 0; background: none;
+  color: var(--fg); font: 600 17px/1.35 var(--font-ui); text-align: left; pointer-events: auto; }
+#learn .l-body > .l-float small { font-size: 15px; }
 #learn .l-dim { position: fixed; left: 0; right: 0; top: var(--lbar); height: var(--lh); background: rgba(8,14,20,0.42); z-index: 2; pointer-events: none; }
 #learn .l-rings { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
 #learn .l-ring { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2.5px solid #fff; border-radius: 50%; box-sizing: border-box; box-shadow: 0 0 0 1.5px rgba(0,0,0,0.45), inset 0 0 0 1.5px rgba(0,0,0,0.45); }
@@ -191,7 +195,6 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 @media (min-width: 900px) and (orientation: landscape) {
   body.learn { --lh: auto; --lw: 58%; }
   body.learn #pane3d { right: auto; width: var(--lw) !important; height: auto; bottom: 0; }
-  body.learn.lay-B { --lw: 68%; }
   body.learn.lay-C { --lw: 36%; }
   body.learn.lay-D { --lw: 50%; }
   #learn .l-sheet, body.learn.lay-B #learn .l-sheet { top: var(--lbar); left: var(--lw); border-top: 0; border-left: 1px solid var(--line); }
@@ -734,10 +737,11 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     const t = step.tap, d = step.do;
     const item = t ? t.items[P.task] : d;
     if (item.view) L.view(item.view), run.key.view = JSON.stringify(item.view);
+    E.body.appendChild(E.float);
     E.float.innerHTML = ''; E.float.appendChild(document.createTextNode(item.ask));
     if (t) E.float.appendChild(el('small', '', t.items.length > 1 ? `${P.task + 1} of ${t.items.length}` : ''));
     // (a lead along the bottom only when the step uses one)
-    if (step.strip) { addStrip([step.strip]); document.body.style.setProperty('--lstrip', '196px'); } else document.body.style.setProperty('--lstrip', '78px');
+    if (step.strip) addStrip([step.strip]);
     navButtons('Skip', () => taskDone(true));
     L.onTap((x, y) => onTaskTap(x, y));
   }
@@ -760,18 +764,18 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       if (d.then && P.task === 1) { say(d.then.said || d.said || '', true); return; }
       if (d.then) {
         say(d.said || '', true); P.task = 1;
-        setTimeout(() => { if (cur().step !== step || P.task !== 1) return; E.float.firstChild.textContent = d.then.ask; navButtons('Next', () => taskDone()); }, d.wait || 2500);
+        setTimeout(() => { if (P.mode !== 'lesson' || cur().step !== step || P.task !== 1) return; E.float.firstChild.textContent = d.then.ask; navButtons('Next', () => taskDone()); }, d.wait || 2500);
         return;
       }
       say(d.said || 'A beat starts there…', true); L.onTap(null);
-      setTimeout(() => { if (cur().step === step) taskDone(); }, d.wait || 2500);
+      setTimeout(() => { if (P.mode === 'lesson' && cur().step === step) taskDone(); }, d.wait || 2500);
       return;
     }
     const ok = item.target.includes(hit.id);
     if (ok) {
       flashRegion(hit, true);
       say(item.right || 'Correct.', true); L.onTap(null);
-      setTimeout(() => { if (cur().step !== step) return; P.task++; if (P.task >= t.items.length) taskDone(); else { L.onTap((a, b) => onTaskTap(a, b)); taskViewItem(); } }, item.right ? 1800 : 1100);
+      setTimeout(() => { if (P.mode !== 'lesson' || cur().step !== step) return; P.task++; if (P.task >= t.items.length) taskDone(); else { L.onTap((a, b) => onTaskTap(a, b)); taskViewItem(); } }, item.right ? 1800 : 1100);
     } else {
       flashRegion(hit, false);
       const named = (item.wrong && item.wrong[hit.id]) || (t.names && t.names[hit.id]) || `That is ${L.names[hit.id] || hit.id}.`;
@@ -1039,8 +1043,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (q.type === 'tap') {
       // on the heart: a right tap goes straight on to the next question; a wrong one (or "I don't know") rings the answer
       layout('B'); applyHeart(testHeart(q), {});
-      E.float.innerHTML = ''; E.float.appendChild(document.createTextNode(q.ask)); E.float.appendChild(el('small'));
-      document.body.style.setProperty('--lstrip', '78px');
+      E.body.prepend(E.float); E.float.innerHTML = ''; E.float.appendChild(document.createTextNode(q.ask)); E.float.appendChild(el('small'));
       const nextQ = () => { run.rings = []; P.qi++; if (P.qi < u.test.length) testQuestion(); else testScore(); };
       const missed = (msg) => {
         P.checked = true; P.misses.push(q); L.onTap(null);

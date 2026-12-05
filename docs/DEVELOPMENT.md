@@ -4240,3 +4240,19 @@ The author: the lessons and Training are not available on a phone held sideways;
   sideways. The one exception is an open full-screen 12-lead (it is drawn turned for reading sideways): it stays.
   Training no longer opens the full 12-lead by itself on a sideways phone (a short desktop window still does). The
   simulator is unchanged.
+
+## claude/beautiful-hypatia-kf0tl9 round 24
+
+The author: remove the full-model view (layout B); it did not make the heart larger than half and half. Its text goes in
+the bottom half.
+
+- `src/learn.js`: a tap on the heart (lessons' `tap`/`do` steps and the tests' tap questions) keeps the layout name B for
+  its behaviour but is laid out as half and half: the heart in the top half, the ask ("Tap the left ventricle.", "1 of 4")
+  and what the tap said, then the step's lead, at the top of the sheet (the floating banner over the heart is gone;
+  `--lstrip` removed). Wide screens: B takes A's split (58%; was 68%).
+- Fix: a lesson's delayed follow-ups (6.1.5's "Tap it after every normal beat", a tap item's next ask, a `do` step's
+  end) no longer land on a test or another mode started in the meantime (seen as unit 1 test question 1 showing 6.1.5's
+  ask with Back/Next).
+- Checked: Pixel 7, iPad Mini, desktop 1440×900 (1.1.4, 6.1.5 and its tap, unit 1 test); the ring audit unchanged
+  except 3.2.3's lateral-LV marker, which picks the septum at its centre in the build before rounds 22–24 too (a marker,
+  not a tap). Course v24.
