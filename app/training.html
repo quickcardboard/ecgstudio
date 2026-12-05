@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-05 (7903963)">
+<meta name="version" content="2026-12-05 (089e0d5)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -524,7 +524,12 @@ body.land #fs .inner { left: 0; top: 0; width: 100%; height: 100%; transform: no
 #fs .paper { position: relative; flex: 1; min-width: 0; background: #fff; touch-action: none; }
 #fs canvas { width: 100%; height: 100%; display: block; }
 #fsClose { position: absolute; top: 6px; right: 6px; color: #1d2a36; background: rgba(255,255,255,0.92); border-color: #d3dae1; padding: 7px 10px; font-size: 13px; }
-body.land #fsClose { display: none; }
+/* phones held sideways: Training is for a phone held upright (the author, 2026-12-05); a full-screen 12-lead may be read sideways */
+.upright { position: fixed; inset: 0; z-index: 10000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: var(--bg); color: var(--fg); font: 600 17px/1.3 var(--font-ui); text-align: center; padding: 24px; }
+.upright small { font: 400 14px/1.4 var(--font-ui); color: var(--muted); max-width: 320px; }
+body.upr .upright { display: flex; }
+body.fsforced #fsClose { display: none; }
 .toast { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); background: rgba(16,27,37,0.95); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; font-size: 13px; z-index: 30; pointer-events: none; max-width: 80%; text-align: center; }
 </style>
 </head>
@@ -669,6 +674,7 @@ body.land #fsClose { display: none; }
   </div>
 </div>
 
+<div class="upright"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="3.5"/><path d="M29 39h6"/><path d="M10 40a22 22 0 0 0 16 16"/><path d="M26 50v6h-6"/></svg><div>Turn your phone upright</div><small>Training is made for a phone held upright. On a tablet or a computer it also works sideways.</small></div>
 <div id="fs" hidden>
   <div class="inner">
     <aside><h3>Measurements</h3><div class="chips" id="fsMeas"></div><h3>Your answer</h3><div class="chips" id="fsPicked"></div></aside>
@@ -6496,7 +6502,11 @@ self.onmessage = (e) => {
     document.body.classList.toggle('tabp', tm === 'tabp'); document.body.classList.toggle('tabl', tm === 'tabl');
     if (tm) st.fs = false;
     if (tm === 'tabl') $('bottom').style.height = ''; else requestAnimationFrame(sizeBottom);
-    $('fs').hidden = !(st.fs || land);
+    // (a phone held sideways: 'Turn your phone upright', unless the full 12-lead is open (it is read sideways); it opened by
+    // itself there before; a short desktop window keeps that)
+    const phone = land && matchMedia('(pointer: coarse)').matches;
+    document.body.classList.toggle('upr', phone && !st.fs); document.body.classList.toggle('fsforced', land && !phone);
+    $('fs').hidden = !(st.fs || (land && !phone));
     requestAnimationFrame(drawAll);
   }
 

@@ -642,7 +642,11 @@
     document.body.classList.toggle('tabp', tm === 'tabp'); document.body.classList.toggle('tabl', tm === 'tabl');
     if (tm) st.fs = false;
     if (tm === 'tabl') $('bottom').style.height = ''; else requestAnimationFrame(sizeBottom);
-    $('fs').hidden = !(st.fs || land);
+    // (a phone held sideways: 'Turn your phone upright', unless the full 12-lead is open (it is read sideways); it opened by
+    // itself there before; a short desktop window keeps that)
+    const phone = land && matchMedia('(pointer: coarse)').matches;
+    document.body.classList.toggle('upr', phone && !st.fs); document.body.classList.toggle('fsforced', land && !phone);
+    $('fs').hidden = !(st.fs || (land && !phone));
     requestAnimationFrame(drawAll);
   }
 

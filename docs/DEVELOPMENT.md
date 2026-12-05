@@ -4230,3 +4230,13 @@ layouts as they look, with one fixed canvas.
   test; the 6.1.5 ring tap works; the heart's framing matches v22. Headless full-page screenshots of the larger canvas can
   show empty areas; the canvas's own frames read back correct, and frames the loop skips make no WebGL calls.
 - Course v23.
+
+## claude/beautiful-hypatia-kf0tl9 round 23
+
+The author: the lessons and Training are not available on a phone held sideways; landscape is for tablets and desktops.
+
+- `src/learn.js`, `src/training.html`, `src/training.js`: on a phone held sideways (landscape, at most 500 px tall, a
+  touch screen) a full screen says "Turn your phone upright", with a line that tablets and computers also work
+  sideways. The one exception is an open full-screen 12-lead (it is drawn turned for reading sideways): it stays.
+  Training no longer opens the full 12-lead by itself on a sideways phone (a short desktop window still does). The
+  simulator is unchanged.

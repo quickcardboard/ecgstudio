@@ -205,6 +205,12 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   #learn canvas.l-graph { height: 190px; }
 }
 @media (prefers-reduced-motion: reduce) { #learn .l-ring::after { animation: none; } }
+/* phones held sideways: the lessons are for a phone held upright (the author, 2026-12-05); a full-screen 12-lead may be
+   read sideways */
+.upright { position: fixed; inset: 0; z-index: 10000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: var(--bg); color: var(--fg); font: 600 17px/1.3 var(--font-ui); text-align: center; padding: 24px; }
+.upright small { font: 400 14px/1.4 var(--font-ui); color: var(--muted); max-width: 320px; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) { body.learn .upright { display: flex; } body.learn:has(.l-fs) .upright { display: none; } }
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const root = document.createElement('div'); root.id = 'learn';
@@ -212,6 +218,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 <div class="l-top"></div><div class="l-dim" hidden></div><div class="l-rings" aria-hidden="true"></div><div class="l-float" hidden></div>
 <div class="l-sheet"><div class="l-body"></div><div class="l-btns"></div></div>`;
   document.body.appendChild(root);
+  const up = document.createElement('div'); up.className = 'upright'; up.innerHTML = '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="3.5"/><path d="M29 39h6"/><path d="M10 40a22 22 0 0 0 16 16"/><path d="M26 50v6h-6"/></svg><div>Turn your phone upright</div><small>The lessons are made for a phone held upright. On a tablet or a computer they also work sideways.</small>'; document.body.appendChild(up);
   const E = { title: root.querySelector('.l-title b'), sub: root.querySelector('.l-title span'), dots: root.querySelector('.l-dots'), x: root.querySelector('.l-x'),
     dim: root.querySelector('.l-dim'), top: root.querySelector('.l-top'), rings: root.querySelector('.l-rings'), float: root.querySelector('.l-float'), body: root.querySelector('.l-body'), btns: root.querySelector('.l-btns') };
   root.querySelector('.l-ver').textContent = DATA.version || '';
