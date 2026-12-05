@@ -4369,3 +4369,9 @@ questions (a purely ECG-reading course, not medical advice; noted in the storybo
   - SA exit block drops every fifth beat (two or more pauses on the test ECG);
   - grammar: "PR interval" (not segment) longer than a big square; −30° to +90°; the stray ",;" in the LPFB card;
     9.2.3 asks about V1 throughout.
+- `src/app.js` (`drawLeads`, fit mode): a lesson strip that draws past the usual range (−1.2 to +1.8 mV) widens it, so
+  the idioventricular QRS is no longer clipped.
+- Storyboard (Google Doc): units 7–9 rewritten from `lessons.json` to match the course word for word (Course v29); a new
+  Conventions bullet, "Next steps": the course does not, as a rule, ask what to do next or teach treatment; it is a
+  course in reading the ECG, not medical advice. Units 11, 13 and 14 (still a plan) keep next-step questions to replace
+  when they are built, and lesson 0.4's "and what to do about it" is the author's text, left as is.
