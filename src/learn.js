@@ -103,9 +103,6 @@ body.learn.lay-S #learn .l-choice { padding: 8px 11px; font-size: 14.5px; line-h
 #learn .l-title span { font: 500 11.5px/1.2 var(--font-data); color: var(--muted); letter-spacing: 0.02em; }
 #learn .l-ver { position: absolute; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 2px); font: 500 9px/1 var(--font-data); color: var(--muted); opacity: 0.8; pointer-events: none; }   /* the prototype's version, to tell which one is loaded */
 #learn .l-dots { display: flex; gap: 5px; align-items: center; flex: none; }
-#learn .l-dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--line); display: block; }
-#learn .l-dots i.on { background: var(--accent); width: 18px; }
-#learn .l-dots i.done { background: var(--muted); }
 #learn .l-dots.count { font: 600 13px/1 var(--font-data); color: var(--muted); white-space: nowrap; min-width: 22px; text-align: center; }
 #learn .l-prog { position: absolute; left: 0; bottom: -1px; height: 3px; width: 0; background: var(--accent); transition: width 0.25s; pointer-events: none; }   /* the lesson's progress across the whole header (with the screen number, where the dots do not fit) */
 #learn .l-sheet { position: fixed; left: 0; right: 0; bottom: 0; top: calc(var(--lbar) + var(--lh)); z-index: 3; background: var(--surface); display: flex; flex-direction: column;
@@ -658,9 +655,8 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     for (const x of list) { if (x.twelve) { twelveView(x.twelve, E.top); continue; } const cv = fixedCanvas({ range, ...x }, E.top); if (list.length === 1) cv.className = 'one'; }
   }
   addEventListener('resize', () => requestAnimationFrame(() => { drawDots(); (view.fixed || []).forEach((f) => f()); if (view.full12) view.full12(); }));
-  // the step dots: one per screen of the lesson (each named by its kind: Set-up, Teach, Predict, …), the current one long,
-  // those before it filled; where they do not fit beside the title, the screen's number alone ("10") and a red progress bar
-  // across the whole header (the author, 2026-12-05: lessons have more than five screens; the five dots were the five kinds)
+  // the lesson's progress: the screen's number alone ("10") and a red progress bar across the whole header, on every
+  // screen (the author, 2026-12-05; the dots before it did not fit lessons of more than five screens)
   function bar(title, sub, kind) {
     E.title.textContent = title; E.sub.textContent = sub; E.dots.innerHTML = ''; P.dots = null; E.prog.hidden = true;
     if (kind === undefined) return;
@@ -670,12 +666,8 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   }
   function drawDots() {
     const D = P.dots, b = E.dots; if (!D) return;
-    b.classList.remove('count'); b.innerHTML = ''; E.prog.hidden = true;
-    D.kinds.forEach((k, i) => { const d = el('i'); if (i === D.k) d.className = 'on'; else if (i < D.k) d.className = 'done'; d.title = k; b.appendChild(d); });
-    b.setAttribute('aria-label', `Screen ${D.k + 1} of ${D.kinds.length}`);
-    if (E.title.scrollWidth > E.title.clientWidth + 1 || b.offsetWidth > Math.max(84, innerWidth * 0.24)) {
-      b.classList.add('count'); b.textContent = `${D.k + 1}`; E.prog.hidden = false; E.prog.style.width = `${(100 * (D.k + 1)) / D.kinds.length}%`;
-    }
+    b.classList.add('count'); b.textContent = `${D.k + 1}`; b.setAttribute('aria-label', `Screen ${D.k + 1} of ${D.kinds.length}`);
+    E.prog.hidden = false; E.prog.style.width = `${(100 * (D.k + 1)) / D.kinds.length}%`;
   }
   function addStrip(leads, opts = {}, into = E.body) {
     const cv = el('canvas', 'l-strip'); cv.setAttribute('aria-label', `Lead ${leads.join(', ')}`);

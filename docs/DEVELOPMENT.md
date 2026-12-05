@@ -4326,3 +4326,8 @@ across the whole header. Also asked to fix spelling and grammar (with the storyb
   - units 7–14 follow the same conventions: half and half with the ask in the sheet (no full-model screens), end cards
     as Explain screens, full wave names, US spelling, and test questions on a strip turned into whole 12-leads, typed;
   - "travelled" in 2.3.4 became "traveled" (lessons and doc).
+
+## claude/beautiful-hypatia-kf0tl9 round 28
+
+The author: the header shows the screen number on every screen. `src/learn.js`: the dots are gone; every lesson screen
+shows its number ("10") and the red progress bar across the header (Course v28). Storyboard's "How to read" updated.

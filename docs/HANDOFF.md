@@ -71,6 +71,7 @@ author; this file is the current state. Other documents, only when the task need
   - Full wave names.
   - 6.2's VT focus now captures.
   - Typed 12-leads in unit 6 test Q2/Q7/Q9.
+- **Course v28** (2026-12-05, round 28): the header shows the screen number and a red progress bar on every screen.
 - **Course v27** (2026-12-05, round 27):
   - Long lessons show the screen number and a red progress bar across the header.
   - A grammar pass over the lesson text.
