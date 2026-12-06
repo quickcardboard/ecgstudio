@@ -4456,3 +4456,6 @@ The author's rules: three strips to choose from need no words, and an ECG beats 
 - New strips (`tools/learn_strips.js`): aVR-80, aVL-80, III-80 and II-mat; nothing else changed.
 - Checked every strip question on an iPhone 13 (none cut off) and an iPhone SE (the three-strip screens with a long
   question scroll a little there, as 2.1.6 and 3.2.5-3.2.7 already did).
+- Follow-up (the author): every question whose choices are two or three strips (or graphs) is full text now, no heart:
+  2.1.6, 2.3.4, 3.2.5-3.2.8, 3.4.4, 5.1.3, 5.5.3, 6.1.4 joined 9.2.3 and the rest (the strips at full size). Checked
+  on an iPhone 13 (all fit) and an iPhone SE (only 9.2.3 scrolls, 23 px).
