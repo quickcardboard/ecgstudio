@@ -73,6 +73,7 @@ author; this file is the current state. Other documents, only when the task need
   - Typed 12-leads in unit 6 test Q2/Q7/Q9.
 - **Course v28** (2026-12-05, round 28): the header shows the screen number and a red progress bar on every screen.
 - **Course v29** (2026-12-05, round 29): units 7–9 (pauses and escapes, AV blocks and WPW, bundle branch and fascicular blocks) with tests; no next-step questions (a reading course). Unit 9 test 12-leads with RBBB or LPFB use Training's presets.
+- **Course v30** (2026-12-06, round 30): the close button returns to the lesson list at the lesson or test just left; Set-up screens at 1× (the author: they are normal sinus rhythm); the branch-cutting taps wait for Next (`do.stay`); 9.3.2 groups its strips (`top[].group`); 9.6 gains the anterior-fascicle tap (9.6.2). Storyboard updated to match.
 - **Course v27** (2026-12-05, round 27):
   - Long lessons show the screen number and a red progress bar across the header.
   - A grammar pass over the lesson text.

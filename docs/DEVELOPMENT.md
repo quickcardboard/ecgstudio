@@ -4375,3 +4375,30 @@ questions (a purely ECG-reading course, not medical advice; noted in the storybo
   Conventions bullet, "Next steps": the course does not, as a rule, ask what to do next or teach treatment; it is a
   course in reading the ECG, not medical advice. Units 11, 13 and 14 (still a plan) keep next-step questions to replace
   when they are built, and lesson 0.4's "and what to do about it" is the author's text, left as is.
+
+## claude/beautiful-hypatia-kf0tl9 round 30
+
+The author's edits to units 4 and 7–9 (2026-12-06). Course v30.
+
+- `src/learn.js`:
+  - the close button (and every return to the lesson list) scrolls the list to the lesson or test just left (`P.at`,
+    the rows' `data-at`), instead of the top;
+  - `do.stay`: after a right tap the screen waits, with Next, instead of moving on by itself (the cut branches of unit 9);
+  - a tap screen's strip may be a list;
+  - on a full-text screen, `top[].group` puts a heading over a group of strips; the room of groups still to come is kept
+    (headings hidden), so the strips do not move as parts are added.
+- `src/learn/lessons.json` (edited in place, only the changed steps rewritten):
+  - Set-up screens at 1× (the author's rule: a set-up is normal sinus rhythm unless stated): 2.3.1, 4.1.1, 4.2.1, 8.1.1,
+    8.2.1, 9.1.1, 9.2.1, 9.3.1; also 7.3.2, 7.4.2, 9.3.4 at 1×;
+  - 7.1.2 shows the sinus pauses; 7.3.4's second part stops the sinus node again (a part's heart carries over, so the
+    first part's cleared block had stayed);
+  - 8.3.1 rings the His bundle only; 8.5.5 ½×; 9.1.2, 9.1.3, 9.1.6 ⅕×; 9.2.4 ½×; 9.4.4 and 9.5.4 ⅕×;
+  - 9.2.1: sinus 100, lead V1, new text (a small r and a large S in V1); 9.2.2: lead V1, ⅕×;
+  - 9.1.4, 9.2.2, 9.4.2, 9.5.2 wait for Next; 9.4.1–9.4.2 show lead II, 9.5.1–9.5.2 lead I;
+  - 9.3.2: three groups (Normal axis, Left axis deviation, Right axis deviation), each with lead I and II;
+  - 9.6.1 shows V1 and II; a new 9.6.2 (Teach, tap): cut the anterior fascicle, lead II turns mostly down; the predict
+    (now 9.6.3) shows both branches cut. The author's notes said "9.5.1" for the last two; read as 9.6.1 (lesson 9.6 had
+    no tap).
+- Checked on an iPhone 13: speeds, the pause in 7.1.2 (a 2 s gap), 7.3.4's junctional escape (1200 ms), the five taps
+  (each waits with Next), 9.3.2, the list position after closing a lesson (9.4) and a test (8). No page errors.
+- Storyboard: the changed screens edited in place and the new 9.6.2 added; checked against the generated text.

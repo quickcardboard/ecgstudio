@@ -113,6 +113,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
 #learn .l-media { margin-top: auto; padding-top: 4px; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; }   /* strips and graphs at the bottom, filling the space the text leaves */
 #learn .l-body > .l-media { flex: 1 1 auto; }
 #learn .l-media.l-stack { justify-content: center; }
+#learn .l-media.l-stack .l-group { font: 600 13px/1.2 var(--font-display, inherit); margin: 8px 0 0; color: var(--ink, inherit); }
 #learn .l-media.l-stack canvas.l-strip, #learn .l-media.l-stack .l-slot { flex: 1 1 48px; min-height: 48px; max-height: 220px; margin: 2px 0 4px; }
 #learn .l-media canvas.l-strip, #learn .l-media canvas.l-graph { flex: 1 1 64px; height: auto !important; min-height: 64px; max-height: 300px; margin: 2px 0 4px; }
 #learn .l-kind { font: 600 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 6px; }
@@ -685,7 +686,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   const P = { mode: 'home' };
   function startLesson(id, stepIdx = 0) {
     const i = allLessons.findIndex((x) => x.lesson.id === id); if (i < 0) return home();
-    Object.assign(P, { mode: 'lesson', li: i, si: stepIdx, pi: 0 });
+    Object.assign(P, { mode: 'lesson', li: i, si: stepIdx, pi: 0, at: `l${id}` });
     run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null }); run.view = null;
     enterStep();
   }
@@ -750,8 +751,14 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     const fx = (part && part.fixed) || step.fixed; if (fx) fixedCanvas(fx, media, 'l-strip');
     if (sheetTops) {
       const all = [step, ...(step.parts || [])].flatMap((x) => x.top || []).map((x) => x.strip).filter(Boolean), [lo, hi] = stripRange(all), r = Math.max(-lo, hi);
-      media.classList.add('l-stack'); for (const x of tops) fixedCanvas({ range: [-r, r], ...x }, media, 'l-strip');
-      for (let k = tops.length; k < (step.slots || 0); k++) media.appendChild(el('div', 'l-slot'));   // (strips still to come: their room kept, so each is drawn the same size)
+      media.classList.add('l-stack');
+      // (x.group: a heading over the strips of one group, 9.3.2; the last part's list keeps the room of groups still to come)
+      const fin = (step.parts && step.parts[step.parts.length - 1].top) || tops;
+      for (let k = 0; k < Math.max(fin.length, step.slots || 0); k++) {
+        const g = (fin[k] || {}).group;
+        if (g) { const h = el('div', 'l-group', g); if (k >= tops.length) h.style.visibility = 'hidden'; media.appendChild(h); }
+        if (k < tops.length) fixedCanvas({ range: [-r, r], ...tops[k] }, media, 'l-strip'); else media.appendChild(el('div', 'l-slot'));
+      }   // (strips still to come: their room kept, so each is drawn the same size)
     }
     if (media.children.length) E.body.appendChild(media);
     navButtons();
@@ -794,7 +801,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     E.float.innerHTML = ''; E.float.appendChild(document.createTextNode(item.ask));
     if (t) E.float.appendChild(el('small', '', t.items.length > 1 ? `${P.task + 1} of ${t.items.length}` : ''));
     // (a lead along the bottom only when the step uses one)
-    if (step.strip) addStrip([step.strip]);
+    if (step.strip) addStrip([].concat(step.strip));
     navButtons('Skip', () => taskDone(true));
     L.onTap((x, y) => onTaskTap(x, y));
   }
@@ -822,6 +829,8 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
         return;
       }
       say(d.said || 'A beat starts there…', true); L.onTap(null);
+      // d.stay: the student watches what the tap did, then moves on with Next (units 9: the cut branches; the author, 2026-12-06)
+      if (d.stay) { navButtons('Next', () => taskDone()); return; }
       setTimeout(() => { if (P.mode === 'lesson' && cur().step === step) taskDone(); }, d.wait || 2500);
       return;
     }
@@ -866,7 +875,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       layout(step.after || 'A'); clearSheet();
       if (step.afterHeart) applyHeart({ ...heartFor(step, 0), ...step.afterHeart }, step.afterHeart);
       E.body.appendChild(el('div', 'l-kind', step.kind)); E.body.appendChild(el('p', 'l-text', step.text));
-      if (step.strip) addStrip([step.strip]);
+      if (step.strip) addStrip([].concat(step.strip));
       navButtons(); return;
     }
     next();
@@ -1073,7 +1082,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   // ------------------------------------------------------------------ unit tests
   function startTest(unitId) {
     const unit = DATA.units.find((u) => u.id === unitId);
-    Object.assign(P, { mode: 'test', unit, qi: 0, score: 0, misses: [] });
+    Object.assign(P, { mode: 'test', unit, qi: 0, score: 0, misses: [], at: `t${unitId}` });
     run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null, rings: [], ringOk: false });   // (no lesson ring left over the test's paper)
     testQuestion();
   }
@@ -1174,18 +1183,22 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       for (const l of u.lessons) {
         const r = el('button', 'l-row'); r.type = 'button';
         r.appendChild(el('span', 'n', l.id)); r.appendChild(el('span', 't', l.title)); r.appendChild(el('span', `s${prog.done[l.id] ? ' done' : ''}`, prog.done[l.id] ? '✓' : ''));
-        r.addEventListener('click', () => startLesson(l.id)); box.appendChild(r);
+        r.dataset.at = `l${l.id}`; r.addEventListener('click', () => startLesson(l.id)); box.appendChild(r);
       }
       if (u.test) {
         const r = el('button', 'l-row test'); r.type = 'button'; r.appendChild(el('span', 'n', '✎')); r.appendChild(el('span', 't', `Unit ${u.id} test`));
         r.appendChild(el('span', 's', prog.tests[u.id] !== undefined ? `${prog.tests[u.id]} / ${u.test.length}` : `${u.test.length} questions`));
-        r.addEventListener('click', () => startTest(u.id)); box.appendChild(r);
+        r.dataset.at = `t${u.id}`; r.addEventListener('click', () => startTest(u.id)); box.appendChild(r);
       }
       h.appendChild(box);
     }
     const pr = el('p', 'l-proto'); pr.innerHTML = 'Prototype of units 1–4. <a href="?">Open the simulator</a>';
     h.appendChild(pr);
     E.body.appendChild(h);
+    // back at the lesson or test just left, in the middle of the list (the author, 2026-12-06), not at the top
+    const at = P.at && h.querySelector(`[data-at="${P.at}"]`);
+    E.body.scrollTop = 0;
+    if (at) { const y = at.getBoundingClientRect().top - E.body.getBoundingClientRect().top; E.body.scrollTop = Math.max(0, y - (E.body.clientHeight - at.offsetHeight) / 2); }
     if (L) { run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null }); L.view('outside'); }
   }
   E.x.addEventListener('click', () => { clearTimeout(P.auto); if (P.mode === 'home') location.href = location.pathname; else home(); });
