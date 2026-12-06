@@ -4402,3 +4402,20 @@ The author's edits to units 4 and 7–9 (2026-12-06). Course v30.
 - Checked on an iPhone 13: speeds, the pause in 7.1.2 (a 2 s gap), 7.3.4's junctional escape (1200 ms), the five taps
   (each waits with Next), 9.3.2, the list position after closing a lesson (9.4) and a test (8). No page errors.
 - Storyboard: the changed screens edited in place and the new 9.6.2 added; checked against the generated text.
+
+## claude/beautiful-hypatia-kf0tl9 round 31: course v31 (typed answers, U9 Q4, Back from a cut, list title)
+
+The author's notes on v30:
+- Typed 12-lead answers (course tests): the "Rhythm?"/"Finding?" line is gone. Its instruction ("Name the rhythm, then each
+  finding you see.", or "Add each finding you see." once the rhythm is in) sits in the chips' line; the keyboard's Clear
+  key is now Hint (yellow; opens the hint), as in Training. One line saved. (The key's class is `khint`: a global `.hint`
+  rule hid it.)
+- Unit 9 test Q4: a 12-lead of atrial fibrillation with LBBB to read (`aflbbb80`, `tools/learn_strips.js` U7RUN, checked:
+  RR CV > 0.12, QRS >= 120 ms, deep QS in V1). Only that 12-lead was added to `strips.json`; the rest is unchanged.
+- Back from a cut (9.1.4, 9.2.2, 9.4.2, 9.5.2, 9.6.2): the simulation did take the cut away, but the strip kept the
+  wide beats drawn before. `applyHeart` now starts a fresh heart when a step drops a cut site, so the strip starts again
+  clean. Checked on all five (9.6.1 keeps its right-bundle cut, as it should).
+- 9.2.6: lead V1 (was V6). 9.4.1, 9.5.1: no tint (the ring stays on the fascicle).
+- Lesson list: the subtitle is gone; the title reads "Learn the ECG from the heart" with ECG in yellow and heart in the
+  accent pink.
+- Checked on an iPhone 13: the list, Back after the 9.1.4 cut (narrow V1 again), U9 Q4 typing and Hint. No page errors.

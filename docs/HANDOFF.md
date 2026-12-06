@@ -74,6 +74,7 @@ author; this file is the current state. Other documents, only when the task need
 - **Course v28** (2026-12-05, round 28): the header shows the screen number and a red progress bar on every screen.
 - **Course v29** (2026-12-05, round 29): units 7–9 (pauses and escapes, AV blocks and WPW, bundle branch and fascicular blocks) with tests; no next-step questions (a reading course). Unit 9 test 12-leads with RBBB or LPFB use Training's presets.
 - **Course v30** (2026-12-06, round 30): the close button returns to the lesson list at the lesson or test just left; Set-up screens at 1× (the author: they are normal sinus rhythm); the branch-cutting taps wait for Next (`do.stay`); 9.3.2 groups its strips (`top[].group`); 9.6 gains the anterior-fascicle tap (9.6.2). Storyboard updated to match.
+- **Course v31** (2026-12-06, round 31): the typed 12-lead answers lose the "Rhythm?" line (the prompt sits where the chips go; Hint replaces Clear on the keyboard, as in Training); unit 9 test Q4 is a 12-lead to read (AF with LBBB, `aflbbb80`); Back from a bundle or fascicle cut starts a fresh heart and strip; 9.2.6 shows V1; 9.4.1 and 9.5.1 lose the tint; the lesson list loses its subtitle, its title colours ECG (yellow) and heart (pink). Storyboard updated to match.
 - **Course v27** (2026-12-05, round 27):
   - Long lessons show the screen number and a red progress bar across the header.
   - A grammar pass over the lesson text.

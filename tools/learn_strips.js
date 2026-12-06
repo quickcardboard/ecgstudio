@@ -354,7 +354,7 @@ const U7RUN = {
   wpw80: [80, { ap: true }],
   lbbb80: [80, { lbbb: true }], rbbbP80: [80, { rbbb: true, pre: 'rbbb' }], lafb80: [80, { blk: [['LAF', 'complete']] }],
   lpfbP80: [80, { blk: [['LPF', 'complete']], pre: 'lpfb' }], bifP80: [80, { rbbb: true, blk: [['LAF', 'complete']], pre: 'rbbb' }],
-  afrbbbP: [80, { af: true, rbbb: true, pre: 'rbbb' }],
+  afrbbbP: [80, { af: true, rbbb: true, pre: 'rbbb' }], aflbbb80: [80, { af: true, lbbb: true }],
 };
 {
   // (the axis as a reader takes it: the net deflection, R minus S, in I and aVF)
@@ -380,6 +380,7 @@ const U7RUN = {
     lpfbP80: (o) => o.qrs < 120 && o.ax >= 90,
     bifP80: (o) => o.qrs >= 120 && o.v1t > 0.3 && o.ax <= -45,
     afrbbbP: (o) => o.cv > 0.12 && o.qrs >= 120 && o.v1t > 0.3,
+    aflbbb80: (o) => o.cv > 0.12 && o.qrs >= 120 && o.v1 < -0.8 && o.v1t < 0.1,
   };
   for (const [key, args] of Object.entries(U7RUN)) {
     const R = run4(key, ...args), V = R.vent.filter((v) => v.on > 2500 && v.on < 12500), rr = V.slice(1).map((v, i) => v.on - V[i].on);

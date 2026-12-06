@@ -88,6 +88,7 @@ body.learn.lay-K #learn .l-body { padding: 8px 0 0; overflow-y: auto; }
 #learn .l-kbd .space { flex: 4 1 0; font-size: 14px; color: var(--muted); text-transform: none; }
 #learn .l-kbd .fn { flex: 1.5 1 0; font-size: 14px; color: var(--muted); background: var(--surface); text-transform: none; }
 #learn .l-kbd .gap { flex: 7 1 0; }
+#learn .l-kbd .khint { color: #f0b429; border-color: rgba(240,180,41,0.55); font-weight: 600; }
 #learn .l-res { padding: 4px 14px 10px; }
 #learn .l-res h4 { margin: 10px 0 6px; font: 600 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 #learn .l-res .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -179,7 +180,8 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 #learn .l-seq { min-height: 40px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; border: 1.5px dashed var(--line); border-radius: 10px; margin: 6px 0; }
 #learn .l-seq span { font: 500 13.5px/1 var(--font-ui); padding: 7px 9px; border-radius: 14px; background: var(--accent); color: var(--accent-fg); }
 #learn .l-seq span.no { background: #e0303f; color: #fff; } #learn .l-seq span.ok { background: #2fb36a; color: #fff; }
-#learn .l-home h2 { font: 600 24px/1.15 var(--font-display); margin: 4px 0 4px; }
+#learn .l-home h2 { font: 600 24px/1.15 var(--font-display); margin: 4px 0 12px; }
+#learn .l-home h2 .ecg { color: #f0b429; } #learn .l-home h2 .heart { color: var(--accent); }
 #learn .l-home p.sub { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
 #learn .l-unit { margin: 0 0 18px; }
 #learn .l-unit h3 { font: 600 13px/1.2 var(--font-data); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 8px; }
@@ -491,6 +493,9 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       if (!layer.beat) layer.stop = s;
     }
     if (isStep && layer.beat && !L.atRest()) { L.restart(); for (const k of ['quiet', 'rate', 'rhythm', 'block', 'escape']) delete run.key[k]; }
+    // a cut taken away (Back from a bundle or fascicle cut, 9.1-9.6): a fresh heart, so the strip starts again without the
+    // blocked beats still on it (the author 2026-12-06)
+    if (run.key.block) { const was = Object.keys(JSON.parse(run.key.block) || {}), now = eff.block || {}; if (was.some((k) => !now[k])) { L.restart(); for (const k of ['quiet', 'rate', 'rhythm', 'block', 'escape', 'ap']) delete run.key[k]; } }
     if (eff.view && ch('view', eff.view)) { L.view(eff.view); run.key.focus = null; }
     if (ch('focus', eff.focus)) L.focus(eff.focus ? siteCell(eff.focus) : null, 1.6);
     if (ch('translucent', eff.translucent)) L.translucent(eff.translucent);
@@ -968,11 +973,12 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   function readQuestion(q, u, go) {
     const voc = unitVocab(u), R = { q, typed: '', picked: q.given ? [q.given] : [], phase: 'answer', voc, hasFind: VOCAB.some((t) => t.kind === 'finding' && voc.has(t.id)), intro: !prog.readIntro };
     layout('K'); P.read = R; topPaper(q.top || null); E.btns.innerHTML = '';
-    const rq = el('div', 'l-rq'), ask = el('p', '', q.ask), hb = el('button', '', 'Hint'); hb.type = 'button'; rq.append(ask, hb);
+    // (no question line: the instruction sits where the chips go, and Hint takes the keyboard's Clear key, as Training's
+    // screen but for that key; the author, 2026-12-06)
     const slot = el('div', 'l-aslot'), frow = el('div', 'l-frow'), field = el('div', 'l-field'), sub = button('Submit', submit, true);
     field.innerHTML = '<span class="typed"></span><span class="caret"></span><span class="ph"></span>'; frow.append(field, sub);
     const kbd = el('div', 'l-kbd'); kbd.setAttribute('aria-label', 'Keyboard');
-    E.body.append(rq, slot, frow, kbd);
+    E.body.append(slot, frow, kbd);
     // the hint and the first-time walk-through open over the screen and close: the ECG and the keyboard keep their size
     const popup = (title, text, cls, then) => {
       const m = el('div', 'l-modal'), c = el('div', `l-modal-c ${cls}`); c.append(el('h4', '', title), el('p', '', text));
@@ -980,14 +986,14 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       c.appendChild(button('OK', close, true)); m.appendChild(c); m.addEventListener('click', (e) => { if (e.target === m) close(); });
       root.appendChild(m); R.modal = close;
     };
-    hb.addEventListener('click', () => popup('Hint', q.hint || '', 'm-hint'));
+    const hint = () => popup('Hint', q.hint || '', 'm-hint');
     if (R.intro) popup('How to answer', 'Start typing the first letters of the rhythm or finding, then select it from the list. Double tap the tracing to expand the ECG.', 'm-intro', () => { prog.readIntro = true; save(); });
     // the keyboard: letters or numbers; Add picks the first suggestion; holding delete repeats
     const keys = (r) => [...r].map((c) => `<button type="button" data-k="${c}">${c}</button>`).join('');
     const drawKbd = (num) => {
       kbd.innerHTML = (num ? `<div class="row">${keys('1234567890')}</div><div class="row">${keys(':/-')}</div>` : `<div class="row">${keys('qwertyuiop')}</div><div class="row">${keys('asdfghjkl')}</div>`)
         + `<div class="row"><button type="button" class="wide add" data-k="add" aria-label="Add the first suggestion">Add</button>${num ? '<span class="gap"></span>' : keys('zxcvbnm')}<button type="button" class="wide" data-k="del" aria-label="Delete">⌫</button></div>`
-        + `<div class="row"><button type="button" class="wide fn" data-k="num">${num ? 'abc' : '123'}</button><button type="button" class="space" data-k=" ">space</button><button type="button" class="wide fn" data-k="clear">Clear</button></div>`;
+        + `<div class="row"><button type="button" class="wide fn" data-k="num">${num ? 'abc' : '123'}</button><button type="button" class="space" data-k=" ">space</button><button type="button" class="wide fn khint" data-k="hint">Hint</button></div>`;
       kbd.dataset.num = num ? '1' : '';
     };
     drawKbd(false);
@@ -998,7 +1004,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       const k = b.dataset.k;
       if (k === 'add') { addFirst(); return; }
       if (k === 'num') { drawKbd(!kbd.dataset.num); return; }
-      if (k === 'clear') { R.typed = ''; update(); return; }
+      if (k === 'hint') { b.classList.remove('down'); hint(); return; }
       if (k === 'del') { del(); clearInterval(rep); const t0 = Date.now(); rep = setInterval(() => { if (Date.now() - t0 > 400) del(); }, 70); return; }
       type(k);
     });
@@ -1040,13 +1046,14 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
         if (qn.replace(/ /g, '').length < 2) slot.appendChild(el('span', 'prompt', 'one more letter…'));
         else if (!list.length) slot.appendChild(el('span', 'prompt', `No ${kind} from the lessons so far starts with “${R.typed}”`));
         for (const { t, via } of list) { const b = el('button', 'sug', t.name); b.type = 'button'; b.dataset.id = t.id; if (via) b.appendChild(el('small', '', via)); b.addEventListener('click', () => pick(t.id)); slot.appendChild(b); }
-      } else if (!R.picked.length) slot.appendChild(el('span', 'prompt', R.hasFind ? 'The rhythm first, then each finding you see.' : 'Name the rhythm.'));
+      } else if (!R.picked.length) slot.appendChild(el('span', 'prompt', R.hasFind ? 'Name the rhythm, then each finding you see.' : 'Name the rhythm.'));
       else for (const id of R.picked) {
         const b = el('button', `achip${BY_ID[id].kind === 'rhythm' ? ' rhythm' : ''}`, BY_ID[id].name); b.type = 'button';
         if (id === q.given) { b.disabled = true; slot.appendChild(b); continue; }   // (a rhythm given by the question: filled in, the student adds the findings)
         b.appendChild(el('span', 'x', '✕'));
         b.addEventListener('click', () => { R.picked = R.picked.filter((x) => x !== id); update(); }); slot.appendChild(b);
       }
+      if (!typing && q.given && R.picked.length === 1) slot.appendChild(el('span', 'prompt', 'Add each finding you see.'));   // (the rhythm given: the instruction after it)
       slot.scrollLeft = 0;
       fitK();
     }
@@ -1176,8 +1183,8 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     P.mode = 'home'; clearSheet(); topPaper(null); L && L.onTap(null); run.rings = []; run.pace = null; run.stop = null;
     layout('home'); bar('Learn', 'ECG course · prototype');
     const h = el('div', 'l-home');
-    h.appendChild(el('h2', '', 'Learn the ECG from the heart'));
-    h.appendChild(el('p', 'sub', 'Watch the heart make each wave, predict what a lead will draw, then see it happen.'));
+    // (the title's two key words in the course's accents: ECG yellow, as the conduction and the hints; heart the accent pink)
+    const t = el('h2'); t.append('Learn the ', el('span', 'ecg', 'ECG'), ' from the ', el('span', 'heart', 'heart')); h.appendChild(t);
     for (const u of DATA.units) {
       const box = el('div', 'l-unit'); box.appendChild(el('h3', '', `Unit ${u.id} · ${u.title}`));
       for (const l of u.lessons) {
