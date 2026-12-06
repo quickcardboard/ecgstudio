@@ -4442,3 +4442,17 @@ The author's notes on v31:
   added 9 px of empty space under the keyboard). On an iPhone 13 every edge sits where Training's does (answer line
   300-342, field 348-390, keyboard 396-664). It is Training's split, not half and half: the 12-lead about 227 px, the
   answer area and keyboard 369 px.
+
+## claude/beautiful-hypatia-kf0tl9 round 33: course v33 (strips instead of words)
+
+The author's rules: three strips to choose from need no words, and an ECG beats a description wherever one can be shown.
+- Words taken off the strip and graph choices of 2.1.6, 2.3.4, 3.2.5-3.2.8, 5.2.4, 5.3.4, 5.4.3, 5.6.5, 6.2.3, 6.3.3,
+  6.4.3, 7.1.3-7.4.3, 8.1.3-8.5.3, 9.1.5 and the unit 2 test Q8 (feedback kept).
+- Word choices turned into strips: 3.4.4 (V5-80 and aVR-80, both labelled V5), 5.1.3 (PAC, PVC, normal), 5.5.3 (normal,
+  MAT, AF), 6.1.4 (PAC, PVC, pause), 9.2.3 (V6-80, V1-lbbb, V3-80, all labelled V1; now full text, its three strips did not
+  fit under the heart), unit 3 test Q3 (three strips labelled II: upward, downward, flat), Q4 (the same three labelled
+  aVR), Q5 (II, aVR, III unlabelled: tall, deep, small up-and-down) and Q7 (II and aVR unlabelled). Test questions take
+  `labels` for their strips.
+- New strips (`tools/learn_strips.js`): aVR-80, aVL-80, III-80 and II-mat; nothing else changed.
+- Checked every strip question on an iPhone 13 (none cut off) and an iPhone SE (the three-strip screens with a long
+  question scroll a little there, as 2.1.6 and 3.2.5-3.2.7 already did).

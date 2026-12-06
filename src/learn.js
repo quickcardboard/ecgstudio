@@ -1162,7 +1162,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     E.body.appendChild(el('p', 'l-text', q.ask));
     if (q.heart && q.strip) addStrip([q.strip]).style.height = '72px';   // (low: the choices fit under it)
     if (q.type === 'choice') {
-      choiceCards(q.choices.map((t, i) => ({ text: t, strip: q.strips && q.strips[i] })), (i) => { P.answer = i; E.btns.innerHTML = ''; E.btns.appendChild(button('Check', check, true)); });
+      choiceCards(q.choices.map((t, i) => ({ text: t, strip: q.strips && q.strips[i], label: q.labels ? q.labels[i] : undefined })), (i) => { P.answer = i; E.btns.innerHTML = ''; E.btns.appendChild(button('Check', check, true)); });
       E.btns.appendChild(Object.assign(button('Check', () => {}, true), { disabled: true }));
       function check() { const ok = P.answer === q.answer; markChoices(P.answer, q.answer, null); done(ok, `The answer: ${q.choices[q.answer]}.`); }
     } else if (q.type === 'order') {
