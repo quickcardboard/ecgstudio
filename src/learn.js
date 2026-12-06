@@ -47,7 +47,7 @@ body.learn.lay-S #learn .l-top, body.learn.lay-K #learn .l-top { display: flex; 
 .l-fs canvas { width: 100%; height: 100%; display: block; }
 .l-fs-x { position: absolute; top: 6px; right: 6px; font: 600 13px/1 var(--font-ui); color: #1d2a36; background: rgba(255,255,255,0.92); border: 1px solid #d3dae1; border-radius: 8px; padding: 7px 10px; cursor: pointer; }
 /* typed answers (as in Training): the question and a hint, the answer chips or the suggestions, the field and Submit, the keyboard */
-body.learn.lay-K #learn .l-body { padding: 8px 0 0; overflow-y: auto; }
+body.learn.lay-K #learn .l-body { padding: 4px 0 0; overflow-y: auto; }
 #learn .l-rq { display: flex; align-items: center; gap: 10px; padding: 0 14px; }
 #learn .l-rq p { flex: 1; margin: 0; font: 600 15px/1.3 var(--font-ui); }
 #learn .l-rq button { flex: none; font: 600 13px/1 var(--font-ui); padding: 7px 12px; border-radius: 999px; border: 1px solid #f0b429; background: transparent; color: #f0b429; cursor: pointer; }
@@ -58,7 +58,7 @@ body.learn.lay-K #learn .l-body { padding: 8px 0 0; overflow-y: auto; }
 #learn .l-modal-c.m-intro h4 { color: var(--accent); }
 #learn .l-modal-c p { margin: 0 0 14px; font-size: 15.5px; line-height: 1.4; }
 #learn .l-modal-c .l-b { width: 100%; }
-#learn .l-aslot { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 14px; align-items: center; min-height: 40px; margin-top: 6px; }
+#learn .l-aslot { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 14px; align-items: center; min-height: 40px; margin-top: 2px; }
 #learn .l-aslot::-webkit-scrollbar { display: none; }
 #learn .l-aslot .prompt { color: var(--muted); font-size: 13px; }
 #learn .achip { flex: none; white-space: nowrap; font: 500 13px/1.15 var(--font-ui); padding: 7px 10px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); color: var(--fg); display: inline-flex; align-items: center; gap: 6px; }
@@ -79,14 +79,14 @@ body.learn.lay-K #learn .l-body { padding: 8px 0 0; overflow-y: auto; }
 #learn .l-field.shake { animation: lshake 0.3s; border-color: var(--accent); }
 @keyframes lshake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 #learn .l-frow .l-b { flex: none; padding: 0 16px; height: 40px; min-width: 0; margin: 0; }
-#learn .l-kbd { display: flex; flex-direction: column; gap: 6px; padding: 6px 4px calc(env(safe-area-inset-bottom, 0px) + 10px); background: var(--bg); border-top: 1px solid var(--line); }
+#learn .l-kbd { display: flex; flex-direction: column; gap: 7px; padding: 6px 4px calc(env(safe-area-inset-bottom, 0px) + 10px); background: #0f1922; border-top: 1px solid var(--line); }
 #learn .l-kbd .row { display: flex; gap: 5px; }
-#learn .l-kbd button { flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); color: var(--fg); font: 500 18px/1 var(--font-ui); text-transform: lowercase; cursor: pointer; touch-action: manipulation; }
-#learn .l-kbd button.down { background: var(--line); }
+#learn .l-kbd button { flex: 1 1 0; min-width: 0; height: clamp(44px, calc((100vh - 440px) / 4), 56px); padding: 0; border-radius: 6px; background: #24323f; border: 1px solid #2f3f4e; color: var(--fg); font: 500 19px/1 var(--font-ui); text-transform: lowercase; cursor: pointer; touch-action: manipulation; }
+#learn .l-kbd button.down { background: #3a4d5f; }   /* (Training's keys: 56 px where the phone is tall enough, the ECG keeping its half) */
 #learn .l-kbd .wide { flex: 1.6 1 0; font-size: 14px; text-transform: none; }
 #learn .l-kbd .add { color: var(--accent); border-color: rgba(239,91,122,0.6); font-weight: 600; }
 #learn .l-kbd .space { flex: 4 1 0; font-size: 14px; color: var(--muted); text-transform: none; }
-#learn .l-kbd .fn { flex: 1.5 1 0; font-size: 14px; color: var(--muted); background: var(--surface); text-transform: none; }
+#learn .l-kbd .fn { flex: 1.5 1 0; font-size: 14px; color: var(--muted); text-transform: none; }
 #learn .l-kbd .gap { flex: 7 1 0; }
 #learn .l-kbd .khint { color: #f0b429; border-color: rgba(240,180,41,0.55); font-weight: 600; }
 #learn .l-res { padding: 4px 14px 10px; }
@@ -192,6 +192,26 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 #learn .l-row .s { font: 600 12px/1 var(--font-data); color: var(--muted); }
 #learn .l-row .s.done { color: #2fb36a; }
 #learn .l-row.test { border-style: dashed; }
+/* the lesson list's progress (the author, 2026-12-06): a Continue card at the top (the lesson in progress at its screen, or
+   the next lesson), a ring on each unit's heading (lessons and test done), finished units folded to one line */
+#learn .l-cont { display: block; width: 100%; box-sizing: border-box; text-align: left; margin: 0 0 22px; padding: 14px 16px 16px; border-radius: 14px; border: 1px solid rgba(239,91,122,0.55); background: linear-gradient(135deg, rgba(239,91,122,0.16), rgba(240,180,41,0.06)); color: var(--fg); cursor: pointer; font: inherit; }
+#learn .l-cont .k { font: 600 11.5px/1 var(--font-data); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+#learn .l-cont .tt { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; font: 600 19px/1.2 var(--font-display); }
+#learn .l-cont .tt span { flex: 1; }
+#learn .l-cont .go { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #12161b; display: grid; place-items: center; font-size: 15px; }
+#learn .l-cont .w { font: 500 12.5px/1.2 var(--font-data); color: var(--muted); }
+#learn .l-cont .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); margin-top: 10px; overflow: hidden; }
+#learn .l-cont .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+#learn .l-unit h3 { display: flex; align-items: center; gap: 10px; }
+#learn .l-unit h3 .ut { flex: 1; }
+#learn .l-uring { flex: none; display: inline-flex; align-items: center; gap: 6px; font: 600 11.5px/1 var(--font-data); color: var(--muted); letter-spacing: 0; }
+#learn .l-uring svg { width: 22px; height: 22px; transform: rotate(-90deg); }
+#learn .l-uring circle { fill: none; stroke-width: 3.2; }
+#learn .l-uring .bg { stroke: rgba(255,255,255,0.1); } #learn .l-uring .fg { stroke: var(--accent); stroke-linecap: round; }
+#learn .l-uring.full .fg { stroke: #2fb36a; } #learn .l-uring.full { color: #2fb36a; }
+#learn .l-unit.fold h3 { margin: 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+#learn .l-unit.fold .l-row { display: none; }
+#learn .l-unit h3 .chev { flex: none; color: var(--muted); font-size: 12px; }
 #learn .l-score { font: 600 40px/1 var(--font-display); margin: 8px 0 4px; }
 #learn .l-miss { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); font-size: 14px; }
 #learn .l-miss button { margin-top: 8px; font: 600 13px/1 var(--font-ui); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
@@ -700,6 +720,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     const { unit, lesson, step } = cur();
     clearTimeout(P.auto); P.pi = partIdx; P.task = 0; P.answer = null; P.checked = false; P.doneTask = false; run.ringOk = false;
     bar(lesson.title, `Unit ${unit.id} · Lesson ${lesson.id.split('.')[1]}`, step.kind);
+    prog.last = { id: lesson.id, si: P.si }; save();   // (for the list's Continue card)
     L.onTap(null);
     layout(step.layout === 'B' && (step.tap || step.do) ? 'B' : step.layout);
     if (step.heart && step.heart.dim === false) E.dim.hidden = true;
@@ -789,7 +810,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     clearTimeout(P.auto);
     const { lesson, unit } = cur();
     if (P.si < lesson.steps.length - 1) { P.si++; enterStep(0); return; }
-    prog.done[lesson.id] = true; save();
+    prog.done[lesson.id] = true; delete prog.last; save();
     const last = unit.lessons[unit.lessons.length - 1] === lesson;
     if (last && unit.test) return startTest(unit.id);
     const nx = allLessons[P.li + 1]; if (nx) startLesson(nx.lesson.id); else home();
@@ -850,8 +871,8 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       say(named);
     }
   }
-  function onFreeTap(x, y) {
-    const { step } = cur(), d = step.do, hit = L.pick(x, y, d.pick || ['tissue']);
+  function onFreeTap(x, y, d = cur().step.do) {
+    const hit = L.pick(x, y, d.pick || ['tissue']);
     if (!hit || hit.cell === undefined) { view.said.textContent = 'Tap the heart muscle.'; return; }
     if (d.accept && !d.accept.includes(hit.id)) { view.said.textContent = `That is ${L.names[hit.id] || hit.id}.`; return; }
     L.stimulate(hit.cell); run.beatT0 = L.sim.t; run.rings = []; view.said.textContent = `A beat starts in ${L.names[hit.id] || 'the muscle'}…`;
@@ -881,6 +902,8 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       if (step.afterHeart) applyHeart({ ...heartFor(step, 0), ...step.afterHeart }, step.afterHeart);
       E.body.appendChild(el('div', 'l-kind', step.kind)); E.body.appendChild(el('p', 'l-text', step.text));
       if (step.strip) addStrip([].concat(step.strip));
+      // (afterTap: the heart still takes taps on the screen after, each one a beat where it lands; 5.1.4, the author 2026-12-06)
+      if (step.afterTap) { view.said = el('p', 'l-said', ''); E.body.appendChild(view.said); L.onTap((x, y) => onFreeTap(x, y, step.afterTap)); }
       navButtons(); return;
     }
     next();
@@ -1185,8 +1208,30 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     const h = el('div', 'l-home');
     // (the title's two key words in the course's accents: ECG yellow, as the conduction and the hints; heart the accent pink)
     const t = el('h2'); t.append('Learn the ', el('span', 'ecg', 'ECG'), ' from the ', el('span', 'heart', 'heart')); h.appendChild(t);
+    // Continue: the lesson left part-way, at its screen; else the first lesson not done; else nothing
+    const lastL = prog.last && allLessons.find((x) => x.lesson.id === prog.last.id);
+    const nextL = lastL ? null : allLessons.find((x) => !prog.done[x.lesson.id]);
+    const cl = lastL || nextL;
+    if (cl) {
+      const n = cl.lesson.steps.length, si = lastL ? Math.min(prog.last.si, n - 1) : 0, started = !!lastL && si > 0;
+      const c = el('button', 'l-cont'); c.type = 'button';
+      c.appendChild(el('div', 'k', started ? 'Continue' : allLessons.some((x) => prog.done[x.lesson.id]) ? 'Up next' : 'Start here'));
+      const tt = el('div', 'tt'); tt.append(el('span', '', cl.lesson.title), el('b', 'go', '▶')); c.appendChild(tt);
+      c.appendChild(el('div', 'w', `Unit ${cl.unit.id} · Lesson ${cl.lesson.id.split('.')[1]} · ${started ? `screen ${si + 1} of ${n}` : `${n} screens`}`));
+      const bar = el('div', 'bar'), fill = el('i'); fill.style.width = `${Math.round((started ? si / n : 0) * 100)}%`; bar.appendChild(fill); c.appendChild(bar);
+      c.addEventListener('click', () => startLesson(cl.lesson.id, started ? si : 0)); h.appendChild(c);
+    }
     for (const u of DATA.units) {
-      const box = el('div', 'l-unit'); box.appendChild(el('h3', '', `Unit ${u.id} · ${u.title}`));
+      const box = el('div', 'l-unit'), hd = el('h3');
+      // (the ring: the unit's lessons and its test done, out of all of them; a finished unit folds to its heading, a tap opens it)
+      const total = u.lessons.length + (u.test ? 1 : 0), got = u.lessons.filter((l) => prog.done[l.id]).length + (u.test && prog.tests[u.id] !== undefined ? 1 : 0);
+      const ring = el('span', `l-uring${got === total ? ' full' : ''}`), C = 2 * Math.PI * 8.5;
+      ring.innerHTML = `<svg viewBox="0 0 22 22"><circle class="bg" cx="11" cy="11" r="8.5"/>${got ? `<circle class="fg" cx="11" cy="11" r="8.5" stroke-dasharray="${(C * got / total).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg>${got === total ? '✓' : `${got}/${total}`}`;
+      hd.append(el('span', 'ut', `Unit ${u.id} · ${u.title}`), ring); box.appendChild(hd);
+      if (got === total && total) {
+        box.classList.add('fold'); const chev = el('span', 'chev', '▾'); hd.appendChild(chev);
+        hd.addEventListener('click', () => { box.classList.toggle('fold'); chev.textContent = box.classList.contains('fold') ? '▾' : '▴'; });
+      }
       for (const l of u.lessons) {
         const r = el('button', 'l-row'); r.type = 'button';
         r.appendChild(el('span', 'n', l.id)); r.appendChild(el('span', 't', l.title)); r.appendChild(el('span', `s${prog.done[l.id] ? ' done' : ''}`, prog.done[l.id] ? '✓' : ''));
@@ -1204,6 +1249,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     E.body.appendChild(h);
     // back at the lesson or test just left, in the middle of the list (the author, 2026-12-06), not at the top
     const at = P.at && h.querySelector(`[data-at="${P.at}"]`);
+    if (at && at.closest('.l-unit.fold')) at.closest('.l-unit').querySelector('h3').click();   // (its unit opened)
     E.body.scrollTop = 0;
     if (at) { const y = at.getBoundingClientRect().top - E.body.getBoundingClientRect().top; E.body.scrollTop = Math.max(0, y - (E.body.clientHeight - at.offsetHeight) / 2); }
     if (L) { run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null }); L.view('outside'); }

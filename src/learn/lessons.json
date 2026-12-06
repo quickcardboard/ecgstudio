@@ -1,5 +1,5 @@
 {
-  "version": "Course v31 (2026-12-06)",
+  "version": "Course v32 (2026-12-06)",
   "note": "The course (src/learn.js, index.html?learn). Default heart view: the four-chamber cut (view cut), unless a step needs another (the author, 2026-12-05). Text is shown word for word: edit it here. Storyboard: 'ECG course storyboard' (Google Docs), units 1-9, with the author's edits of 2026-12-04 and 2026-12-05. A reading course: no treatment or next steps (the author, 2026-12-05). Heart settings per step: view (outside, four, cut, valves, short, below, left, lad, above, fronthigh, ostia, lmsplit, rightpost, lcx, rcapost, sanright), focus (zoom to a site), labels, tint (regions, or region: colour), valves, fibrous (on, hi), translucent, vessels (AO, PA, VC, PV), arteries, leads {show, hi, vector}, speed (1, 0.5, 0.2, 0.1, 0.05), rate, quiet (no beats unless fired), pace (SAN or site:<name> every <ms>), beat (fire once; 'SAN?' carries on the beat already running when its freeze frame is still ahead), stop {from: san|qrs|cell, after}, paused, ring, dim (false: the question's heart not dimmed). Layout S: paper on top instead of the heart (a question whose answers are strips and needs no heart: full text, E, its choices the strips): top [{strip, shade, count, label} or {twelve}] (a step's, a part's or a test question's; on a full-text step, E, the strips fill the sheet under the text, baselines centred, and slots keeps room for strips still to come); a 12-lead is drawn as in Training (phones: swipe limb/chest leads; double-tap: full ECG); fixed {strip, shade}: a fixed strip at the bottom of the sheet; shade: P, PR, PRi, Q, R, S, QRS, ST, T, STT, QT, after; card {name, criteria} (or {items: [{name, criteria}]}): an end card, 'Name. Criteria.' (units 1-4: {name} alone, a sentence); rhythm {type: af|flutter|ectopic|mat|avnrt|avrt|antidromic|vt|tdp|vf|sinus, cell, cells, rate, vr, variable, after}; pac {cell, every}; pvc {cell, every: after every n-th conducted beat}; ring AP (the accessory pathway); block {SAN|AVN|HIS|RBB|LBB|LAF|LPF: type or [type, opts]} (units 7-9: SAN pause, pauses, sa-exit {n}, arrest; AVN first, wenckebach, complete; HIS mobitz2 {n}, complete; the branches complete); escape {j, v} (escape rates, 0: silent); ap (the accessory pathway on); do.action 'cut' with cut (a block map: the tap cuts a branch); tap pick 'ap'; a test key's altFindings (other sets of findings also right); do.action 'pac' or 'pvc' (with hint, said; then {ask, said}: a second ask, the same tap as often as the student likes, Next ends it) and afterHeart (the heart after the tap); a test question with heart runs on the live heart. A test question of type 'read' (a 12-lead, from unit 4) is answered by typing, as in Training: key {rhythm, findings, alt, optional: findings also right alongside the key's}, given (a rhythm filled in already: the student types the findings), hint (one per question), explain (the result screen); the terms offered are Training's (src/training_vocab.txt), limited to the units' vocab lists so far. A step's captions: 'list' adds each part's caption to a list. Sites and strips: src/learn/strips.json (tools/learn_strips.js).",
   "kinds": ["Set-up", "Teach", "Predict", "Watch", "Explain"],
   "units": [
@@ -367,7 +367,7 @@
           "steps": [
             { "kind": "Set-up", "layout": "A", "heart": { "view": "short", "quiet": true, "paused": true },
               "text": "After depolarization, the cells repolarize. Repolarization is seen on the ECG as the T wave." },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.1, "pace": "SAN", "every": 750 }, "strip": "V5",
+            { "kind": "Teach", "layout": "A", "heart": { "view": "short", "speed": 0.1, "rate": 80 }, "strip": "V5",
               "text": "Repolarization draws the opposite way to depolarization: a repolarization wave moving toward a lead draws downward." },
             { "kind": "Teach", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.1, "pace": "SAN", "every": 750 }, "strip": "V5",
               "text": "In the ventricles, the outside repolarizes first. So repolarization moves from outside to inside, away from a lead on the chest.",
@@ -380,7 +380,7 @@
                 ] } },
             { "kind": "Watch", "layout": "A", "heart": { "view": "short", "quiet": true, "speed": 0.1, "pace": "SAN", "every": 750 }, "strip": "V5",
               "text": "Watch V5: the QRS complex points up, and the T wave points up too." },
-            { "kind": "Explain", "layout": "A", "heart": { "view": "outside", "rate": 80 }, "strip": "V5",
+            { "kind": "Explain", "layout": "A", "heart": { "view": "four", "rate": 80 }, "strip": "V5",
               "text": "In a normal heart, the T wave points the same way as the QRS complex (ventricular depolarization). Heart conditions that change repolarization change the T wave's direction.",
               "button": "Next lesson" }
           ]
@@ -398,14 +398,11 @@
                 { "text": "Septum: V1, V2.", "heart": { "view": "fronthigh", "tint": ["SEPTUM"], "leads": { "show": "all", "hi": ["V1", "V2"], "vector": false } } }
               ] },
             { "kind": "Predict", "layout": "C", "heart": { "view": "fronthigh", "paused": true, "tint": ["INFERIOR"] },
-              "question": { "ask": "Which leads look at the inferior wall?",
-                "choices": [ { "text": "I, aVL, V5, V6." }, { "text": "II, III, aVF.", "correct": true }, { "text": "V1–V4." } ] } },
+              "question": { "ask": "Which leads look at the inferior wall?", "choices": [{ "text": "I, aVL, V5, V6." }, { "text": "II, III, aVF.", "correct": true }, { "text": "V3, V4." }] } },
             { "kind": "Predict", "layout": "C", "heart": { "view": "left", "paused": true, "tint": ["LATERAL"] },
-              "question": { "ask": "Which leads look at the lateral wall?",
-                "choices": [ { "text": "I, aVL, V5, V6.", "correct": true }, { "text": "II, III, aVF." }, { "text": "V1–V4." } ] } },
+              "question": { "ask": "Which leads look at the lateral wall?", "choices": [{ "text": "I, aVL, V5, V6.", "correct": true }, { "text": "II, III, aVF." }, { "text": "V1, V2." }] } },
             { "kind": "Predict", "layout": "C", "heart": { "view": "fronthigh", "paused": true, "tint": ["ANTERIOR"] },
-              "question": { "ask": "Which leads look at the anterior wall?",
-                "choices": [ { "text": "I, aVL, V5, V6." }, { "text": "II, III, aVF." }, { "text": "V3–V4.", "correct": true } ] } },
+              "question": { "ask": "Which leads look at the anterior wall?", "choices": [{ "text": "I, aVL, V5, V6." }, { "text": "II, III, aVF." }, { "text": "V3, V4.", "correct": true }] } },
             { "kind": "Explain", "layout": "A", "heart": { "view": "four", "paused": true, "tint": { "LAD": "gold", "LCX": "teal", "RCA": "violet" } },
               "text": "The anterior wall is supplied by the LAD, the lateral wall by the circumflex and the inferior wall by the RCA.",
               "button": "Next lesson" }
@@ -414,11 +411,13 @@
         {
           "id": "3.6", "title": "The paper",
           "steps": [
-            { "kind": "Set-up", "layout": "A", "heart": { "view": "outside" }, "strip": "II", "paper": "big",
+            { "kind": "Set-up", "layout": "A", "heart": { "view": "four" }, "strip": "II",
+              "paper": "big",
               "text": "ECG paper is a grid. The x-axis is time; the y-axis is voltage." },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "outside" }, "strip": "II", "paper": "box",
+            { "kind": "Teach", "layout": "A", "heart": { "view": "four" }, "strip": "II",
+              "paper": "box",
               "text": "Five small squares make up a big square. In standard calibration, each small square represents 40 ms on the x-axis and 0.1 mV on the y-axis." },
-            { "kind": "Explain", "layout": "A", "heart": { "view": "outside" }, "strip": "II",
+            { "kind": "Explain", "layout": "A", "heart": { "view": "four" }, "strip": "II",
               "text": "You will read most things by eye: tall or small, narrow or wide, close or far. Numbers come only where they really help.",
               "button": "Unit 3 test" }
           ]
@@ -446,18 +445,14 @@
           "steps": [
             { "kind": "Set-up", "layout": "A", "heart": { "view": "cut" }, "strip": "II",
               "text": "Each wave on the ECG matches something the heart is doing." },
-            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.2 },
-              "mode": "replace", "parts": [
-                { "text": "P wave: the atria depolarize. Then they contract.", "fixed": { "strip": "II-80", "shade": "P" },
-                  "heart": { "beat": "SAN", "stop": { "from": "san", "after": 95 }, "tint": { "ATRIA": "gold" } } },
-                { "text": "PR segment: the AV node delays the stimulus, so the ventricles can finish filling.", "fixed": { "strip": "II-80", "shade": "PR" },
-                  "heart": { "stop": { "from": "san", "after": 110 }, "tint": null, "ring": ["AVN"] } },
-                { "text": "QRS complex: the ventricles depolarize, then contract.", "fixed": { "strip": "II-80", "shade": "QRS" },
-                  "heart": { "stop": { "from": "qrs", "after": 80 }, "tint": { "VENTRICLES": "gold" }, "ring": [] } },
-                { "text": "ST segment and T wave: the ventricles stay contracted, then repolarize.", "fixed": { "strip": "II-80", "shade": "STT" },
-                  "heart": { "stop": { "from": "qrs", "after": 330 }, "tint": { "VENTRICLES": "teal" } } },
-                { "text": "After the T wave: the ventricles relax and fill again.", "fixed": { "strip": "II-80", "shade": "after" },
-                  "heart": { "stop": { "from": "qrs", "after": 560 }, "tint": null } }
+            { "kind": "Teach", "layout": "A", "heart": { "view": "cut", "quiet": true, "speed": 0.05 },
+              "mode": "replace",
+              "parts": [
+                { "text": "P wave: the atria depolarize. Then they contract.", "fixed": { "strip": "II-80", "shade": "P" }, "heart": { "beat": "SAN", "stop": { "from": "san", "after": 95 }, "tint": { "ATRIA": "gold" } } },
+                { "text": "PR segment: the AV node delays the stimulus, so the ventricles can finish filling.", "fixed": { "strip": "II-80", "shade": "PR" }, "heart": { "stop": { "from": "san", "after": 110 }, "tint": null, "ring": ["AVN"] } },
+                { "text": "QRS complex: the ventricles depolarize, then contract.", "fixed": { "strip": "II-80", "shade": "QRS" }, "heart": { "stop": { "from": "qrs", "after": 80 }, "tint": { "VENTRICLES": "gold" }, "ring": [] } },
+                { "text": "ST segment and T wave: the ventricles stay contracted, then repolarize.", "fixed": { "strip": "II-80", "shade": "STT" }, "heart": { "stop": { "from": "qrs", "after": 330 }, "tint": { "VENTRICLES": "teal" } } },
+                { "text": "After the T wave: the ventricles relax and fill again.", "fixed": { "strip": "II-80", "shade": "after" }, "heart": { "stop": { "from": "qrs", "after": 560 }, "tint": null } }
               ] },
             { "kind": "Predict", "layout": "C", "heart": { "view": "cut", "quiet": true, "paused": true, "tint": { "VENTRICLES": "gold" }, "dim": false },
               "question": { "ask": "The ventricles are pushing blood out. Which part of the ECG has just happened?",
@@ -466,7 +461,7 @@
                   { "text": "QRS complex.", "correct": true },
                   { "text": "T wave.", "feedback": "The T wave is repolarization; contraction starts after the QRS complex." }
                 ] } },
-            { "kind": "Explain", "layout": "A", "heart": { "view": "cut" }, "fixed": { "strip": "II-80" },
+            { "kind": "Explain", "layout": "A", "heart": { "view": "cut", "rate": 80 }, "strip": "II",
               "text": "Stimulus, then contraction. The P wave leads the atrial contraction, the QRS complex leads the ventricular contraction, and the heart relaxes after the T wave.",
               "button": "Next lesson" }
           ]
@@ -504,12 +499,7 @@
                 { "top": [{ "strip": "V1-80" }, { "strip": "V2-80" }, { "strip": "V3-80" }, { "strip": "V4-80" }, { "strip": "V5-80" }, { "strip": "V6-80" }] }
               ] },
             { "kind": "Predict", "layout": "E", "heart": { "view": "cut", "paused": true },
-              "question": { "ask": "Which strip is V1 from a normal beat?",
-                "choices": [
-                  { "text": "Small r, deep S, small T wave.", "strip": "V1-80", "label": "", "correct": true },
-                  { "text": "Tall R, small s, upright T wave.", "strip": "V6-80", "label": "", "feedback": "That is V6: the left ventricle depolarizes toward it." },
-                  { "text": "A flat line.", "strip": "flat" }
-                ] } },
+              "question": { "ask": "Which strip is V1 from a normal beat?", "choices": [{ "text": "", "strip": "V1-80", "label": "", "correct": true }, { "text": "", "strip": "V6-80", "label": "", "feedback": "That is V6: the left ventricle depolarizes toward it." }, { "text": "", "strip": "V1-idio", "label": "", "feedback": "That is a ventricular beat (idioventricular rhythm): wide, with no P wave, and the T wave the other way." }] } },
             { "kind": "Explain", "layout": "A", "heart": { "view": "cut", "leads": { "show": "all", "vector": false } },
               "text": "Every wave shows which region depolarizes or repolarizes, and in which direction, during the cardiac cycle.",
               "button": "Next lesson" }
@@ -593,7 +583,7 @@
             {"kind": "Set-up", "layout": "A", "heart": {"view": "cut", "rate": 80, "ring": ["LA"]}, "text": "Sometimes another spot in the atria depolarizes early, before the sinus node."},
             {"kind": "Teach", "layout": "A", "heart": {"view": "cut", "rate": 80, "pac": {"cell": "site:laa", "every": 4}}, "strip": "II", "text": "It starts somewhere else, so the wave crosses the atria a different way and the P wave has a different shape. It still goes through the AV node and the conduction system, so the QRS complex stays narrow."},
             {"kind": "Predict", "layout": "C", "heart": {"view": "four", "rate": 80, "paused": true, "ring": ["LA"]}, "question": {"ask": "An early beat starts in the left atrium. What will lead II show for that beat?", "choices": [{"text": "An early P wave of a different shape, then a narrow QRS complex.", "correct": true}, {"text": "An early wide QRS complex with no P wave.", "feedback": "That would be a beat from the ventricles; this one starts in the atria and uses the wiring."}, {"text": "A normal beat on time."}]}},
-            {"kind": "Watch", "layout": "B", "heart": {"view": "four", "rate": 80}, "strip": "II", "do": {"ask": "Tap the left atrium to start an early beat.", "pick": ["tissue"], "accept": ["LA"], "action": "pac", "hint": "Tap the left atrium.", "said": "An early beat starts there…", "wait": 3500}, "afterHeart": {"speed": 0.2, "pac": {"cell": "site:laa", "every": 4}}, "text": "The early P wave has a different shape; the QRS complex stays narrow."},
+            {"kind": "Watch", "layout": "B", "heart": {"view": "four", "rate": 80}, "strip": "II", "do": {"ask": "Tap the left atrium to start an early beat.", "pick": ["tissue"], "accept": ["LA"], "action": "pac", "hint": "Tap the left atrium.", "said": "An early beat starts there…", "wait": 3500}, "afterHeart": {"speed": 0.2, "pac": {"cell": "site:laa", "every": 4}}, "text": "The early P wave has a different shape, the QRS stays narrow. Try triggering the early beat in different parts of the atria.", "afterTap": {"pick": ["tissue"], "accept": ["LA", "RA"]}},
             {"kind": "Explain", "layout": "A", "heart": {"view": "cut", "rate": 80, "pac": {"cell": "site:laa", "every": 4}}, "strip": "II", "card": {"name": "Premature atrial contraction (PAC).", "criteria": "An early beat that starts in the atrium. A narrow QRS complex, and an abnormal P wave if a P wave is seen."}, "button": "Next lesson"}
           ]
         },

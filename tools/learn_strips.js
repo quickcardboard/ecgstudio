@@ -405,7 +405,7 @@ const U7RUN = {
 // strips for the lessons' cards: lead II (V1, I, II for unit 9), 3 s; the pauses 6 s, the AV blocks 6 s
 for (const [id, key, lead, ms, after] of [
   ['II-pause', 'pause80', 'II', 6000, 4600], ['II-saexit', 'saexit80', 'II', 6000, 3000], ['II-pvc3', 'pvc80', 'II', 3000, 3400],
-  ['II-junc', 'junc50', 'II', 3000, 3000], ['II-idio', 'idio35', 'II', 3000, 3000],
+  ['II-junc', 'junc50', 'II', 3000, 3000], ['II-idio', 'idio35', 'II', 3000, 3000], ['V1-idio', 'idio35', 'V1', 3000, 3000],
   ['II-avb1', 'avb1', 'II', 3000, 3000], ['II-wenck', 'wenck72', 'II', 6000, 3000], ['II-mob2', 'mob2', 'II', 6000, 3000],
   ['II-chb', 'chbj45', 'II', 6000, 3000], ['II-chbv', 'chbv35', 'II', 6000, 3000], ['II-wpw', 'wpw80', 'II', 3000, 3000],
   ['V1-rbbb', 'rbbb80', 'V1', 3000, 3000], ['V1-lbbb', 'lbbb80', 'V1', 3000, 3000], ['V6-lbbb', 'lbbb80', 'V6', 3000, 3000],

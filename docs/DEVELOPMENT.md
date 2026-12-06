@@ -4419,3 +4419,21 @@ The author's notes on v30:
 - Lesson list: the subtitle is gone; the title reads "Learn the ECG from the heart" with ECG in yellow and heart in the
   accent pink.
 - Checked on an iPhone 13: the list, Back after the 9.1.4 cut (narrow V1 again), U9 Q4 typing and Hint. No page errors.
+
+## claude/beautiful-hypatia-kf0tl9 round 32: course v32 (lesson list progress, keyboard, units 3-5)
+
+The author's notes on v31:
+- Lesson list: a Continue card at the top (`.l-cont`): the lesson left part-way at its screen ("screen 3 of 6", a bar),
+  or else the first lesson not done ("Up next", or "Start here" before any). `prog.last` keeps the lesson and screen
+  (set on every screen, dropped when the lesson is finished). Each unit heading has a ring (lessons done plus the test,
+  out of all; green with a tick when full); a finished unit folds to its heading and opens with a tap (and opens by itself
+  when the list comes back to a lesson in it).
+- Typed answers: the keyboard's keys are Training's (56 px, its colours) where the phone is tall enough:
+  `clamp(44px, (100vh - 440px) / 4, 56px)`, so a short phone keeps the 12-lead readable (iPhone 13 and Pixel 7: 56 px).
+- 3.4.2: was already paced at 80 BPM (every 750 ms; it only looks slow at 1/10 speed); now plain sinus at 80.
+- 3.4.6, 3.6.1-3.6.3: the four-chamber view from outside (`four`). 3.5.3 and 3.5.5: C "V3, V4."; 3.5.4: C "V1, V2.".
+- 4.1.2 at 1/20 speed. 4.1.4: a live lead II at 80 BPM (was a fixed strip).
+- 4.2.4: the three strips without words (the author's rule: three strips to choose from need no descriptions); C is now
+  V1 in idioventricular rhythm (`V1-idio`, new in `tools/learn_strips.js`), with feedback.
+- 5.1.4: the new text ("Try triggering the early beat in different parts of the atria"); the screen after the tap now
+  takes taps on either atrium, each an early beat where it lands (`afterTap`).
