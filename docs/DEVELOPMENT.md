@@ -4437,3 +4437,8 @@ The author's notes on v31:
   V1 in idioventricular rhythm (`V1-idio`, new in `tools/learn_strips.js`), with feedback.
 - 5.1.4: the new text ("Try triggering the early beat in different parts of the atria"); the screen after the tap now
   takes taps on either atrium, each an early beat where it lands (`afterTap`).
+- Follow-up (same round): the typed answers' sheet now matches Training's line for line (the chips line 42 px, 6 px,
+  the field row 42 px, 6 px, the keyboard with 16 px under it), and `fitK` sizes the sheet to exactly those rows (it
+  added 9 px of empty space under the keyboard). On an iPhone 13 every edge sits where Training's does (answer line
+  300-342, field 348-390, keyboard 396-664). It is Training's split, not half and half: the 12-lead about 227 px, the
+  answer area and keyboard 369 px.

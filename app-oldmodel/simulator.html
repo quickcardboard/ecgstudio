@@ -970,7 +970,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-06 (a80ee82).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-06 (945b344).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1015,7 +1015,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-06 (a80ee82).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-06 (945b344).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -10297,7 +10297,7 @@ body.learn.lay-S #learn .l-top, body.learn.lay-K #learn .l-top { display: flex; 
 .l-fs canvas { width: 100%; height: 100%; display: block; }
 .l-fs-x { position: absolute; top: 6px; right: 6px; font: 600 13px/1 var(--font-ui); color: #1d2a36; background: rgba(255,255,255,0.92); border: 1px solid #d3dae1; border-radius: 8px; padding: 7px 10px; cursor: pointer; }
 /* typed answers (as in Training): the question and a hint, the answer chips or the suggestions, the field and Submit, the keyboard */
-body.learn.lay-K #learn .l-body { padding: 4px 0 0; overflow-y: auto; }
+body.learn.lay-K #learn .l-body { padding: 4px 0 0; gap: 6px; overflow-y: auto; }
 #learn .l-rq { display: flex; align-items: center; gap: 10px; padding: 0 14px; }
 #learn .l-rq p { flex: 1; margin: 0; font: 600 15px/1.3 var(--font-ui); }
 #learn .l-rq button { flex: none; font: 600 13px/1 var(--font-ui); padding: 7px 12px; border-radius: 999px; border: 1px solid #f0b429; background: transparent; color: #f0b429; cursor: pointer; }
@@ -10308,7 +10308,7 @@ body.learn.lay-K #learn .l-body { padding: 4px 0 0; overflow-y: auto; }
 #learn .l-modal-c.m-intro h4 { color: var(--accent); }
 #learn .l-modal-c p { margin: 0 0 14px; font-size: 15.5px; line-height: 1.4; }
 #learn .l-modal-c .l-b { width: 100%; }
-#learn .l-aslot { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 14px; align-items: center; min-height: 40px; margin-top: 2px; }
+#learn .l-aslot { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 12px; align-items: center; height: 42px; flex: none; }   /* (the answer area line for line as Training's: 42 + 6 + 42 px) */
 #learn .l-aslot::-webkit-scrollbar { display: none; }
 #learn .l-aslot .prompt { color: var(--muted); font-size: 13px; }
 #learn .achip { flex: none; white-space: nowrap; font: 500 13px/1.15 var(--font-ui); padding: 7px 10px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); color: var(--fg); display: inline-flex; align-items: center; gap: 6px; }
@@ -10320,7 +10320,7 @@ body.learn.lay-K #learn .l-body { padding: 4px 0 0; overflow-y: auto; }
 #learn .achip.bad { border-color: #e0303f; background: rgba(255,90,100,0.12); text-decoration: line-through; text-decoration-color: rgba(255,90,100,0.8); }
 #learn .l-aslot .sug { white-space: nowrap; padding: 9px 12px; font: 500 14px/1 var(--font-ui); flex: none; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--fg); cursor: pointer; }
 #learn .l-aslot .sug small { color: var(--muted); font-size: 11.5px; margin-left: 6px; }
-#learn .l-frow { display: flex; gap: 8px; margin: 6px 14px 8px; }
+#learn .l-frow { display: flex; gap: 8px; margin: 0 12px; flex: none; }
 #learn .l-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: 16px; box-sizing: border-box; }
 #learn .l-field .typed { white-space: pre; }
 #learn .l-field .caret { width: 2px; height: 20px; background: var(--accent); animation: lblink 1s steps(1) infinite; margin-left: -6px; }
@@ -10328,8 +10328,8 @@ body.learn.lay-K #learn .l-body { padding: 4px 0 0; overflow-y: auto; }
 @keyframes lblink { 50% { opacity: 0; } }
 #learn .l-field.shake { animation: lshake 0.3s; border-color: var(--accent); }
 @keyframes lshake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-#learn .l-frow .l-b { flex: none; padding: 0 16px; height: 40px; min-width: 0; margin: 0; }
-#learn .l-kbd { display: flex; flex-direction: column; gap: 7px; padding: 6px 4px calc(env(safe-area-inset-bottom, 0px) + 10px); background: #0f1922; border-top: 1px solid var(--line); }
+#learn .l-frow .l-b { flex: none; padding: 0 16px; height: 42px; min-width: 0; margin: 0; }
+#learn .l-kbd { display: flex; flex-direction: column; gap: 7px; padding: 6px 4px calc(env(safe-area-inset-bottom, 0px) + 16px); background: #0f1922; border-top: 1px solid var(--line); }
 #learn .l-kbd .row { display: flex; gap: 5px; }
 #learn .l-kbd button { flex: 1 1 0; min-width: 0; height: clamp(44px, calc((100vh - 440px) / 4), 56px); padding: 0; border-radius: 6px; background: #24323f; border: 1px solid #2f3f4e; color: var(--fg); font: 500 19px/1 var(--font-ui); text-transform: lowercase; cursor: pointer; touch-action: manipulation; }
 #learn .l-kbd button.down { background: #3a4d5f; }   /* (Training's keys: 56 px where the phone is tall enough, the ECG keeping its half) */
@@ -11354,7 +11354,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       E.body.scrollTop = 0;
     }
     // the sheet's height: what the answer and the keyboard need, the ECG the rest
-    function fitK() { if (R.phase !== 'answer') return; requestAnimationFrame(() => { const need = [...E.body.children].reduce((a, x) => a + (x.hidden ? 0 : x.offsetHeight + 6), 8); if (need === R.lkb) return; R.lkb = need; document.body.style.setProperty('--lkb', `${need}px`); requestAnimationFrame(() => (view.fixed || []).forEach((f) => f())); }); }
+    function fitK() { if (R.phase !== 'answer') return; requestAnimationFrame(() => { const need = [...E.body.children].reduce((a, x) => a + (x.hidden ? 0 : x.offsetHeight + 6), -1);   /* (the rows, 6 px apart, the 4 px above them and the sheet's 1 px edge) */ if (need === R.lkb) return; R.lkb = need; document.body.style.setProperty('--lkb', `${need}px`); requestAnimationFrame(() => (view.fixed || []).forEach((f) => f())); }); }
     update();
   }
   addEventListener('keydown', (e) => { if (P.read && P.read.phase === 'answer' && P.read.key && P.read.key(e)) e.preventDefault(); });
