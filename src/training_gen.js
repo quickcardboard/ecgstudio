@@ -1286,7 +1286,7 @@
         } else if (a.k === 'nsstt') {
           findings.push({ id: 'nsstt', skill: d.skill });
           mark('nsstt', c.leads);
-          lines.nsstt = `Flat T waves in ${c.leads.join(', ')}, no territory, no ST depression or Q waves: non-specific ST-T changes.`;
+          lines.nsstt = `Flat T waves in ${c.leads.join(', ')}, with no ST depression or Q waves: non-specific ST-T changes.`;
         } else if (a.k === 'hyper') {
           // (the T waves must be taller than this heart's own: at least 1.5× the twin's in those leads)
           let taller = [];   // (lead groups with a lead in a contiguous pair whose T grew ≥ 0.5 mm over this heart's own)

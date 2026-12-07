@@ -4459,3 +4459,16 @@ The author's rules: three strips to choose from need no words, and an ECG beats 
 - Follow-up (the author): every question whose choices are two or three strips (or graphs) is full text now, no heart:
   2.1.6, 2.3.4, 3.2.5-3.2.8, 3.4.4, 5.1.3, 5.5.3, 6.1.4 joined 9.2.3 and the rest (the strips at full size). Checked
   on an iPhone 13 (all fit) and an iPhone SE (only 9.2.3 scrolls, 23 px).
+
+## claude/beautiful-hypatia-kf0tl9 round 34: Units 11–12 rewritten in the storyboard; no "does not localize" in explanations
+
+- Storyboard (Google Doc): the old Unit 11 is now two units. **Unit 11 · Ischemia** covers hyperacute T waves, ST
+  depression and T wave inversion, with localization and the time course. **Unit 12 · ST elevation and reciprocal
+  changes** covers the injury current, how much elevation counts, its shapes (concave, straight, convex, tombstone),
+  territories, reciprocal changes, the posterior wall, the RV and STEMI in LBBB. Each unit has a 12-question test, and
+  Unit 12's test uses several ST elevation shapes and sizes. Later units are renumbered 13–15.
+- The author asked to remove every "cannot localize the artery"-type sentence from result explanations. Training's
+  non-specific ST-T result (`lines.nsstt`) no longer says "no territory". In the storyboard, the ST depression teach
+  screen and its end card, pericarditis ("follows no single artery"), non-specific ST-T changes and the Unit 14 test's
+  hint and result were rewritten without it. Grading is unchanged: ST depression in any lead group that shows it is still
+  fully right.
