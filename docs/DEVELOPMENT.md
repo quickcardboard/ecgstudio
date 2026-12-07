@@ -4611,3 +4611,18 @@ separates the right ventricle. 12.6 is now four screens: the RCA and right ventr
 the proximal-RCA 12-lead (V1, II, III highlighted; lateral depression comes with any inferior STEMI); a Predict between the
 mid RCA (ECG A) and the proximal RCA (ECG B); the card "Suspect it in an inferior STEMI with ST elevation in V1" with the
 author's V4R sentence. Test 11's explanation names V1. A 12-lead's `page: 1` opens on the chest leads on a phone.
+
+## claude/beautiful-hypatia-kf0tl9 round 41: Unit 12 edits (the author, 2026-12-07)
+
+- Text: 12.1.1, 12.1.2 ("Health" read as "Healthy"), 12.4.5, the 12.5.3 green line, 12.6.1 (the author's "V1 sits closest
+  to it and lead III sits closest to it" written as "V1 … among the chest leads, and lead III among the limb leads"), 12.6.2,
+  the 12.6.4 card.
+- 12.2.1 and 12.2.2 are one screen ("ST elevation is measured at the J point…" + the criteria); 12.2 has five screens.
+- 12.4.1 shows the inferior wall tinted violet, from behind and below (`rcapost`), paused, with the stored aVL of the same
+  heart (`aVL-rec`).
+- 12.7.6 is full text: the card, then V3 at every stage (minutes, 1 hour, 12 hours, 2 days, weeks). New strips `V3-12h`
+  (mid LAD 12 h: J +4.2 mm, T −4.2) and `V3-48h` (48 h: J +2.5, T −8.3) in `tools/learn_strips.js` (no other strip changed).
+- Test: Q2 "Which artery is most likely affected?"; Q6 blocks the artery with a double tap (`occlude` on a tap question:
+  the first tap says "Tap it twice, quickly, to block it", the second blocks it at 1 hour and shows its territory); every
+  STEMI read requires the ST elevation only, reciprocal change and ST depression optional (Q11 and Q13 no longer require
+  the reciprocal change; Q13 posterior MI optional); Q14 is a plain LBBB (the LBBB STEMI criteria are out of the course).

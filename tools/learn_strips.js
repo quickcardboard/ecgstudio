@@ -441,7 +441,7 @@ const U10RUN = {
   hypLCX: [80, { isch: { occl: ['pLCx'], h: 0.25 } }], narLAD: [80, { isch: { narrow: ['mLAD'], sev: 1.35, h: 1 } }], narRCA: [80, { isch: { narrow: ['pRCA'], sev: 1.35, h: 1 } }],
   multi: [80, { isch: { narrow: ['mLAD', 'pLCx', 'pRCA'], sev: 1, h: 1 } }], tach150: [150, {}],   // (sinus tachycardia alone: the compact Ta wave and short PR give the J-point dip and up-sloping ST, lead II)
   ste1: [80, { isch: { occl: ['mLAD'], h: 1 } }],
-  rec48: [80, { isch: { occl: ['mLAD'], h: 48 } }], old720: [80, { isch: { occl: ['mLAD'], h: 720 } }], oldRCA: [80, { isch: { occl: ['mRCA'], h: 720 } }],
+  rec12: [80, { isch: { occl: ['mLAD'], h: 12 } }], rec48: [80, { isch: { occl: ['mLAD'], h: 48 } }], old720: [80, { isch: { occl: ['mLAD'], h: 720 } }], oldRCA: [80, { isch: { occl: ['mRCA'], h: 720 } }],
   wellA: [80, { wellens: 'A' }], wellB: [80, { wellens: 'B' }], hyperK: [80, { elec: ['hyperK', 1] }],
   // T wave inversion of one wall with a normal QRS complex and ST segment (the course's ischaemic T inversion, the author
   // 2026-12-07: no Q waves, no ST elevation): the reperfused pattern of Wellens below the mid LAD and the mid RCA, its
@@ -482,6 +482,7 @@ const U10RUN = {
     multi: (m) => L.filter((n) => m[n].st <= -0.1).length >= 6 && m.aVR.st >= 0.15,
     tach150: (m) => m.II.j <= -0.06 && m.II.st >= m.II.j + 0.08 && m.II.st > -0.05,
     ste1: (m) => m.V3.st >= 0.3,
+    rec12: (m) => m.V3.j > 0.05,   // (12 h: still raised as the Q wave starts; printed for 12.7.6)
     rec48: (m) => ['V2', 'V3', 'V4'].every((n) => m[n].t <= -0.3),
     old720: (m) => m.V3.r < 0.1 && m.V3.t < -0.3 && Math.abs(m.V3.st) < 0.1,
     oldRCA: (m) => m.III.t < -0.2 && m.aVF.t < -0.2,
@@ -499,7 +500,8 @@ const U10RUN = {
 }
 for (const [id, key, lead] of [['V3-hyper', 'hypmLAD', 'V3'], ['V2-hyper', 'hypmLAD', 'V2'], ['V4-hyper', 'hypmLAD', 'V4'], ['V3-hyperK', 'hyperK', 'V3'],
   ['II-up', 'tach150', 'II'], ['V4-horiz', 'narRCA', 'V4'], ['V4-down', 'narLAD', 'V4'], ['V3-std', 'narRCA', 'V3'], ['V3-twi', 'twiLAD', 'V3'], ['III-twi', 'twiRCA', 'III'], ['aVF-twi', 'twiRCA', 'aVF'], ['V3-lbbb', 'lbbb80', 'V3'],
-  ['V2-wellA', 'wellA', 'V2'], ['V2-wellB', 'wellB', 'V2'], ['V3-ste', 'ste1', 'V3'], ['V3-old', 'old720', 'V3']]) {
+  ['V2-wellA', 'wellA', 'V2'], ['V2-wellB', 'wellB', 'V2'], ['V3-ste', 'ste1', 'V3'], ['V3-old', 'old720', 'V3'],
+  ['V3-12h', 'rec12', 'V3'], ['V3-48h', 'rec48', 'V3']]) {   // (12.7.6: every stage of the evolution, the author 2026-12-07)
   const args = U10RUN[key] || U7RUN[key], s = strip4(key, args, lead, 3000, 3000); out.strips[id] = s;
   console.log(`u11 ${id.padEnd(9)} R at ${s.beats.map((b) => b.r).join(', ')} ms`);
 }

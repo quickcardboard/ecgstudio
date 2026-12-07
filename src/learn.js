@@ -1391,6 +1391,12 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       L.onTap((x, y) => {
         const hit = L.pick(x, y, q.pick); if (!hit) { say('Nothing there: try again.'); return; }
         const ok = q.target.includes(hit.id);
+        // (unit 12: q.occlude { LAD, LCX, RCA: site }: a double tap blocks the artery, as in the lessons; the first tap alone says so)
+        if (q.occlude) {
+          const now = performance.now(), prev = run.tap1;
+          if (!prev || now - prev.t > 550 || prev.id !== hit.id) { run.tap1 = { t: now, id: hit.id }; say('Tap it twice, quickly, to block it.'); return; }
+          run.tap1 = null; if (q.occlude[hit.id]) { const spec = { occl: [q.occlude[hit.id]], h: 1 }; L.ischemia(spec); run.key.isch = JSON.stringify(spec); }
+        }
         flashRegion(hit, ok);
         if (ok) { L.onTap(null); P.checked = true; P.score++; say(q.right || 'Correct.', true); E.btns.innerHTML = ''; setTimeout(() => { if (P.mode === 'test' && P.unit === u && P.unit.test[P.qi] === q) nextQ(); }, q.right ? 1800 : 1000); }
         else missed(`That is ${L.names[hit.id] || hit.id}. The answer (ringed): ${answer}.`);
