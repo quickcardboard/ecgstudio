@@ -113,6 +113,8 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
 #learn .l-body > * { flex: none; }
 #learn .l-media { margin-top: auto; padding-top: 4px; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; }   /* strips and graphs at the bottom, filling the space the text leaves */
 #learn .l-body > .l-media { flex: 1 1 auto; }
+#learn .l-media.l-tw { min-height: 0; padding-top: 0; }
+#learn .l-media .l-12 { min-height: 150px; }
 #learn .l-media.l-stack { justify-content: center; }
 #learn .l-media.l-stack .l-group { font: 600 13px/1.2 var(--font-display, inherit); margin: 8px 0 0; color: var(--ink, inherit); }
 #learn .l-media.l-stack canvas.l-strip, #learn .l-media.l-stack .l-slot { flex: 1 1 48px; min-height: 48px; max-height: 220px; margin: 2px 0 4px; }
@@ -238,6 +240,30 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   #learn canvas.l-graph { height: 190px; }
 }
 @media (prefers-reduced-motion: reduce) { #learn .l-ring::after { animation: none; } }
+/* unit 11: the time since the artery blocked, along the bottom of the heart; the 12-lead's lead map (pick the leads) */
+#learn .l-time { position: fixed; left: 12px; right: 12px; top: calc(var(--lbar) + var(--lh) - 66px); z-index: 4; max-width: 520px; margin: 0 auto; box-sizing: border-box; padding: 7px 14px 8px; border-radius: 12px;
+  background: rgba(14,22,30,0.86); border: 1px solid rgba(255,255,255,0.14); color: #eef3f7; font: 600 12px/1.2 var(--font-data); touch-action: none; user-select: none; }
+#learn .l-time .tr { display: flex; align-items: center; gap: 10px; }
+#learn .l-time .z { color: rgba(238,243,247,0.6); font-weight: 500; white-space: nowrap; }
+#learn .l-time .tk { flex: 1; position: relative; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.18); margin: 8px 0; }
+#learn .l-time .tk.drag { cursor: pointer; }
+#learn .l-time .fl { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
+#learn .l-time .tick { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px; background: rgba(255,255,255,0.35); }
+#learn .l-time .kn { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--accent); }
+#learn .l-time .nw { position: absolute; bottom: 14px; transform: translateX(-50%); white-space: nowrap; color: #fff; font-size: 11.5px; }
+#learn .l-time .lb { margin-top: 2px; font: 500 13.5px/1.3 var(--font-ui); color: #ffd166; text-align: center; }
+#learn .l-time .lb:empty { display: none; }
+body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay-K #learn .l-time, body.learn.lay-home #learn .l-time { display: none; }
+@media (min-width: 900px) and (orientation: landscape) { #learn .l-time { top: auto; bottom: 12px; right: auto; width: calc(var(--lw) - 24px); max-width: none; } }
+#learn .l-leads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 8px; }
+#learn .l-leads button { font: 600 15px/1 var(--font-data); padding: 11px 0; border-radius: 9px; border: 1.5px solid var(--line); background: var(--raised); color: var(--fg); cursor: pointer; touch-action: manipulation; }
+#learn .l-leads button.on { border-color: var(--accent); background: rgba(239,91,122,0.16); }
+#learn .l-leads button.right { border-color: #2fb36a; background: rgba(47,179,106,0.16); }
+#learn .l-leads button.miss { border-color: #2fb36a; border-style: dashed; }
+#learn .l-leads button.wrong { border-color: #e0303f; background: rgba(224,48,63,0.12); text-decoration: line-through; }
+#learn .l-regs { display: flex; gap: 6px; align-items: center; flex: none; }
+#learn .l-regs button { flex: none; font: 600 13px/1 var(--font-ui); padding: 9px 11px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--raised); color: var(--fg); cursor: pointer; }
+#learn .l-regs button.on { color: #12161b; }
 /* phones held sideways: the lessons are for a phone held upright (the author, 2026-12-05); a full-screen 12-lead may be
    read sideways */
 .upright { position: fixed; inset: 0; z-index: 10000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
@@ -329,13 +355,22 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (rhythm) return E12.rhythm[Math.round(t / E12.ms)];
     const k = E12.cols.findIndex((c) => c.includes(lead)); return E12.seg[lead][Math.round((t - k * COL12) / E12.ms)];
   }
-  function drawTwelve(cv, id, layout) {
+  // (unit 11: opts.groups tints each lead's box in its group's colour, Training's; opts.hl tints the leads named)
+  const GROUPS = [{ name: 'Septal', leads: ['V1', 'V2'], col: '26,166,200' }, { name: 'Anterior', leads: ['V3', 'V4'], col: '217,154,0' },
+    { name: 'Lateral', leads: ['I', 'aVL', 'V5', 'V6'], col: '31,157,85' }, { name: 'Inferior', leads: ['II', 'III', 'aVF'], col: '47,99,240' }];
+  function drawTwelve(cv, id, layout, opts = {}) {
     const { w, h, dpr } = fit(cv); if (!w || !h) return; const ctx = cv.getContext('2d'), E12 = STR.twelve[id];
     const nr = layout.cols[0].length, span = layout.cols.length * COL12, pxMs = w / span, rowH = h / (nr + 1), mm = pxMs * 40, gain = 10 * mm;
     const cells = [];
     layout.cols.forEach((col, c) => col.forEach((lead, r) => cells.push({ lead, x0: c * COL12 * pxMs, y0: r * rowH, t0: layout.t0 + c * COL12, t1: layout.t0 + (c + 1) * COL12 })));
     cells.push({ lead: 'II', rhythm: true, x0: 0, y0: nr * rowH, t0: layout.t0, t1: layout.t0 + span });
     paper(ctx, w, h, mm);
+    for (const c of cells) {
+      if (c.rhythm) continue;
+      const g = opts.groups && GROUPS.find((x) => x.leads.includes(c.lead)), hl = opts.hl && opts.hl.includes(c.lead);
+      if (g || hl) { ctx.fillStyle = hl ? 'rgba(255,196,0,0.30)' : `rgba(${g.col},0.16)`; ctx.fillRect(c.x0 + 1, c.y0 + 1, COL12 * pxMs - 2, rowH - 2); }
+      if (g) { ctx.strokeStyle = `rgba(${g.col},0.85)`; ctx.lineWidth = 2 * dpr; ctx.strokeRect(c.x0 + dpr, c.y0 + dpr, COL12 * pxMs - 2 * dpr, rowH - 2 * dpr); }
+    }
     ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1.2 * dpr / 1.5, 0.28 * mm); ctx.lineJoin = 'round';
     for (const c of cells) {
       const y0 = c.y0 + rowH * 0.58; ctx.beginPath();
@@ -351,17 +386,19 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       const x = c.x0 + 4 * dpr, y = c.y0 + 4 * dpr, tw = ctx.measureText(c.lead).width;
       ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(x - 2 * dpr, y - 2 * dpr, tw + 6 * dpr, 16 * dpr);
       ctx.fillStyle = '#111'; ctx.fillText(c.lead, x + 1 * dpr, y);
+      const g = opts.groups && !c.rhythm && GROUPS.find((q) => q.leads.includes(c.lead));
+      if (g) { const gw = ctx.measureText(g.name).width; ctx.fillStyle = `rgb(${g.col})`; ctx.fillText(g.name, c.x0 + COL12 * pxMs - gw - 6 * dpr, y); }
     }
   }
   const wide12 = (box) => box.clientWidth >= 600;   // (room for the whole sheet: tablets, desktops)
-  function twelveView(id, into) {
+  function twelveView(id, into, opts = {}) {
     const box = el('div', 'l-12'), vw = el('div', 'l-12v'), tr = el('div', 'l-12t'), c0 = el('canvas'), c1 = el('canvas'), pg = el('div', 'l-12p');
     tr.append(c0, c1); vw.appendChild(tr); box.append(vw, pg); into.appendChild(box);
     pg.innerHTML = '<i class="on"></i><i></i><span>Limb leads</span><span class="hint">Double-tap: full ECG</span>';
     let page = 0;
     const draw = () => {
       const wide = wide12(box); box.classList.toggle('wide', wide);
-      if (wide) drawTwelve(c0, id, FULL12); else { drawTwelve(c0, id, PAGES12[0]); drawTwelve(c1, id, PAGES12[1]); }
+      if (wide) drawTwelve(c0, id, FULL12, opts); else { drawTwelve(c0, id, PAGES12[0], opts); drawTwelve(c1, id, PAGES12[1], opts); }
     };
     const setPage = (p, anim = true) => {
       page = Math.max(0, Math.min(1, p)); tr.classList.toggle('slide', anim); tr.style.transform = `translateX(${-50 * page}%)`;
@@ -380,7 +417,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       const d = down; down = null; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
       if (d.drag) { const fast = Math.abs(dx) / Math.max(1, e.timeStamp - d.t) > 0.5 && Math.abs(dx) > 30; setPage(Math.abs(dx) > vw.clientWidth / 4 || fast ? page + (dx < 0 ? 1 : -1) : page); lastTap = null; return; }
       if (Math.hypot(dx, dy) > 10) return;
-      if (!wide12(box) && lastTap && e.timeStamp - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { lastTap = null; fullTwelve(id); }
+      if (!wide12(box) && lastTap && e.timeStamp - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { lastTap = null; fullTwelve(id, opts); }
       else lastTap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     });
     vw.addEventListener('pointercancel', () => { if (down && down.drag) setPage(page); down = null; });
@@ -388,12 +425,12 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     view.fixed.push(draw); requestAnimationFrame(draw); return box;
   }
   // the whole 12-lead full screen: ✕ or a double-tap closes it
-  function fullTwelve(id) {
+  function fullTwelve(id, opts = {}) {
     closeFull12();
     const fs = el('div', 'l-fs'), inner = el('div', 'l-fs-in'), cv = el('canvas'), x = el('button', 'l-fs-x', '✕');
     x.type = 'button'; x.setAttribute('aria-label', 'Close the full ECG');
     inner.append(cv, x); fs.appendChild(inner); document.body.appendChild(fs);
-    const draw = () => { fs.classList.toggle('side', innerWidth > innerHeight); drawTwelve(cv, id, FULL12); };
+    const draw = () => { fs.classList.toggle('side', innerWidth > innerHeight); drawTwelve(cv, id, FULL12, opts); };
     let tap = null;
     inner.addEventListener('pointerup', (e) => { if (e.target === x) return; if (tap && e.timeStamp - tap < 350) closeFull12(); else tap = e.timeStamp; });
     x.addEventListener('click', closeFull12);
@@ -495,7 +532,8 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   // ------------------------------------------------------------------ the heart, per step
   let L = null;   // window.ECGStudioApp.learn
   const run = { pace: null, lastPace: -1e9, stop: null, beatT0: 0, rings: [], view: null, key: {} };
-  const DEF = { view: null, focus: null, labels: false, tint: null, valves: null, fibrous: false, translucent: false, vessels: null, arteries: null, leads: null, speed: 1, paused: false, quiet: false, rate: 80, pace: null, every: 1000, ring: [], beat: null, stop: null, rhythm: null, pac: null, pvc: null, block: null, escape: null, ap: false };
+  const DEF = { view: null, focus: null, labels: false, tint: null, valves: null, fibrous: false, translucent: false, vessels: null, arteries: null, leads: null, speed: 1, paused: false, quiet: false, rate: 80, pace: null, every: 1000, ring: [], beat: null, stop: null, rhythm: null, pac: null, pvc: null, block: null, escape: null, ap: false,
+    atria: null, hyp: null, isch: null, wellens: null, timebar: null };   // (units 10-11: the atria's size, the hypertrophied heart, ischaemia, Wellens, the time bar)
   function tintSpec(t) {
     if (!t) return null;
     if (Array.isArray(t)) return t.length ? t : null;
@@ -504,6 +542,13 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   // apply heart settings: `layer` is what this step or part sets (one-shot actions fire only from it)
   function applyHeart(eff, layer, isStep) {
     const ch = (k, v) => { const j = JSON.stringify(v === undefined ? null : v); if (run.key[k] === j) return false; run.key[k] = j; return true; };
+    // (unit 10: the hypertrophied heart is a rebuilt heart: the settings go on once it is up, all of them again)
+    run.lastEff = eff;
+    if ((eff.hyp || null) !== L.hypNow) {
+      const tok = run.hypTok = {};
+      L.hyp(eff.hyp || null).then(() => { if (run.hypTok !== tok) return; run.key = {}; applyHeart(run.lastEff, {}, true); });
+      return;
+    }
     // a step that fires its own beat: 'SAN?' carries on the beat already running when its freeze frame is still ahead
     // (Next from the step before), otherwise fires one; a beat always starts from a heart at rest (after Back)
     if (layer.beat && /\?$/.test(layer.beat)) {
@@ -544,6 +589,11 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     // the accessory pathway (lesson 8.5; after the rhythm, which takes it away on its return to sinus)
     if (run.key.rhythmSet) { delete run.key.ap; run.key.rhythmSet = false; }
     if (ch('ap', !!eff.ap)) L.ap(!!eff.ap);
+    // units 10-11: the atria's size { ra, la }; ischaemia { occl, narrow, sev, h } at Training's sites; Wellens (A, B)
+    if (ch('atria', eff.atria)) L.atrialSize(eff.atria);
+    if (ch('isch', eff.isch)) { L.ischemia(eff.isch); if (tb.el) showTime(L.ischH || 0); }
+    if (ch('wellens', eff.wellens)) L.wellens(eff.wellens);
+    if (ch('timebar', eff.timebar)) timeBar(eff.timebar);
     // premature atrial beats (unit 5): { cell, every: one after every n-th sinus beat }
     if (ch('pac', eff.pac)) run.pacs = eff.pac ? { cell: siteCell(eff.pac.cell), every: eff.pac.every || 4, n: 0, last: L.sim.tAct[L.sanCell()] } : null;
     // premature ventricular beats (unit 6): { cell, every: one after every n-th conducted beat (1: bigeminy, 2: trigeminy) }
@@ -609,6 +659,49 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   }
   let noteT = 0;
   function toast(msg) { E.toast.textContent = msg; E.toast.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { E.toast.hidden = true; }, 3500); }
+  // ------------------------------------------------------------------ the time bar (unit 11): the time since the artery
+  // blocked, along the bottom of the heart. spec: { max: hours at its end, log: a log scale (minutes to a month), stops:
+  // [hours] where a drag settles, labels: the words under the bar at each stop, drag: the student drags it }
+  const tb = { el: null, spec: null, anim: 0, h: 0 };
+  const fmtH = (h) => (h <= 0.001 ? '0' : h < 1 ? `${Math.round(h * 60)} min` : h < 24 ? `${Math.round(h)} h` : h < 400 ? `${Math.round(h / 24)} days` : '1 month');
+  const tbFrac = (h) => { const m = tb.spec.max; return Math.max(0, Math.min(1, tb.spec.log ? Math.log1p(h) / Math.log1p(m) : h / m)); };
+  const tbHours = (f) => { const m = tb.spec.max; return tb.spec.log ? Math.expm1(f * Math.log1p(m)) : f * m; };
+  function timeBar(spec) {
+    cancelAnimationFrame(tb.anim); tb.anim = 0;
+    if (tb.el) { tb.el.remove(); tb.el = null; }
+    tb.spec = spec; if (!spec) return;
+    const box = el('div', 'l-time'), row = el('div', 'tr'), track = el('div', `tk${spec.drag ? ' drag' : ''}`), fill = el('i', 'fl'), knob = el('b', 'kn'), now = el('span', 'nw'), lab = el('div', 'lb');
+    for (const h of spec.stops || []) { const t = el('i', 'tick'); t.style.left = `${tbFrac(h) * 100}%`; track.appendChild(t); }
+    track.append(fill, knob, now); row.append(el('span', 'z', 'onset'), track, el('span', 'z', fmtH(spec.max))); box.append(row, lab);
+    root.appendChild(box); tb.el = box; tb.parts = { fill, knob, now, lab };
+    if (spec.drag) {
+      const at = (e) => { const r = track.getBoundingClientRect(); let h = tbHours((e.clientX - r.left) / r.width); if (spec.stops) h = spec.stops.reduce((b, x) => (Math.abs(tbFrac(x) - tbFrac(h)) < Math.abs(tbFrac(b) - tbFrac(h)) ? x : b), spec.stops[0]); setTime(h); };
+      let on = false;
+      box.addEventListener('pointerdown', (e) => { on = true; try { box.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } at(e); });
+      box.addEventListener('pointermove', (e) => { if (on) at(e); });
+      const up = () => { on = false; }; box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+    }
+    showTime(L.ischH || 0);
+  }
+  function showTime(h) {
+    if (!tb.el) return; tb.h = h; const f = tbFrac(h), p = tb.parts;
+    p.fill.style.width = `${f * 100}%`; p.knob.style.left = `${f * 100}%`; p.now.style.left = `${f * 100}%`; p.now.textContent = fmtH(h);
+    const i = (tb.spec.stops || []).findIndex((x) => Math.abs(x - h) < 1e-6);
+    p.lab.textContent = i >= 0 && tb.spec.labels ? tb.spec.labels[i] || '' : '';
+  }
+  function setTime(h) { if (Math.abs(h - (L.ischH || 0)) > 1e-6) L.ischTime(h); showTime(h); }
+  // the bar runs from where it is to `to` hours over `ms` (the ECG follows: the time is set a few times a second)
+  function timeRun(to, ms = 4000) {
+    if (!tb.el) return; cancelAnimationFrame(tb.anim);
+    const h0 = L.ischH || 0, t0 = performance.now(); let last = 0;
+    const step = (now) => {
+      const f = Math.min(1, (now - t0) / ms), h = h0 + (to - h0) * f;
+      if (f >= 1 || now - last > 220) { last = now; setTime(f >= 1 ? to : h); }
+      else showTime(h);
+      if (f < 1) tb.anim = requestAnimationFrame(step); else tb.anim = 0;
+    };
+    tb.anim = requestAnimationFrame(step);
+  }
   // per frame: pacing, freeze frames found once the beat shows them, rings, live strips and graphs
   function frame() {
     requestAnimationFrame(frame);
@@ -632,7 +725,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     else if (run.fastInd && !L.inducing()) { run.fastInd = false; L.speed(run.speed); }
     guard(S);
     // the speed, small at the bottom right of the heart while it plays (not a control; the author, 2026-12-05)
-    const sp = L.paused || P.mode !== 'lesson' ? '' : speedWord(run.fastInd ? 1 : run.speed);
+    const sp = L.paused || P.mode !== 'lesson' || tb.el ? '' : speedWord(run.fastInd ? 1 : run.speed);   // (not over the time bar)
     if (sp !== (E.speed.dataset.s || '')) { E.speed.dataset.s = sp; E.speed.textContent = sp; E.speed.hidden = !sp; }
     // rings
     const rs = run.rings.map((n) => L.point(siteCell(n))).filter(Boolean);
@@ -684,7 +777,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   function topPaper(list) {
     E.top.innerHTML = ''; closeFull12(); if (!list) return;
     const range = stripRange(list.filter((x) => x.strip).map((x) => x.strip));
-    for (const x of list) { if (x.twelve) { twelveView(x.twelve, E.top); continue; } const cv = fixedCanvas({ range, ...x }, E.top); if (list.length === 1) cv.className = 'one'; }
+    for (const x of list) { if (x.twelve) { twelveView(x.twelve, E.top, x); continue; } const cv = fixedCanvas({ range, ...x }, E.top); if (list.length === 1) cv.className = 'one'; }
   }
   addEventListener('resize', () => requestAnimationFrame(() => { drawDots(); (view.fixed || []).forEach((f) => f()); if (view.full12) view.full12(); }));
   // the lesson's progress: the screen's number alone ("10") and a red progress bar across the whole header, on every
@@ -826,8 +919,10 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     E.body.appendChild(E.float);
     E.float.innerHTML = ''; E.float.appendChild(document.createTextNode(item.ask));
     if (t) E.float.appendChild(el('small', '', t.items.length > 1 ? `${P.task + 1} of ${t.items.length}` : ''));
-    // (a lead along the bottom only when the step uses one)
+    // (a lead along the bottom only when the step uses one; unit 11: a 12-lead, step.twelve { twelve, hl, groups })
     if (step.strip) addStrip([].concat(step.strip));
+    view.tmedia = el('div', 'l-media l-tw'); E.body.appendChild(view.tmedia); run.blocked = null; run.tap1 = null;
+    if (step.twelve) twelveIn(step.twelve);
     navButtons('Skip', () => taskDone(true));
     L.onTap((x, y) => onTaskTap(x, y));
   }
@@ -842,6 +937,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (!hit) { say('Nothing there: try again.'); return; }
     if (d) {
       if (!d.accept.includes(hit.id)) { say(`That is ${L.names[hit.id] || hit.id}. ${d.hint || 'Tap the ventricle muscle.'}`); return; }
+      if (d.action === 'occlude') { occludeTap(d, hit); return; }   // (unit 11)
       if (d.action === 'stimulate' && hit.cell !== undefined) { L.stimulate(hit.cell); run.beatT0 = L.sim.t; }
       if (d.action === 'pac' && hit.cell !== undefined) L.pac(hit.cell);   // (early, but after the T wave: it is conducted)
       if (d.action === 'pvc' && hit.cell !== undefined) firePvc(hit.cell);   // (after the last beat's T wave)
@@ -871,6 +967,23 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       say(named);
     }
   }
+  // unit 11: an artery blocked with a double tap (the first tap alone says so), at the family's site (d.sites: LAD, LCX, RCA
+  // to a site of L.ischemia); the time bar runs (d.run { to, ms }) and the sheet shows that artery's 12-lead (d.show); with
+  // d.free the student blocks one artery after another (a tap on the blocked one takes the block away), Next ends it
+  function occludeTap(d, hit) {
+    const now = performance.now(), prev = run.tap1;
+    if (d.free && run.blocked === hit.id) { run.blocked = null; run.tap1 = null; L.ischemia(null); run.key.isch = 'null'; showTime(0); twelveIn(null); say(d.removed || 'The block is taken away.', true); return; }
+    if (!prev || now - prev.t > 550 || prev.id !== hit.id) { run.tap1 = { t: now, id: hit.id }; say(d.once || 'Tap it twice, quickly, to block it.'); return; }
+    run.tap1 = null; run.blocked = hit.id; run.ringOk = true; run.rings = [];
+    const spec = { occl: [d.sites[hit.id]], h: 0 }; L.ischemia(spec); run.key.isch = JSON.stringify(spec);
+    if (d.tint) { L.tint(tintSpec({ [hit.id]: d.tint })); run.key.tint = null; }
+    showTime(0); if (d.run) timeRun(d.run.to, d.run.ms);
+    twelveIn(d.show && d.show[hit.id]);
+    say((d.saidFor && d.saidFor[hit.id]) || d.said || `${L.names[hit.id]} is blocked.`, true);
+    if (!d.free) L.onTap(null);
+    navButtons('Next', () => taskDone());
+  }
+  function twelveIn(spec) { const m = view.tmedia; if (!m) return; m.innerHTML = ''; if (spec) twelveView(spec.twelve, m, spec); }
   function onFreeTap(x, y, d = cur().step.do) {
     const hit = L.pick(x, y, d.pick || ['tissue']);
     if (!hit || hit.cell === undefined) { view.said.textContent = 'Tap the heart muscle.'; return; }
@@ -890,6 +1003,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     else if (hit.kind === 'valve') L.valves([hit.id]);
     else if (hit.kind === 'artery') L.arteries([hit.id]);
     else if (hit.kind === 'lead') L.leads({ show: 'all', hi: [hit.id], vector: false });
+    else if (hit.kind === 'wall') L.tint([[hit.id, ok ? COLOURS.green : COLOURS.gold]]);
     run.key = { ...run.key, tint: null, valves: null, arteries: null, leads: null };
     flashT = setTimeout(() => { const s = P.mode === 'lesson' && cur().step; if (s && s.tap) applyHeart(heartFor(s, 0), {}); else if (P.mode === 'test') testHeartRestore(); }, 1400);
   }
@@ -909,12 +1023,40 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     next();
   }
 
+  // unit 11: the 12 leads as buttons, in the 12-lead's own places, to pick the leads that show a change
+  function leadGrid(into) {
+    const g = el('div', 'l-leads'), picked = new Set(), btn = {}, api = { picked, onpick: null };
+    for (const n of ['I', 'aVR', 'V1', 'V4', 'II', 'aVL', 'V2', 'V5', 'III', 'aVF', 'V3', 'V6']) {
+      const b = el('button', '', n); b.type = 'button'; btn[n] = b;
+      b.addEventListener('click', () => { if (g.dataset.locked) return; if (picked.has(n)) picked.delete(n); else picked.add(n); b.classList.toggle('on', picked.has(n)); if (api.onpick) api.onpick(picked); });
+      g.appendChild(b);
+    }
+    into.appendChild(g);
+    api.mark = (need, ok) => { g.dataset.locked = '1'; for (const [n, b] of Object.entries(btn)) { b.classList.remove('on'); if (need.includes(n)) b.classList.add(picked.has(n) ? 'right' : 'miss'); else if (picked.has(n)) b.classList.add(ok.includes(n) ? 'right' : 'wrong'); } };
+    return api;
+  }
+  // right: every lead needed, and no lead outside the needed and the also-right ones
+  const leadsRight = (picked, need, ok = []) => need.every((n) => picked.has(n)) && [...picked].every((n) => need.includes(n) || ok.includes(n));
   // a question with choices (layout C)
   function questionView() {
     const { step } = cur(), q = step.question; clearSheet();
     E.body.appendChild(el('div', 'l-kind', step.kind));
     if (step.graph && step.graph.static) { const g = el('canvas', 'l-graph'); g.style.height = '110px'; view.graph = g; view.graphSpec = step.graph; E.body.appendChild(g); }
     E.body.appendChild(el('p', 'l-text', q.ask));
+    if (q.leads) {   // (pick the leads: the needed ones green, those missed dashed, wrong ones struck through; then the heart's afterHeart)
+      topPaper(null);
+      const grid = leadGrid(E.body), need = q.leads.need, okL = q.leads.ok || [];
+      grid.onpick = (p) => navButtons('Check', checkLeads, p.size > 0);
+      navButtons('Check', checkLeads, false);
+      requestAnimationFrame(fitHeart);
+      return;
+      function checkLeads() {
+        const ok = leadsRight(grid.picked, need, okL); grid.mark(need, okL);
+        E.body.appendChild(el('p', `l-verdict ${ok ? 'ok' : 'no'}`, ok ? (q.right || 'Correct.') : `The leads: ${need.join(', ')}${okL.length ? ` (${okL.join(', ')} also right)` : ''}.`));
+        if (step.afterHeart) applyHeart({ ...heartFor(step, 0), ...step.afterHeart }, step.afterHeart);
+        navButtons(); E.body.scrollTop = E.body.scrollHeight;
+      }
+    }
     // (with paper on top, the choices' strips are drawn there, lettered, and the choices are words)
     const onTop = step.layout === 'S';
     topPaper(onTop ? (step.top || q.choices.map((c, i) => ({ strip: c.strip, label: `${String.fromCharCode(65 + i)}` }))) : null);
@@ -963,8 +1105,8 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       if (/^##\s*rhythms/i.test(line)) { kind = 'rhythm'; continue; }
       if (/^##\s*findings/i.test(line)) { kind = 'finding'; continue; }
       if (!line || line.startsWith('#') || !kind) continue;
-      const [id, name, syn = ''] = line.split('|').map((x) => x.trim());
-      if (id && name) { const t = { id, name, kind, rank: VOCAB.length, syn: syn.split(',').map((x) => x.trim()).filter(Boolean) }; VOCAB.push(t); BY_ID[id] = t; }
+      const [id, name, syn = '', flags = ''] = line.split('|').map((x) => x.trim());
+      if (id && name) { const t = { id, name, kind, rank: VOCAB.length, syn: syn.split(',').map((x) => x.trim()).filter(Boolean), region: /\bregion\b/.test(flags) }; VOCAB.push(t); BY_ID[id] = t; }
     }
   }
   const norm = (x) => x.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -992,9 +1134,13 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     }
     return tier === null ? null : { tier, via };
   }
+  // (unit 11: a finding with a location asks for its lead groups after it is picked, Training's groups; aVR has its own term)
+  const REGS = [{ id: 'septal', name: 'Septal', col: '#1aa6c8' }, { id: 'anterior', name: 'Anterior', col: '#d99a00' }, { id: 'lateral', name: 'Lateral', col: '#1f9d55' }, { id: 'inferior', name: 'Inferior', col: '#2f63f0' }];
+  const regName = (ids) => ids.map((r) => REGS.find((x) => x.id === r).name.toLowerCase()).join(', ');
+  const fId = (f) => (typeof f === 'string' ? f : f.id);
   const unitVocab = (u) => new Set(DATA.units.filter((x) => x.id <= u.id).flatMap((x) => x.vocab || []));
   function readQuestion(q, u, go) {
-    const voc = unitVocab(u), R = { q, typed: '', picked: q.given ? [q.given] : [], phase: 'answer', voc, hasFind: VOCAB.some((t) => t.kind === 'finding' && voc.has(t.id)), intro: !prog.readIntro };
+    const voc = unitVocab(u), R = { q, typed: '', picked: q.given ? [q.given] : [], regs: {}, phase: 'answer', voc, hasFind: VOCAB.some((t) => t.kind === 'finding' && voc.has(t.id)), intro: !prog.readIntro };
     layout('K'); P.read = R; topPaper(q.top || null); E.btns.innerHTML = '';
     // (no question line: the instruction sits where the chips go, and Hint takes the keyboard's Clear key, as Training's
     // screen but for that key; the author, 2026-12-06)
@@ -1057,9 +1203,20 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     function pick(id) {
       R.typed = '';
       if (BY_ID[id].kind === 'rhythm') R.picked = [id, ...R.picked.filter((x) => BY_ID[x].kind !== 'rhythm')]; else R.picked.push(id);
+      if (BY_ID[id].region) { R.regs[id] = []; R.phase = 'region'; R.cur = id; }   // (then its lead groups)
       update();
     }
+    const chipName = (id) => (R.regs[id] ? `${BY_ID[id].name}, ${R.regs[id].length ? regName(R.regs[id]) : '?'}` : BY_ID[id].name);
     function update() {
+      if (R.phase === 'region') {   // (the lead groups of the finding just picked: tap one or more, then Done; ✕ drops the finding)
+        const id = R.cur, rs = R.regs[id]; slot.innerHTML = '';
+        field.querySelector('.typed').textContent = ''; field.querySelector('.ph').textContent = `${BY_ID[id].name}: which lead groups?`;
+        const box = el('div', 'l-regs');
+        for (const g of REGS) { const b = el('button', rs.includes(g.id) ? 'on' : '', g.name); b.type = 'button'; if (rs.includes(g.id)) { b.style.background = g.col; b.style.borderColor = g.col; } b.addEventListener('click', () => { const i = rs.indexOf(g.id); if (i >= 0) rs.splice(i, 1); else rs.push(g.id); update(); }); box.appendChild(b); }
+        const ok = button('Done', () => { R.phase = 'answer'; R.cur = null; update(); }, true); ok.disabled = !rs.length; ok.style.padding = '9px 12px';
+        const x = el('button', 'sug', '✕'); x.type = 'button'; x.addEventListener('click', () => { R.picked = R.picked.filter((y) => y !== id); delete R.regs[id]; R.phase = 'answer'; R.cur = null; update(); });
+        box.append(ok, x); slot.appendChild(box); fitK(); return;
+      }
       const kind = wantKind(), typing = R.typed.length > 0;
       field.querySelector('.typed').textContent = R.typed;
       field.querySelector('.ph').textContent = typing ? '' : !rhythmOf() ? 'Type the rhythm' : R.hasFind ? 'Add a finding, or Submit' : 'Submit, or type to change it';
@@ -1071,10 +1228,10 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
         for (const { t, via } of list) { const b = el('button', 'sug', t.name); b.type = 'button'; b.dataset.id = t.id; if (via) b.appendChild(el('small', '', via)); b.addEventListener('click', () => pick(t.id)); slot.appendChild(b); }
       } else if (!R.picked.length) slot.appendChild(el('span', 'prompt', R.hasFind ? 'Name the rhythm, then each finding you see.' : 'Name the rhythm.'));
       else for (const id of R.picked) {
-        const b = el('button', `achip${BY_ID[id].kind === 'rhythm' ? ' rhythm' : ''}`, BY_ID[id].name); b.type = 'button';
+        const b = el('button', `achip${BY_ID[id].kind === 'rhythm' ? ' rhythm' : ''}`, chipName(id)); b.type = 'button';
         if (id === q.given) { b.disabled = true; slot.appendChild(b); continue; }   // (a rhythm given by the question: filled in, the student adds the findings)
         b.appendChild(el('span', 'x', '✕'));
-        b.addEventListener('click', () => { R.picked = R.picked.filter((x) => x !== id); update(); }); slot.appendChild(b);
+        b.addEventListener('click', () => { R.picked = R.picked.filter((x) => x !== id); delete R.regs[id]; update(); }); slot.appendChild(b);
       }
       if (!typing && q.given && R.picked.length === 1) slot.appendChild(el('span', 'prompt', 'Add each finding you see.'));   // (the rhythm given: the instruction after it)
       slot.scrollLeft = 0;
@@ -1083,10 +1240,15 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     function submit() {
       if (R.phase !== 'answer') return;
       if (!rhythmOf()) { field.classList.remove('shake'); void field.offsetWidth; field.classList.add('shake'); if (!R.typed) field.querySelector('.ph').textContent = 'Name the rhythm first'; return; }
-      const k = q.key, rh = rhythmOf(), fs = R.picked.filter((id) => id !== rh), want = k.findings || [];
+      if (R.phase === 'region') return;
+      const k = q.key, rh = rhythmOf(), fs = R.picked.filter((id) => id !== rh), want = (k.findings || []).map(fId);
       // (optional: findings also right alongside the key's, as Training's keys: PVCs beside bigeminy, a couplet beside NSVT)
       // (altFindings: other sets of findings that are also right, unit 9's bifascicular block for RBBB with LAFB)
-      const ok = [k.rhythm, ...(k.alt || [])].includes(rh) && [want, ...(k.altFindings || [])].some((w) => w.every((id) => fs.includes(id)) && fs.every((id) => w.includes(id) || (k.optional || []).includes(id)));
+      // (unit 11: a finding of the key with lead groups, { id, regions, ok, any }: right with every region of `regions` (any
+      // one of them with any: diffuse ST depression) and none outside `regions` and `ok`)
+      const regOk = (f) => { if (typeof f === 'string' || !R.regs[f.id]) return true; const p = R.regs[f.id], allow = [...(f.regions || []), ...(f.ok || [])]; return (f.any ? p.length > 0 : (f.regions || []).every((r) => p.includes(r))) && p.every((r) => allow.includes(r)); };
+      const ok = [k.rhythm, ...(k.alt || [])].includes(rh) && [want, ...(k.altFindings || [])].some((w) => w.every((id) => fs.includes(id)) && fs.every((id) => w.includes(id) || (k.optional || []).includes(id)))
+        && (k.findings || []).every(regOk);
       P.checked = true; if (ok) P.score++; else P.misses.push(q);
       R.phase = 'result'; showResult(ok, rh, fs);
     }
@@ -1094,10 +1256,12 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       E.body.innerHTML = '';   // (the sheet keeps its height: the ECG keeps its size)
       const k = q.key, res = el('div', 'l-res'), right = [k.rhythm, ...(k.alt || [])];
       res.appendChild(el('p', `l-verdict ${ok ? 'ok' : 'no'}`, ok ? 'Correct.' : 'Not quite.'));
-      const chips = (ids, cls) => { const c = el('div', 'chips'); for (const id of ids) c.appendChild(el('span', `achip ${cls(id)}`, BY_ID[id].name)); return c; };
+      const keyF = (id) => (k.findings || []).find((f) => fId(f) === id);
+      const chips = (ids, cls, nm = chipName) => { const c = el('div', 'chips'); for (const id of ids) c.appendChild(el('span', `achip ${cls(id)}`, nm(id))); return c; };
       res.appendChild(el('h4', '', 'Your answer'));
-      res.appendChild(chips([rh, ...fs], (id) => (id === rh ? (right.includes(id) ? 'ok' : 'bad') : (k.findings || []).includes(id) || (k.optional || []).includes(id) || (k.altFindings || []).some((w) => w.includes(id)) ? 'ok' : 'bad')));
-      if (!ok) { res.appendChild(el('h4', '', 'The answer')); res.appendChild(chips([k.rhythm, ...(k.findings || [])], () => 'ok')); }
+      const regGood = (id) => { const f = keyF(id); if (!f || typeof f === 'string' || !R.regs[id]) return true; const p = R.regs[id], allow = [...(f.regions || []), ...(f.ok || [])]; return (f.any ? p.length > 0 : (f.regions || []).every((r) => p.includes(r))) && p.every((r) => allow.includes(r)); };
+      res.appendChild(chips([rh, ...fs], (id) => (id === rh ? (right.includes(id) ? 'ok' : 'bad') : ((keyF(id) || (k.optional || []).includes(id) || (k.altFindings || []).some((w) => w.includes(id))) && regGood(id)) ? 'ok' : 'bad')));
+      if (!ok) { res.appendChild(el('h4', '', 'The answer')); res.appendChild(chips([k.rhythm, ...(k.findings || []).map(fId)], () => 'ok', (id) => { const f = keyF(id); return f && typeof f !== 'string' && f.regions ? `${BY_ID[id].name}, ${f.any ? `any of ${regName(f.regions)}` : regName(f.regions)}` : BY_ID[id].name; })); }
       if (q.explain) res.appendChild(el('p', 'l-text', q.explain));
       E.body.appendChild(res);
       E.btns.innerHTML = ''; E.btns.appendChild(button(P.qi < P.unit.test.length - 1 ? 'Next' : 'See score', go, true));
@@ -1112,7 +1276,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
   // ------------------------------------------------------------------ unit tests
   function startTest(unitId) {
     const unit = DATA.units.find((u) => u.id === unitId);
-    Object.assign(P, { mode: 'test', unit, qi: 0, score: 0, misses: [], at: `t${unitId}` });
+    Object.assign(P, { mode: 'test', unit, qi: 0, score: 0, misses: [], at: `t${unitId}` }); timeBar(null);
     run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null, rings: [], ringOk: false });   // (no lesson ring left over the test's paper)
     testQuestion();
   }
@@ -1172,6 +1336,11 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
       for (const t of shuffled) { const b = el('button', '', t); b.type = 'button'; b.addEventListener('click', () => { if (P.checked) return; picked.push(t); b.disabled = true; seq.appendChild(el('span', '', t)); if (picked.length === q.items.length) { E.btns.innerHTML = ''; E.btns.appendChild(button('Check', check, true)); } }); pool.appendChild(b); }
       E.btns.appendChild(button('Clear', () => { if (P.checked) return; picked.length = 0; seq.innerHTML = ''; for (const b of pool.children) b.disabled = false; E.btns.innerHTML = ''; }));
       function check() { const ok = picked.every((t, i) => t === q.items[i]); [...seq.children].forEach((s, i) => s.classList.add(picked[i] === q.items[i] ? 'ok' : 'no')); done(ok, `The order: ${q.items.join(' → ')}.`); }
+    } else if (q.type === 'leads') {   // (unit 11: pick the leads)
+      const grid = leadGrid(E.body), okL = q.ok || [];
+      grid.onpick = (p) => { E.btns.innerHTML = ''; const b = button('Check', check, true); b.disabled = !p.size; E.btns.appendChild(b); };
+      E.btns.appendChild(Object.assign(button('Check', () => {}, true), { disabled: true }));
+      function check() { const ok = leadsRight(grid.picked, q.need, okL); grid.mark(q.need, okL); done(ok, `The leads: ${q.need.join(', ')}.`); }
     } else if (q.type === 'graph') {
       const g = el('canvas', 'l-graph'); g.style.height = '190px'; E.body.appendChild(g); const spec = { type: 'ap', static: 'full' };
       requestAnimationFrame(() => drawAP(g, spec, false));
@@ -1191,7 +1360,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     E.body.appendChild(el('div', 'l-score', `${P.score} / ${n}`));
     E.body.appendChild(el('p', 'l-note', P.misses.length ? 'To revisit:' : 'All correct.'));
     for (const q of P.misses) {
-      const m = el('div', 'l-miss'); m.appendChild(el('div', '', q.type === 'read' ? `12-lead: ${[q.key.rhythm, ...(q.key.findings || [])].map((id) => BY_ID[id].name).join(', ')}` : q.ask));
+      const m = el('div', 'l-miss'); m.appendChild(el('div', '', q.type === 'read' ? `12-lead: ${[q.key.rhythm, ...(q.key.findings || []).map(fId)].map((id) => BY_ID[id].name).join(', ')}` : q.ask));
       const l = allLessons.find((x) => x.lesson.id === q.lesson);
       if (l) m.appendChild(Object.assign(button(`Lesson ${q.lesson} · ${l.lesson.title}`, () => startLesson(q.lesson)), { className: '' }));
       E.body.appendChild(m);
@@ -1203,7 +1372,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 
   // ------------------------------------------------------------------ home: the lesson list
   function home() {
-    P.mode = 'home'; clearSheet(); topPaper(null); L && L.onTap(null); run.rings = []; run.pace = null; run.stop = null;
+    P.mode = 'home'; clearSheet(); topPaper(null); L && L.onTap(null); run.rings = []; run.pace = null; run.stop = null; timeBar(null);
     layout('home'); bar('Learn', 'ECG course · prototype');
     const h = el('div', 'l-home');
     // (the title's two key words in the course's accents: ECG yellow, as the conduction and the hints; heart the accent pink)
@@ -1252,7 +1421,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
     if (at && at.closest('.l-unit.fold')) at.closest('.l-unit').querySelector('h3').click();   // (its unit opened)
     E.body.scrollTop = 0;
     if (at) { const y = at.getBoundingClientRect().top - E.body.getBoundingClientRect().top; E.body.scrollTop = Math.max(0, y - (E.body.clientHeight - at.offsetHeight) / 2); }
-    if (L) { run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null }); L.view('outside'); }
+    if (L) { run.hypTok = null; L.hyp(null); run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null }); L.view('outside'); }
   }
   E.x.addEventListener('click', () => { clearTimeout(P.auto); if (P.mode === 'home') location.href = location.pathname; else home(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.target.closest('button')) { const b = E.btns.querySelector('.main'); if (b && !b.disabled) b.click(); } });

@@ -3392,6 +3392,7 @@ body.only .chips { margin-top: 0; }
       LM: 'the left main', LAD: 'the LAD', LCX: 'the circumflex', RCA: 'the right coronary artery (RCA)',
       SAN: 'the sinus node', AVN: 'the AV node', HIS: 'the bundle of His', LBB: 'the left bundle branch', RBB: 'the right bundle branch', LAF: 'the left anterior fascicle', LPF: 'the left posterior fascicle',
       AO: 'the aorta', PA: 'the pulmonary trunk', VEIN: 'a vein', AP: 'the accessory pathway',
+      ANTERIOR: 'the anterior wall', LATERAL: 'the lateral wall', INFERIOR: 'the inferior wall', ENDO: 'the inner layer',
     };
     for (const n of LH.LEADS) NAME[n] = `lead ${n}`;
     const VALVE = { MV: 7, TV: 8, AOV: 9, PUV: 10 }, VALVE_LM = { MV: 'MV', TV: 'TV', AOV: 'AoV', PUV: 'PuV' };
@@ -3499,6 +3500,7 @@ body.only .chips { margin-top: 0; }
       fresh(bpm = 72) {
         // (a lesson's rhythm and its conditions go: dual AV-nodal pathways, the accessory pathway, atrial fibrosis)
         ui.avnrt = null; ui.pendingRhythm = null; ui.rateHeld = false; ui.antiPath = false; ui.struct.ap = ui.struct.dual = ui.struct.fib = false;
+        ui.struct.rae = ui.struct.lae = false; ui.struct.wellens = ''; ui.ischH = 0;   // (units 10-11: the atria's size, Wellens, the time since onset; a new simulation has no ischaemia)
         ui.rate = bpm; ui.esc = { ...ESC_DEF }; newSim(); S.setRate(bpm); ui.stopAt = null; setPaused(false); setSpeed(5);
         api.tint(null); api.valves(null); api.fibrous(false); api.arteries(null); api.leads(null); api.labels(false); api.atria(true);
         api.translucent(false); api.vessels(null); vs = {};
@@ -3786,6 +3788,8 @@ body.only .chips { margin-top: 0; }
           }
         }
         if (wants('artery')) { const n = arteryAt(ray, x, y); if (n >= 0) return { kind: 'artery', id: FAMILY[M.coronary.nodes[n].branch], node: n }; }
+        // (unit 11: the left ventricle's walls, as the lead groups name them; muscle outside them answers as its chamber)
+        if (wants('wall')) { const t = api.pick(px, py, ['tissue']); if (t) { const w = ['SEPTUM', 'ANTERIOR', 'LATERAL', 'INFERIOR'].find((k) => REGION[k](t.cell)); return w ? { kind: 'wall', id: w, cell: t.cell } : t; } }
         if (wants('tissue')) {
           const vis = g3.pickTissue.filter((m) => m.visible), cut = ui.view !== 'external';
           for (const hit of ray.intersectObjects(vis.concat(cut ? [g3.slab.im] : []), false)) {
@@ -3801,6 +3805,28 @@ body.only .chips { margin-top: 0; }
       vector(on) { g3.heartVecOff = !on; },
       occlude(node) { captureRef(); S.addOcclusion(node); setIschTime(1); recolorIschemia(); },
       clearIschemia() { S.clearIschemia(); setIschTime(0); recolorIschemia(); },
+      // units 10-11. The atria's size ({ ra, la }: right and left atrial enlargement, as the Conditions tab sets them)
+      atrialSize(o) { const ra = !!(o && o.ra), la = !!(o && o.la); if (ui.struct.rae === ra && ui.struct.lae === la) return; ui.struct.rae = ra; ui.struct.lae = la; atrialSize(); },
+      // the hypertrophied heart ('lvh', 'rvh' or null): the heart is rebuilt (kept once built), as the Conditions tab does;
+      // resolves once the new heart and its simulation are up
+      async hyp(kind) {
+        for (const k of ['lvh', 'rvh']) if (k !== kind && ui.struct[k]) await setCondition(k, false);
+        if (kind && !ui.struct[kind]) await setCondition(kind, true);
+      },
+      get hypNow() { return ui.struct.lvh ? 'lvh' : ui.struct.rvh ? 'rvh' : null; },
+      // ischaemia at Training's sites (src/training_gen.js MI_SITES: the proximal and mid LAD, the proximal and mid RCA, the
+      // proximal circumflex): { occl: [site], narrow: [site], sev, h } (h: hours since onset); null: none
+      ischemia(o) {
+        const b = { ...M.coronary.branches, ...(M.coronary.sites || {}) };
+        const node = { pLAD: b.LAD[0], mLAD: b.LAD[Math.round(b.LAD.length * 0.22)], pRCA: b.RCA[0], mRCA: b.RCA[Math.round(b.RCA.length * 0.45)], pLCx: b.LCx[0] };
+        S.clearIschemia();
+        if (o) { for (const k of o.occl || []) S.addOcclusion(node[k]); for (const k of o.narrow || []) S.addStenosis(node[k], { sev: o.sev || 1 }); }
+        setIschTime(o ? (o.h != null ? o.h : 1) : 0); recolorIschemia(); renderIschList();
+      },
+      ischTime(h) { setIschTime(h); recolorIschemia(); },
+      get ischH() { return ui.ischH; },
+      // Wellens syndrome ('A', 'B' or null), as the Conditions tab sets it
+      wellens(type) { const v = type || ''; if ((ui.struct.wellens || '') === v) return; ui.struct.wellens = v; S.setWellens(v || null); },
       ladMid() { const b = M.coronary.branches.LAD; return b[Math.floor(b.length * 0.3)]; },
       resize: () => resize3D(),
     };

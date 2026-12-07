@@ -4474,3 +4474,36 @@ The author's rules: three strips to choose from need no words, and an ECG beats 
   fully right.
 - The simulator's interpretation panel (subendocardial ischemia, `ISCH_TEACH.subendo` in `src/app.js`) no longer says
   "ST depression does not localise the ischemic region well"; the aVR / left main sentence stays.
+
+## claude/beautiful-hypatia-kf0tl9 round 35: course v34 (Units 10 and 11)
+
+- Storyboard: lesson 10.1 split in two, as the author described: 10.1 a big right atrium, 10.2 a big left atrium (the
+  thick LV and RV are now 10.3 and 10.4).
+- **Unit 10 · Hypertrophy and enlargement** (4 lessons, 10-question test) and **Unit 11 · Ischemia** (6 lessons,
+  11-question test: the storyboard lists 10 questions, plus Q5's follow-up) built from the storyboard.
+- Player (`src/learn.js`) and its heart API (`learnApi` in `src/app.js`):
+  - New heart settings: `atria {ra, la}`, `hyp` ('lvh', 'rvh'; the heart is rebuilt as the Conditions tab does, then
+    every setting is applied again), `isch {occl, narrow, sev, h}` at Training's sites (pLAD, mLAD, pRCA, mRCA, pLCx),
+    `wellens` ('A', 'B') and `timebar`.
+  - The time bar: `{max, log, stops, labels, drag}`, the hours since the artery blocked, under the heart. It runs by
+    itself after a block (`do.run`) or the student drags it from stop to stop (11.6), with a label at each stop.
+  - Blocking an artery: `do.action 'occlude'` takes a double tap. `do.sites` maps LAD, LCX and RCA to a site, `do.show`
+    puts that artery's 12-lead in the sheet with its leads highlighted, and `do.free` lets the student block and unblock
+    one artery after another (11.3.5).
+  - A 12-lead can be drawn with its lead groups in colour (`groups`) or with some leads highlighted (`hl`); a tap step can
+    show one in the sheet (`step.twelve`).
+  - Pick the leads: a 12-lead grid of buttons, in lessons (`question.leads {need, ok}`) and tests (`type 'leads'`).
+  - A wall tap (`pick 'wall'`: septum, anterior, lateral, inferior) for 11.5.4.
+  - Typed answers: findings with the `region` flag ask for their lead groups after they are picked. A key finding can be
+    `{id, regions, ok, any}`.
+- Strips (`tools/learn_strips.js`): the Unit 10 12-leads (RAE, LAE, LVH, RVH, flutter with RVH, LAE with LVH) on the
+  app's hypertrophied hearts, and the Unit 11 strips and 12-leads (hyperacute at 15 min for each artery, narrowings,
+  three-vessel narrowing, the injury at 1 h, 48 h and 30 days, the old RCA infarct, Wellens A and B, high potassium). Each
+  is checked against its lesson.
+- Following the model rather than the storyboard's words:
+  - The slope strips (11.4.4, 11.4.5, test Q4) are V4, not V5: the slope shows there.
+  - The model's fast rate alone gives no J-point dip (measured against the PR segment). The "up-sloping at a fast rate"
+    strip is sinus 150 with a mild mid-LAD narrowing: J −1.0 mm, back to the baseline 60 ms later.
+  - The inferior T wave inversion (11.5.4) is the mid-RCA infarct at 30 days (at 48 h the RCA's ST is still raised).
+  - The model's normal V1 T wave is upright, so the Unit 11 test's normal ECG names aVR only.
+  - LAE's terminal negative P in V1 is 0.5 mm, half the textbook 1 mm.

@@ -175,10 +175,22 @@ const coupling = (bpm) => Math.round(0.65 * 60000 / bpm);   // (a PAC 65% of the
 // (units 7-9: blk [[site, type, opts]]: conduction blocks; esc { junctional, ventricular }: escape rates; ap: the accessory
 // pathway; pauseAt { at, ms, escape }: one sinus pause; pre: a block preset of the engine (LH.BLOCK_PRESETS, Training's
 // RBBB and LPFB hearts))
+// (units 10-11: hyp 'lvh' | 'rvh': the app's hypertrophied heart (its own anatomy, as the simulator rebuilds it); atria
+// { ra, la }: atrial enlargement; isch { occl: [site], narrow: [site], sev, h }: occlusions or narrowings at Training's sites
+// (MI_SITES), h hours after onset; wellens 'A' | 'B'; elec [key, level])
 const PRE = {};
-const modelFor = (pre) => (pre ? PRE[pre] || (PRE[pre] = new LH.Model(A, { ...ho.params, ...LH.BLOCK_PRESETS[pre] })) : M);
-function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt, lbbb, rbbb, vpat, vat, tdp, vf, blk, esc, ap, pauseAt, pre } = {}) {
-  const S = new LH.Sim(modelFor(pre), { seed: 1 }), rec = L.map(() => []);
+const modelFor = (pre, hyp) => {
+  if (hyp) { if (!PRE[hyp]) { const h = LH.hypertrophyOptions({ [hyp]: true }); PRE[hyp] = new LH.Model(new LH.Anatomy(JSON.parse(fs.readFileSync(path.join(root, 'src/anatomy.json'))), h.anatomy), h.params); } return PRE[hyp]; }
+  return pre ? PRE[pre] || (PRE[pre] = new LH.Model(A, { ...ho.params, ...LH.BLOCK_PRESETS[pre] })) : M;
+};
+const BR = Object.assign({}, M.coronary.branches, M.coronary.sites || {});
+const MI = { pLAD: BR.LAD[0], mLAD: BR.LAD[Math.round(BR.LAD.length * 0.22)], pRCA: BR.RCA[0], mRCA: BR.RCA[Math.round(BR.RCA.length * 0.45)], pLCx: BR.LCx[0] };
+function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt, lbbb, rbbb, vpat, vat, tdp, vf, blk, esc, ap, pauseAt, pre, hyp, atria, isch, wellens, elec } = {}) {
+  const S = new LH.Sim(modelFor(pre, hyp), { seed: 1 }), rec = L.map(() => []);
+  if (atria) S.setAtrialEnlargement(atria);
+  if (isch) { for (const k of isch.occl || []) S.addOcclusion(MI[k]); for (const k of isch.narrow || []) S.addStenosis(MI[k], { sev: isch.sev || 1 }); S.setIschemiaTime(isch.h); }
+  if (wellens) S.setWellens(wellens);
+  if (elec) S.setElectrolyte(elec[0], elec[1]);
   S.onSample((t, x) => { for (let i = 0; i < 12; i++) rec[i].push(x[i]); });
   if (junctional) { S.setBlock('SAN', 'arrest'); S.setEscapeRates({ junctional, ventricular: 0 }); } else S.setRate(induce || vt || flutter ? 72 : bpm);   // (flutter: a fast sinus setting tightens the AV node, and 2:1 flutter then conducts nothing)
   if (arr) S.setSinusArrhythmia(arr);
@@ -414,14 +426,83 @@ for (const [id, key, lead, ms, after] of [
   const args = U7RUN[key] || U6RUN[key], s = strip4(key, args, lead, ms, after); out.strips[id] = s;
   console.log(`u7  ${id.padEnd(9)} R at ${s.beats.map((b) => b.r).join(', ')} ms`);
 }
+// Units 10-11: atrial enlargement, LVH and RVH (on the app's hypertrophied hearts), and ischaemia at Training's sites: the
+// hyperacute phase (15 min), narrowings (1 h; ST depression), multivessel narrowing, the injury (1 h), a recent (48 h) and an
+// old (30 days) infarct, Wellens A and B, high potassium, and sinus tachycardia at 150 (up-sloping J-point depression, the
+// only rate at which the model draws it clearly: in V3–V4). Each checked, on its second beat after 3 s, for what the lessons
+// and tests say it shows (mm on paper: 0.1 mV)
+const U10RUN = {
+  rae80: [80, { atria: { ra: true } }], lae80: [80, { atria: { la: true } }], lvh80: [80, { hyp: 'lvh' }], rvh80: [80, { hyp: 'rvh' }],
+  flrvh: [75, { flutter: true, hyp: 'rvh' }], laelvh80: [80, { hyp: 'lvh', atria: { la: true } }],
+  hypLAD: [80, { isch: { occl: ['pLAD'], h: 0.25 } }], hypmLAD: [80, { isch: { occl: ['mLAD'], h: 0.25 } }], hypRCA: [80, { isch: { occl: ['mRCA'], h: 0.25 } }],
+  hypLCX: [80, { isch: { occl: ['pLCx'], h: 0.25 } }], narLAD: [80, { isch: { narrow: ['mLAD'], sev: 1.35, h: 1 } }], narRCA: [80, { isch: { narrow: ['pRCA'], sev: 1.35, h: 1 } }],
+  multi: [80, { isch: { narrow: ['mLAD', 'pLCx', 'pRCA'], sev: 1, h: 1 } }], tach150: [150, { isch: { narrow: ['mLAD'], sev: 1, h: 1 } }],   // (a fast rate alone gives no J-point dip in the model: a mild narrowing gives the up-sloping shape)
+  ste1: [80, { isch: { occl: ['mLAD'], h: 1 } }],
+  rec48: [80, { isch: { occl: ['mLAD'], h: 48 } }], old720: [80, { isch: { occl: ['mLAD'], h: 720 } }], oldRCA: [80, { isch: { occl: ['mRCA'], h: 720 } }],
+  wellA: [80, { wellens: 'A' }], wellB: [80, { wellens: 'B' }], hyperK: [80, { elec: ['hyperK', 1] }],
+};
+{
+  // per lead, on one beat: P (max, min, ms), QRS R and S, J point, ST 60 ms after it, the T's largest deflection, against
+  // the PR segment; the T's first and last turning (Wellens A: up, then down)
+  const beat = (R, k = 1) => {
+    const V = R.vent.filter((v) => v.on > 3000), v = V[k], a = R.atr.filter((q) => q.on < v.on && q.on > v.on - 400).pop(), o = { pdur: a ? Math.round(a.last - a.on) : 0, qrs: Math.round(v.last - v.on) };
+    for (const n of L) {
+      const x = R.rec[L.indexOf(n)], b = x[Math.round(v.on) - 8], e = Math.round(v.last);
+      let p = 0, pn = 0, r = 0, sw = 0, t = 0, tmx = -9, tmn = 9, tmxAt = 0, tmnAt = 0, pk = 0;
+      if (a) { const pb = x[Math.round(a.on) - 6]; let prev = 0, up = true; for (let q = Math.round(a.on); q <= Math.round(a.last) + 10; q++) { const y = x[q] - pb; p = Math.max(p, y); pn = Math.min(pn, y); if (q > Math.round(a.on)) { if (up && y < prev - 0.004 && prev > 0.04) { pk++; up = false; } else if (!up && y > prev + 0.004) up = true; } prev = y; } }
+      for (let q = Math.round(v.on); q <= e; q++) { r = Math.max(r, x[q] - b); sw = Math.min(sw, x[q] - b); }
+      const nx = R.vent.find((w) => w.on > v.on + 50), lim = Math.min(e + 420, nx ? nx.on - 60 : 1e9);
+      for (let q = e + 60; q < lim; q++) { const y = x[q] - b; if (Math.abs(y) > Math.abs(t)) t = y; if (y > tmx) { tmx = y; tmxAt = q; } if (y < tmn) { tmn = y; tmnAt = q; } }
+      o[n] = { p, pn, pk, r, s: sw, j: x[e + 5] - b, st: x[e + 60] - b, t, upDown: tmx > 0.05 && tmn < -0.08 && tmxAt < tmnAt };
+    }
+    return o;
+  };
+  const N = beat(run4('s80', 80)), mm = (v) => (v * 10).toFixed(1);
+  const axis = (m) => Math.round(Math.atan2(m.aVF.r + m.aVF.s, m.I.r + m.I.s) * 180 / Math.PI), sok = (m) => -m.V1.s + Math.max(m.V5.r, m.V6.r);
+  const CHECK = {
+    rae80: (m) => m.II.p > 0.25 && m.pdur < 120,
+    lae80: (m) => m.pdur >= 120 && m.II.pk >= 2 && m.V1.pn < -0.04,
+    lvh80: (m) => sok(m) >= 3.5 && m.V5.t < -0.1 && m.V6.t < -0.1,
+    rvh80: (m) => m.V1.r > -m.V1.s && axis(m) > 90,
+    flrvh: (m) => m.V1.r > -m.V1.s && axis(m) > 90,
+    laelvh80: (m) => m.pdur >= 120 && m.II.pk >= 2 && sok(m) >= 3.5,
+    hypLAD: (m) => ['V2', 'V3', 'V4'].every((n) => m[n].t > 1.4 * N[n].t),
+    hypmLAD: (m) => ['V2', 'V3', 'V4'].every((n) => m[n].t > 1.4 * N[n].t),
+    hypRCA: (m) => ['II', 'III', 'aVF'].every((n) => m[n].t > 1.5 * N[n].t),
+    hypLCX: (m) => ['I', 'aVL', 'V5', 'V6'].every((n) => m[n].st >= 0.1),
+    narLAD: (m) => ['V4', 'V5'].every((n) => m[n].st <= -0.1) && m.V6.st < -0.05 && m.aVR.st > 0.1 && m.V4.t < 0 && m.V4.st < m.V4.j,
+    narRCA: (m) => ['II', 'III', 'aVF', 'V3', 'V4'].every((n) => m[n].st <= -0.1) && m.V4.t > 0.1 && Math.abs(m.V4.st - m.V4.j) < 0.05,
+    multi: (m) => L.filter((n) => m[n].st <= -0.1).length >= 6 && m.aVR.st >= 0.15,
+    tach150: (m) => m.V4.j <= -0.08 && m.V4.st >= m.V4.j + 0.08 && m.V4.st > -0.05,
+    ste1: (m) => m.V3.st >= 0.3,
+    rec48: (m) => ['V2', 'V3', 'V4'].every((n) => m[n].t <= -0.3),
+    old720: (m) => m.V3.r < 0.1 && m.V3.t < -0.3 && Math.abs(m.V3.st) < 0.1,
+    oldRCA: (m) => m.III.t < -0.2 && m.aVF.t < -0.2,
+    wellA: (m) => m.V2.upDown && m.V3.upDown,
+    wellB: (m) => m.V2.t < -0.25 && m.V3.t < -0.25,
+    hyperK: (m) => m.V3.t >= 0.9,
+  };
+  for (const [key, args] of Object.entries(U10RUN)) {
+    const m = beat(run4(key, ...args)), ok = CHECK[key](m); if (!ok) bad++;
+    const f = (n) => `${n} P${mm(m[n].p)}/${mm(m[n].pn)} R${mm(m[n].r)} S${mm(m[n].s)} J${mm(m[n].j)} ST${mm(m[n].st)} T${mm(m[n].t)}`;
+    console.log(`${ok ? 'ok ' : 'BAD'} u10 ${key.padEnd(9)} P ${m.pdur} ms (peaks in II ${m.II.pk}) QRS ${m.qrs} axis ${axis(m)} Sokolow ${mm(sok(m))} | ${['II', 'III', 'aVF', 'aVR', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'].map(f).join(' | ')}`);
+  }
+}
+for (const [id, key, lead] of [['V3-hyper', 'hypmLAD', 'V3'], ['V2-hyper', 'hypmLAD', 'V2'], ['V4-hyper', 'hypmLAD', 'V4'], ['V3-hyperK', 'hyperK', 'V3'],
+  ['V4-up', 'tach150', 'V4'], ['V4-horiz', 'narRCA', 'V4'], ['V4-down', 'narLAD', 'V4'], ['V3-std', 'narRCA', 'V3'], ['V3-twi', 'rec48', 'V3'], ['V3-lbbb', 'lbbb80', 'V3'],
+  ['V2-wellA', 'wellA', 'V2'], ['V2-wellB', 'wellB', 'V2'], ['V3-ste', 'ste1', 'V3'], ['V3-old', 'old720', 'V3']]) {
+  const args = U10RUN[key] || U7RUN[key], s = strip4(key, args, lead, 3000, 3000); out.strips[id] = s;
+  console.log(`u11 ${id.padEnd(9)} R at ${s.beats.map((b) => b.r).join(', ')} ms`);
+}
 // 12-leads: 10 s; each lead's 2.5 s column (I, II, III | aVR, aVL, aVF | V1–V3 | V4–V6) and lead II for the rhythm strip
 const COLS = [['I', 'II', 'III'], ['aVR', 'aVL', 'aVF'], ['V1', 'V2', 'V3'], ['V4', 'V5', 'V6']];
 out.twelve = {};
 for (const [id, key, args] of [['sinus80', 's80', [80]], ['sinus48', 's48', [48]], ['af72', 'af72', [72, { af: true }]], ['arr', 'sarr', [75, { arr: { amp: 0.25, period: 4000 } }]],
   ...['af100', 'fl4', 'avnrt', 's120', 'ectra', 'mat120', 'pac80', 'lbbb75', 'vt180'].map((k) => [k, k, U5RUN[k]]),
   ...['vbig80', 'vtrig80', 'coup80', 'nsvt80', 'rbbb80', 'afpvc', 'pvc80', 'tdp', 'vf'].map((k) => [k, k, U6RUN[k]]),
-  ...Object.keys(U7RUN).map((k) => [k, k, U7RUN[k]])]) {   // (pvc80, tdp, vf: the unit 6 test's 12-leads, 2026-12-05)
-  const R = run4(key, ...args), a1 = (U5RUN[key] && U5RUN[key][1]) || {}, t0 = a1.flutter || a1.induce || key === 'tdp' || key === 'vf' ? 4500 : U5RUN[key] || U6RUN[key] || U7RUN[key] ? 2500 : 2000, seg = {};   // (torsades and VF start at 2 s)
+  ...Object.keys(U7RUN).map((k) => [k, k, U7RUN[k]]),
+  ...['rae80', 'lae80', 'lvh80', 'rvh80', 'flrvh', 'laelvh80', 'hypLAD', 'hypmLAD', 'hypRCA', 'hypLCX', 'narLAD', 'multi', 'wellA', 'wellB', 'oldRCA'].map((k) => [k, k, U10RUN[k]])]) {   // (pvc80, tdp, vf: the unit 6 test's 12-leads, 2026-12-05)
+  const R = run4(key, ...args), a1 = (U5RUN[key] && U5RUN[key][1]) || (U10RUN[key] && U10RUN[key][1]) || {}, t0 = a1.flutter || a1.induce || key === 'tdp' || key === 'vf' ? 4500 : U5RUN[key] || U6RUN[key] || U7RUN[key] || U10RUN[key] ? 2500 : 2000, seg = {};   // (torsades and VF start at 2 s)
   COLS.forEach((col, k) => { for (const n of col) seg[n] = R.rec[L.indexOf(n)].slice(t0 + k * 2500, t0 + (k + 1) * 2500).filter((_, i) => i % 4 === 0).map(r2); });
   out.twelve[id] = { ms: 4, cols: COLS, seg, rhythm: R.rec[L.indexOf('II')].slice(t0, t0 + 10000).filter((_, i) => i % 4 === 0).map(r2) };
   console.log(`u4  12-lead ${id}`);
