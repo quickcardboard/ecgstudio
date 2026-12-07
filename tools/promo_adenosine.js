@@ -163,7 +163,7 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
 .cap b { display: inline-block; padding: 26px 44px 30px; border-radius: 28px; background: rgba(9,15,22,0.88); font: 700 64px/1.12 'IBM Plex Sans Condensed', sans-serif;
   border-bottom: 8px solid #ef5b7a; box-shadow: 0 10px 40px rgba(0,0,0,0.4); text-wrap: balance; }
 .cap b em { font-style: normal; color: #ff5d73; }
-.cap.small { top: 1180px; } .cap.small b { font-size: 44px; padding: 18px 34px 22px; border-bottom-width: 6px; }`;
+.cap.small { top: 110px; } .cap.small b { font-size: 44px; padding: 18px 34px 22px; border-bottom-width: 6px; }`;
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
