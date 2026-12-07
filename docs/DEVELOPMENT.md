@@ -4626,3 +4626,13 @@ author's V4R sentence. Test 11's explanation names V1. A 12-lead's `page: 1` ope
   the first tap says "Tap it twice, quickly, to block it", the second blocks it at 1 hour and shows its territory); every
   STEMI read requires the ST elevation only, reciprocal change and ST depression optional (Q11 and Q13 no longer require
   the reciprocal change; Q13 posterior MI optional); Q14 is a plain LBBB (the LBBB STEMI criteria are out of the course).
+
+## claude/beautiful-hypatia-kf0tl9 round 42: colons and semicolons (course v39)
+
+The author asked for fewer colons and semicolons in the course text: keep a colon only after a named item (a label, then
+what it is), never in the middle of a sentence. All 332 strings of `src/learn/lessons.json` with ':' or ';' were read; 261
+were rewritten (feedback "Correct: …" → "Correct. …"; explains "…: sinus rhythm." → "… This is sinus rhythm."; semicolons
+→ periods, commas or "and"). Kept: lines that name an item first (valves, chambers, "P wave: …", "Rate: …", lead groups
+"Inferior wall: II, III, aVF.", captions "I: left (lateral)", timebar labels, shape names "Concave: …", card criteria,
+titles such as "The ECG: what a lead sees"), the ratios 4:1 and 2:1, and the developer notes. The storyboard doc got the
+same rewrites.
