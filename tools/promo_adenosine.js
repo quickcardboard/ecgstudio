@@ -22,10 +22,10 @@ const CAPTIONS = (m) => [
   [m.restart + 0.1, 10.6, '…and the heart restarts with a normal rhythm.'],
   [10.6, TOTAL, 'Simulated live in ECG Studio', 'small'],
 ];
-// the camera: [t, zoom, cx, cy] (CSS px of the page), eased; a small shake on each beat while the SVT runs
-const CAM = [[0, 1.18, 216, 330], [DOSE, 1.08, 216, 340], [4.2, 1.1, 216, 330], [7.2, 1.42, 216, 300], [7.7, 1.12, 216, 350], [TOTAL, 1.05, 216, 360]];
+// the capture: [t, zoom, cx, cy] (CSS px of the page), eased; a small shake on each beat while the SVT runs
+const CAM = [[0, 1.0, 216, 384], [TOTAL, 1.0, 216, 384]];   // (the whole frame stays in view: the strip matters in the pause; the motion is the 3D camera's)
 // the heart's camera relative to the four-chamber cut: [t, azimuth°, elevation°, distance]
-const HEART = [[0, -6, 2, 0.86], [TOTAL, 8, -2, 0.82]];
+const HEART = [[0, -8, 2, 0.84], [DOSE, -3, 1, 0.82], [4.0, -1, 0, 0.82], [7.1, 4, -1, 0.7], [7.9, 6, -1, 0.8], [TOTAL, 9, -2, 0.82]];   // (a slow push-in through the pause, a pull back as it restarts)
 
 const lerp = (a, b, u) => a + (b - a) * u;
 const keys = (ks, t) => { const k = ks.findIndex((c) => c[0] > t); if (k < 0) return ks[ks.length - 1].slice(1); if (k === 0) return ks[0].slice(1);
@@ -60,13 +60,13 @@ const OVERLAY_JS = (logo) => {
     const V = S.log.vent.filter((v) => v.on <= now), last = V[V.length - 1], prev = V[V.length - 2];
     const rr = last && prev ? last.on - prev.on : 800, gap = last ? now - last.on : 0, paused = st.pauseOn && gap > Math.max(700, rr * 1.25);
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-    const rate = paused ? 0 : Math.round(60000 / rr), col = paused ? '#38c6e8' : rate > 120 ? '#ff5d73' : '#2fbf71';
+    const settling = !paused && rr > 1500, rate = paused ? '0' : settling ? '—' : String(Math.round(60000 / rr)), col = paused ? '#38c6e8' : settling ? '#d6e0e8' : +rate > 120 ? '#ff5d73' : '#2fbf71';   // (the first beat after the pause: no rate until the next)
     const pulse = !paused && last ? Math.max(0, 1 - (now - last.on) / 220) : 0;
-    g.font = `700 ${Math.round(64 + pulse * 6)}px 'IBM Plex Sans Condensed'`; g.fillStyle = col; g.fillText(String(rate), 18, 528);
-    const w = g.measureText(String(rate)).width; g.font = "600 20px 'IBM Plex Sans'"; g.fillStyle = '#d6e0e8'; g.fillText('bpm', 26 + w, 528);
-    if (paused) { g.font = "600 18px 'IBM Plex Sans'"; g.fillStyle = '#38c6e8'; g.fillText(`pause ${(gap / 1000).toFixed(1)} s`, 18, 458); }
+    g.font = `700 ${Math.round(64 + pulse * 6)}px 'IBM Plex Sans Condensed'`; g.fillStyle = col; g.fillText(rate, 40, 528);
+    const w = g.measureText(rate).width; g.font = "600 20px 'IBM Plex Sans'"; g.fillStyle = '#d6e0e8'; g.fillText('bpm', 48 + w, 528);
+    if (paused) { g.font = "600 18px 'IBM Plex Sans'"; g.fillStyle = '#38c6e8'; g.fillText(`pause ${(gap / 1000).toFixed(1)} s`, 42, 458); }
     if (st.pill > 0) {
-      g.globalAlpha = st.pill; const x = 18 - (1 - st.pill) * 40, y = 418;
+      g.globalAlpha = st.pill; const x = 40 - (1 - st.pill) * 40, y = 418;
       g.fillStyle = 'rgba(11,19,26,0.85)'; g.beginPath(); g.roundRect(x, y - 24, 150, 34, 17); g.fill(); g.strokeStyle = '#38c6e8'; g.lineWidth = 2; g.stroke();
       // (a syringe)
       g.save(); g.translate(x + 22, y - 7); g.rotate(-0.6); g.strokeStyle = '#38c6e8'; g.lineWidth = 2.2; g.strokeRect(-8, -4, 16, 8); g.beginPath(); g.moveTo(8, 0); g.lineTo(15, 0); g.moveTo(-8, 0); g.lineTo(-13, 0); g.moveTo(-13, -5); g.lineTo(-13, 5); g.stroke(); g.restore();
@@ -76,7 +76,7 @@ const OVERLAY_JS = (logo) => {
       const p = window.ECGStudioApp.tour.conductionSpot('AVN'); window.__avn = p;
       if (p) {
         const r = 17, c = Math.min(1, st.block / 0.4), l = Math.max(0, Math.min(1, (st.block - 0.3) / 0.3)), tx = Math.max(0, Math.min(1, (st.block - 0.45) / 0.3)), k = st.blockFade;
-        const lx = p.x + 120, ly = p.y - 95, len = Math.hypot(lx - p.x, ly - p.y), ux = (lx - p.x) / len, uy = (ly - p.y) / len;
+        const lx = Math.max(60, p.x - 150), ly = p.y - 110, len = Math.hypot(lx - p.x, ly - p.y), ux = (lx - p.x) / len, uy = (ly - p.y) / len;
         const ex = p.x + ux * r, ey = p.y + uy * r, a0 = Math.atan2(uy, ux);
         g.globalAlpha = k; g.lineCap = 'round';
         for (const [colr, wd] of [['rgba(255,255,255,0.85)', 8], ['#ef5b7a', 4]]) {
@@ -85,8 +85,8 @@ const OVERLAY_JS = (logo) => {
         }
         if (c >= 1) { g.strokeStyle = '#ef5b7a'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(p.x - r * 0.62, p.y + r * 0.62); g.lineTo(p.x + r * 0.62, p.y - r * 0.62); g.stroke(); }   // (the "blocked" bar)
         if (tx > 0) { g.globalAlpha = k * tx; g.font = "700 22px 'IBM Plex Sans Condensed'"; const tw = g.measureText('AV node blocked').width;
-          g.fillStyle = 'rgba(11,19,26,0.85)'; g.beginPath(); g.roundRect(lx - 6, ly - 18, tw + 20, 34, 9); g.fill();
-          g.fillStyle = '#fff'; g.fillText('AV node blocked', lx + 4, ly + 7); }
+          const bx = Math.max(12, Math.min(lx - (tw + 20) / 2, 420 - tw - 20)); g.fillStyle = 'rgba(11,19,26,0.85)'; g.beginPath(); g.roundRect(bx, ly - 40, tw + 20, 34, 9); g.fill();
+          g.fillStyle = '#fff'; g.fillText('AV node blocked', bx + 10, ly - 15); }
         g.globalAlpha = 1;
         function lerp(a, b, u) { return a + (b - a) * u; }
       }
@@ -140,7 +140,7 @@ async function recordTake(browser, url, file, metaFile) {
     if (dosed && lastVentBefore === null && blockOn !== null) lastVentBefore = s.last;
     if (lastVentBefore !== null && restart === null && s.last > lastVentBefore + 1500) restart = t;
     const block = blockOn !== null && (blockOff === null || t < blockOff + 0.35) ? t - blockOn : 0, blockFade = blockOff === null ? 1 : Math.max(0, 1 - (t - blockOff) / 0.35);
-    const flash = restart !== null ? Math.max(0, 0.5 * (1 - (t - restart) / 0.25)) : 0, pill = dosed ? Math.min(1, (t - DOSE) / 0.35) * (restart ? Math.max(0, 1 - (t - restart) / 0.4) : 1) : 0;
+    const flash = restart !== null ? Math.max(0, 0.28 * (1 - (t - restart) / 0.3)) : 0, pill = dosed ? Math.min(1, (t - DOSE) / 0.35) * (restart ? Math.max(0, 1 - (t - restart) / 0.4) : 1) : 0;
     await pg.evaluate((st) => window.__overlay(st), { block, blockFade, flash, pill, pauseOn: dosed });
     // the camera; a small shake on each fast beat
     let [z, cx, cy] = keys(CAM, t);
