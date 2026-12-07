@@ -4472,3 +4472,5 @@ The author's rules: three strips to choose from need no words, and an ECG beats 
   screen and its end card, pericarditis ("follows no single artery"), non-specific ST-T changes and the Unit 14 test's
   hint and result were rewritten without it. Grading is unchanged: ST depression in any lead group that shows it is still
   fully right.
+- The simulator's interpretation panel (subendocardial ischemia, `ISCH_TEACH.subendo` in `src/app.js`) no longer says
+  "ST depression does not localise the ischemic region well"; the aVR / left main sentence stays.

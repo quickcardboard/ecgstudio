@@ -168,4 +168,4 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
 - **Wellens type B's deepest T in V4** is fine (textbooks: V2–V3, often V1–V6). Moving its area up the LAD (`wellensAt`
   0.22 → 0) kept V4 deepest and added I/aVL inversion; sparing the apex (zuvc < 0.3) moved the peak to V3 on one beat but
   made V4 upright and V2–V3 biphasic (type A's look) on the 10 s page (claude/adoring-faraday-b281vx round 4).
-- **Result explanations do not say a finding "does not localize the artery"** (the author, 2026-12-07): Training and the course leave that out; grading of ST depression by any lead group is unchanged (round 34).
+- **Result explanations do not say a finding "does not localize the artery"** (the author, 2026-12-07): Training, the course and the simulator's interpretation panel leave that out; grading of ST depression by any lead group is unchanged (round 34).
