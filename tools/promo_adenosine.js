@@ -38,7 +38,7 @@ const OVERLAY_JS = (logo) => {
   const S = window.ECGStudioApp.sim, dpr = 4, mk = (id, h, top) => { const c = document.createElement('canvas'); c.id = id; c.width = 432 * dpr; c.height = h * dpr; c.style.cssText = `position:fixed;left:0;top:${top}px;width:432px;height:${h}px;z-index:9;visibility:visible`; document.body.appendChild(c); const g = c.getContext('2d'); g.scale(dpr, dpr); return g; };
   const strip = mk('strip', 150, 556), over = mk('over', 556, 0);
   const buf = []; S.onSample((t, v) => { buf.push([t, v[1]]); if (buf.length > 9000) buf.splice(0, 3000); });
-  const mark = document.createElement('div'); mark.innerHTML = `<div style="width:26px;height:26px">${logo}</div><b>ECG <span style="color:#ef5b7a">Studio</span></b>`;
+  const mark = document.createElement('div'); mark.id = 'ecgMark'; mark.innerHTML = `<div style="width:26px;height:26px">${logo}</div><b>ECG <span style="color:#ef5b7a">Studio</span></b>`;
   mark.style.cssText = "position:fixed;right:12px;top:12px;z-index:10;display:flex;align-items:center;gap:6px;font:700 15px 'IBM Plex Sans Condensed',sans-serif;color:#fff;opacity:0.9;visibility:visible";
   mark.querySelector('svg').setAttribute('width', '26'); mark.querySelector('svg').setAttribute('height', '26');
   document.body.appendChild(mark);
@@ -104,7 +104,8 @@ async function recordTake(browser, url, file, metaFile) {
     body { background: #0b131a !important; } body > *:not(#split) { visibility: hidden !important; } #split > *:not(#pane3d) { visibility: hidden !important; }
     #pane3d { position: fixed !important; left: 0 !important; top: 0 !important; width: 100vw !important; height: 556px !important; visibility: visible !important; z-index: 5;
       border-radius: 0 !important; margin: 0 !important; border: 0 !important; }
-    #pane3d > *:not(#c3d) { display: none !important; } #c3d { width: 100% !important; height: 100% !important; }` });
+    #pane3d > *:not(#c3d) { display: none !important; } #c3d { width: 100% !important; height: 100% !important; }
+    #strip, #over, #ecgMark, #ecgMark * { visibility: visible !important; }` });   // (the overlays: exempt from the hiding rule)
   await pg.evaluate(() => Promise.all(["700 64px 'IBM Plex Sans Condensed'", "600 20px 'IBM Plex Sans'", "700 17px 'IBM Plex Sans'"].map((f) => document.fonts.load(f))));
   await pg.waitForTimeout(800);
   await pg.evaluate(() => { const T = window.ECGStudioApp.tour; T.closeAll(); T.cut4(); });
