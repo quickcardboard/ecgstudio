@@ -3482,6 +3482,7 @@ body.only .chips { margin-top: 0; }
       short: { preset: 'short', cut: 100, top: ['PUV', ['MV', 'TV']] },   // (short axis: the right ventricle and pulmonary valve at the top)
       four: { preset: 'anterior' },                                 // the four-chamber view, uncut: the outside from the same angle
       below: { dir: [0.25, -0.75, 0.6], up: [0, 0, -1], dist: 395 },
+      frontlow: { dir: [0.9, -0.45, 1], dist: 420 },                                                   // the outside from the front, left and a little below: septum, anterior, lateral and inferior walls all in sight
       fronthigh: { dir: [0.12, 0.5, 1], dist: 470 },
       above: { dir: [0, 1, 0.05], up: [0, 0, -1], dist: 420 },
       ostia: { dir: [0.1, 0.9, 0.8], dist: 330, zoom: 0.75, hide: [6] },   // above and in front, the pulmonary trunk lifted off: both coronary origins
@@ -3816,9 +3817,9 @@ body.only .chips { margin-top: 0; }
       get hypNow() { return ui.struct.lvh ? 'lvh' : ui.struct.rvh ? 'rvh' : null; },
       // ischaemia at Training's sites (src/training_gen.js MI_SITES: the proximal and mid LAD, the proximal and mid RCA, the
       // proximal circumflex): { occl: [site], narrow: [site], sev, h } (h: hours since onset); null: none
+      siteNode(k) { const b = { ...M.coronary.branches, ...(M.coronary.sites || {}) }; return { pLAD: b.LAD[0], mLAD: b.LAD[Math.round(b.LAD.length * 0.22)], pRCA: b.RCA[0], mRCA: b.RCA[Math.round(b.RCA.length * 0.45)], pLCx: b.LCx[0] }[k]; },
       ischemia(o) {
-        const b = { ...M.coronary.branches, ...(M.coronary.sites || {}) };
-        const node = { pLAD: b.LAD[0], mLAD: b.LAD[Math.round(b.LAD.length * 0.22)], pRCA: b.RCA[0], mRCA: b.RCA[Math.round(b.RCA.length * 0.45)], pLCx: b.LCx[0] };
+        const node = new Proxy({}, { get: (t, k) => api.siteNode(k) });
         S.clearIschemia();
         if (o) { for (const k of o.occl || []) S.addOcclusion(node[k]); for (const k of o.narrow || []) S.addStenosis(node[k], { sev: o.sev || 1 }); }
         setIschTime(o ? (o.h != null ? o.h : 1) : 0); recolorIschemia(); renderIschList();
@@ -3826,7 +3827,13 @@ body.only .chips { margin-top: 0; }
       ischTime(h) { setIschTime(h); recolorIschemia(); },
       get ischH() { return ui.ischH; },
       // Wellens syndrome ('A', 'B' or null), as the Conditions tab sets it
-      wellens(type) { const v = type || ''; if ((ui.struct.wellens || '') === v) return; ui.struct.wellens = v; S.setWellens(v || null); },
+      // (unit 11: { type, site, k }: the same reperfused pattern below one of Training's sites, k its strength: the T wave
+      // inversion of one wall with a normal QRS complex and ST segment)
+      wellens(o) {
+        const key = JSON.stringify(o || null); if (api._wk && api._wk.S === S && api._wk.key === key) return; api._wk = { S, key };
+        const t = (o && (typeof o === 'string' ? o : o.type)) || '', site = o && typeof o === 'object' && o.site;
+        ui.struct.wellens = site ? '' : t; S.setWellens(t || null, site ? api.siteNode(site) : undefined, (o && o.k) || 1);
+      },
       ladMid() { const b = M.coronary.branches.LAD; return b[Math.floor(b.length * 0.3)]; },
       resize: () => resize3D(),
     };

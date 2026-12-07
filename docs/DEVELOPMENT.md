@@ -4507,3 +4507,33 @@ The author's rules: three strips to choose from need no words, and an ECG beats 
   - The inferior T wave inversion (11.5.4) is the mid-RCA infarct at 30 days (at 48 h the RCA's ST is still raised).
   - The model's normal V1 T wave is upright, so the Unit 11 test's normal ECG names aVR only.
   - LAE's terminal negative P in V1 is 0.5 mm, half the textbook 1 mm.
+
+## claude/beautiful-hypatia-kf0tl9 round 36: course v35 (the author's edits to Units 5, 10 and 11)
+
+- **Convention: every set-up screen is normal sinus rhythm** on the normal heart (5.6.1 and 11.4.1 had a rhythm or a
+  narrowed artery from the storyboard's wording). Exceptions kept as the storyboard asks: 10.3 and 10.4 set up on the
+  LVH and RVH hearts (still sinus); 8.4 (complete heart block) and 9.6 (RBBB) to be confirmed by the author.
+- **T wave inversion without Q waves or ST change.** `Sim.setWellens(type, node, k)` (engine): the reperfused
+  T-inversion pattern below any coronary node, at strength k; QRS and ST unchanged, defaults unchanged. Learn API
+  `wellens({type, site, k})`. New strip runs: `twiLAD` (B at mLAD, k 0.7: T V3 −3.4, V4 −8.4 mm) and `twiRCA` (B at mRCA,
+  k 0.2: III −5 to −7, aVF −3 to −4.5, II about −2), each checked for normal ST and R. Unit 11 uses these instead of the
+  old infarct at 30 days (no Q waves before Unit 12).
+- Player:
+  - AVRT (5.6.3): starting AVRT or antidromic keeps the accessory pathway (the `ap` key had removed it).
+  - The time bar sits in the sheet, above the strip or 12-lead (11.2.2, 11.3.6).
+  - A 12-lead in the sheet is Training's swipeable page (limb leads, chest leads) on every phone, not the 9-lead page;
+    it is never squeezed under the question (the sheet scrolls).
+  - No green line after an artery block that shows its 12-lead (11.3.6).
+  - Lead buttons are more compact on short phones (iPhone SE: all three rows fit).
+  - Course tests pick lead groups with Training's region panel (title, Cancel/Done, buttons with their leads; tap the
+    ECG to toggle a group, tinted and outlined).
+  - Hearts can stay undimmed in question layouts (`dim: false`); ischaemia shading shows when no tint is set.
+  - New view `frontlow` (front, left and a little below): 11.5.4's wall tap. The four-chamber outside view the author
+    asked for shows the inferior wall on 1 of ~900 sampled points, so the inferior answer could not be tapped.
+- Lessons: the author's edits to 5.6.1, 10.1.1–10.4.3 (V1 strips removed, texts), 11.1.3 (subendocardial then
+  transmural shading), 11.2.4 (V3 before and 15 min after), 11.3.1/3–5 (outside view, centred on the blocked artery,
+  undimmed), 11.4.1–3, 11.5.1/2/4/6, 11.5.7 split in two Explains (TWI, Wellens). Lesson 11.6 (the time course with Q
+  waves) is parked as 12.9 for the end of Unit 12. Unit 11 test: 10 questions (the duplicate Wellens question removed).
+- Not changed: the up-sloping ST depression strip (11.4.4) still looks nearly flat. The model has no atrial
+  repolarization (Ta) wave, the cause of the J-point dip at fast rates; every lead and rate keeps the ST flat ~40 ms
+  after J.

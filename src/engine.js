@@ -2002,10 +2002,15 @@
     // Wellens syndrome (Round 52): a critical proximal LAD lesion that reperfused before the muscle died: no necrosis, no Q
     // waves, ST back to baseline; the anterior wall (the mid-LAD territory) keeps prolonged action potentials, most in the
     // outer wall (the transmural gradient reverses): type 'A' biphasic T, type 'B' deep symmetric T inversion in V2–V4
-    setWellens(type) {
-      this.wellens = type === 'A' || type === 'B' ? type : null;
+    // node (optional): the same reperfused pattern below another coronary node (the course's T wave inversion of one
+    // wall, any artery: no Q waves, no ST shift); by default the LAD node of Wellens. k (optional): a strength factor on
+    // the action potentials' prolongation (1: Wellens; smaller for a larger territory such as the RCA's)
+    setWellens(type, node, k = 1) {
+      this.wellens = type === 'A' || type === 'B' ? type : null; this._wellensK = k;
+      const lad = this.M.coronary.branches.LAD, at = node != null ? node : lad[Math.round(lad.length * this.P.wellensAt)];
+      if (this._wellensNode !== at) { this._wellensMap = null; this._wellensNode = at; }
       if (this.wellens && !this._wellensMap) {
-        const M = this.M, A = M.A, vn = M.coronary.voxNode, lad = M.coronary.branches.LAD, node = lad[Math.round(lad.length * this.P.wellensAt)], aff = new Uint8Array(A.n);
+        const M = this.M, A = M.A, vn = M.coronary.voxNode, node = at, aff = new Uint8Array(A.n);
         for (let c = 0; c < A.n; c++) if (M.coronary.nodes[node].covers ? M.coronary.nodes[node].covers(c) : vn[c] >= 0 && M.isDownstream(vn[c], node)) aff[c] = 1;
         const ins = this._makeInsult('wellens', aff, this.P.ischBorderMm);
         this._wellensMap = new Map(); for (let q = 0; q < ins.cells.length; q++) this._wellensMap.set(ins.cells[q], ins.sev[q]);
@@ -2075,7 +2080,7 @@
           // elecOsbornMs: a hump at the J point that is gone before the ST; it was a lowered plateau climbing back over the whole
           // APD, which drew a downsloping ST like pericarditis)
           this.notchN[c] = notch; this.notchMs[c] = nMs; this.notchMin[c] = nMin;
-          if (this.wellens && this._wellensMap.has(c)) apd *= 1 + (this.wellens === 'A' ? P.wellensA : P.wellensB) * this._wellensMap.get(c) * (P.wellensEndo + (1 - P.wellensEndo) * tmE);
+          if (this.wellens && this._wellensMap.has(c)) apd *= 1 + (this.wellens === 'A' ? P.wellensA : P.wellensB) * (this._wellensK ?? 1) * this._wellensMap.get(c) * (P.wellensEndo + (1 - P.wellensEndo) * tmE);
           this.cvElec[c] = cvE; this.repW[c] = (this._repWBase || (this._repWBase = this.repW.slice()))[c] * repWE * periRepW;
           if (this.brugada && A.label[c] === LAB.RV && A.epi[c]) {
             const d = Math.hypot(A.pos[3 * c] - puv[0], A.pos[3 * c + 1] - puv[1], A.pos[3 * c + 2] - puv[2]);

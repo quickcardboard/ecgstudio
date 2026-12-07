@@ -32,9 +32,9 @@ body.learn.lay-S #learn .l-top, body.learn.lay-K #learn .l-top { display: flex; 
 #learn .l-12v { position: relative; flex: 1 1 auto; min-height: 0; border-radius: 6px; overflow: hidden; background: #fff; touch-action: none; }
 #learn .l-12t { position: absolute; inset: 0; width: 200%; display: flex; will-change: transform; }
 #learn .l-12t.slide { transition: transform 0.24s cubic-bezier(0.2, 0.7, 0.3, 1); }
-#learn .l-top .l-12t canvas { width: 50%; height: 100%; flex: none; border-radius: 0; }
+#learn .l-12t canvas { width: 50%; height: 100%; flex: none; border-radius: 0; }
 #learn .l-12.wide .l-12t { width: 100%; transform: none !important; }
-#learn .l-top .l-12.wide .l-12t canvas { width: 100%; }
+#learn .l-12.wide .l-12t canvas { width: 100%; }
 #learn .l-12.wide .l-12t canvas + canvas, #learn .l-12.wide .l-12p { display: none; }
 #learn .l-12p { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px 0; font-size: 11px; color: var(--muted); min-height: 14px; }
 #learn .l-12p i { width: 6px; height: 6px; border-radius: 50%; background: #3a4a59; display: inline-block; }
@@ -114,6 +114,7 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
 #learn .l-media { margin-top: auto; padding-top: 4px; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; }   /* strips and graphs at the bottom, filling the space the text leaves */
 #learn .l-body > .l-media { flex: 1 1 auto; }
 #learn .l-media.l-tw { min-height: 0; padding-top: 0; }
+#learn .l-media.l-tw:not(:empty) { min-height: 150px; }   /* never squeezed under the 12-lead (it would cover the question): the sheet scrolls instead */
 #learn .l-media .l-12 { min-height: 150px; }
 #learn .l-media.l-stack { justify-content: center; }
 #learn .l-media.l-stack .l-group { font: 600 13px/1.2 var(--font-display, inherit); margin: 8px 0 0; color: var(--ink, inherit); }
@@ -241,7 +242,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 }
 @media (prefers-reduced-motion: reduce) { #learn .l-ring::after { animation: none; } }
 /* unit 11: the time since the artery blocked, along the bottom of the heart; the 12-lead's lead map (pick the leads) */
-#learn .l-time { position: fixed; left: 12px; right: 12px; top: calc(var(--lbar) + var(--lh) - 66px); z-index: 4; max-width: 520px; margin: 0 auto; box-sizing: border-box; padding: 7px 14px 8px; border-radius: 12px;
+#learn .l-time { flex: none; margin: 4px 0 8px; box-sizing: border-box; padding: 7px 14px 8px; border-radius: 12px;
   background: rgba(14,22,30,0.86); border: 1px solid rgba(255,255,255,0.14); color: #eef3f7; font: 600 12px/1.2 var(--font-data); touch-action: none; user-select: none; }
 #learn .l-time .tr { display: flex; align-items: center; gap: 10px; }
 #learn .l-time .z { color: rgba(238,243,247,0.6); font-weight: 500; white-space: nowrap; }
@@ -254,13 +255,23 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 #learn .l-time .lb { margin-top: 2px; font: 500 13.5px/1.3 var(--font-ui); color: #ffd166; text-align: center; }
 #learn .l-time .lb:empty { display: none; }
 body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay-K #learn .l-time, body.learn.lay-home #learn .l-time { display: none; }
-@media (min-width: 900px) and (orientation: landscape) { #learn .l-time { top: auto; bottom: 12px; right: auto; width: calc(var(--lw) - 24px); max-width: none; } }
 #learn .l-leads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 8px; }
 #learn .l-leads button { font: 600 15px/1 var(--font-data); padding: 11px 0; border-radius: 9px; border: 1.5px solid var(--line); background: var(--raised); color: var(--fg); cursor: pointer; touch-action: manipulation; }
 #learn .l-leads button.on { border-color: var(--accent); background: rgba(239,91,122,0.16); }
 #learn .l-leads button.right { border-color: #2fb36a; background: rgba(47,179,106,0.16); }
 #learn .l-leads button.miss { border-color: #2fb36a; border-style: dashed; }
 #learn .l-leads button.wrong { border-color: #e0303f; background: rgba(224,48,63,0.12); text-decoration: line-through; }
+@media (max-height: 600px) { #learn .l-leads { gap: 4px; margin: 2px 0 4px; } #learn .l-leads button { padding: 8px 0; } }   /* a small phone (iPhone SE): all three rows above the buttons */
+#learn .l-region { display: flex; flex-direction: column; gap: 10px; padding: 4px 14px 10px; overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+#learn .l-region .title { font: 400 14px/1.35 var(--font-ui); }
+#learn .l-region .title b { font-weight: 600; }
+#learn .l-region .acts { display: flex; gap: 8px; flex: none; }
+#learn .l-region .acts button { flex: 1; padding: 12px; margin: 0; min-width: 0; }
+#learn .l-region .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: none; }
+#learn .l-region .grid button { text-align: left; padding: 10px; font: 600 14px/1.1 var(--font-ui); display: flex; gap: 6px; align-items: baseline; border: 1.5px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--fg); cursor: pointer; }
+#learn .l-region .grid button small { color: var(--muted); font: 400 11.5px/1 var(--font-data); }
+#learn .l-region .grid button[aria-pressed="true"] { background: rgba(255,255,255,0.08); }
+@media (min-width: 744px) { #learn .l-region { max-width: 720px; margin-left: auto; margin-right: auto; box-sizing: border-box; width: 100%; } }
 #learn .l-regs { display: flex; gap: 6px; align-items: center; flex: none; }
 #learn .l-regs button { flex: none; font: 600 13px/1 var(--font-ui); padding: 9px 11px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--raised); color: var(--fg); cursor: pointer; }
 #learn .l-regs button.on { color: #12161b; }
@@ -367,6 +378,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     paper(ctx, w, h, mm);
     for (const c of cells) {
       if (c.rhythm) continue;
+      if (opts.regions) { const r = GROUPS.find((x) => x.leads.includes(c.lead)); if (r) { ctx.fillStyle = `rgba(${r.col},${opts.picked && opts.picked.has(r.name.toLowerCase()) ? 0.22 : 0.07})`; ctx.fillRect(c.x0, c.y0, COL12 * pxMs, rowH); } continue; }
       const g = opts.groups && GROUPS.find((x) => x.leads.includes(c.lead)), hl = opts.hl && opts.hl.includes(c.lead);
       if (g || hl) { ctx.fillStyle = hl ? 'rgba(255,196,0,0.30)' : `rgba(${g.col},0.16)`; ctx.fillRect(c.x0 + 1, c.y0 + 1, COL12 * pxMs - 2, rowH - 2); }
       if (g) { ctx.strokeStyle = `rgba(${g.col},0.85)`; ctx.lineWidth = 2 * dpr; ctx.strokeRect(c.x0 + dpr, c.y0 + dpr, COL12 * pxMs - 2 * dpr, rowH - 2 * dpr); }
@@ -388,6 +400,12 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       ctx.fillStyle = '#111'; ctx.fillText(c.lead, x + 1 * dpr, y);
       const g = opts.groups && !c.rhythm && GROUPS.find((q) => q.leads.includes(c.lead));
       if (g) { const gw = ctx.measureText(g.name).width; ctx.fillStyle = `rgb(${g.col})`; ctx.fillText(g.name, c.x0 + COL12 * pxMs - gw - 6 * dpr, y); }
+    }
+    if (opts.regions) for (const c of cells) {   // (Training's outlines: dashed, solid and thicker once picked)
+      const r = !c.rhythm && GROUPS.find((x) => x.leads.includes(c.lead)); if (!r) continue;
+      const on = opts.picked && opts.picked.has(r.name.toLowerCase()), m = 2 * dpr;
+      ctx.save(); ctx.strokeStyle = `rgb(${r.col})`; ctx.lineWidth = (on ? 3 : 1.5) * dpr; if (!on) ctx.setLineDash([5 * dpr, 4 * dpr]);
+      ctx.strokeRect(c.x0 + m, c.y0 + m, COL12 * pxMs - 2 * m, rowH - 2 * m); ctx.restore();
     }
   }
   const wide12 = (box) => box.clientWidth >= 600;   // (room for the whole sheet: tablets, desktops)
@@ -417,6 +435,12 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       const d = down; down = null; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
       if (d.drag) { const fast = Math.abs(dx) / Math.max(1, e.timeStamp - d.t) > 0.5 && Math.abs(dx) > 30; setPage(Math.abs(dx) > vw.clientWidth / 4 || fast ? page + (dx < 0 ? 1 : -1) : page); lastTap = null; return; }
       if (Math.hypot(dx, dy) > 10) return;
+      if (opts.onLead) {   // (the lead under the tap: the page shown, or the whole sheet)
+        const wide = wide12(box), lay = wide ? FULL12 : PAGES12[page], cv = wide || !page ? c0 : c1, r = cv.getBoundingClientRect(), nr = lay.cols[0].length;
+        const col = Math.floor((e.clientX - r.left) / r.width * lay.cols.length), row = Math.floor((e.clientY - r.top) / r.height * (nr + 1));
+        if (col >= 0 && col < lay.cols.length && row >= 0 && row < nr) opts.onLead(lay.cols[col][row]);
+        return;
+      }
       if (!wide12(box) && lastTap && e.timeStamp - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { lastTap = null; fullTwelve(id, opts); }
       else lastTap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     });
@@ -588,7 +612,8 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     }
     // the accessory pathway (lesson 8.5; after the rhythm, which takes it away on its return to sinus)
     if (run.key.rhythmSet) { delete run.key.ap; run.key.rhythmSet = false; }
-    if (ch('ap', !!eff.ap)) L.ap(!!eff.ap);
+    const apOn = !!eff.ap || !!(eff.rhythm && ['avrt', 'antidromic'].includes(eff.rhythm.type));   // (AVRT brings its pathway: not taken away again here)
+    if (ch('ap', apOn)) L.ap(apOn);
     // units 10-11: the atria's size { ra, la }; ischaemia { occl, narrow, sev, h } at Training's sites; Wellens (A, B)
     if (ch('atria', eff.atria)) L.atrialSize(eff.atria);
     if (ch('isch', eff.isch)) { L.ischemia(eff.isch); if (tb.el) showTime(L.ischH || 0); }
@@ -673,7 +698,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     const box = el('div', 'l-time'), row = el('div', 'tr'), track = el('div', `tk${spec.drag ? ' drag' : ''}`), fill = el('i', 'fl'), knob = el('b', 'kn'), now = el('span', 'nw'), lab = el('div', 'lb');
     for (const h of spec.stops || []) { const t = el('i', 'tick'); t.style.left = `${tbFrac(h) * 100}%`; track.appendChild(t); }
     track.append(fill, knob, now); row.append(el('span', 'z', 'onset'), track, el('span', 'z', fmtH(spec.max))); box.append(row, lab);
-    root.appendChild(box); tb.el = box; tb.parts = { fill, knob, now, lab };
+    tb.el = box; tb.parts = { fill, knob, now, lab }; placeTime();
     if (spec.drag) {
       const at = (e) => { const r = track.getBoundingClientRect(); let h = tbHours((e.clientX - r.left) / r.width); if (spec.stops) h = spec.stops.reduce((b, x) => (Math.abs(tbFrac(x) - tbFrac(h)) < Math.abs(tbFrac(b) - tbFrac(h)) ? x : b), spec.stops[0]); setTime(h); };
       let on = false;
@@ -683,6 +708,8 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     }
     showTime(L.ischH || 0);
   }
+  // the bar sits in the sheet (the bottom half), under the text and above the strip; each screen's sheet places it again
+  function placeTime() { if (!tb.el || !E.body) return; const m = E.body.querySelector(':scope > canvas.l-strip, :scope > .l-media'); if (m) E.body.insertBefore(tb.el, m); else E.body.appendChild(tb.el); }
   function showTime(h) {
     if (!tb.el) return; tb.h = h; const f = tbFrac(h), p = tb.parts;
     p.fill.style.width = `${f * 100}%`; p.knob.style.left = `${f * 100}%`; p.now.style.left = `${f * 100}%`; p.now.textContent = fmtH(h);
@@ -880,6 +907,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       }   // (strips still to come: their room kept, so each is drawn the same size)
     }
     if (media.children.length) E.body.appendChild(media);
+    placeTime();
     navButtons();
     requestAnimationFrame(fitHeart);
     // parts that move on by themselves
@@ -923,6 +951,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     if (step.strip) addStrip([].concat(step.strip));
     view.tmedia = el('div', 'l-media l-tw'); E.body.appendChild(view.tmedia); run.blocked = null; run.tap1 = null;
     if (step.twelve) twelveIn(step.twelve);
+    placeTime();
     navButtons('Skip', () => taskDone(true));
     L.onTap((x, y) => onTaskTap(x, y));
   }
@@ -972,14 +1001,14 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   // d.free the student blocks one artery after another (a tap on the blocked one takes the block away), Next ends it
   function occludeTap(d, hit) {
     const now = performance.now(), prev = run.tap1;
-    if (d.free && run.blocked === hit.id) { run.blocked = null; run.tap1 = null; L.ischemia(null); run.key.isch = 'null'; showTime(0); twelveIn(null); say(d.removed || 'The block is taken away.', true); return; }
+    if (d.free && run.blocked === hit.id) { run.blocked = null; run.tap1 = null; L.ischemia(null); run.key.isch = 'null'; showTime(0); twelveIn(null); say(d.show ? '' : d.removed || 'The block is taken away.', !d.show); return; }
     if (!prev || now - prev.t > 550 || prev.id !== hit.id) { run.tap1 = { t: now, id: hit.id }; say(d.once || 'Tap it twice, quickly, to block it.'); return; }
     run.tap1 = null; run.blocked = hit.id; run.ringOk = true; run.rings = [];
     const spec = { occl: [d.sites[hit.id]], h: 0 }; L.ischemia(spec); run.key.isch = JSON.stringify(spec);
     if (d.tint) { L.tint(tintSpec({ [hit.id]: d.tint })); run.key.tint = null; }
     showTime(0); if (d.run) timeRun(d.run.to, d.run.ms);
     twelveIn(d.show && d.show[hit.id]);
-    say((d.saidFor && d.saidFor[hit.id]) || d.said || `${L.names[hit.id]} is blocked.`, true);
+    if (d.show) say(''); else say((d.saidFor && d.saidFor[hit.id]) || d.said || `${L.names[hit.id]} is blocked.`, true);   // (with its 12-lead in the sheet, no line: the author, 2026-12-07)
     if (!d.free) L.onTap(null);
     navButtons('Next', () => taskDone());
   }
@@ -1141,13 +1170,14 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   const unitVocab = (u) => new Set(DATA.units.filter((x) => x.id <= u.id).flatMap((x) => x.vocab || []));
   function readQuestion(q, u, go) {
     const voc = unitVocab(u), R = { q, typed: '', picked: q.given ? [q.given] : [], regs: {}, phase: 'answer', voc, hasFind: VOCAB.some((t) => t.kind === 'finding' && voc.has(t.id)), intro: !prog.readIntro };
-    layout('K'); P.read = R; topPaper(q.top || null); E.btns.innerHTML = '';
+    layout('K'); P.read = R; R.top = q.top ? q.top.map((x) => ({ ...x })) : null; topPaper(R.top); E.btns.innerHTML = '';
     // (no question line: the instruction sits where the chips go, and Hint takes the keyboard's Clear key, as Training's
     // screen but for that key; the author, 2026-12-06)
     const slot = el('div', 'l-aslot'), frow = el('div', 'l-frow'), field = el('div', 'l-field'), sub = button('Submit', submit, true);
     field.innerHTML = '<span class="typed"></span><span class="caret"></span><span class="ph"></span>'; frow.append(field, sub);
     const kbd = el('div', 'l-kbd'); kbd.setAttribute('aria-label', 'Keyboard');
-    E.body.append(slot, frow, kbd);
+    const rp = el('div', 'l-region'); rp.hidden = true;   // (Training's lead-group panel, in the keyboard's place)
+    E.body.append(slot, frow, kbd, rp);
     // the hint and the first-time walk-through open over the screen and close: the ECG and the keyboard keep their size
     const popup = (title, text, cls, then) => {
       const m = el('div', 'l-modal'), c = el('div', `l-modal-c ${cls}`); c.append(el('h4', '', title), el('p', '', text));
@@ -1208,15 +1238,21 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     }
     const chipName = (id) => (R.regs[id] ? `${BY_ID[id].name}, ${R.regs[id].length ? regName(R.regs[id]) : '?'}` : BY_ID[id].name);
     function update() {
-      if (R.phase === 'region') {   // (the lead groups of the finding just picked: tap one or more, then Done; ✕ drops the finding)
-        const id = R.cur, rs = R.regs[id]; slot.innerHTML = '';
-        field.querySelector('.typed').textContent = ''; field.querySelector('.ph').textContent = `${BY_ID[id].name}: which lead groups?`;
-        const box = el('div', 'l-regs');
-        for (const g of REGS) { const b = el('button', rs.includes(g.id) ? 'on' : '', g.name); b.type = 'button'; if (rs.includes(g.id)) { b.style.background = g.col; b.style.borderColor = g.col; } b.addEventListener('click', () => { const i = rs.indexOf(g.id); if (i >= 0) rs.splice(i, 1); else rs.push(g.id); update(); }); box.appendChild(b); }
-        const ok = button('Done', () => { R.phase = 'answer'; R.cur = null; update(); }, true); ok.disabled = !rs.length; ok.style.padding = '9px 12px';
-        const x = el('button', 'sug', '✕'); x.type = 'button'; x.addEventListener('click', () => { R.picked = R.picked.filter((y) => y !== id); delete R.regs[id]; R.phase = 'answer'; R.cur = null; update(); });
-        box.append(ok, x); slot.appendChild(box); fitK(); return;
+      // the lead groups of the finding just picked, as Training asks: tap the groups on the ECG (tinted, dashed; solid once
+      // picked) or the buttons; Done keeps the finding, Cancel drops it
+      const top12 = R.top && R.top.find((x) => x.twelve), redraw = () => (view.fixed || []).forEach((f) => f());
+      if (R.phase === 'region') {
+        const id = R.cur, rs = R.regs[id], tog = (g) => { const i = rs.indexOf(g); if (i >= 0) rs.splice(i, 1); else rs.push(g); update(); };
+        frow.hidden = true; kbd.hidden = true; rp.hidden = false; rp.innerHTML = '';
+        const t = el('div', 'title'); t.innerHTML = `<b>${BY_ID[id].name}</b>: tap the lead groups on the ECG${wide12(E.top) ? '' : ' (swipe for the chest leads)'}, or pick them here.`;
+        const acts = el('div', 'acts'), cancel = button('Cancel', () => { R.picked = R.picked.filter((y) => y !== id); delete R.regs[id]; endRegion(); }), done = button('Done', () => endRegion(), true); done.disabled = !rs.length; acts.append(cancel, done);
+        const grid = el('div', 'grid');
+        for (const g of GROUPS) { const gid = g.name.toLowerCase(), on = rs.includes(gid), b = el('button', '', `${on ? '✓ ' : ''}${g.name}`); b.type = 'button'; b.setAttribute('aria-pressed', on); b.style.borderColor = on ? `rgb(${g.col})` : ''; b.appendChild(el('small', '', g.leads.join(' '))); b.addEventListener('click', () => tog(gid)); grid.appendChild(b); }
+        rp.append(t, acts, grid);
+        if (top12) { top12.regions = true; top12.picked = new Set(rs); top12.onLead = (lead) => { const g = GROUPS.find((x) => x.leads.includes(lead)); if (g) tog(g.name.toLowerCase()); }; redraw(); }
+        chips(); return;
       }
+      function endRegion() { R.phase = 'answer'; R.cur = null; frow.hidden = false; kbd.hidden = false; rp.hidden = true; if (top12) { delete top12.regions; delete top12.picked; delete top12.onLead; redraw(); } update(); }
       const kind = wantKind(), typing = R.typed.length > 0;
       field.querySelector('.typed').textContent = R.typed;
       field.querySelector('.ph').textContent = typing ? '' : !rhythmOf() ? 'Type the rhythm' : R.hasFind ? 'Add a finding, or Submit' : 'Submit, or type to change it';
@@ -1227,15 +1263,19 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
         else if (!list.length) slot.appendChild(el('span', 'prompt', `No ${kind} from the lessons so far starts with “${R.typed}”`));
         for (const { t, via } of list) { const b = el('button', 'sug', t.name); b.type = 'button'; b.dataset.id = t.id; if (via) b.appendChild(el('small', '', via)); b.addEventListener('click', () => pick(t.id)); slot.appendChild(b); }
       } else if (!R.picked.length) slot.appendChild(el('span', 'prompt', R.hasFind ? 'Name the rhythm, then each finding you see.' : 'Name the rhythm.'));
-      else for (const id of R.picked) {
-        const b = el('button', `achip${BY_ID[id].kind === 'rhythm' ? ' rhythm' : ''}`, chipName(id)); b.type = 'button';
-        if (id === q.given) { b.disabled = true; slot.appendChild(b); continue; }   // (a rhythm given by the question: filled in, the student adds the findings)
-        b.appendChild(el('span', 'x', '✕'));
-        b.addEventListener('click', () => { R.picked = R.picked.filter((x) => x !== id); delete R.regs[id]; update(); }); slot.appendChild(b);
-      }
+      else chips(true);
       if (!typing && q.given && R.picked.length === 1) slot.appendChild(el('span', 'prompt', 'Add each finding you see.'));   // (the rhythm given: the instruction after it)
       slot.scrollLeft = 0;
       fitK();
+    }
+    function chips(keep) {
+      if (!keep) slot.innerHTML = '';
+      for (const id of R.picked) {
+        const b = el('button', `achip${BY_ID[id].kind === 'rhythm' ? ' rhythm' : ''}`, chipName(id)); b.type = 'button';
+        if (id === q.given) { b.disabled = true; slot.appendChild(b); continue; }   // (a rhythm given by the question: filled in, the student adds the findings)
+        b.appendChild(el('span', 'x', '✕'));
+        b.addEventListener('click', () => { if (R.phase === 'region') return; R.picked = R.picked.filter((x) => x !== id); delete R.regs[id]; update(); }); slot.appendChild(b);
+      }
     }
     function submit() {
       if (R.phase !== 'answer') return;
