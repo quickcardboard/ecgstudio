@@ -3482,7 +3482,6 @@ body.only .chips { margin-top: 0; }
       short: { preset: 'short', cut: 100, top: ['PUV', ['MV', 'TV']] },   // (short axis: the right ventricle and pulmonary valve at the top)
       four: { preset: 'anterior' },                                 // the four-chamber view, uncut: the outside from the same angle
       below: { dir: [0.25, -0.75, 0.6], up: [0, 0, -1], dist: 395 },
-      frontlow: { dir: [0.9, -0.45, 1], dist: 420 },                                                   // the outside from the front, left and a little below: septum, anterior, lateral and inferior walls all in sight
       fronthigh: { dir: [0.12, 0.5, 1], dist: 470 },
       above: { dir: [0, 1, 0.05], up: [0, 0, -1], dist: 420 },
       ostia: { dir: [0.1, 0.9, 0.8], dist: 330, zoom: 0.75, hide: [6] },   // above and in front, the pulmonary trunk lifted off: both coronary origins
