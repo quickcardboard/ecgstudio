@@ -4537,3 +4537,29 @@ The author's rules: three strips to choose from need no words, and an ECG beats 
 - Not changed: the up-sloping ST depression strip (11.4.4) still looks nearly flat. The model has no atrial
   repolarization (Ta) wave, the cause of the J-point dip at fast rates; every lead and rate keeps the ST flat ~40 ms
   after J.
+
+## claude/beautiful-hypatia-kf0tl9 round 37: up-sloping ST in sinus tachycardia (engine); 8.4, 11.5.4
+
+- **Engine: the J-point dip and up-sloping ST of sinus tachycardia.** Measured first: the model already had a Ta wave
+  (atrial repolarisation, −0.5 to −0.7 mm in II), but at every rate it lay over the PR segment and the QRS: no dip at the
+  J point against the PQ junction, and the PR did not shorten with rate (QRS onset 146 ms after the sinus firing at 80/min,
+  144 at 150/min: the AV node's decremental slowing cancelled `avnToneExp`). Two changes, both only at fast sinus rates:
+  - `avnToneExpTachy` 0.9 (capped at `avnToneTachyMax` 150/min): above 72/min the fast pathway conducts faster (its
+    refractoriness unchanged): PR ~145 → ~125 ms at 150/min. Without the cap, sinus 180/min turned into a wide-complex
+    tachycardia.
+  - The Ta wave grows compact: a share of the atrial cells (none at an atrial APD of 150 ms, all at 137, i.e. ~110 →
+    150/min) repolarise over 120 ms instead of 220 (`taSyncApd`, `repWAtrialFast`, a third convolution kernel). Only in
+    sinus beats (atria activated within 250 ms of a sinus firing): not in AF, flutter, MAT, atrial ectopy, AVNRT/AVRT
+    (a compact retrograde Ta read as a P wave: AVNRT read as sinus tachycardia), nor pericarditis' inflamed atria.
+  - Result, lead II against the PQ junction at 150/min: J −0.9 mm, J+20 −0.6, J+40 +0.1, then the T. At 60–100/min the
+    ECG is unchanged.
+  - Tried and dropped: a longer ECG-only atrial APD with its own restitution (Ta later): any delay that dipped the J at
+    150/min sagged the resting ST in II by 0.3–0.6 mm and cost 5 reader items (pericarditis, two 30-day lateral infarcts,
+    2:1 vs complete AV block).
+  - Checks against the previous engine: reader 55/57 (same two partials), scorecard 61/66, fullcheck iErr 1 axErr 5.67,
+    arrhythmia, stcheck, pwave, blocks, avnrt, avrt, wpw identical. Sinus 200/min degenerates into a wide-complex
+    rhythm in both the old and new engine (not addressed here).
+- Course: the up-sloping strip (11.4.4, 11.4.5, Unit 11 test Q4) is sinus 150/min alone in lead II (`II-up`), no
+  narrowing; 11.4.5 asks "Which strip…" (the choices are II and V4).
+- 8.4.1 set up in sinus rhythm; 8.4.1 and 8.4.2 texts by the author. 11.5.4 back on the four-chamber outside view: the
+  student turns the heart to reach the inferior wall (checked: after a turn, a tap on it is right).

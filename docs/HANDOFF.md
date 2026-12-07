@@ -79,6 +79,7 @@ author; this file is the current state. Other documents, only when the task need
 - **Course v33** (2026-12-06, round 33): strip choices carry no words (23 lesson screens and a unit 2 test question), and nine word-only questions are strips now (3.4.4, 5.1.3, 5.5.3, 6.1.4, 9.2.3, unit 3 test Q3-Q5, Q7); every two- or three-strip question is full text. Storyboard updated to match.
 - **Course v34** (2026-12-07, round 35): Units 10 (hypertrophy and enlargement) and 11 (ischemia) built: the time bar, artery double-tap blocks, pick-the-leads, wall taps and lead groups in typed answers. Storyboard 10.1 split into RAE and LAE lessons.
 - **Course v35** (2026-12-07, round 36): the author's edits to Units 5, 10 and 11. Set-up screens are always sinus rhythm. T wave inversion without Q or ST change (`setWellens` at any site); lesson 11.6 parked as 12.9. Up-sloping ST (11.4.4) still flat: no Ta wave in the model.
+- **Sinus tachycardia's up-sloping ST** (2026-12-07, round 37): shorter PR above 72/min (`avnToneExpTachy`, capped at 150/min) and a compact Ta wave at fast sinus rates; II at 150/min: J −0.9 mm, back by J+40. Resting ECG unchanged; reader, scorecard, fullcheck unchanged. Open: sinus 200/min degenerates into a wide-complex rhythm (old engine too).
 - **Course v27** (2026-12-05, round 27):
   - Long lessons show the screen number and a red progress bar across the header.
   - A grammar pass over the lesson text.

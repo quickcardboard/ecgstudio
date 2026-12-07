@@ -436,7 +436,7 @@ const U10RUN = {
   flrvh: [75, { flutter: true, hyp: 'rvh' }], laelvh80: [80, { hyp: 'lvh', atria: { la: true } }],
   hypLAD: [80, { isch: { occl: ['pLAD'], h: 0.25 } }], hypmLAD: [80, { isch: { occl: ['mLAD'], h: 0.25 } }], hypRCA: [80, { isch: { occl: ['mRCA'], h: 0.25 } }],
   hypLCX: [80, { isch: { occl: ['pLCx'], h: 0.25 } }], narLAD: [80, { isch: { narrow: ['mLAD'], sev: 1.35, h: 1 } }], narRCA: [80, { isch: { narrow: ['pRCA'], sev: 1.35, h: 1 } }],
-  multi: [80, { isch: { narrow: ['mLAD', 'pLCx', 'pRCA'], sev: 1, h: 1 } }], tach150: [150, { isch: { narrow: ['mLAD'], sev: 1, h: 1 } }],   // (a fast rate alone gives no J-point dip in the model: a mild narrowing gives the up-sloping shape)
+  multi: [80, { isch: { narrow: ['mLAD', 'pLCx', 'pRCA'], sev: 1, h: 1 } }], tach150: [150, {}],   // (sinus tachycardia alone: the compact Ta wave and short PR give the J-point dip and up-sloping ST, lead II)
   ste1: [80, { isch: { occl: ['mLAD'], h: 1 } }],
   rec48: [80, { isch: { occl: ['mLAD'], h: 48 } }], old720: [80, { isch: { occl: ['mLAD'], h: 720 } }], oldRCA: [80, { isch: { occl: ['mRCA'], h: 720 } }],
   wellA: [80, { wellens: 'A' }], wellB: [80, { wellens: 'B' }], hyperK: [80, { elec: ['hyperK', 1] }],
@@ -477,7 +477,7 @@ const U10RUN = {
     narLAD: (m) => ['V4', 'V5'].every((n) => m[n].st <= -0.1) && m.V6.st < -0.05 && m.aVR.st > 0.1 && m.V4.t < 0 && m.V4.st < m.V4.j,
     narRCA: (m) => ['II', 'III', 'aVF', 'V3', 'V4'].every((n) => m[n].st <= -0.1) && m.V4.t > 0.1 && Math.abs(m.V4.st - m.V4.j) < 0.05,
     multi: (m) => L.filter((n) => m[n].st <= -0.1).length >= 6 && m.aVR.st >= 0.15,
-    tach150: (m) => m.V4.j <= -0.08 && m.V4.st >= m.V4.j + 0.08 && m.V4.st > -0.05,
+    tach150: (m) => m.II.j <= -0.06 && m.II.st >= m.II.j + 0.08 && m.II.st > -0.05,
     ste1: (m) => m.V3.st >= 0.3,
     rec48: (m) => ['V2', 'V3', 'V4'].every((n) => m[n].t <= -0.3),
     old720: (m) => m.V3.r < 0.1 && m.V3.t < -0.3 && Math.abs(m.V3.st) < 0.1,
@@ -495,7 +495,7 @@ const U10RUN = {
   }
 }
 for (const [id, key, lead] of [['V3-hyper', 'hypmLAD', 'V3'], ['V2-hyper', 'hypmLAD', 'V2'], ['V4-hyper', 'hypmLAD', 'V4'], ['V3-hyperK', 'hyperK', 'V3'],
-  ['V4-up', 'tach150', 'V4'], ['V4-horiz', 'narRCA', 'V4'], ['V4-down', 'narLAD', 'V4'], ['V3-std', 'narRCA', 'V3'], ['V3-twi', 'twiLAD', 'V3'], ['III-twi', 'twiRCA', 'III'], ['aVF-twi', 'twiRCA', 'aVF'], ['V3-lbbb', 'lbbb80', 'V3'],
+  ['II-up', 'tach150', 'II'], ['V4-horiz', 'narRCA', 'V4'], ['V4-down', 'narLAD', 'V4'], ['V3-std', 'narRCA', 'V3'], ['V3-twi', 'twiLAD', 'V3'], ['III-twi', 'twiRCA', 'III'], ['aVF-twi', 'twiRCA', 'aVF'], ['V3-lbbb', 'lbbb80', 'V3'],
   ['V2-wellA', 'wellA', 'V2'], ['V2-wellB', 'wellB', 'V2'], ['V3-ste', 'ste1', 'V3'], ['V3-old', 'old720', 'V3']]) {
   const args = U10RUN[key] || U7RUN[key], s = strip4(key, args, lead, 3000, 3000); out.strips[id] = s;
   console.log(`u11 ${id.padEnd(9)} R at ${s.beats.map((b) => b.r).join(', ')} ms`);
