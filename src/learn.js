@@ -469,7 +469,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       else lastTap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     });
     vw.addEventListener('pointercancel', () => { if (down && down.drag) setPage(page); down = null; });
-    setPage(0, false);
+    setPage(opts.page || 0, false);   // (opts.page 1: open on the chest leads, 12.6.2-12.6.3: V1)
     view.fixed.push(draw); requestAnimationFrame(draw); return box;
   }
   // the whole 12-lead full screen: ✕ or a double-tap closes it

@@ -4602,3 +4602,12 @@ iPad Mini (768 px) and Galaxy Tab S4 (712 px) already showed the whole 3 × 4 sh
 into limb-lead and chest-lead pages, its 12-lead box being 568–580 px (the rule was a box of 600 px). `wide12` in
 `src/learn.js` now also takes the whole sheet on any screen whose short side is 600 px or more (a box of at least 480 px);
 phones (short side under 600) keep the two pages and the double-tap full view.
+
+## claude/beautiful-hypatia-kf0tl9 round 40: lesson 12.6 teaches V1 for the right ventricle
+
+The author asked for the right-ventricle signs in the lesson. Measured (ST at J, mm, 1 h): mid RCA II 4.4, III 6.7, V1 0.8,
+V2 −0.8; proximal RCA II 2.9, III 5.0, V1 2.0, V2 +1.3. III > II comes with both (it points to the RCA); V1 elevation
+separates the right ventricle. 12.6 is now four screens: the RCA and right ventricle (V1 is the closest lead); a Teach on
+the proximal-RCA 12-lead (V1, II, III highlighted; lateral depression comes with any inferior STEMI); a Predict between the
+mid RCA (ECG A) and the proximal RCA (ECG B); the card "Suspect it in an inferior STEMI with ST elevation in V1" with the
+author's V4R sentence. Test 11's explanation names V1. A 12-lead's `page: 1` opens on the chest leads on a phone.
