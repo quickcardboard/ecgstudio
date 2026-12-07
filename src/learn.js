@@ -26,7 +26,8 @@ body.learn.lay-K { --lh: max(170px, calc(100% - var(--lbar) - var(--lkb, 360px))
 body.learn.lay-S #learn .l-top, body.learn.lay-K #learn .l-top { display: flex; }
 #learn .l-top canvas { display: block; width: 100%; flex: 1 1 0; min-height: 0; border-radius: 6px; background: #fff; }
 #learn .l-top { justify-content: center; }
-#learn .l-top canvas.one { flex: 0 1 190px; }   /* a single strip: a strip's height, centred, not a sheet of empty paper */
+#learn .l-top canvas.one { flex: 0 1 190px; }
+#learn .l-top canvas.zoom { flex: 0 1 300px; }   /* a single strip: a strip's height, centred, not a sheet of empty paper */
 /* a 12-lead as in Training: phones swipe between the limb and chest leads (dots below), wide screens show the whole sheet */
 #learn .l-12 { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 #learn .l-12v { position: relative; flex: 1 1 auto; min-height: 0; border-radius: 6px; overflow: hidden; background: #fff; touch-action: none; }
@@ -37,6 +38,9 @@ body.learn.lay-S #learn .l-top, body.learn.lay-K #learn .l-top { display: flex; 
 #learn .l-12.wide .l-12t canvas { width: 100%; }
 #learn .l-12.wide .l-12t canvas + canvas, #learn .l-12.wide .l-12p { display: none; }
 #learn .l-12p { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px 0; font-size: 11px; color: var(--muted); min-height: 14px; }
+#learn .l-12tabs { flex: none; display: flex; gap: 6px; justify-content: center; }
+#learn .l-12tabs button { font: 600 13px/1 var(--font-ui); padding: 7px 14px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--raised); color: var(--fg); cursor: pointer; }
+#learn .l-12tabs button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 #learn .l-12p i { width: 6px; height: 6px; border-radius: 50%; background: #3a4a59; display: inline-block; }
 #learn .l-12p i.on { background: var(--fg); }
 #learn .l-12p .hint { position: absolute; right: 4px; }
@@ -223,7 +227,7 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 #learn .l-card-t { margin: 0 0 4px; font-size: 15px; }
 #learn .l-proto { font-size: 12.5px; color: var(--muted); margin-top: 18px; }
 #learn .l-proto a { color: inherit; }
-@media (min-width: 900px) and (orientation: landscape) {
+@media (min-width: 900px) and (orientation: landscape) and (pointer: fine) {
   body.learn { --lh: auto; --lw: 58%; }
   body.learn #pane3d { right: auto; width: var(--lw) !important; height: auto; bottom: 0; }
   body.learn.lay-C { --lw: 36%; }
@@ -275,12 +279,12 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
 #learn .l-regs { display: flex; gap: 6px; align-items: center; flex: none; }
 #learn .l-regs button { flex: none; font: 600 13px/1 var(--font-ui); padding: 9px 11px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--raised); color: var(--fg); cursor: pointer; }
 #learn .l-regs button.on { color: #12161b; }
-/* phones held sideways: the lessons are for a phone held upright (the author, 2026-12-05); a full-screen 12-lead may be
-   read sideways */
+/* phones and tablets held sideways: the lessons are for a screen held upright (phones: the author, 2026-12-05; tablets
+   too, 2026-12-07: a sideways tablet layout may come later); a full-screen 12-lead may be read sideways */
 .upright { position: fixed; inset: 0; z-index: 10000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   background: var(--bg); color: var(--fg); font: 600 17px/1.3 var(--font-ui); text-align: center; padding: 24px; }
 .upright small { font: 400 14px/1.4 var(--font-ui); color: var(--muted); max-width: 320px; }
-@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) { body.learn .upright { display: flex; } body.learn:has(.l-fs) .upright { display: none; } }
+@media (orientation: landscape) and (pointer: coarse) { body.learn .upright { display: flex; } body.learn:has(.l-fs) .upright { display: none; } }
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const root = document.createElement('div'); root.id = 'learn';
@@ -288,7 +292,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
 <div class="l-top"></div><div class="l-dim" hidden></div><div class="l-rings" aria-hidden="true"></div><div class="l-float" hidden></div><div class="l-speed" aria-hidden="true" hidden></div><div class="l-toast" role="status" hidden></div>
 <div class="l-sheet"><div class="l-body"></div><div class="l-btns"></div></div>`;
   document.body.appendChild(root);
-  const up = document.createElement('div'); up.className = 'upright'; up.innerHTML = '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="3.5"/><path d="M29 39h6"/><path d="M10 40a22 22 0 0 0 16 16"/><path d="M26 50v6h-6"/></svg><div>Turn your phone upright</div><small>The lessons are made for a phone held upright. On a tablet or a computer they also work sideways.</small>'; document.body.appendChild(up);
+  const up = document.createElement('div'); up.className = 'upright'; up.innerHTML = '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="3.5"/><path d="M29 39h6"/><path d="M10 40a22 22 0 0 0 16 16"/><path d="M26 50v6h-6"/></svg><div>Turn your device upright</div><small>The lessons are made for a phone or tablet held upright. On a computer they also work sideways.</small>'; document.body.appendChild(up);
   const E = { speed: root.querySelector('.l-speed'), toast: root.querySelector('.l-toast'), title: root.querySelector('.l-title b'), sub: root.querySelector('.l-title span'), dots: root.querySelector('.l-dots'), prog: root.querySelector('.l-prog'), x: root.querySelector('.l-x'),
     dim: root.querySelector('.l-dim'), top: root.querySelector('.l-top'), rings: root.querySelector('.l-rings'), float: root.querySelector('.l-float'), body: root.querySelector('.l-body'), btns: root.querySelector('.l-btns') };
   root.querySelector('.l-ver').textContent = DATA.version || '';
@@ -329,8 +333,15 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   // opts: label (corner), range, shade (a part's name), count (big squares from one R to the next, how many numbered: true all)
   function drawFixedStrip(cv, id, label, range, opts = {}) {
     const { w, h, dpr } = fit(cv); if (!w) return; const ctx = cv.getContext('2d');
-    const s = id === 'flat' ? { ms: 2, mv: new Array(1500).fill(0), lead: '' } : STR.strips[id];
-    const [lo, hi] = range || stripRange([id]);
+    let s = id === 'flat' ? { ms: 2, mv: new Array(1500).fill(0), lead: '' } : STR.strips[id];
+    // (unit 12: zoom, one beat across the whole canvas, from before its P wave to after its T wave, its own gain)
+    const zb = opts.zoom && s.beats && s.beats.find((b) => b.r >= 350);
+    if (zb) {
+      const a = Math.max(0, (zb.p ? zb.p[0] : zb.q[0] - 160) - 100), e = Math.min(s.mv.length * s.ms, zb.t[1] + 160), sh = (v) => v - a;
+      s = { ms: s.ms, lead: s.lead, mv: s.mv.slice(Math.round(a / s.ms), Math.round(e / s.ms)), beats: [{ ...zb, r: 400, p: zb.p && zb.p.map(sh), q: zb.q.map(sh), t: zb.t.map(sh) }] };
+      range = null;
+    }
+    const [lo, hi] = range || (zb ? [Math.min(-0.3, ...s.mv), Math.max(0.5, ...s.mv)] : stripRange([id]));
     const win = s.mv.length * s.ms, mm = w / (win * 0.025), g = Math.min(10, (h * 0.86) / ((hi - lo) * mm)), y0 = h / 2 + ((hi + lo) / 2) * g * mm;
     paper(ctx, w, h, mm);
     const X = (t) => t * 0.025 * mm;
@@ -351,7 +362,18 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
         ctx.textAlign = 'left';
       }
     }
-    ctx.beginPath(); ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1.3 * dpr, 0.28 * mm); ctx.lineJoin = 'round';
+    // (unit 12: mark 'J': the baseline (the PR segment's level) dashed across the strip, and the J point (the QRS complex's end)
+    // of the first whole beat dotted and named, with the ST segment's height above the baseline between them)
+    const jb = opts.mark === 'J' && s.beats && s.beats.find((b) => b.r >= 350);
+    if (jb) {
+      const at = (t) => s.mv[Math.round(t / s.ms)], base = at((jb.p ? jb.p[1] : jb.q[0] - 30) + (jb.q[0] - (jb.p ? jb.p[1] : jb.q[0] - 30)) / 2), jt = jb.q[1], yB = y0 - base * g * mm, yJ = y0 - at(jt) * g * mm;
+      ctx.save(); ctx.strokeStyle = '#1b6fe0'; ctx.lineWidth = 1.6 * dpr; ctx.setLineDash([6 * dpr, 5 * dpr]); ctx.beginPath(); ctx.moveTo(0, yB); ctx.lineTo(w, yB); ctx.stroke(); ctx.setLineDash([]);
+      ctx.lineWidth = 2.4 * dpr; ctx.beginPath(); ctx.moveTo(X(jt), yB); ctx.lineTo(X(jt), yJ); ctx.stroke();
+      ctx.fillStyle = '#1b6fe0'; ctx.beginPath(); ctx.arc(X(jt), yJ, 4.5 * dpr, 0, 2 * Math.PI); ctx.fill();
+      ctx.font = `700 ${13 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; ctx.textBaseline = 'bottom'; ctx.fillText('J', X(jt) + 7 * dpr, yJ - 3 * dpr);
+      ctx.textBaseline = 'top'; ctx.font = `600 ${11 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; ctx.fillText('baseline', 6 * dpr, yB + 4 * dpr); ctx.restore();
+    }
+    ctx.beginPath(); ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1.3 * dpr, Math.min(0.28 * mm, 2.4 * dpr)); ctx.lineJoin = 'round';
     s.mv.forEach((v, i) => { const x = i * s.ms * 0.025 * mm, y = y0 - v * g * mm; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
     ctx.stroke();
     if (label) { ctx.font = `600 ${11 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; ctx.textBaseline = 'top'; const tw = ctx.measureText(label).width; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(3 * dpr, 3 * dpr, tw + 8 * dpr, 16 * dpr); ctx.fillStyle = '#111'; ctx.fillText(label, 7 * dpr, 5 * dpr); }
@@ -786,7 +808,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     if (P.stepKey !== `${P.li}.${P.si}` || P.mode !== 'lesson') { document.body.style.removeProperty('--lh'); P.stepLh = null; }
     requestAnimationFrame(() => { if (L) { L.resize(); L.refit(); } });
   }
-  const wide = () => matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
+  const wide = () => matchMedia('(min-width: 900px) and (orientation: landscape) and (pointer: fine)').matches;
   // the heart's height on phones and upright tablets: a question's heart (C) as large as the choices leave room for; a
   // lesson's (A, D) smaller only where its text, strip or graph would not fit (and within a step only ever smaller,
   // so it does not jump as parts add text)
@@ -804,7 +826,15 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   function topPaper(list) {
     E.top.innerHTML = ''; closeFull12(); if (!list) return;
     const range = stripRange(list.filter((x) => x.strip).map((x) => x.strip));
-    for (const x of list) { if (x.twelve) { twelveView(x.twelve, E.top, x); continue; } const cv = fixedCanvas({ range, ...x }, E.top); if (list.length === 1) cv.className = 'one'; }
+    // (unit 12: several 12-leads, each with a tab name: one at a time, a row of tabs over it to switch, "ECG A", "ECG B")
+    const tw = list.filter((x) => x.twelve);
+    if (tw.length > 1) {
+      const tabs = el('div', 'l-12tabs'), hold = el('div', 'l-12'); E.top.append(tabs, hold);
+      const show = (i) => { [...tabs.children].forEach((b, k) => b.classList.toggle('on', k === i)); hold.innerHTML = ''; twelveView(tw[i].twelve, hold, tw[i]); };
+      tw.forEach((x, i) => { const b = el('button', '', x.tab || `ECG ${String.fromCharCode(65 + i)}`); b.type = 'button'; b.addEventListener('click', () => show(i)); tabs.appendChild(b); });
+      show(0); return;
+    }
+    for (const x of list) { if (x.twelve) { twelveView(x.twelve, E.top, x); continue; } const cv = fixedCanvas({ range, ...x }, E.top); if (list.length === 1) cv.className = x.zoom ? 'zoom' : 'one'; }
   }
   addEventListener('resize', () => requestAnimationFrame(() => { drawDots(); (view.fixed || []).forEach((f) => f()); if (view.full12) view.full12(); }));
   // the lesson's progress: the screen's number alone ("10") and a red progress bar across the whole header, on every
@@ -822,6 +852,11 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     E.prog.hidden = false; E.prog.style.width = `${(100 * (D.k + 1)) / D.kinds.length}%`;
   }
   function addStrip(leads, opts = {}, into = E.body) {
+    // (unit 12: a stored strip by name, e.g. "V2-80", drawn from its tracing: for a paused heart whose live trace would be flat)
+    if (leads.length === 1 && STR.strips[leads[0]]) {
+      const cv = el('canvas', 'l-strip'); cv.style.height = '96px'; cv.style.minHeight = '64px'; into.appendChild(cv); view.strip = null;
+      requestAnimationFrame(() => drawFixedStrip(cv, leads[0], STR.strips[leads[0]].lead, stripRange([leads[0]]))); return cv;
+    }
     const cv = el('canvas', 'l-strip'); cv.setAttribute('aria-label', `Lead ${leads.join(', ')}`);
     cv.style.height = `${(opts.big ? 150 : 96) * Math.max(1, leads.length * 0.75)}px`; cv.style.minHeight = `${leads.length > 1 ? 34 * leads.length : 64}px`;
     view.strip = cv; view.stripLeads = leads; view.stripWin = opts.big ? 2400 : 2600; view.stripFit = !opts.big; into.appendChild(cv); return cv;
@@ -1435,7 +1470,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       // (the ring: the unit's lessons and its test done, out of all of them; a finished unit folds to its heading, a tap opens it)
       const total = u.lessons.length + (u.test ? 1 : 0), got = u.lessons.filter((l) => prog.done[l.id]).length + (u.test && prog.tests[u.id] !== undefined ? 1 : 0);
       const ring = el('span', `l-uring${got === total ? ' full' : ''}`), C = 2 * Math.PI * 8.5;
-      ring.innerHTML = `<svg viewBox="0 0 22 22"><circle class="bg" cx="11" cy="11" r="8.5"/>${got ? `<circle class="fg" cx="11" cy="11" r="8.5" stroke-dasharray="${(C * got / total).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg>${got === total ? '✓' : `${got}/${total}`}`;
+      ring.innerHTML = `<svg viewBox="0 0 22 22"><circle class="bg" cx="11" cy="11" r="8.5"/>${got ? `<circle class="fg" cx="11" cy="11" r="8.5" stroke-dasharray="${(C * got / total).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg>${got === total ? '' : `${got}/${total}`}`;
       hd.append(el('span', 'ut', `Unit ${u.id} · ${u.title}`), ring); box.appendChild(hd);
       if (got === total && total) {
         box.classList.add('fold'); const chev = el('span', 'chev', '▾'); hd.appendChild(chev);

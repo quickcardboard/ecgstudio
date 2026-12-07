@@ -4563,3 +4563,34 @@ The author's rules: three strips to choose from need no words, and an ECG beats 
   narrowing; 11.4.5 asks "Which strip…" (the choices are II and V4).
 - 8.4.1 set up in sinus rhythm; 8.4.1 and 8.4.2 texts by the author. 11.5.4 back on the four-chamber outside view: the
   student turns the heart to reach the inferior wall (checked: after a turn, a tap on it is right).
+
+## claude/beautiful-hypatia-kf0tl9 round 38: Unit 12 (ST elevation and reciprocal changes); tablets upright only
+
+- **Unit 12 built** from the storyboard (the author's update of 2026-12-07): lessons 12.1–12.7 and a 15-screen test
+  (12 questions, three with a follow-up on the same ECG). The storyboard's 12.6, 12.7 and 12.8 (screens 12.9.x) are
+  numbered 12.5 (posterior wall), 12.6 (right ventricle) and 12.7 (over time, the lesson parked from Unit 11); Unit 11's
+  pointer "(lesson 12.9)" now reads 12.7. Vocabulary added: ST elevation, Reciprocal ST depression, Posterior MI, Q waves.
+- **Scenarios measured first** (the app's heart, 80/min, at the J point against the PR segment; `tools/learn_strips.js`
+  U12RUN, each checked):
+  - Sizes in V3 from the mid LAD as the injury current grows: 1 mm at 0.2 h, 3 mm at 0.4 h, 4 mm at 0.5 h; 1 mm in III
+    from the mid RCA at 0.25 h. (The early strips carry the hyperacute T: the ST still climbs after J.)
+  - Shapes in V3: concave (mid LAD 0.3 h), straight (0.5 h), convex (4 h: a flat-topped dome over a QS), tombstone. The
+    model's own LAD injury draws no tombstone (the R stays apart from the dome): the tombstone strips and the test's
+    extensive anterior STEMI double the LAD's injury current (`occlusionInj.LAD` 2, strips only; 2.5 stops conduction).
+  - Reciprocal: mid RCA 1 h (aVL −4.5 mm); the first obtuse marginal 1 h (high lateral: I, aVL +4.5, III −4.3).
+  - Posterior wall: the distal circumflex 1 h (V1–V3 −5 to −6.5 mm). The storyboard's PDA raises V1–V2 in the model
+    (+1 mm): the Watch blocks the circumflex instead. The proximal circumflex (lateral STE with V1–V3 −8 to −10 mm) is the
+    test's posterior question.
+  - Right ventricle: the proximal RCA 1 h (V1 +2 mm, III 5 > II 3, I, aVL, V5, V6 depressed; the sinus node's artery
+    too: 64/min).
+  - LBBB with the mid LAD blocked: concordant ST elevation in I and aVL (1–2.5 mm), discordant V2–V4 very large.
+  - `src/app.js` siteNode adds `dLCx` and `OM1` (tools/ischaudit.js's sites); a `POSTERIOR` tint region (the basal
+    back of the left ventricle).
+- **Player** (`src/learn.js`): a strip's `mark: 'J'` draws the baseline (PR level) dashed and the J point dotted with
+  the ST height between (12.2.1–12.2.2); several 12-leads in `top` show one at a time under tabs (12.4.4: inferior vs
+  high lateral STEMI; 12.6.2: ECG A vs ECG B). A strip's `zoom` crops to one beat (12.2.1). A sheet strip that names a stored strip
+  (e.g. `"strip": "V2-80"`) is drawn from its tracing, for a paused heart whose live trace would be flat (12.5.1: the
+  posterior wall tinted violet; a beating heart's activation colours hide a tint).
+- **Tablets held sideways** show "Turn your device upright" like phones (the author: lessons portrait only; a sideways
+  tablet layout may come later). The wide side-by-side layout stays for computers (fine pointer).
+- **Home:** a finished unit's ring is the green circle alone (no ✓); lessons keep their ✓.

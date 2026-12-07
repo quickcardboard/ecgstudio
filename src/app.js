@@ -3392,7 +3392,7 @@ body.only .chips { margin-top: 0; }
       LM: 'the left main', LAD: 'the LAD', LCX: 'the circumflex', RCA: 'the right coronary artery (RCA)',
       SAN: 'the sinus node', AVN: 'the AV node', HIS: 'the bundle of His', LBB: 'the left bundle branch', RBB: 'the right bundle branch', LAF: 'the left anterior fascicle', LPF: 'the left posterior fascicle',
       AO: 'the aorta', PA: 'the pulmonary trunk', VEIN: 'a vein', AP: 'the accessory pathway',
-      ANTERIOR: 'the anterior wall', LATERAL: 'the lateral wall', INFERIOR: 'the inferior wall', ENDO: 'the inner layer',
+      ANTERIOR: 'the anterior wall', LATERAL: 'the lateral wall', INFERIOR: 'the inferior wall', POSTERIOR: 'the posterior wall', ENDO: 'the inner layer',
     };
     for (const n of LH.LEADS) NAME[n] = `lead ${n}`;
     const VALVE = { MV: 7, TV: 8, AOV: 9, PUV: 10 }, VALVE_LM = { MV: 'MV', TV: 'TV', AOV: 'AoV', PUV: 'PuV' };
@@ -3419,6 +3419,9 @@ body.only .chips { margin-top: 0; }
       ANTERIOR: (c) => A.label[c] === 1 && A.phi[c] > 0.7 && A.phi[c] < 2.4 && !isSeptum(c),
       LATERAL: (c) => A.label[c] === 1 && Math.abs(A.phi[c]) >= 2.2,
       INFERIOR: (c) => (A.label[c] === 1 && A.phi[c] < -0.7 && A.phi[c] > -2.2) || (A.label[c] === 2 && A.phi[c] < -0.9),
+      // (unit 12: the posterior wall, for tinting only: the upper (basal) half of the left ventricle's back, the part of the
+      // inferior wall seen from behind that no standard lead faces)
+      POSTERIOR: (c) => A.label[c] === 1 && A.phi[c] < -0.7 && A.phi[c] > -2.4 && A.zuvc[c] >= 0.5,
     };
     for (const f of ['LAD', 'LCX', 'RCA']) REGION[f] = (c) => { const vn = M.coronary.voxNode[c], r = famRoot(f); return vn >= 0 && r >= 0 && M.isDownstream(vn, r) && !(f === 'LCX' && false); };
     const HI = [0.99, 0.80, 0.30], DIM = 0.55;
@@ -3816,7 +3819,7 @@ body.only .chips { margin-top: 0; }
       get hypNow() { return ui.struct.lvh ? 'lvh' : ui.struct.rvh ? 'rvh' : null; },
       // ischaemia at Training's sites (src/training_gen.js MI_SITES: the proximal and mid LAD, the proximal and mid RCA, the
       // proximal circumflex): { occl: [site], narrow: [site], sev, h } (h: hours since onset); null: none
-      siteNode(k) { const b = { ...M.coronary.branches, ...(M.coronary.sites || {}) }; return { pLAD: b.LAD[0], mLAD: b.LAD[Math.round(b.LAD.length * 0.22)], pRCA: b.RCA[0], mRCA: b.RCA[Math.round(b.RCA.length * 0.45)], pLCx: b.LCx[0] }[k]; },
+      siteNode(k) { const b = { ...M.coronary.branches, ...(M.coronary.sites || {}) }; return { pLAD: b.LAD[0], mLAD: b.LAD[Math.round(b.LAD.length * 0.22)], pRCA: b.RCA[0], mRCA: b.RCA[Math.round(b.RCA.length * 0.45)], pLCx: b.LCx[0], dLCx: b.LCx[Math.round(b.LCx.length * 0.6)], OM1: b.OM1 && b.OM1[0] }[k]; },   // (unit 12: the distal circumflex, the posterior wall; the first obtuse marginal, the high lateral wall: tools/ischaudit.js's sites)
       ischemia(o) {
         const node = new Proxy({}, { get: (t, k) => api.siteNode(k) });
         S.clearIschemia();
