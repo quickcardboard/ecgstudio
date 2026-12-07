@@ -105,7 +105,7 @@ async function recordTake(browser, url, file, metaFile) {
     #pane3d { position: fixed !important; left: 0 !important; top: 0 !important; width: 100vw !important; height: 556px !important; visibility: visible !important; z-index: 5;
       border-radius: 0 !important; margin: 0 !important; border: 0 !important; }
     #pane3d > *:not(#c3d) { display: none !important; } #c3d { width: 100% !important; height: 100% !important; }
-    #strip, #over, #ecgMark, #ecgMark * { visibility: visible !important; }` });   // (the overlays: exempt from the hiding rule)
+    body > #strip, body > #over, body > #ecgMark, #ecgMark * { visibility: visible !important; }` });   // (the overlays: exempt from the hiding rule)
   await pg.evaluate(() => Promise.all(["700 64px 'IBM Plex Sans Condensed'", "600 20px 'IBM Plex Sans'", "700 17px 'IBM Plex Sans'"].map((f) => document.fonts.load(f))));
   await pg.waitForTimeout(800);
   await pg.evaluate(() => { const T = window.ECGStudioApp.tour; T.closeAll(); T.cut4(); });
