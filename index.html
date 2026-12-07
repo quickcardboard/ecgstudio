@@ -970,7 +970,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-07 (a73882e).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-07 (d2ca54c).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1015,7 +1015,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-07 (a73882e).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-07 (d2ca54c).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -10736,7 +10736,9 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       ctx.strokeRect(c.x0 + m, c.y0 + m, COL12 * pxMs - 2 * m, rowH - 2 * m); ctx.restore();
     }
   }
-  const wide12 = (box) => box.clientWidth >= 600;   // (room for the whole sheet: tablets, desktops)
+  // (room for the whole sheet: desktops, and every tablet (a screen whose short side is 600 px or more), as Training shows it;
+  // phones page between the limb and chest leads)
+  const wide12 = (box) => box.clientWidth >= 600 || (box.clientWidth >= 480 && Math.min(screen.width, screen.height) >= 600);
   function twelveView(id, into, opts = {}) {
     const box = el('div', 'l-12'), vw = el('div', 'l-12v'), tr = el('div', 'l-12t'), c0 = el('canvas'), c1 = el('canvas'), pg = el('div', 'l-12p');
     tr.append(c0, c1); vw.appendChild(tr); box.append(vw, pg); into.appendChild(box);

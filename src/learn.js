@@ -430,7 +430,9 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       ctx.strokeRect(c.x0 + m, c.y0 + m, COL12 * pxMs - 2 * m, rowH - 2 * m); ctx.restore();
     }
   }
-  const wide12 = (box) => box.clientWidth >= 600;   // (room for the whole sheet: tablets, desktops)
+  // (room for the whole sheet: desktops, and every tablet (a screen whose short side is 600 px or more), as Training shows it;
+  // phones page between the limb and chest leads)
+  const wide12 = (box) => box.clientWidth >= 600 || (box.clientWidth >= 480 && Math.min(screen.width, screen.height) >= 600);
   function twelveView(id, into, opts = {}) {
     const box = el('div', 'l-12'), vw = el('div', 'l-12v'), tr = el('div', 'l-12t'), c0 = el('canvas'), c1 = el('canvas'), pg = el('div', 'l-12p');
     tr.append(c0, c1); vw.appendChild(tr); box.append(vw, pg); into.appendChild(box);

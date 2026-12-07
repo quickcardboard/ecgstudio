@@ -4594,3 +4594,11 @@ The author's rules: three strips to choose from need no words, and an ECG beats 
 - **Tablets held sideways** show "Turn your device upright" like phones (the author: lessons portrait only; a sideways
   tablet layout may come later). The wide side-by-side layout stays for computers (fine pointer).
 - **Home:** a finished unit's ring is the green circle alone (no ✓); lessons keep their ✓.
+
+## claude/beautiful-hypatia-kf0tl9 round 39: the whole 12-lead on every tablet
+
+The author: tablets have room for the full 12-lead on one screen, as in Training. Measured first (lessons held upright):
+iPad Mini (768 px) and Galaxy Tab S4 (712 px) already showed the whole 3 × 4 sheet; a small 7–8" tablet (600 px) split it
+into limb-lead and chest-lead pages, its 12-lead box being 568–580 px (the rule was a box of 600 px). `wide12` in
+`src/learn.js` now also takes the whole sheet on any screen whose short side is 600 px or more (a box of at least 480 px);
+phones (short side under 600) keep the two pages and the double-tap full view.
