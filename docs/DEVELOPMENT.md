@@ -4635,4 +4635,4 @@ were rewritten (feedback "Correct: …" → "Correct. …"; explains "…: sinus
 → periods, commas or "and"). Kept: lines that name an item first (valves, chambers, "P wave: …", "Rate: …", lead groups
 "Inferior wall: II, III, aVF.", captions "I: left (lateral)", timebar labels, shape names "Concave: …", card criteria,
 titles such as "The ECG: what a lead sees"), the ratios 4:1 and 2:1, and the developer notes. The storyboard doc got the
-same rewrites.
+same rewrites, plus 35 more in its lesson text for units 13 and up (not built yet).
