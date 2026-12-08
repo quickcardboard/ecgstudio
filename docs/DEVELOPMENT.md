@@ -4694,3 +4694,15 @@ The author's notes, 2026-12-08:
   reading as RBBB. **This changes Training too.**
 - **Final test:** Q8 AF with inferior ST depression; Q9 AIVR from the right ventricle (QS in V1, wide); Q10 atrial
   tachycardia with LVH; Q17 wandering atrial pacemaker with non-specific ST-T changes. Checked visually.
+
+## claude/beautiful-hypatia-kf0tl9 round 45: Lesson 0, the teaser (course v42)
+
+The author's Lesson 0 ("A heart that writes its own ECG"), with the wording agreed on 2026-12-08, built as unit 0 (one lesson,
+`0.1`, five screens) ahead of unit 1. The list shows it as "Introduction" (row "0"), the top bar as "Lesson 0 · Introduction".
+1. Set-up: the outside view at 1/2×, wavefront colours, lead II.
+2. Watch: tap the ringed left ventricle (`site:lvfree`) for an early beat; then the text, with an early beat every third beat
+   so the wide beat stays on the strip while the student reads (a single one was gone when the strip restarted).
+3. Watch: double-tap the ringed LAD; mid-LAD occlusion run to 1 h over 8 s, the territory tinted violet (`do.tint`), V3.
+4. Explain (full text): "What you'll get out of this course" (every ECG made by this heart, not drawn).
+5. Explain (full text): "What this course is not" (no advice, treatment or triage; not recording; a model, cleaner than real
+   tracings; not covered: pacemakers, children's ECGs, drug effects, hypothermia, ischemia in LBBB). Button: Start unit 1.

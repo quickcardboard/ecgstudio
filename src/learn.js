@@ -938,7 +938,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   function enterStep(partIdx = 0) {
     const { unit, lesson, step } = cur();
     clearTimeout(P.auto); P.pi = partIdx; P.task = 0; P.answer = null; P.checked = false; P.doneTask = false; run.ringOk = false;
-    bar(lesson.title, `Unit ${unit.id} · Lesson ${lesson.id.split('.')[1]}`, step.kind);
+    bar(lesson.title, unit.id ? `Unit ${unit.id} · Lesson ${lesson.id.split('.')[1]}` : 'Lesson 0 · Introduction', step.kind);   // (unit 0: the teaser, Lesson 0)
     prog.last = { id: lesson.id, si: P.si }; save();   // (for the list's Continue card)
     L.onTap(null);
     layout(step.layout === 'B' && (step.tap || step.do) ? 'B' : step.layout);
@@ -1571,7 +1571,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       const c = el('button', 'l-cont'); c.type = 'button';
       c.appendChild(el('div', 'k', started ? 'Continue' : allLessons.some((x) => prog.done[x.lesson.id]) ? 'Up next' : 'Start here'));
       const tt = el('div', 'tt'); tt.append(el('span', '', cl.lesson.title), el('b', 'go', '▶')); c.appendChild(tt);
-      c.appendChild(el('div', 'w', `Unit ${cl.unit.id} · Lesson ${cl.lesson.id.split('.')[1]} · ${started ? `screen ${si + 1} of ${n}` : `${n} screens`}`));
+      c.appendChild(el('div', 'w', `${cl.unit.id ? `Unit ${cl.unit.id} · Lesson ${cl.lesson.id.split('.')[1]}` : 'Lesson 0'} · ${started ? `screen ${si + 1} of ${n}` : `${n} screens`}`));
       const bar = el('div', 'bar'), fill = el('i'); fill.style.width = `${Math.round((started ? si / n : 0) * 100)}%`; bar.appendChild(fill); c.appendChild(bar);
       c.addEventListener('click', () => startLesson(cl.lesson.id, started ? si : 0)); h.appendChild(c);
     }
@@ -1581,14 +1581,14 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       const total = u.lessons.length + (u.test ? 1 : 0), got = u.lessons.filter((l) => prog.done[l.id]).length + (u.test && prog.tests[u.id] !== undefined ? 1 : 0);
       const ring = el('span', `l-uring${got === total ? ' full' : ''}`), C = 2 * Math.PI * 8.5;
       ring.innerHTML = `<svg viewBox="0 0 22 22"><circle class="bg" cx="11" cy="11" r="8.5"/>${got ? `<circle class="fg" cx="11" cy="11" r="8.5" stroke-dasharray="${(C * got / total).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg>${got === total ? '' : `${got}/${total}`}`;
-      hd.append(el('span', 'ut', `Unit ${u.id} · ${u.title}`), ring); box.appendChild(hd);
+      hd.append(el('span', 'ut', u.id ? `Unit ${u.id} · ${u.title}` : 'Introduction'), ring); box.appendChild(hd);
       if (got === total && total) {
         box.classList.add('fold'); const chev = el('span', 'chev', '▾'); hd.appendChild(chev);
         hd.addEventListener('click', () => { box.classList.toggle('fold'); chev.textContent = box.classList.contains('fold') ? '▾' : '▴'; });
       }
       for (const l of u.lessons) {
         const r = el('button', 'l-row'); r.type = 'button';
-        r.appendChild(el('span', 'n', l.id)); r.appendChild(el('span', 't', l.title)); r.appendChild(el('span', `s${prog.done[l.id] ? ' done' : ''}`, prog.done[l.id] ? '✓' : ''));
+        r.appendChild(el('span', 'n', u.id ? l.id : '0')); r.appendChild(el('span', 't', l.title)); r.appendChild(el('span', `s${prog.done[l.id] ? ' done' : ''}`, prog.done[l.id] ? '✓' : ''));
         r.dataset.at = `l${l.id}`; r.addEventListener('click', () => startLesson(l.id)); box.appendChild(r);
       }
       if (u.test) {
