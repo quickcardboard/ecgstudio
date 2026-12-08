@@ -17,29 +17,33 @@ const SKIP = process.argv.includes('--skip-clips');
 const PREVIEW = process.env.SHOW_PREVIEW ? process.env.SHOW_PREVIEW.split(',').map(Number) : null;
 const FORMAT = process.env.SHOW_FORMAT || 'landscape';
 const ONLY = process.env.SHOW_CLIPS ? process.env.SHOW_CLIPS.split(',') : null;
-const FPS = 60, TOTAL = 29;
+const END = process.env.SHOW_END !== '0';   // SHOW_END=0: no end screen (≤ 30 s, for an App Store preview), file -noend
+const FPS = 60, TOTAL = END ? 33 : 29.5;
 
 // ------------------------------------------------------------------ the timeline (s)
 const T = {
-  intro: [0, 3.0], flood1: [3.0, 3.6], phone: [3.6, 11.0], wipe2: [11.0, 11.6], tablet: [11.6, 18.0], flood3: [18.0, 18.6],
-  both: [18.6, 25.0], outro: [25.0, TOTAL],
+  intro: [0, 2.4], flood1: [2.4, 3.0], phone: [3.0, 9.8], wipe2: [9.8, 10.4], tablet: [10.4, 16.2], wipe3: [16.2, 16.8],
+  course: [16.8, 22.4], flood3: [22.4, 23.0], both: [23.0, END ? 29.0 : TOTAL], outro: [END ? 29.0 : TOTAL + 1, TOTAL],
 };
 // the screens: [viewport w, h, device scale, seconds]
-const CLIPS = { phoneSim: [390, 844, 2, 8.0], tabletSim: [1280, 800, 1.5, 7.0], phoneTrain: [390, 844, 2, 7.0], tabletTrain: [1280, 800, 1.5, 7.0] };
+const CLIPS = { phoneSim: [390, 844, 2, 8.0], tabletSim: [1280, 800, 1.5, 7.0], phoneCourse: [390, 844, 2, 6.0], tabletCourse: [800, 1280, 1.5, 6.0], phoneTrain: [390, 844, 2, 7.0], tabletTrain: [1280, 800, 1.5, 7.0] };
+const COURSE_TAP = 1.3;   // the phone taps lesson 4.1 in the course's list (clip time); the tablet shows lesson 4.2's V1–V4 strips
 const PHONE_TAP = [3.4, 3.58];   // the double tap on the LAD (phone clip time)
 const TABLET_CUT = 2.2, TABLET_LBBB = 2.5;   // the four-chamber cut, then a left bundle branch block (tablet clip time)
 // the text beside the devices: small line, bold line
 const TEXT = {
   phone: ['Interactive 3D heart simulator.', 'See how the heart makes the ECG.'],
   tablet: ['Optimized for phone and tablet.', 'Simulated live, no ECG templates'],
+  course: ['14 units, from the heart\'s wiring to the 12-lead.', 'Learn the ECG from the heart.'],
   both: ['Then test yourself.', 'A fresh ECG at your level, every time.'],
 };
 // callouts: [from, to (scene time), target, label, label offset from the circle (stage px)]; a target is a tracked point
 // ('lad', 'lbb'), a tracked box ('heart', 'ecg') or a fixed point of the clip {pt: [x, y], r} (CSS px of the clip)
 const CALLOUTS = {
   phone: [[0.9, 2.1, 'heart', 'A 3D heart', [-330, -40]], [2.1, 3.2, 'ecg', '12 Lead ECG', [-330, 40]],
-    [3.25, 4.7, 'lad', 'Block an artery', [-330, -30]], [5.0, 7.1, { pt: [300, 605], r: 50 }, 'Watch it change', [-430, 40]]],   // (the strip scrolls: the newest beats, with the ST elevation, are on the right)
-  tablet: [[3.0, 6.0, 'lbb', 'Fully simulated conduction system', [0, -500]]],   // (the label above the tablet)
+    [3.25, 4.6, 'lad', 'Block an artery', [-330, -30]], [4.8, 6.5, { pt: [300, 605], r: 50 }, 'Watch it change', [-430, 40]]],   // (the strip scrolls: the newest beats, with the ST elevation, are on the right)
+  tablet: [[2.9, 5.4, 'lbb', 'Fully simulated conduction system', [0, -500]]],   // (the label above the tablet)
+  course: [],
   both: [],
 };
 
@@ -50,12 +54,13 @@ const FORMATS = {
   landscape: {
     W: 1920, H: 1080,
     phone: dev(1300, 0, 380, 'phoneSim', 13), tablet: dev(690, 0, 1160, 'tabletSim', 18),
+    courseTablet: dev(760, 0, 520, 'tabletCourse', 16), coursePhone: dev(1340, 0, 280, 'phoneCourse', 11),   // (the course is made for upright screens)
     bothTablet: dev(705, 0, 900, 'tabletTrain', 16), bothPhone: dev(1640, 0, 255, 'phoneTrain', 10),
     text: { x: 130, y: 420, w: 560, small: 34, bold: 76 },
   },
 };
 const L = FORMATS[FORMAT];
-for (const [k, y] of [['phone', null], ['tablet', null], ['bothTablet', 250], ['bothPhone', 300]]) L[k].y = y === null ? Math.round((L.H - L[k].h) / 2) : y;
+for (const [k, y] of [['phone', null], ['tablet', null], ['courseTablet', null], ['coursePhone', 330], ['bothTablet', 250], ['bothPhone', 300]]) L[k].y = y === null ? Math.round((L.H - L[k].h) / 2) : y;
 
 // ------------------------------------------------------------------ recording the screens
 function enc(dir) { fs.mkdirSync(dir, { recursive: true }); let n = 0; return async (cdp) => {
@@ -197,6 +202,41 @@ async function recordTrain(browser, url, name, dir) {
   await ctx.close();
 }
 
+// the course (index.html?learn): the phone opens lesson 4.1 from the list ("One heartbeat, start to finish": the heart and
+// the strip's waves together); the tablet, upright (the course is made for upright screens), shows lesson 4.2's strips
+async function recordCourse(browser, url, name, dir) {
+  const [w, h, dsf, secs] = CLIPS[name];
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dsf, isMobile: true, hasTouch: true, colorScheme: 'dark' });
+  const pg = await ctx.newPage(); pg.on('pageerror', (e) => console.error('page error:', e.message));
+  await pg.goto(url + '?learn&app&noworker');
+  await pg.waitForFunction(() => window.ECGLearn, null, { timeout: 180000 });
+  await pg.waitForTimeout(1500);
+  if (name === 'tabletCourse') await pg.evaluate(() => window.ECGLearn.start('4.2', 2));
+  await pg.evaluate(POINTER_JS);
+  await pg.evaluate(() => {   // (time stepped by hand, as in the simulator's recordings)
+    let q = []; window.__t = performance.now(); performance.now = () => window.__t;
+    window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
+    window.__step = (dt) => { window.__t += dt; const cbs = q; q = []; for (const cb of cbs) cb(window.__t); };
+  });
+  for (let i = 0; i < 120; i++) await pg.evaluate(() => window.__step(1000 / 32));
+  const cdp = await ctx.newCDPSession(pg), grab = enc(dir);
+  const row = name === 'phoneCourse' ? await pg.evaluate(() => { const b = [...document.querySelectorAll('button, [role=button]')].find((e) => /^\s*4\.1/.test(e.textContent)); if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }) : null;
+  if (name === 'phoneCourse' && !row) console.log('  WARNING: lesson 4.1 not found in the list');
+  let tapped = false;
+  for (let f = 0; f < Math.round(secs * FPS); f++) {
+    const t = f / FPS;
+    if (row) {
+      const u = ease(Math.min(1, Math.max(0, (t - (COURSE_TAP - 0.7)) / 0.65))), from = { x: w * 0.85, y: h * 0.9 };
+      const p = { x: lerp(from.x, row.x, u), y: lerp(from.y, row.y, u) }, on = t > COURSE_TAP - 0.8 && t < COURSE_TAP + 0.5;
+      if (!tapped && t >= COURSE_TAP) { tapped = true; await pg.touchscreen.tap(row.x, row.y); }
+      await pg.evaluate(([p, on, r]) => { window.__ptr(p.x, p.y, on); window.__rip(r); }, [p, on, t >= COURSE_TAP && t < COURSE_TAP + 0.4 ? [{ ...row, k: (t - COURSE_TAP) / 0.4 }] : []]);
+    }
+    await pg.evaluate((dt) => window.__step(dt), 1000 / FPS);
+    await grab(cdp);
+  }
+  await ctx.close();
+}
+
 // ------------------------------------------------------------------ the stage
 const STAGE_CSS = (W, H) => `@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600;700&family=IBM+Plex+Sans+Condensed:wght@700&display=block');
 html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; background: #f7f8fb; font-family: 'IBM Plex Sans', sans-serif; }
@@ -304,10 +344,10 @@ function callout(box, clipName, k, at, target, label, off, clipsDir) {
 
 function stageState(t, clipsDir) {
   const { W, H } = L;
-  const scene = t >= T.outro[0] ? null : t >= T.both[0] ? 'both' : t >= T.tablet[0] ? 'tablet' : t >= T.phone[0] ? 'phone' : null;
+  const scene = t >= T.outro[0] ? null : t >= T.both[0] ? 'both' : t >= T.course[0] ? 'course' : t >= T.tablet[0] ? 'tablet' : t >= T.phone[0] ? 'phone' : null;
   const bg = squares(t, W, H);
   const fg = wave(t, W, H, T.flood1, 0.15, 0.2, [PINK, '#f27a93', PINK, '#e84c6e']) + wave(t, W, H, T.wipe2, 0.0, 1.0, [BLUE, '#5a8ff5', BLUE, '#2f6ae6'])
-    + wave(t, W, H, T.flood3, 1.0, 0.0, [GREEN, '#4fcf8a', GREEN, '#25a862']);
+    + wave(t, W, H, T.wipe3, 1.0, 1.0, [PINK, '#f27a93', '#8fdcb5', BLUE]) + wave(t, W, H, T.flood3, 1.0, 0.0, [GREEN, '#4fcf8a', GREEN, '#25a862']);
   // devices: slide in with a tilt that settles (a slight overshoot), sway, slide out
   const frame = (name, at) => path.join(clipsDir, name, `f${String(Math.max(0, Math.min(Math.round(at * FPS), Math.round(CLIPS[name][3] * FPS) - 1))).padStart(4, '0')}.jpg`);
   // (outT null: the device stays until 'gone', when the wave covers the screen, and does not slide out)
@@ -323,10 +363,13 @@ function stageState(t, clipsDir) {
     return `<div style="opacity:${fade}">${callout(box, name, Math.round(st * FPS), st - a, target, label, off, clipsDir)}</div>`;
   }).join('');
   const devs = { phoneDev: null, tabletDev: null };
-  if (t < T.both[0] - 0.1) {
-    const covered = (w) => (w[0] + w[1]) / 2;   // (the moment a wave covers the whole screen)
+  const covered = (w) => (w[0] + w[1]) / 2;   // (the moment a wave covers the whole screen)
+  if (t < covered(T.wipe3)) {
     devs.phoneDev = device(L.phone, 'phoneSim', t - T.phone[0], T.phone[0], null, [300, 700], [0, 0], 54, 3, callsFor('phone', L.phone, 'phoneSim'), covered(T.wipe2));
-    devs.tabletDev = device(L.tablet, 'tabletSim', t - T.tablet[0], Math.max(T.tablet[0], covered(T.wipe2)), null, [900, 300], [0, 0], 40, 2, callsFor('tablet', L.tablet, 'tabletSim'), covered(T.flood3));
+    devs.tabletDev = device(L.tablet, 'tabletSim', t - T.tablet[0], Math.max(T.tablet[0], covered(T.wipe2)), null, [900, 300], [0, 0], 40, 2, callsFor('tablet', L.tablet, 'tabletSim'), covered(T.wipe3));
+  } else if (t < covered(T.flood3)) {
+    devs.tabletDev = device(L.courseTablet, 'tabletCourse', t - T.course[0], Math.max(T.course[0], covered(T.wipe3)), null, [700, 300], [0, 0], 34, 2, '', covered(T.flood3));
+    devs.phoneDev = device(L.coursePhone, 'phoneCourse', t - T.course[0], Math.max(T.course[0] + 0.2, covered(T.wipe3)), null, [300, 900], [0, 0], 46, 3, '', covered(T.flood3));
   } else {
     devs.tabletDev = device(L.bothTablet, 'tabletTrain', t - T.both[0], T.both[0], T.outro[0], [900, -200], [600, -900], 36, 2, '');
     devs.phoneDev = device(L.bothPhone, 'phoneTrain', t - T.both[0], T.both[0] + 0.25, T.outro[0], [300, 900], [300, 1100], 44, 3, '');
@@ -346,8 +389,8 @@ function stageState(t, clipsDir) {
   // the logo: intro (the voxel logo builds, the name, the tagline types) and outro (the address and the store badges)
   let logo = '', logoTop = 0;
   if (t < T.flood1[0] + 0.3) {
-    const lt = t - 0.1, nm = ease(seg(lt, [1.0, 1.4])), tag = 'A 3D heart that computes its own ECG', n = Math.max(0, Math.min(tag.length, Math.floor((lt - 1.5) / 0.028)));
-    logo = `<div class="mark">${logoSvg(Math.max(0, lt * 1.1))}</div><div class="name" style="opacity:${nm};transform:translateY(${(1 - nm) * 20}px)">ECG <span>Studio</span></div><div class="tag">${tag.slice(0, n)}</div>`;
+    const lt = t - 0.1, nm = ease(seg(lt, [0.7, 1.05])), tag = 'A 3D heart that computes its own ECG', n = Math.max(0, Math.min(tag.length, Math.floor((lt - 1.05) / 0.02)));
+    logo = `<div class="mark">${logoSvg(Math.max(0, lt * 1.45))}</div><div class="name" style="opacity:${nm};transform:translateY(${(1 - nm) * 20}px)">ECG <span>Studio</span></div><div class="tag">${tag.slice(0, n)}</div>`;
     logoTop = (H - 600) / 2;
   } else if (t >= T.outro[0] + 0.3) {
     const lt = t - T.outro[0] - 0.3, nm = ease(seg(lt, [0.9, 1.3])), tg = ease(seg(lt, [1.2, 1.6])), ur = back(Math.min(1, Math.max(0, (lt - 1.5) / 0.5)));
@@ -372,6 +415,8 @@ function stageState(t, clipsDir) {
     try {
       for (const [d, fn] of [['phoneSim', () => recordPhoneSim(browser, 'file://' + simTmp, path.join(clipsDir, 'phoneSim'))],
         ['tabletSim', () => recordTabletSim(browser, 'file://' + simTmp, path.join(clipsDir, 'tabletSim'))],
+        ['phoneCourse', () => recordCourse(browser, 'file://' + simTmp, 'phoneCourse', path.join(clipsDir, 'phoneCourse'))],
+        ['tabletCourse', () => recordCourse(browser, 'file://' + simTmp, 'tabletCourse', path.join(clipsDir, 'tabletCourse'))],
         ['phoneTrain', () => recordTrain(browser, 'file://' + trTmp, 'phoneTrain', path.join(clipsDir, 'phoneTrain'))],
         ['tabletTrain', () => recordTrain(browser, 'file://' + trTmp, 'tabletTrain', path.join(clipsDir, 'tabletTrain'))]]) {
         if (!want(d)) continue;
@@ -390,7 +435,7 @@ function stageState(t, clipsDir) {
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(STAGE_JS);
   const times = PREVIEW || Array.from({ length: Math.round(TOTAL * FPS) }, (_, k) => k / FPS);
-  const cdp = await ctx.newCDPSession(page), file = f(`ecgstudio-showcase-${FORMAT}.mp4`);
+  const cdp = await ctx.newCDPSession(page), file = f(`ecgstudio-showcase-${FORMAT}${END ? '' : '-noend'}.mp4`);
   const ff = PREVIEW ? null : spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-', '-f', 'lavfi', '-t', String(TOTAL), '-i', 'anullsrc=r=48000:cl=stereo',
     '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-c:a', 'aac', '-shortest', '-movflags', '+faststart', file], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (const [k, t] of times.entries()) {
