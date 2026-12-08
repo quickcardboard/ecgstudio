@@ -6,7 +6,7 @@ shaped them are in `docs/archive/APP_PLAN.md`, `docs/archive/PREMIUM_PLAN.md`, `
 
 ## State (2026-11-28)
 
-- **Android:** version 1.0.0 on Google Play. Training is a one-time purchase ($9.99, product id `training`); `"premium": true`
+- **Android:** version 1.1.0 (2026-12-08: the course, Round 70) built for Google Play; earlier 1.0.0–1.0.2. Training is a one-time purchase ($9.99, product id `training`); `"premium": true`
   in `site.json` locks it everywhere except where Google Play says it is owned.
 - **iOS:** Xcode project in `app/ios` (Capacitor iOS, App Store purchases through the same plugin, the real icon and launch
   screen, App Store signing for Release). Built on the author's Mac; not yet released.
@@ -58,6 +58,18 @@ How it was made: `docs/archive/APP_PLAN.md`, "Release signing".
   what is owned on the device (`ecgApp.ents`, for starts without a connection) and sends it to the modules (`ents`). The
   modules ask to `buy` or `restore`; the answers are `bought` and `restored`.
 - Products by module: `PRODUCTS` in the shell (`training` → `training`). A new module adds a line.
+- **One purchase unlocks everything** (2026-12-08, same product `training`, same price): unlimited Training and the course's
+  units 5–14. Free: the simulator, the course's Lesson 0 and Units 1–4, Training's daily ECG and 2 Train ECGs a day
+  (`FREE_TRAIN` in `src/training.js`, counted per day when one is shown).
+- **The course in the app:** a module without a tab (`course`, `simulator.html?learn&app`), opened from the course card on
+  Training's home (`go` with `cmd: 'continue' | 'home'`); it covers the tabs; its × on its list, and Android back there,
+  return to Training. The course reads the store's answer (`ents`) like Training and asks to `buy` the product `training`.
+  Training's card is written by the course (`localStorage` `ecgstudio.learn.card`). On the website the card opens
+  `index.html?learn` (`&go=continue`; the website never linked Training or the course: they reach users through the app).
+  The store product keeps its name ("Training", the author: the course is an addition to it).
+- Memory: a hidden module is paused (no simulation, no drawing: `ui.offstage`), but keeps its page in memory (about 60 MB
+  of JavaScript for the simulator, 70 MB for the course, measured in Chromium 2026-12-08, plus the 3D buffers), so a switch
+  back is instant. If a low-memory phone struggles, the shell could unload the simulator's frame while the course shows.
 - No server-side receipt check (the store's own records are the check).
 - Training (`src/training.js`, "premium"): in the app, what the store says decides; the price shown is the store's, in the
   local currency. On the website the unlock button opens the store page.

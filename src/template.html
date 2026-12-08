@@ -327,6 +327,7 @@ body:not(.m) .toc .mo, body.m .toc .dk { display: none; }
 .sheet h3 { scroll-margin-top: 12px; }
 #loading .sheet { max-width: 360px; text-align: center; }
 #loadMsg { color: var(--muted); }
+#loading .lostBtn { margin-top: 14px; padding: 11px 26px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: 600 15px/1 var(--font-ui); cursor: pointer; }
 .spin { width: 28px; height: 28px; margin: 6px auto 12px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
@@ -932,4 +933,11 @@ THE SOFTWARE.
 </script>
 <script>
 /*__TOUR__*/
+</script>
+<script type="application/json" id="learn-data">/*__LEARNDATA__*/</script>
+<script type="application/json" id="learn-strips">/*__LEARNSTRIPS__*/</script>
+<script type="application/json" id="learn-final">/*__LEARNFINAL__*/</script>
+<script type="application/json" id="learn-vocab">/*__LEARNVOCAB__*/</script>
+<script>
+/*__LEARN__*/
 </script>

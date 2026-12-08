@@ -52,8 +52,8 @@ avb1 | First-degree AV block | 1st degree AV block, first degree heart block, 1A
 lad | Left axis deviation | LAD, left axis, axis left
 rad | Right axis deviation | RAD, right axis, axis right
 ead | Extreme axis deviation | EAD, northwest axis, no man's land axis, extreme axis, indeterminate axis, extreme right axis
-pvc | Premature ventricular complexes | PVC, PVCs, VPC, VE, VEB, ventricular ectopic, ventricular ectopics, ventricular premature beats, ectopics
-pac | Premature atrial complexes | PAC, PACs, APC, atrial ectopic, atrial ectopics, atrial premature beats, SVE
+pvc | Premature ventricular contractions | PVC, PVCs, premature ventricular complex, premature ventricular complexes, premature ventricular contraction, VPC, VE, VEB, ventricular ectopic, ventricular ectopics, ventricular premature beats, ectopics
+pac | Premature atrial contractions | PAC, PACs, premature atrial complex, premature atrial complexes, premature atrial contraction, APC, atrial ectopic, atrial ectopics, atrial premature beats, SVE
 sinusPause | Sinus pause | sinus arrest, SA arrest, pause, sinus pauses
 escape | Junctional escape beat | escape beat, junctional escape beat, nodal escape beat, escape
 saBlock | SA exit block | sinoatrial block, SA block, sinoatrial exit block, SAB, sinus exit block

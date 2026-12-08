@@ -23,6 +23,7 @@
     ischemic: [0.56, 0.36, 0.80], necrotic: [0.40, 0.33, 0.37],
     artery: [0.84, 0.17, 0.20], occluded: [0.30, 0.24, 0.32], narrowed: [0.95, 0.55, 0.20], fibrosis: [0.62, 0.55, 0.47],
   };
+  const LEARN = /(^|[?&])learn\b/.test(location.search.slice(1));   // the course (src/learn.js): solid arrows, its own views
   const STATIC = { 5: 0xb86e60, 6: 0x6f82ad, 7: 0xe8dcc0, 8: 0xe8dcc0, 9: 0xe8dcc0, 10: 0xe8dcc0, 11: 0x7d6f9c };
 
   let A, M, S;
@@ -53,7 +54,7 @@
     $('loading').hidden = true;
     // handle for automation (tests, future quiz mode): simulator, model and a projector
     window.ECGStudioApp = {
-      get sim() { return S; }, model: M, perf, quality: Q,
+      get sim() { return S; }, model: M, perf, quality: Q, get gl() { return g3.renderer && g3.renderer.info; }, get scene() { return g3.scene; },
       ischemia: {
         narrow(node) { captureRef(); const id = S.addStenosis(node); if (!ui.ischH) setIschTime(1); else S.setIschemiaTime(ui.ischH); recolorIschemia(); renderIschList(); return id; },
         occlude(node) { captureRef(); const id = S.addOcclusion(node); if (!ui.ischH) setIschTime(1); else S.setIschemiaTime(ui.ischH); recolorIschemia(); renderIschList(); return id; },
@@ -75,6 +76,7 @@
       // what a tap at page point (x, y) on the heart would act on: a block site
       // (cut view), 'RA', 'LA', 'V', or null for empty space
       tour: tourApi(),
+      learn: learnApi(),
       touchTarget(x, y) {
         const r = $('c3d').getBoundingClientRect(), lx = x - r.left, ly = y - r.top, ray = rayAt(lx, ly);
         if (pathwayAt(lx, ly)) return 'AP';
@@ -167,7 +169,7 @@
   const SIM_CMD = /^(set|add|remove|clear|start|stop|shock|give|stimulate|reset)/;
   function startSimWorker() {
     try {
-      if (!window.Worker || !window.Blob || /(^|[?&])noworker\b/.test(location.search.slice(1))) return;
+      if (!window.Worker || !window.Blob || /(^|[?&])(noworker|learn)\b/.test(location.search.slice(1))) return;   // (lessons, src/learn.js: on the page, so a beat can be stopped at an exact moment)
       const src = $('engine-js').textContent + '\n' + $('simworker-js').textContent;
       SIMW.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       SIMW.w.onmessage = onSimMessage;
@@ -258,6 +260,7 @@
       else if (Q.every > 1) Q.every--;
     }
   }
+  const DRAW_GAP = matchMedia('(pointer: coarse)').matches ? 30 : 14;
   function loop(now) {
     // (in the app, while another module is showing: no simulation and no drawing; the heart waits where it was)
     if (ui.offstage) { ui.last = now; requestAnimationFrame(loop); return; }
@@ -282,13 +285,20 @@
       ui.acc += dt * SCALES[ui.scaleIdx];
       let n = Math.floor(ui.acc); ui.acc -= n;
       if (n > MAX_STEPS_PER_FRAME) { n = MAX_STEPS_PER_FRAME; ui.acc = 0; behind = true; }
+      // a lesson's freeze frame: checked at every step (a time, or a time after the next QRS onset), paused once reached
+      const stopCheck = () => {
+        if (ui.stopQrs) { const v = S.log.vent[S.log.vent.length - 1]; if (v && v.on >= ui.stopQrs.t0) { ui.stopAt = v.on + ui.stopQrs.after; ui.stopQrs = null; } }
+        if (ui.stopAt != null && S.t >= ui.stopAt - 0.5) { ui.stopAt = null; ui.acc = 0; setPaused(true); return true; }
+        return false;
+      };
       const t0 = performance.now();
       // budget: the QRS costs several times a diastolic step; past ~28 ms the
       // rest carries into the next frames (caught up in diastole)
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < n && !stopCheck(); i++) {
         S.step();
         if ((i & 3) === 3 && performance.now() - t0 > 60) { ui.acc = Math.min(ui.acc + n - i - 1, 150); behind = true; break; }
       }
+      stopCheck();
       if (ui.acc > 60) behind = true;
       perf.tSim += performance.now() - t0; perf.tMain += performance.now() - t0; perf.steps += n;
       checkAvnrt();
@@ -296,7 +306,12 @@
     }
     stageColour();
     const t1 = performance.now();
-    if (++Q.frame % Q.every === 0 || ui.paused) update3D();
+    // (the 3D view at most ~60 fps, ~30 on touch screens: a phone at 120 Hz drew the heart, and sent its colours to the
+    // graphics chip, 120 times a second; with the four-chamber cut, 1.5 MB a frame, and a Pixel 8 lost the view)
+    // (the course's screens without the heart, the lesson list, text, paper on top: the hidden heart is not drawn; a Pixel 8
+    // lost the 3D view on the lesson list, 2026-12-05)
+    const hidden3D = LEARN && document.body.matches('.lay-home, .lay-E, .lay-S, .lay-K');
+    if (!hidden3D && (++Q.frame % Q.every === 0 || ui.paused) && now - (g3.lastDraw || 0) >= DRAW_GAP) { g3.lastDraw = now; update3D(); }
     const t2 = performance.now();
     const fullNow = ecg.full; drawECG(); popFrame(fullNow); drawPhone();
     perf.t3d += t2 - t1; perf.tEcg += performance.now() - t2; perf.frames++;
@@ -324,17 +339,36 @@
   // ---------------------------------------------------------------------------
   // 3D view
   // ---------------------------------------------------------------------------
+  function reloadHeart() {
+    try {
+      if (window.ECGLearn && window.ECGLearn.where) sessionStorage.setItem('learnResume', JSON.stringify(window.ECGLearn.where()));
+      else if (!LEARN) history.replaceState(null, '', scenarioLink());
+    } catch (e) { /* (a reload all the same) */ }
+    location.reload();
+  }
   function init3D() {
     const canvas = $('c3d');
     const R = g3.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     R.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
     R.localClippingEnabled = true;
     R.setClearColor(0x13202b, 1);
+    // the browser can take the 3D view back (a phone's graphics chip resetting, memory running short): the heart froze or
+    // turned into the browser's sad face and stayed so. Say so, and reload where the student was (the course at the same
+    // step, the simulator with its scenario); at once if the browser gives the view back by itself
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault(); console.warn('WebGL context lost');
+      const box = $('loading'); box.hidden = false;
+      box.querySelector('b').textContent = 'The 3D view stopped';
+      setLoading('The browser took the 3D view back (this can happen on phones). Reload to carry on where you were.');
+      if (!box.querySelector('.lostBtn')) { const b = document.createElement('button'); b.className = 'lostBtn'; b.textContent = 'Reload'; b.addEventListener('click', reloadHeart); box.querySelector('.sheet').appendChild(b); }
+    });
+    canvas.addEventListener('webglcontextrestored', () => reloadHeart());
     const scene = g3.scene = new THREE.Scene();
     const cam = g3.camera = new THREE.PerspectiveCamera(32, 1, 1, 3000);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3040, 0.75));
     const key = new THREE.DirectionalLight(0xffffff, 0.65); key.position.set(150, 220, 300); scene.add(key);
     const rim = new THREE.DirectionalLight(0xbfd8ff, 0.3); rim.position.set(-200, -80, -250); scene.add(rim);
+    if (LEARN) { const head = new THREE.DirectionalLight(0xffffff, 0.2); head.position.set(0, 60, 0); cam.add(head); scene.add(cam); }   // (the course turns the heart to views from behind: a light from the camera)
 
     // heart frame -> display: centre on the ventricles, apply the same chest
     // rotation the ECG lead fields use
@@ -362,15 +396,26 @@
     resize3D();
   }
 
+  // (the course's heart area: an element as tall as --lh, src/learn.js; 0 where the course does not set it)
+  function learnVisH() {
+    let pr = g3.lhProbe;
+    if (!pr) { pr = g3.lhProbe = document.createElement('div'); pr.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:var(--lh, 0px);visibility:hidden;pointer-events:none'; document.body.appendChild(pr); new ResizeObserver(() => resize3D()).observe(pr); }
+    return pr.offsetHeight;
+  }
   function resize3D() {
     const el = $('pane3d'), w = el.clientWidth, h = el.clientHeight;
     if (!w || !h || !g3.renderer) return;
-    g3.renderer.setSize(w, h, false);
-    g3.camera.aspect = w / h;
+    if (w !== g3.drawWH?.[0] || h !== g3.drawWH?.[1]) { g3.drawWH = [w, h]; g3.renderer.setSize(w, h, false); }
+    // the course (phones, upright tablets): the 3D view keeps its full height under the lesson's sheet, and the heart is
+    // framed in the part above the sheet (its height: --lh, measured). Resizing the view at every change of layout made the
+    // browser throw its drawing surfaces away and make new ones; a Pixel 8 lost the 3D view after a few (2026-12-05)
+    const hv = LEARN ? Math.min(h, Math.max(1, learnVisH() || h)) : h;
+    g3.visH = hv;
+    g3.camera.aspect = w / hv;
     // tall, narrow views (the full-screen heart on a phone) keep the width of the
     // two-pane framing: the vertical field of view widens instead of cropping the sides
     const FIT = 0.85;
-    g3.camera.fov = w / h < FIT ? 2 * Math.atan(Math.tan(16 * Math.PI / 180) * FIT / (w / h)) * 180 / Math.PI : 32;
+    g3.camera.fov = w / hv < FIT ? 2 * Math.atan(Math.tan(16 * Math.PI / 180) * FIT / (w / hv)) * 180 / Math.PI : 32;
     // (the heart no longer moves aside when the control panel opens: it jumped each time a menu opened or closed on larger
     // screens; the panel covers it instead (the author, 2026-11-27))
     // centre the heart in the space between the tab row above and the view bar below, measured (it was shifted down by 6% of
@@ -380,8 +425,9 @@
     const top = tb && tb.offsetHeight ? Math.max(0, tb.getBoundingClientRect().bottom - pr.top) : 0;
     const bot = vbar && vbar.offsetHeight ? Math.max(0, pr.bottom - vbar.getBoundingClientRect().top) : 0;
     const down = Math.round((top - bot) / 2);
-    g3.camera.setViewOffset(w, h, 0, -down, w, h);
+    g3.camera.setViewOffset(w, hv, 0, -down, w, h);   // (the frame w × hv at the top; the view goes on below it, under the sheet)
     g3.camera.updateProjectionMatrix();
+    if (LEARN && g3.learnRefit && (w !== g3.learnWH?.[0] || hv !== g3.learnWH?.[1])) { g3.learnWH = [w, hv]; g3.learnRefit(); }   // (the course: the view refits its pane when the pane changes size)
   }
 
   function decodeB64(s, Type) {
@@ -511,7 +557,7 @@
       return vertexIndex(list);
     };
     const otherVerts = othersOf(1), otherRV = A.rvWallLayers ? othersOf(2) : null, otherRA = A.raWallLayers ? othersOf(4) : null;
-    g3.tissueMeshes = []; g3.clipMats = []; g3.allGeos = []; g3.pickTissue = [];
+    g3.tissueMeshes = []; g3.clipMats = []; g3.allGeos = []; g3.pickTissue = []; g3.meshByLabel = {};
     // The source mesh trims the left atrial appendage and caps it, and the build puts that cap with the vessel caps
     // (label 11, drawn lilac): its pieces are drawn as left atrial tissue instead, so the model shows four pulmonary
     // veins, not five. Each opening is a disc and a short stub wall, separate pieces of the surface: the pieces whose
@@ -585,8 +631,9 @@
         const valve = s.label >= 7 && s.label <= 10;
         mat = new THREE.MeshPhongMaterial({ color: STATIC[s.label], shininess: 15, side: THREE.DoubleSide, transparent: valve, opacity: valve ? 0.55 : 1 });
       }
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = new THREE.Mesh(geo, mat); if (s.label <= 4) g3.tissueMeshes[g3.tissueMeshes.length - 1].mesh = mesh;
       if (s.label <= 4) g3.pickTissue.push(mesh);
+      (g3.meshByLabel[s.label] = g3.meshByLabel[s.label] || []).push(mesh); mesh.userData.label = s.label;
       g3.clipMats.push(mat);
       g3.inner.add(mesh);
       g3.allGeos.push(geo);
@@ -1042,6 +1089,7 @@
     const m = new THREE.Matrix4().multiplyMatrices(cam.matrixWorldInverse, g3.inner.matrixWorld), v = new THREE.Vector3();
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const t of g3.tissueMeshes) {
+      if (t.mesh && !t.mesh.visible) continue;   // (the atria lifted off: the valve view)
       const p = t.geo.attributes.position;
       for (let i = 0; i < p.count; i += 7) {
         v.fromBufferAttribute(p, i).applyMatrix4(m); if (v.z > -1) continue;
@@ -1053,6 +1101,7 @@
     const d = cam.position.length(), right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
     g3.world.position.addScaledVector(right, -d * (x0 + x1) / 2).addScaledVector(up, -d * (y0 + y1) / 2);
     g3.world.updateMatrixWorld(true);
+    return { w: x1 - x0, h: y1 - y0 };
   }
 
   // ---------------------------------------------------------------------------
@@ -1128,7 +1177,24 @@
     grp.add(sets.book, sets.meas);
     const hc = M.heartCenterTorso;
     const arrowMat = (hex) => new THREE.MeshBasicMaterial({ color: hex, depthTest: false, transparent: true, opacity: 0.95 });
+    // (the course: solid arrows, a cylinder and a cone, that can be drawn thicker; ArrowHelper's line is one pixel wide)
+    const solidArrow = (dir, len, hex, head, r, lit) => {
+      const g = new THREE.Group();
+      const mat = lit ? new THREE.MeshPhongMaterial({ color: hex, emissive: 0x2a2a2a, specular: 0x666666, shininess: 50, depthTest: false, transparent: true, opacity: 0.97 }) : arrowMat(hex);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16), mat), cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 24), mat);
+      g.add(shaft, cone); g.line = shaft; g.cone = cone; g.thick = 1;
+      for (const m of [g, shaft, cone]) m.renderOrder = lit ? 12 : 10;
+      g.setDirection = (d) => { g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); };
+      g.setLength = (L, hl = g.hl, hw = g.hw) => {
+        const k = g.thick; hl = Math.min(hl, L * 0.6); g.len = L; g.hl = hl; g.hw = hw;
+        shaft.scale.set(r * k, Math.max(0.01, L - hl), r * k); shaft.position.y = (L - hl) / 2;
+        cone.scale.set(hw * 0.5 * k, hl, hw * 0.5 * k); cone.position.y = L - hl / 2;
+      };
+      g.setDirection(dir); g.setLength(len, head, head * 0.75); g.baseLen = len;
+      return g;
+    };
     const arrow = (into, dir, len, hex, head = 7) => {
+      if (LEARN) { const a = solidArrow(dir, len, hex, head, 0.8); into.add(a); return a; }
       const a = new THREE.ArrowHelper(dir.clone().normalize(), new THREE.Vector3(), len, hex, head, head * 0.55);
       a.line.material.depthTest = false; a.line.material.transparent = true; a.cone.material.depthTest = false;
       a.renderOrder = 10; a.line.renderOrder = 10; a.cone.renderOrder = 10;
@@ -1136,7 +1202,7 @@
     };
     const leadTag = (text, p, kind, set = null) => {
       const el = document.createElement('div'); el.className = `tag ${kind}`; el.textContent = text; layer.appendChild(el);
-      g3.labels.push({ el, pos: p, view: 'leads', space: 'scene', set });
+      g3.labels.push({ el, pos: p, view: 'leads', space: 'scene', set, lead: text });
       return g3.labels[g3.labels.length - 1];
     };
     const limbFan = (set, LIMB, Rl = 72) => {
@@ -1145,8 +1211,8 @@
         const len0 = vec.length(), d = vec.clone().normalize(), Rk = Rl * (0.55 + 0.45 * len0 / Lmax);
         const neg = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), d.clone().multiplyScalar(-Rk)]),
           new THREE.LineDashedMaterial({ color: 0xf0b429, dashSize: 4, gapSize: 3, depthTest: false, transparent: true, opacity: 0.45 }));
-        neg.computeLineDistances(); neg.renderOrder = 10; sets[set].add(neg);
-        arrow(sets[set], d, Rk, 0xf0b429);
+        neg.computeLineDistances(); neg.renderOrder = 10; sets[set].add(neg); neg.userData.lead = name; neg.userData.neg = true;
+        arrow(sets[set], d, Rk, 0xf0b429).userData.lead = name;
         const at = d.clone().multiplyScalar(Rk + 9); if (set === 'book' && name === 'I') at.y += 9;   // clear of V6, which lies on the same line seen from the front
         leadTag(name, at, 'lead limb', set);
       }
@@ -1154,8 +1220,8 @@
     const chestFan = (set, dirs, lens) => {
       ['V1', 'V2', 'V3', 'V4', 'V5', 'V6'].forEach((k, i) => {
         const q = dirs[i].clone().normalize().multiplyScalar(lens[i]);
-        arrow(sets[set], q, q.length() - 3, 0x38c6e8, 6);
-        const dot = new THREE.Mesh(new THREE.SphereGeometry(3.2, 14, 10), arrowMat(0x38c6e8)); dot.position.copy(q); dot.renderOrder = 11; sets[set].add(dot);
+        arrow(sets[set], q, q.length() - 3, 0x38c6e8, 6).userData.lead = k;
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(3.2, 14, 10), arrowMat(0x38c6e8)); dot.position.copy(q); dot.renderOrder = 11; sets[set].add(dot); dot.userData.lead = k;
         const tagAt = q.clone().multiplyScalar(1.07); if (set === 'book' && i >= 3) tagAt.y -= 9;   // (V4–V6 lie near lead I's line seen from the front: keep their labels off it)
         leadTag(k, tagAt, 'lead chest', set);
       });
@@ -1181,7 +1247,8 @@
       limbFan('meas', hexaxial(I, II));
     } else limbFan('meas', hexaxial(fromDeg(0), fromDeg(60)));
     chestFan('meas', M.leadDir.map((u) => V3v(u)), ['V1', 'V2', 'V3', 'V4', 'V5', 'V6'].map((k) => { const e = M.electrodes[k]; return 0.65 * Math.hypot(e[0] - hc[0], e[1] - hc[1], e[2] - hc[2]); }));   // (scaled: the full electrode distance needs the heart zoomed far out)
-    g3.heartVec = arrow(grp, new THREE.Vector3(1, 0, 0), 10, 0xffffff, 9);
+    if (LEARN) { g3.heartVec = solidArrow(new THREE.Vector3(1, 0, 0), 40, 0xffffff, 18, 2.6, true); grp.add(g3.heartVec); }
+    else g3.heartVec = arrow(grp, new THREE.Vector3(1, 0, 0), 10, 0xffffff, 9);
     g3.heartVecTag = leadTag('Heart vector', new THREE.Vector3(), 'lead hv');
   }
 
@@ -1266,13 +1333,18 @@
     g3.leads.visible = showLeads;
     g3.leadSets.book.visible = ui.leadSet !== 'meas'; g3.leadSets.meas.visible = ui.leadSet === 'meas';
     if (showLeads) {
-      const D = S.dipole || [0, 0, 0], mag = Math.hypot(D[0], D[1], D[2]);
-      const on = mag > 0.04;
+      const D0 = S.dipole || [0, 0, 0], D = g3.heartVecFrontal ? [D0[0], D0[1], 0] : D0, mag = Math.hypot(D[0], D[1], D[2]);   // lessons: as the limb leads see it (frontal plane)
+      const on = mag > 0.04 && !g3.heartVecOff;
       g3.heartVec.visible = on; g3.heartVecTag.hidden = !on;
       if (on) {
         g3.heartVec.setDirection(new THREE.Vector3(D[0] / mag, D[1] / mag, D[2] / mag));
-        const L = Math.min(150, 12 + mag * 75); g3.heartVec.setLength(L, 9, 5);
-        g3.heartVecTag.pos.set(D[0] / mag, D[1] / mag, D[2] / mag).multiplyScalar(L + 10);
+        if (LEARN) {   // (the course: a solid arrow, long enough to see when small; its name only where it does not cover it)
+          const L = Math.min(88, 30 + mag * 55); g3.heartVec.setLength(L, 16, 14);
+          g3.heartVecTag.pos.set(D[0] / mag, D[1] / mag, D[2] / mag).multiplyScalar(L + 26); g3.heartVecTag.hidden = L < 60;
+        } else {
+          const L = Math.min(150, 12 + mag * 75); g3.heartVec.setLength(L, 9, 5);
+          g3.heartVecTag.pos.set(D[0] / mag, D[1] / mag, D[2] / mag).multiplyScalar(L + 10);
+        }
       }
     }
     if (!showLabels && !showLeads) { for (const l of g3.labels) l.el.hidden = true; return; }
@@ -1282,7 +1354,7 @@
     const cut = ui.view === 'cutaway';
     for (const l of g3.labels) {
       let vis;
-      if (l.view === 'leads') vis = showLeads && !(l.hidden) && (!l.set || l.set === (ui.leadSet === 'meas' ? 'meas' : 'book'));
+      if (l.view === 'leads') vis = showLeads && !(l.hidden) && (!l.set || l.set === (ui.leadSet === 'meas' ? 'meas' : 'book')) && !(l.lead && g3.leadShow && !g3.leadShow.has(l.lead));
       else if (l.view === 'cut-dyn') vis = showLabels && ui.view === 'cutaway' && !l.off;
       else if (l.view === 'cutaway') vis = showLabels && ui.view === 'cutaway' && !l.off;
       else if (l.view === 'both' && ui.view === 'cutaway') vis = showLabels && !l.off;
@@ -1297,7 +1369,7 @@
         if (vis) {
           tmp.project(cam);
           if (tmp.z > 1) vis = false;
-          else { l.sx = (tmp.x + 1) / 2 * w; l.sy = (1 - tmp.y) / 2 * h; }
+          else { l.sx = (tmp.x + 1) / 2 * w; l.sy = (1 - tmp.y) / 2 * h; if (l === g3.heartVecTag && LEARN && (l.sx < 50 || l.sx > w - 50)) vis = false; }
         }
       }
       l.el.hidden = !vis;
@@ -1363,10 +1435,15 @@
   }
 
   function update3D() {
+    // paused (a lesson's freeze frame, a question): the colours are sent again only when the time moved, the cut moved,
+    // or every 250 ms (a tint or a condition shows within that); the camera still turns every frame
+    const now = performance.now();
+    if (ui.paused && S.t === g3.colT && !g3.planeDirty && now - (g3.colAt || 0) < 250) { g3.controls.update(); rollView(); g3.renderer.render(g3.scene, g3.camera); updateOverlays(); return; }
+    g3.colT = S.t; g3.colAt = now;
     const t = S.t, vc = g3.voxCol;
-    const ischemic = S.insults.length > 0 || S.atrialFibrosis, rc = g3.restCol;   // (per-cell resting colours: ischemia, atrial fibrosis)
+    const ischemic = S.insults.length > 0 || S.atrialFibrosis, rc = g3.learnRest || g3.restCol;   // (per-cell resting colours: ischemia, atrial fibrosis; a lesson's tint)
     for (let c = 0; c < M.nVox; c++) if (M.kind[c]) {
-      if (ischemic) stateColor(c, t, vc, 3 * c, rc, 3 * c); else stateColor(c, t, vc, 3 * c, C.rest);
+      if (ischemic || g3.learnRest) stateColor(c, t, vc, 3 * c, rc, 3 * c); else stateColor(c, t, vc, 3 * c, C.rest);
     }
     for (const m of g3.tissueMeshes) {
       const { vmap, col } = m;
@@ -1574,6 +1651,7 @@
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > (e.pointerType === 'touch' ? 10 : 5)) { down = null; return; }   // (fingers wobble more than a mouse)
       down = null;
       const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (ui.learnTap) { ui.learnTap(e.clientX, e.clientY); return; }   // (a lesson: the tap answers its question)
       // a finger (a tablet held sideways, which has this layout): the phone's tap rules, as on phones (the conduction
       // segment nearest the finger, blocks set at once, bursts start arrhythmias); a mouse: the rules below
       if (e.pointerType === 'touch') { mobileTap(x, y, e.timeStamp); return; }
@@ -1916,12 +1994,12 @@
       let rvApex = -1; { let bz = Infinity; for (let x = 0; x < A.n; x++) if (A.label[x] === 2 && A.epi[x] && M.kind[x] === LH.KIND.VENT && A.zuvc[x] < bz) { bz = A.zuvc[x]; rvApex = x; } }
       const tq = S.nextSinus() + 110 + c;
       S.stimulateAt(rvApex, tq);
-      ui.avnrt = { kind, c, checkAt: tq + 1800 };
+      ui.avnrt = { kind, c, checkAt: tq + 1800, stimAt: tq };
       return;
     }
     const t0 = S.nextSinus(), cell = kind === 'avnrt' ? A.nearest(A.landmarks.SVC.c, (x) => A.label[x] === 4) : A.nearest(A.landmarks.LAA.c, (x) => A.label[x] === 3);
     S.stimulateAt(cell, t0 + c);
-    ui.avnrt = { kind, c, checkAt: t0 + c + 1600 };
+    ui.avnrt = { kind, c, checkAt: t0 + c + 1600, stimAt: t0 + c };
   }
   function checkAvnrt() {
     const a = ui.avnrt;
@@ -2055,7 +2133,7 @@
       if (ui.struct.dual) setCondition('dual', false);
       S.stopArrhythmia();
       setAntidromicPath(true);
-      S.setRate(60); ui.rateHeld = true; ui.avnrt = { kind: 'antidromic', startAt: S.t + 2500, c0: 300 };
+      S.setRate(60); ui.rateHeld = true; ui.avnrt = { kind: 'antidromic', startAt: S.t + (ui.rate <= 60 ? 0 : 2500), c0: 300 };   // (already at 60: no wait)
       return;
     }
     if (type === 'avrt') {
@@ -2452,7 +2530,7 @@
     hyper: { t: 'Hyperacute phase', f: ['The first minutes: tall, broad, symmetric T waves over the territory before ST elevation develops.', 'Judge the T against the QRS in front of it: a T whose area is large for a small QRS, in two contiguous leads, is more telling than height alone.', 'Symmetric: the T falls about as slowly as it rises, on a broad base (a normal T rises slowly and falls faster).'], p: ['Compare with the patient’s baseline: hyperacute T waves are easy to miss on a single ECG.', 'Peaked but narrow-based T waves suggest hyperkalemia rather than ischemia.'] },
     evolving: { t: 'Evolving infarct', f: ['Q waves (≥ 40 ms or ≥ 1 mm deep in two contiguous leads) or QS complexes appear within hours.', 'ST elevation resolves over days while T waves invert.', 'Lost R waves (poor R-wave progression) are the precordial equivalent of Q waves.'], p: ['Persistent ST elevation weeks after an infarct suggests a ventricular aneurysm.'] },
     old: { t: 'Old (healed) infarct', f: ['Q waves remain; ST is at baseline; T inversion often persists for months but may normalise.'], p: ['Q waves alone cannot date an infarct.'] },
-    subendo: { t: 'Subendocardial ischemia (NSTEMI pattern)', f: ['Horizontal or down-sloping ST depression, often widest in V4–V6 and II, with ST elevation in aVR.', 'T waves may flatten or invert; no Q waves; the ECG may normalise after the episode.'], p: ['Caused by a narrowed artery or by demand outstripping supply: flow is reduced, not stopped, so the inner wall (farthest from the epicardial arteries, under the highest wall stress) suffers first. A complete occlusion makes the whole wall ischemic instead: ST elevation.', 'ST depression does not localise the ischemic region well; ST elevation in aVR with widespread depression suggests left main or three-vessel disease.'] },
+    subendo: { t: 'Subendocardial ischemia (NSTEMI pattern)', f: ['Horizontal or down-sloping ST depression, often widest in V4–V6 and II, with ST elevation in aVR.', 'T waves may flatten or invert; no Q waves; the ECG may normalise after the episode.'], p: ['Caused by a narrowed artery or by demand outstripping supply: flow is reduced, not stopped, so the inner wall (farthest from the epicardial arteries, under the highest wall stress) suffers first. A complete occlusion makes the whole wall ischemic instead: ST elevation.', 'ST elevation in aVR with widespread depression suggests left main or three-vessel disease.'] },
   };
   function learnHTML(snap) {
     const s = snap || {}, B = s.B || {}, keys = [], ischK = [];
@@ -3270,6 +3348,514 @@ body.only .chips { margin-top: 0; }
     };
   }
 
+  // ---------------------------------------------------------------------------
+  // Lessons (src/learn.js, ?learn): what a lesson can do to the heart. Views, tints over regions, the valves, the
+  // fibrous ring, highlighted arteries, the lead layer limited to some leads, a quiet heart that beats only when told,
+  // freeze frames, and what a tap at a page point lands on.
+  // ---------------------------------------------------------------------------
+  function learnApi() {
+    const cv = () => $('c3d').getBoundingClientRect();
+    // (the part of the view above the lesson's sheet: where the heart is framed, and what can be seen and tapped)
+    const vis = () => { const r = cv(), h = Math.min(r.height, g3.visH || r.height); return { left: r.left, top: r.top, width: r.width, height: h, right: r.right, bottom: r.top + h }; };
+    const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+    const toPage = (w) => { const p = w.clone().project(g3.camera), r = cv(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height, z: p.z }; };
+    const heartPage = (p) => toPage(V(p).applyMatrix4(g3.inner.matrixWorld));
+    // a ring on a region sits where a tap would land on that region: if the region's middle is hidden (behind another
+    // chamber, cut away) or lands on something else, the region's visible spot nearest to it, a fingertip of it all round
+    const ringMemo = {};
+    function regionInSight(name, p0, cell0) {
+      const r = vis(), f = cell0 === undefined ? REGION[name] : (c) => A.label[c] === A.label[cell0] && !!A.epi[c];
+      const key = [g3.camera.position.toArray(), g3.camera.quaternion.toArray(), g3.world.quaternion.toArray(), g3.inner.position.toArray(), ui.cutFrac, ui.view, r.width, r.height, r.left, r.top].join();
+      const m = ringMemo[name];
+      if (m && m.key === key) return m.cell === null ? null : m.cell < 0 ? p0 : heartPage([A.pos[3 * m.cell], A.pos[3 * m.cell + 1], A.pos[3 * m.cell + 2]]);
+      if (m && performance.now() - m.at < 400) return m.cell === null ? null : m.cell < 0 ? p0 : heartPage([A.pos[3 * m.cell], A.pos[3 * m.cell + 1], A.pos[3 * m.cell + 2]]);   // (turning: at most a search every 0.4 s)
+      const under = (q) => { const t = api.pick(q.x, q.y, ['tissue']); return !!t && f(t.cell); };
+      const round = (q) => under(q) && [[14, 0], [-14, 0], [0, 14], [0, -14]].every(([a, b]) => under({ x: q.x + a, y: q.y + b }));
+      // (a spot: in sight if a tap on it lands within 8 mm of it; hidden, its ring goes on the same chamber nearest to it in sight)
+      const seen = (q) => { const t = api.pick(q.x, q.y, ['tissue']); return !!t && Math.hypot(M.x[t.cell] - M.x[cell0], M.y[t.cell] - M.y[cell0], M.z[t.cell] - M.z[cell0]) < 8; };
+      let cell = -1;
+      if (cell0 === undefined ? !round(p0) : !seen(p0)) {
+        cell = null;
+        const cand = [];
+        for (let c = 0; c < A.n; c += 2) if (f(c) && A.epi[c]) { const q = heartPage([A.pos[3 * c], A.pos[3 * c + 1], A.pos[3 * c + 2]]); if (q.z < 1 && onCanvas(q, 24)) cand.push([Math.hypot(q.x - p0.x, q.y - p0.y), c, q]); }
+        cand.sort((a, b) => a[0] - b[0]);
+        for (let i = 0; i < cand.length && i < 400; i++) if (round(cand[i][2])) { cell = cand[i][1]; break; }
+      }
+      ringMemo[name] = { key, cell, at: performance.now() };
+      return cell === null ? null : cell < 0 ? p0 : heartPage([A.pos[3 * cell], A.pos[3 * cell + 1], A.pos[3 * cell + 2]]);
+    }
+    const onCanvas = (q, pad = 30) => { const r = cv(); return q.x > r.left + pad && q.x < r.right - pad && q.y > r.top + pad && q.y < r.bottom - pad; };
+    const FAMILY = { LM: 'LM', LAD: 'LAD', D1: 'LAD', D2: 'LAD', S1: 'LAD', LCx: 'LCX', OM1: 'LCX', OM2: 'LCX', RCA: 'RCA', AM: 'RCA', PDA: 'RCA', PLV: 'RCA' };
+    const NAME = {
+      LV: 'the left ventricle', RV: 'the right ventricle', LA: 'the left atrium', RA: 'the right atrium', SEPTUM: 'the septum', IAS: 'the wall between the atria',
+      MV: 'the mitral valve', TV: 'the tricuspid valve', AOV: 'the aortic valve', PUV: 'the pulmonary valve',
+      LM: 'the left main', LAD: 'the LAD', LCX: 'the circumflex', RCA: 'the right coronary artery (RCA)',
+      SAN: 'the sinus node', AVN: 'the AV node', HIS: 'the bundle of His', LBB: 'the left bundle branch', RBB: 'the right bundle branch', LAF: 'the left anterior fascicle', LPF: 'the left posterior fascicle',
+      AO: 'the aorta', PA: 'the pulmonary trunk', VEIN: 'a vein', AP: 'the accessory pathway',
+      ANTERIOR: 'the anterior wall', LATERAL: 'the lateral wall', INFERIOR: 'the inferior wall', POSTERIOR: 'the posterior wall', ENDO: 'the inner layer',
+    };
+    for (const n of LH.LEADS) NAME[n] = `lead ${n}`;
+    const VALVE = { MV: 7, TV: 8, AOV: 9, PUV: 10 }, VALVE_LM = { MV: 'MV', TV: 'TV', AOV: 'AoV', PUV: 'PuV' };
+    // regions as voxel tests
+    let ias = null;
+    const interatrial = () => {
+      if (ias) return ias;
+      ias = new Uint8Array(A.n);
+      for (let c = 0; c < A.n; c++) {
+        const L = A.label[c]; if (L !== 3 && L !== 4) continue;
+        const o = L === 3 ? 4 : 3, i = A.ii[c], j = A.jj[c], k = A.kk[c];
+        search: for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let e = -2; e <= 2; e++) { const w = A.at(i + a, j + b, k + e); if (w >= 0 && A.label[w] === o) { ias[c] = 1; break search; } }
+      }
+      return ias;
+    };
+    const isSeptum = (c) => A.label[c] === 1 && A.phi[c] > -0.7 && A.phi[c] < 1.7 && A.zuvc[c] >= 0.12;
+    const famRoot = (f) => { const b = M.coronary.branches[f === 'LCX' ? 'LCx' : f]; return b ? b[0] : -1; };
+    const REGION = {
+      LV: (c) => A.label[c] === 1 && !isSeptum(c), RV: (c) => A.label[c] === 2, LA: (c) => A.label[c] === 3, RA: (c) => A.label[c] === 4,
+      LVALL: (c) => A.label[c] === 1, SEPTUM: isSeptum, IAS: (c) => !!interatrial()[c],
+      ATRIA: (c) => A.label[c] === 3 || A.label[c] === 4, VENTRICLES: (c) => A.label[c] === 1 || A.label[c] === 2,
+      ENDO: (c) => (A.label[c] === 1 || A.label[c] === 2) && !!A.endo[c],
+      // the left ventricle's walls, as the cut view's labels name them (rotational coordinate)
+      ANTERIOR: (c) => A.label[c] === 1 && A.phi[c] > 0.7 && A.phi[c] < 2.4 && !isSeptum(c),
+      LATERAL: (c) => A.label[c] === 1 && Math.abs(A.phi[c]) >= 2.2,
+      INFERIOR: (c) => (A.label[c] === 1 && A.phi[c] < -0.7 && A.phi[c] > -2.2) || (A.label[c] === 2 && A.phi[c] < -0.9),
+      // (unit 12: the posterior wall, for tinting only: the upper (basal) half of the left ventricle's back, the part of the
+      // inferior wall seen from behind that no standard lead faces)
+      POSTERIOR: (c) => A.label[c] === 1 && A.phi[c] < -0.7 && A.phi[c] > -2.4 && A.zuvc[c] >= 0.5,
+      // (unit 13: the whole heart's surface, for the pericardium; the right ventricle's outflow below the pulmonary valve,
+      // the Brugada pattern's area: as the engine's brugadaMm)
+      ALL: (c) => A.label[c] >= 1 && A.label[c] <= 4,
+      RVOT: (c) => { const p = A.landmarks.PuV.c; return A.label[c] === 2 && Math.hypot(A.pos[3 * c] - p[0], A.pos[3 * c + 1] - p[1], A.pos[3 * c + 2] - p[2]) < (M.P.brugadaMm || 32); },
+    };
+    for (const f of ['LAD', 'LCX', 'RCA']) REGION[f] = (c) => { const vn = M.coronary.voxNode[c], r = famRoot(f); return vn >= 0 && r >= 0 && M.isDownstream(vn, r) && !(f === 'LCX' && false); };
+    const HI = [0.99, 0.80, 0.30], DIM = 0.55;
+    // the region a tissue voxel is in, as a lesson names it
+    const regionOf = (c) => A.label[c] === 3 ? 'LA' : A.label[c] === 4 ? 'RA' : A.label[c] === 2 ? 'RV' : isSeptum(c) ? 'SEPTUM' : 'LV';
+    // the fibrous skeleton: a band round each valve and a plate joining them (the valve plane, holes at the four valves),
+    // drawn over the tissue so it shows from above
+    let ring = null;
+    const buildRing = () => {
+      ring = new THREE.Group(); g3.inner.add(ring);
+      const mat = ring.userData.mat = new THREE.MeshPhongMaterial({ color: 0xf3ead6, emissive: 0x332a18, shininess: 30, side: THREE.DoubleSide, depthTest: false });
+      const K = ['MV', 'TV', 'AoV', 'PuV'], lms = K.map((k) => A.landmarks[k]);
+      for (const lm of lms) {
+        const m = new THREE.Mesh(new THREE.TorusGeometry(lm.r * 1.02, 1.9, 10, 48), mat); m.renderOrder = 6;
+        m.position.copy(V(lm.c)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), V(lm.n).normalize()); ring.add(m);
+      }
+      // the skeleton: a flat band round each valve in its own plane, joined by fibrous bridges that narrow between the
+      // rings (aortic-mitral and aortic-tricuspid: the trigones; mitral-tricuspid: the central fibrous body; aortic-
+      // pulmonary: the conus tendon)
+      const band = (lm) => {
+        const g = new THREE.RingGeometry(lm.r * 0.98, lm.r * 1.24, 48, 1), m = new THREE.Mesh(g, mat); m.renderOrder = 5;
+        m.position.copy(V(lm.c)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), V(lm.n).normalize()); ring.add(m);
+      };
+      for (const lm of lms) band(lm);
+      const L = Object.fromEntries(K.map((k, i) => [k, lms[i]]));
+      const bridge = (ka, kb, hw, pinch) => {
+        const a = L[ka], b = L[kb], ca = V(a.c), cb = V(b.c), na = V(a.n).normalize(), nb = V(b.n).normalize(), d = cb.clone().sub(ca);
+        const ea = d.clone().addScaledVector(na, -d.dot(na)).normalize(), eb = d.clone().negate().addScaledVector(nb, d.dot(nb)).normalize();
+        const pa = new THREE.Vector3().crossVectors(na, ea), pb = new THREE.Vector3().crossVectors(nb, eb); if (pb.dot(pa) < 0) pb.negate();
+        const Ra = a.r * 1.2, Rb = b.r * 1.2, fa = Math.asin(Math.min(0.95, hw / Ra)), fb = Math.asin(Math.min(0.95, hw / Rb)), NI = 14, NT = 10;
+        const arc = (c, R, e, p, f, k) => { const t = -f + (2 * f * k) / NI; return c.clone().addScaledVector(e, R * Math.cos(t)).addScaledVector(p, R * Math.sin(t)); };
+        const A0 = ca.clone().addScaledVector(ea, Ra), B0 = cb.clone().addScaledVector(eb, Rb);
+        const pos = [], idx = [];
+        for (let k = 0; k <= NI; k++) for (let j = 0; j <= NT; j++) {
+          const t = j / NT, P = arc(ca, Ra, ea, pa, fa, k).lerp(arc(cb, Rb, eb, pb, fb, k), t), Q = A0.clone().lerp(B0, t);
+          P.sub(Q).multiplyScalar(1 - pinch * Math.sin(Math.PI * t)).add(Q); pos.push(P.x, P.y, P.z);
+        }
+        for (let k = 0; k < NI; k++) for (let j = 0; j < NT; j++) { const q = k * (NT + 1) + j; idx.push(q, q + 1, q + NT + 1, q + 1, q + NT + 2, q + NT + 1); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, mat); m.renderOrder = 5; ring.add(m);
+      };
+      const rr = Math.min(...lms.map((l) => l.r));
+      bridge('AoV', 'MV', rr * 0.95, 0.2); bridge('AoV', 'TV', rr * 0.8, 0.25); bridge('MV', 'TV', rr * 0.7, 0.3); bridge('AoV', 'PuV', rr * 0.5, 0.35);
+      ring.visible = false;
+    };
+    const setCam = (dirW, upW, dist) => {
+      const cam = g3.camera, ctl = g3.controls;
+      g3.world.position.set(0, 0, 0); g3.world.quaternion.identity(); g3.scene.updateMatrixWorld(true);
+      const dir = dirW.clone().normalize(); ctl.target.set(0, 0, 0);
+      cam.position.copy(dir).multiplyScalar(dist);
+      const f = dir.clone().negate(), up = upW.clone().addScaledVector(f, -upW.dot(f)).normalize(), y = new THREE.Vector3(0, 1, 0).addScaledVector(f, -f.y);
+      if (y.lengthSq() > 0.01) { y.normalize(); g3.world.quaternion.setFromAxisAngle(f, Math.atan2(f.dot(new THREE.Vector3().crossVectors(up, y)), up.dot(y))); cam.up.set(0, 1, 0); }
+      else cam.up.copy(up);   // (looking straight down or up: the camera's own up)
+      g3.viewRoll = 0; cam.lookAt(0, 0, 0); ctl.update(); centreHeart(); g3.planeDirty = true;
+    };
+    const heartDirW = (d) => d.clone().transformDirection(g3.outer.matrixWorld);
+    const showLabels = (L, on) => { for (const m of g3.meshByLabel[L] || []) m.visible = on; };
+    // the course's views (torso frame: x the patient's left, y up, z anterior)
+    const VIEWS = {
+      outside: { preset: 'chest' }, cut: { preset: 'anterior', cut: 100 }, lad: { preset: 'lad' }, left: { preset: 'lateral' },
+      short: { preset: 'short', cut: 100, top: ['PUV', ['MV', 'TV']] },   // (short axis: the right ventricle and pulmonary valve at the top)
+      four: { preset: 'anterior' },                                 // the four-chamber view, uncut: the outside from the same angle
+      below: { dir: [0.25, -0.75, 0.6], up: [0, 0, -1], dist: 395 },
+      fronthigh: { dir: [0.12, 0.5, 1], dist: 470 },
+      above: { dir: [0, 1, 0.05], up: [0, 0, -1], dist: 420 },
+      ostia: { dir: [0.1, 0.9, 0.8], dist: 330, zoom: 0.75, hide: [6] },   // above and in front, the pulmonary trunk lifted off: both coronary origins
+      lmsplit: { dir: [0.75, 0.75, 0.35], dist: 360, zoom: 0.75 },                                     // left and above: the left main dividing
+      rightpost: { dir: [-0.85, -0.15, -0.55], dist: 400 },                                            // right and behind: the RCA to the crux
+      lcx: { dir: [0.6, 0.75, -0.3], dist: 400 },                                                      // left and above: the circumflex round the left side (the author's angle)
+      rcapost: { dir: [-1, -0.6, 0], axisUp: true, dist: 400 },                                        // upright, from the right and below: the RCA to the crux and down (the author's angle)
+      sanright: { dir: [-0.9, 0.3, 0.2], up: [0, 0, -1], dist: 400 },                                  // from the right, turned so the top of the heart points right: the sinus node (the author's angle)
+    };
+    let vs = {};
+    g3.learnRefit = () => api.refit();
+    const api = {
+      names: NAME,
+      get sim() { return S; }, get model() { return M; }, get anatomy() { return A; },
+      // a fresh simulation: sinus rhythm at the rate given, normal speed, nothing cut, tinted or blocked
+      fresh(bpm = 72) {
+        // (a lesson's rhythm and its conditions go: dual AV-nodal pathways, the accessory pathway, atrial fibrosis)
+        ui.avnrt = null; ui.pendingRhythm = null; ui.rateHeld = false; ui.antiPath = false; ui.struct.ap = ui.struct.dual = ui.struct.fib = false;
+        ui.struct.rae = ui.struct.lae = false; ui.struct.wellens = ''; ui.ischH = 0;   // (units 10-11: the atria's size, Wellens, the time since onset; a new simulation has no ischaemia)
+        ui.rate = bpm; ui.esc = { ...ESC_DEF }; newSim(); S.setRate(bpm); ui.stopAt = null; setPaused(false); setSpeed(5);
+        api.tint(null); api.valves(null); api.fibrous(false); api.arteries(null); api.leads(null); api.labels(false); api.atria(true);
+        api.translucent(false); api.vessels(null); vs = {};
+      },
+      speed(x) { setSpeed({ 1: 5, 0.5: 4, 0.2: 2, 0.1: 1, 0.05: 0 }[x] ?? 5); },
+      pause(p) { if (!p) ui.stopAt = ui.stopAt; setPaused(!!p); },
+      get paused() { return ui.paused; },
+      stopAt(t) { ui.stopAt = t; ui.stopQrs = null; },
+      stopAfterQrs(t0, after) { ui.stopAt = null; ui.stopQrs = { t0, after }; },   // (pause `after` ms past the next QRS onset at or after t0)
+      rate(bpm) { ui.rate = bpm; S.setRate(bpm); },
+      // a quiet heart: no sinus beats and no escape beats; it beats only when stimulated
+      quiet(on) {
+        S.setBlock('SAN', on ? 'arrest' : null);
+        S.setEscapeRates(on ? { junctional: 0, ventricular: 0 } : { junctional: ui.esc.j, ventricular: ui.esc.v });
+      },
+      stimulate(c) { return S.stimulate(c); },
+      // conduction blocks (the course's units 7-9): { SAN: 'pause' | ['sa-exit', { n }] | 'arrest' | 'pauses', AVN: 'first' |
+      // 'wenckebach' | 'complete', HIS: ['mobitz2', { n }] | 'complete', RBB, LBB, LAF, LPF: 'complete' }; a site not named
+      // has its block taken away; null: none
+      block(map) {
+        for (const site of ['SAN', 'AVN', 'HIS', 'LBB', 'RBB', 'LAF', 'LPF']) {
+          const b = map && map[site], [type, o] = Array.isArray(b) ? b : [b, {}];
+          if (type) S.setBlock(site, type, o || {}); else if (S.blocks[site]) S.setBlock(site, null);
+        }
+      },
+      // the escape pacemakers' rates (bpm; 0: that escape does not fire); null: the simulator's own (48 and 32)
+      escape(o) {
+        ui.esc = { j: o && o.j != null ? o.j : ESC_DEF.j, v: o && o.v != null ? o.v : ESC_DEF.v };
+        S.setEscapeRates({ junctional: ui.esc.j, ventricular: ui.esc.v });
+      },
+      // the accessory pathway (WPW, left lateral) on or off
+      ap(on) { if (!!ui.struct.ap !== !!on) setCondition('ap', !!on); },
+      sanCell: () => M.sanCell,
+      // AVNRT/AVRT being started: until the extrastimulus has gone in and the loop's first lap is under way (a lesson runs
+      // that part at 1×; a trial that fails tries again at the lesson's speed)
+      // (true until the loop is confirmed running, or given up: the course plays it at 1× until then; it was false 350 ms
+      // after each try, so the lesson slowed down between tries, the author 2026-12-05)
+      inducing: () => !!ui.avnrt,
+      // the whole heart at rest (no cell depolarized or repolarizing): a new beat can start cleanly
+      atRest() { for (let c = 0; c < M.nVox; c++) if (S.tAct[c] > 0 && S.t - S.tAct[c] < S.apd[c] + 0.35 * (S.repW[c] || 100) + 60) return false; return true; },
+      // a new simulation at the same settings, everything at rest (a step that starts its own beat after Back)
+      restart() { newSim(); },
+      // a rhythm (the course's unit 5): 'sinus' (o.rate), 'af' (o.vr: the ventricular rate; on fibrosed atria, as in the simulator), 'flutter' (o.vr, o.variable: set again by the lesson
+      // once the circuit's cycle is measured), 'ectopic' (o.cell, o.rate), 'mat' (o.cells, o.rate), and 'avnrt', 'avrt',
+      // 'antidromic' started as the simulator starts them (an extrastimulus, retried until the loop runs)
+      rhythm(type, o = {}) {
+        const vent = S.arrhythmia && ['vt', 'tdp', 'vf'].includes(S.arrhythmia.type);
+        chooseRhythm('sinus');
+        if (S.arrhythmia) S.stopArrhythmia();
+        if (vent) S.shock();   // (unit 6: the ventricles' waves end with the rhythm, as a shock ends them)
+        if (type !== 'af' && ui.struct.fib) setCondition('fib', false);
+        if (type === 'sinus' || !type) { for (const id of ['ap', 'dual']) if (ui.struct[id]) setCondition(id, false); if (o.rate) api.rate(o.rate); return; }
+        if (['avnrt', 'avrt', 'antidromic'].includes(type)) { startRhythm(type); return; }
+        if (o.rate) api.rate(o.rate);
+        if (type === 'af') { if (!ui.struct.fib) setCondition('fib', true); S.startArrhythmia('af'); if (o.vr) S.setVentricularResponse(o.vr); }
+        else if (type === 'flutter') { S.startArrhythmia('flutter'); S.setVentricularResponse(o.vr || null, o.variable ? { variable: o.variable } : {}); }
+        else if (type === 'ectopic') {   // (its first beat when the next sinus beat would come at the new rate, not at once: no early beat as it takes over)
+          const pm = S.pacemakers.find((p) => p.name === 'sinus'), last = pm ? S.tAct[pm.cell] : -1e9;
+          S.startArrhythmia('ectopic', { cell: o.cell });
+          const d = S.drivers[S.drivers.length - 1]; if (pm && d && d.kind === 'focus') d.next = Math.max(S.t + 20, last + pm.cl - 30);
+        }
+        else if (type === 'mat') S.startArrhythmia('mat', { cells: o.cells });
+        else if (type === 'vt') S.startArrhythmia('vt', { cell: o.cell, cl: o.rate ? 60000 / o.rate : undefined });   // (unit 6: VT from o.cell at o.rate; torsades and VF as the simulator starts them)
+        else if (type === 'tdp' || type === 'vf') S.startArrhythmia(type);
+      },
+      // a premature ventricular beat from cell c (unit 6): after the T wave of the last conducted beat (max(400 ms, 55% of
+      // the cycle, the QT + 40), as Training times them), or of the next one if that moment has passed
+      pvc(c) {
+        const pm = S.pacemakers.find((p) => p.name === 'sinus'), cl = pm ? pm.cl : 800, v = S.log.vent[S.log.vent.length - 1];
+        const k = Math.max(400, 0.55 * cl, S.qtEnd() + 40);
+        if (v && v.on + k > S.t + 20) { S.stimulateAt(c, v.on + k); return v.on + k; }
+        const t = S.nextSinus() + 160 + k; S.stimulateAt(c, t); return t;   // (about the PR)
+      },
+      // a premature atrial beat from cell c: `coupling` ms after the last sinus P (or after the next one, if that moment
+      // has passed), so it comes after the T wave and is conducted
+      pac(c, coupling) {
+        const pm = S.pacemakers.find((p) => p.name === 'sinus'); if (!pm) return;
+        const k = coupling || Math.round(0.65 * pm.cl), last = S.tAct[pm.cell];
+        S.stimulateAt(c, last + k > S.t + 20 ? last + k : S.nextSinus() + k);
+      },
+      lastVentOnset() { const v = S.log.vent; return v.length ? v[v.length - 1].on : null; },
+      cellState(c) { return { t: S.t, tAct: S.tAct[c], apd: S.apd[c], repW: S.repW[c] || 100 }; },
+      // views: a name (below), or { dir, up } in the torso frame (x the patient's left, y up, z anterior), with { up:
+      // 'PUV' } turning the heart so that structure is at the top of the screen; then zoom (1 the preset's distance)
+      view(name) {
+        api.atria(true); if (g3.cor) g3.cor.visible = true; showLabels(5, true); showLabels(6, true);
+        const spec = typeof name === 'object' && name ? name : VIEWS[name] || {};
+        vs = { name, zoom: spec.zoom || 0.8, focus: null, top: spec.top || null };
+        if (spec.preset) { setCut(spec.cut || 0); cutPreset(spec.preset); }
+        else if (spec.dir && spec.axisUp) {   // (the heart's long axis upright on the screen, the base on top; the view across it)
+          setCut(spec.cut || 0); g3.world.position.set(0, 0, 0); g3.world.quaternion.identity(); g3.scene.updateMatrixWorld(true);
+          const ax = heartDirW(g3.lax.clone().negate()).normalize(), d = V(spec.dir).normalize(); d.addScaledVector(ax, -d.dot(ax)).normalize();
+          setCam(d, ax, spec.dist || 400);
+        }
+        else if (spec.dir) { setCut(spec.cut || 0); setCam(V(spec.dir), V(spec.up || [0, 1, 0]), spec.dist || 400); }
+        else if (name === 'valves') {
+          // looking down on the valves from the base, the atria and great vessels lifted off
+          setCut(0); api.atria(false);
+          g3.world.position.set(0, 0, 0); g3.world.quaternion.identity(); g3.scene.updateMatrixWorld(true);
+          setCam(heartDirW(g3.lax.clone().negate()), new THREE.Vector3(0, 0, 1), 300);
+          g3.cor.visible = false;   // (the valves alone)
+          vs.zoom = 0.85; vs.top = ['PUV', ['MV', 'TV']];
+        }
+        if (spec.hide) for (const L of spec.hide) showLabels(L, false);
+        if (spec.noCor) g3.cor.visible = false;
+        vs.dir = g3.camera.position.clone().normalize(); vs.dist = g3.camera.position.length();
+        api.refit();
+      },
+      // zoom toward a structure (a voxel, a site), k times closer; null: back to the view
+      focus(target, k = 2.2) { vs.focus = target === null || target === undefined ? null : { target, k }; api.refit(); },
+      // the camera for the current view and pane: its distance, the heart turned so vs.top is up, centred; with the lead
+      // layer, as far as needed for every shown lead's name to be inside the pane
+      refit() {
+        if (!vs.dir) return;
+        const cam = g3.camera, ctl = g3.controls;
+        let box = null;
+        const place = (d) => { cam.position.copy(vs.dir).multiplyScalar(d); ctl.target.set(0, 0, 0); cam.lookAt(0, 0, 0); ctl.update(); g3.world.position.set(0, 0, 0); box = centreHeart(); g3.scene.updateMatrixWorld(true); cam.updateMatrixWorld(); };
+        // the heart's outline inside the pane: never cut off (at most 90% of the pane's height or width), and never lost in
+        // it (at least 60%)
+        const fit = () => { if (!box) return; const tv = Math.tan((cam.fov * Math.PI) / 360), m = Math.max(box.w / (2 * tv * cam.aspect), box.h / (2 * tv)); if (m > 0.9) { d *= m / 0.9; place(d); } else if (m < 0.6 && m > 0.05) { d *= m / 0.6; place(d); } };
+        let d = vs.dist * vs.zoom; place(d);
+        if (vs.top && !vs.rolled) {   // (once per view: turn about the view axis so the first structure is straight above the second)
+          const mid = (k) => { const q = [].concat(k).map((x) => api.point(x, true)); return q.every(Boolean) ? { x: q.reduce((s, p) => s + p.x, 0) / q.length, y: q.reduce((s, p) => s + p.y, 0) / q.length } : null; };
+          const ang = () => { const a = mid(vs.top[0]), b = mid(vs.top[1]); return a && b ? Math.atan2(a.x - b.x, b.y - a.y) : 0; };
+          const f = vs.dir.clone().negate(), turn = (x) => { g3.world.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(f, x)); place(d); };
+          const a0 = ang(); turn(a0); if (Math.abs(ang()) > Math.abs(a0) * 0.5) turn(-2 * a0);
+          vs.rolled = true;
+        }
+        fit(); fit();
+        // (each tag fitted as if highlighted, 1.12× out: highlighting one lead after another does not move the camera, 3.1.2)
+        const tags = ui.leads && g3.leadShow ? g3.labels.filter((l) => l.view === 'leads' && l.set === 'book' && l.lead && g3.leadShow.has(l.lead)) : [];
+        if (tags.length) {
+          const r = vis(), H = cv().height;
+          for (let it = 0; it < 5; it++) {
+            let m = 0;
+            for (const l of tags) { const q = (l.base || l.pos).clone().multiplyScalar(1.12).applyMatrix4(g3.leads.matrixWorld).project(cam), y = ((1 - q.y) / 2 * H - r.height / 2) / (r.height / 2); m = Math.max(m, Math.abs(q.x) / (1 - 2 * 30 / r.width), Math.abs(y) / (1 - 2 * 18 / r.height)); }
+            if (!(m > 1.02)) break;   // (only ever farther: the view's own distance is the closest)
+            d *= m; place(d);
+          }
+        }
+        if (vs.focus) {   // (a closer look: the structure on the view axis, k times closer)
+          const t = vs.focus.target, P = typeof t === 'number' ? [M.x[t], M.y[t], M.z[t]] : null;
+          if (P) {
+            const w = V(P).applyMatrix4(g3.inner.matrixWorld), f = vs.dir.clone(), off = w.clone().addScaledVector(f, -w.dot(f));
+            g3.world.position.sub(off); d /= vs.focus.k; cam.position.copy(vs.dir).multiplyScalar(d); ctl.update(); g3.scene.updateMatrixWorld(true);
+          }
+        }
+        g3.planeDirty = true;
+      },
+      // show or hide the atria, great vessels and vein openings (the valve-level view)
+      atria(on) { for (const L of [3, 4, 5, 6, 11]) showLabels(L, on); if (g3.san) g3.san.visible = on; },
+      labels(on) { ui.labels = !!on; },
+      // tint regions a highlight colour and dim the rest: names in REGION, or [name, [r, g, b]] pairs (the first that
+      // matches wins); null: normal colours
+      tint(names) {
+        g3.colAt = 0;   // (the new colours at the next frame, paused or not)
+        if (!names || !names.length) { g3.learnRest = null; return; }
+        const tests = names.map((n) => (Array.isArray(n) ? [REGION[n[0]], n[1]] : [REGION[n], HI])).filter((x) => x[0]), rc = g3.learnRest = new Float32Array(M.nVox * 3);
+        for (let c = 0; c < M.nVox; c++) {
+          const hit = tests.find((x) => x[0](c)), col = hit ? hit[1] : C.rest, k = hit ? 1 : DIM;
+          rc[3 * c] = col[0] * k; rc[3 * c + 1] = col[1] * k; rc[3 * c + 2] = col[2] * k;
+        }
+      },
+      // valves: the ones named glow, the others stay as they are
+      valves(names) {
+        for (const [k, L] of Object.entries(VALVE)) for (const m of g3.meshByLabel[L] || []) {
+          const on = names && names.includes(k);
+          m.material.color.setHex(on ? 0xffd34d : STATIC[L]); m.material.emissive.setHex(on ? 0x5a4000 : 0x000000); m.material.opacity = on ? 0.95 : 0.55;
+        }
+      },
+      // the four chambers see-through (the valves and vessels stay solid)
+      translucent(on) {
+        for (const L of [1, 2, 3, 4]) for (const m of g3.meshByLabel[L] || []) { m.material.transparent = !!on; m.material.opacity = on ? 0.38 : 1; m.material.depthWrite = !on; m.material.needsUpdate = true; }
+      },
+      // the great vessels glow: AO the aorta, PA the pulmonary trunk, VC the venae cavae, PV the pulmonary veins
+      vessels(names) {
+        const want = new Set(names || []), GLOW = 0xffd34d;
+        for (const [L, k] of [[5, 'AO'], [6, 'PA']]) for (const m of g3.meshByLabel[L] || []) { m.material.color.setHex(want.has(k) ? GLOW : STATIC[L]); m.material.emissive.setHex(want.has(k) ? 0x5a4000 : 0); }
+        for (const m of g3.meshByLabel[11] || []) {   // (the vein openings: each vertex to its nearest vein)
+          const geo = m.geometry, pos = geo.attributes.position;
+          if (!m.userData.vein) {
+            const VC = ['SVC', 'IVC'].map((k) => A.landmarks[k].c), PV = ['LSPV', 'LIPV', 'RIPV', 'RSPV'].map((k) => A.landmarks[k].c);
+            const near = (x, y, z, L) => Math.min(...L.map((c) => Math.hypot(x - c[0], y - c[1], z - c[2])));
+            m.userData.vein = new Uint8Array(pos.count);
+            for (let v = 0; v < pos.count; v++) { const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v); m.userData.vein[v] = near(x, y, z, VC) < near(x, y, z, PV) ? 1 : 2; }
+            geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3)); m.material.vertexColors = true; m.material.color.setHex(0xffffff); m.material.needsUpdate = true;
+          }
+          const col = geo.attributes.color, base = new THREE.Color(STATIC[11]), glow = new THREE.Color(GLOW);
+          for (let v = 0; v < pos.count; v++) { const c = want.has(m.userData.vein[v] === 1 ? 'VC' : 'PV') ? glow : base; col.setXYZ(v, c.r, c.g, c.b); }
+          col.needsUpdate = true;
+        }
+      },
+      fibrous(mode) {
+        if (!ring) buildRing();
+        ring.visible = !!mode;
+        ring.userData.mat.emissive.setHex(mode === 'hi' ? 0x4a3c1c : 0x332a18); ring.userData.mat.color.setHex(mode === 'hi' ? 0xf1e2bd : 0xe6d8b8);
+      },
+      // coronary arteries: the families named bright, the rest dimmed; null: normal
+      arteries(fams) {
+        for (const tb of g3.corTubes) {
+          for (let v = 0; v < tb.map.length; v++) {
+            const f = FAMILY[M.coronary.nodes[tb.map[v]].branch], on = !fams || fams.includes(f);
+            const cc = !fams ? C.artery : on ? [1.0, 0.22, 0.16] : [0.36, 0.17, 0.19];
+            tb.col[3 * v] = cc[0]; tb.col[3 * v + 1] = cc[1]; tb.col[3 * v + 2] = cc[2];
+          }
+          tb.geo.attributes.color.needsUpdate = true;
+        }
+        if (!fams) recolorIschemia();
+      },
+      // the lead layer: null off; { show: [leads] | 'all' | 'limb' | 'chest' | [], vector: bool }
+      leads(o) {
+        if (!o) { ui.leads = false; g3.leadShow = null; api.refit(); return; }
+        ui.leadSet = 'book'; ui.leads = true;
+        const lim = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF'], ch = ['V1', 'V2', 'V3', 'V4', 'V5', 'V6'];
+        const show = new Set(o.show === 'all' ? lim.concat(ch) : o.show === 'limb' ? lim : o.show === 'chest' ? ch : o.show || []), hi = new Set(o.hi || []);
+        g3.leadShow = show;
+        // (drawn thick: the highlighted leads, or the few shown when none is; those also a little longer)
+        const thick = hi.size ? hi : show.size <= 3 ? show : new Set();
+        g3.leadSets.book.traverse((ob) => {
+          const n = ob.userData && ob.userData.lead; if (!n) return;
+          ob.visible = show.has(n);
+          const dim = hi.size && !hi.has(n);
+          ob.traverse((q) => { if (q.material) { q.material.transparent = true; q.material.opacity = dim ? 0.42 : (q.userData.neg || ob.userData.neg ? 0.5 : 0.97); } });
+          if (ob.setLength && ob.baseLen) { ob.thick = thick.has(n) ? 2.1 : 1; ob.setLength(ob.baseLen * (hi.has(n) ? 1.12 : 1)); }
+        });
+        for (const l of g3.labels) if (l.lead && l.view === 'leads') {
+          l.el.style.opacity = hi.size && !hi.has(l.lead) ? '0.55' : '';
+          if (l.set === 'book') { l.base = l.base || l.pos.clone(); l.pos.copy(l.base).multiplyScalar(hi.has(l.lead) ? 1.12 : 1); l.el.style.transform = thick.has(l.lead) ? 'scale(1.25)' : ''; }
+        }
+        g3.heartVecOff = o.vector === false;
+        g3.heartVecFrontal = o.frontal !== false;
+        api.refit();
+      },
+      // the page point of a named structure (or a voxel id, or a heart-frame point), for rings; null when out of sight
+      point(name, any) {
+        let p = null;
+        const corAt = (b, f) => toPage(g3.corPos[b[Math.floor((b.length - 1) * f)]].clone().applyMatrix4(g3.inner.matrixWorld));
+        if (typeof name === 'number') { p = heartPage([M.x[name], M.y[name], M.z[name]]); if (!any && name < M.nVox && M.kind[name]) p = regionInSight(`cell${name}`, p, name); }
+        else if (Array.isArray(name)) p = heartPage(name);
+        else if (name === 'SAN') p = toPage(g3.san.getWorldPosition(new THREE.Vector3()));
+        else if (name === 'AP') { if (S.ap) p = heartPage(A.p(S.ap.a).map((v, i) => (v + A.p(S.ap.v)[i]) / 2)); }
+        else if (M.csSegments[name]) { const ids = M.csSegments[name]; p = heartPage(csPos(ids[Math.floor(ids.length * (name === 'RBB' ? 0.4 : 0.5))])); }
+        else if (VALVE_LM[name]) p = heartPage(A.landmarks[VALVE_LM[name]].c);
+        else if (name === 'LM_ORIGIN') p = corAt(M.coronary.branches.LM, 0);
+        else if (name === 'RCA_ORIGIN') p = corAt(M.coronary.branches.RCA, 0);
+        else if (name === 'LM_SPLIT') p = corAt(M.coronary.branches.LM, 1);
+        else if (name === 'AORTIC_ROOT') { const lm = A.landmarks.AoV; p = heartPage(lm.c.map((v, i) => v + lm.n[i] * 16)); }
+        else if (['LAD', 'LCX', 'RCA', 'LM'].includes(name)) { const b = M.coronary.branches[name === 'LCX' ? 'LCx' : name]; p = toPage(g3.corPos[b[Math.floor((b.length - 1) * (name === 'LM' ? 0.5 : 0.35))]].clone().applyMatrix4(g3.inner.matrixWorld)); }
+        else if (REGION[name]) {
+          const lab = g3.labels.find((l) => l.view === 'cut-dyn' && l.key === ({ LV: 'LV', RV: 'RV', LA: 'LA', RA: 'RA', SEPTUM: 'Septum' })[name]);
+          if (ui.view === 'cutaway' && lab && !lab.off) p = heartPage([lab.pos.x, lab.pos.y, lab.pos.z]);
+          else { const f = REGION[name], s = [0, 0, 0]; let n = 0; for (let c = 0; c < A.n; c += 3) if (f(c) && A.epi[c]) { s[0] += A.pos[3 * c]; s[1] += A.pos[3 * c + 1]; s[2] += A.pos[3 * c + 2]; n++; } if (n) p = heartPage(s.map((v) => v / n)); }
+          if (p && !any) p = regionInSight(name, p);
+        } else if (LH.LEADS.includes(name)) {
+          const l = g3.labels.find((q) => q.lead === name && q.view === 'leads' && q.set === 'book'); if (l && l.vis) { const r = cv(); p = { x: r.left + l.sx + l.el.offsetWidth / 2, y: r.top + l.sy + 6 }; }
+        }
+        if (!p) return null;
+        if (any) return p;
+        const r = vis(); if (p.z > 1 || p.x < r.left || p.x > r.right || p.y < r.top || p.y > r.bottom) return null;
+        return p;
+      },
+      // what a tap at page point (x, y) lands on: { kind, id, cell } (null: empty space)
+      pick(px, py, want = null) {
+        const r = cv(), x = px - r.left, y = py - r.top, ray = rayAt(x, y);
+        const wants = (k) => !want || want.includes(k);
+        if (ui.leads && wants('lead')) {
+          let best = null, bd = 30 * 30;
+          for (const l of g3.labels) if (l.lead && l.vis) { const d = (l.sx + l.el.offsetWidth / 2 - x) ** 2 + (l.sy + 6 - y) ** 2; if (d < bd) { bd = d; best = l.lead; } }
+          if (best) return { kind: 'lead', id: best };
+        }
+        if (wants('ap') && pathwayAt(x, y)) return { kind: 'ap', id: 'AP' };   // (the accessory pathway's marker, in any view)
+        if (wants('cs')) {
+          const site = ui.view === 'cutaway' ? conductionAt(ray, x, y) : ray.intersectObject(g3.sanPick, false).length && g3.san.visible ? 'SAN' : null;
+          if (site) return { kind: 'cs', id: site };
+        }
+        if (wants('valve')) {
+          const vm = []; for (const L of [7, 8, 9, 10]) for (const m of g3.meshByLabel[L] || []) if (m.visible) vm.push(m);
+          const h = ray.intersectObjects(vm, false)[0];
+          const front = ray.intersectObjects(g3.pickTissue.filter((m) => m.visible), false)[0];
+          if (h && (!front || h.distance <= front.distance + 2)) return { kind: 'valve', id: Object.keys(VALVE).find((k) => VALVE[k] === h.object.userData.label) };
+          if (!ui.view || ui.view === 'external') {   // (a valve within a fingertip on screen)
+            let best = null, bd = 26 * 26;
+            for (const k of Object.keys(VALVE)) { if (!(g3.meshByLabel[VALVE[k]] || []).some((m) => m.visible)) continue; const q = api.point(k); if (!q) continue; const d = (q.x - px) ** 2 + (q.y - py) ** 2; if (d < bd) { bd = d; best = k; } }
+            if (best && want && want.length === 1) return { kind: 'valve', id: best };
+          }
+        }
+        if (wants('artery')) { const n = arteryAt(ray, x, y); if (n >= 0) return { kind: 'artery', id: FAMILY[M.coronary.nodes[n].branch], node: n }; }
+        // (unit 11: the left ventricle's walls, as the lead groups name them; muscle outside them answers as its chamber)
+        if (wants('wall')) { const t = api.pick(px, py, ['tissue']); if (t) { const w = ['SEPTUM', 'ANTERIOR', 'LATERAL', 'INFERIOR'].find((k) => REGION[k](t.cell)); return w ? { kind: 'wall', id: w, cell: t.cell } : t; } }
+        if (wants('tissue')) {
+          const vis = g3.pickTissue.filter((m) => m.visible), cut = ui.view !== 'external';
+          for (const hit of ray.intersectObjects(vis.concat(cut ? [g3.slab.im] : []), false)) {
+            if (cut && hit.object !== g3.slab.im && g3.plane.distanceToPoint(hit.point) < -0.3) continue;
+            const p = g3.inner.worldToLocal(hit.point.clone()), c = nearestTissue(p.x, p.y, p.z, hit.object === g3.slab.im ? 1 : 3);
+            if (c >= 0) return { kind: 'tissue', id: regionOf(c), cell: c, ias: !!interatrial()[c] };
+          }
+        }
+        return null;
+      },
+      onTap(fn) { ui.learnTap = fn; },
+      drawStrip(canvas, leads, win, note, fit) { drawLeads(canvas, leads, win, note, false, fit); },
+      vector(on) { g3.heartVecOff = !on; },
+      occlude(node) { captureRef(); S.addOcclusion(node); setIschTime(1); recolorIschemia(); },
+      clearIschemia() { S.clearIschemia(); setIschTime(0); recolorIschemia(); },
+      // units 10-11. The atria's size ({ ra, la }: right and left atrial enlargement, as the Conditions tab sets them)
+      atrialSize(o) { const ra = !!(o && o.ra), la = !!(o && o.la); if (ui.struct.rae === ra && ui.struct.lae === la) return; ui.struct.rae = ra; ui.struct.lae = la; atrialSize(); },
+      // the hypertrophied heart ('lvh', 'rvh' or null): the heart is rebuilt (kept once built), as the Conditions tab does;
+      // resolves once the new heart and its simulation are up
+      async hyp(kind) {
+        for (const k of ['lvh', 'rvh']) if (k !== kind && ui.struct[k]) await setCondition(k, false);
+        if (kind && !ui.struct[kind]) await setCondition(kind, true);
+      },
+      get hypNow() { return ui.struct.lvh ? 'lvh' : ui.struct.rvh ? 'rvh' : null; },
+      // ischaemia at Training's sites (src/training_gen.js MI_SITES: the proximal and mid LAD, the proximal and mid RCA, the
+      // proximal circumflex): { occl: [site], narrow: [site], sev, h } (h: hours since onset); null: none
+      siteNode(k) { const b = { ...M.coronary.branches, ...(M.coronary.sites || {}) }; return { pLAD: b.LAD[0], mLAD: b.LAD[Math.round(b.LAD.length * 0.22)], pRCA: b.RCA[0], mRCA: b.RCA[Math.round(b.RCA.length * 0.45)], pLCx: b.LCx[0], dLCx: b.LCx[Math.round(b.LCx.length * 0.6)], OM1: b.OM1 && b.OM1[0] }[k]; },   // (unit 12: the distal circumflex, the posterior wall; the first obtuse marginal, the high lateral wall: tools/ischaudit.js's sites)
+      ischemia(o) {
+        const node = new Proxy({}, { get: (t, k) => api.siteNode(k) });
+        S.clearIschemia();
+        if (o) { for (const k of o.occl || []) S.addOcclusion(node[k]); for (const k of o.narrow || []) S.addStenosis(node[k], { sev: o.sev || 1 }); }
+        setIschTime(o ? (o.h != null ? o.h : 1) : 0); recolorIschemia(); renderIschList();
+      },
+      ischTime(h) { setIschTime(h); recolorIschemia(); },
+      get ischH() { return ui.ischH; },
+      // Wellens syndrome ('A', 'B' or null), as the Conditions tab sets it
+      // (unit 11: { type, site, k }: the same reperfused pattern below one of Training's sites, k its strength: the T wave
+      // inversion of one wall with a normal QRS complex and ST segment)
+      wellens(o) {
+        const key = JSON.stringify(o || null); if (api._wk && api._wk.S === S && api._wk.key === key) return; api._wk = { S, key };
+        const t = (o && (typeof o === 'string' ? o : o.type)) || '', site = o && typeof o === 'object' && o.site;
+        ui.struct.wellens = site ? '' : t; S.setWellens(t || null, site ? api.siteNode(site) : undefined, (o && o.k) || 1);
+      },
+      // unit 13: electrolytes (the course's long QT among them), pericarditis, the Brugada pattern, non-specific ST-T changes;
+      // null: none of them
+      disease(o) {
+        const key = JSON.stringify(o || null); if (api._dk && api._dk.S === S && api._dk.key === key) return; api._dk = { S, key };
+        const e = (o && o.elec) || {};
+        for (const k of ['hyperK', 'hypoK', 'hypoCa', 'hyperCa', 'hypothermia', 'longQT']) if ((S.elec && S.elec[k]) || e[k]) S.setElectrolyte(k, e[k] || 0);
+        if (!!S.pericarditis !== !!(o && o.peri)) S.setPericarditis(!!(o && o.peri));
+        if (!!S.brugada !== !!(o && o.brugada)) S.setBrugada(!!(o && o.brugada));
+        if (!!S.nsstt !== !!(o && o.nsstt)) S.setNonspecificSTT(!!(o && o.nsstt));
+      },
+      ladMid() { const b = M.coronary.branches.LAD; return b[Math.floor(b.length * 0.3)]; },
+      resize: () => resize3D(),
+    };
+    return api;
+  }
+
   // the controls sheet
   const sheetOpen = () => !$('controls').classList.contains('collapsed');
   function setSheetFull(f) { document.body.classList.toggle('sheet-full', f); }
@@ -3350,11 +3936,15 @@ body.only .chips { margin-top: 0; }
       else { ctx.lineTo(x, yMax); ctx.lineTo(x, yMin); lastY = yMin; }
     }
   }
-  function drawLeads(cv, leads, win, note, noLabel) {
+  function drawLeads(cv, leads, win, note, noLabel, fit) {   // fit (lessons): at most 10 mm/mV, less where 3 mV would not fit a row
     const W = cv.clientWidth, H = cv.clientHeight;
     if (!W || !H) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(W * dpr), h = Math.round(H * dpr);
-    const mm = w / (win * 0.025), pxPerMs = 0.025 * mm, gain = 10 * mm, key = `${w}x${h}:${win}`;
+    // (fit: a row holds −1.2 to +1.8 mV, widened, for as long as the strip is shown, to what the leads have drawn in the
+    // window: a ventricular escape's deep S in II, units 7-9)
+    if (fit) for (const n of leads) { const b = ecg.buf[LH.LEADS.indexOf(n)]; for (let t = Math.max(0, Math.floor(S.t) - win); t <= S.t; t += 4) { const v = b[bufIdx(t)]; if (v < (cv.fitLo ?? -1.2)) cv.fitLo = v; if (v > (cv.fitHi ?? 1.8)) cv.fitHi = v; } }
+    const lo = fit ? Math.min(-1.2, cv.fitLo ?? -1.2) - 0.05 * (cv.fitLo < -1.2) : -1.2, hi = fit ? Math.max(1.8, cv.fitHi ?? 1.8) + 0.05 * (cv.fitHi > 1.8) : 1.8;
+    const mm = w / (win * 0.025), pxPerMs = 0.025 * mm, gain = fit ? Math.min(10 * mm, h / leads.length / (hi - lo) * (leads.length > 1 ? 0.86 : 1)) : 10 * mm, key = `${w}x${h}:${win}`;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     if (cv.gridKey !== key) { cv.grid = paperGrid(w, h, mm); cv.gridKey = key; }
     const ctx = cv.getContext('2d');
@@ -3362,7 +3952,7 @@ body.only .chips { margin-top: 0; }
     const now = Math.floor(S.t), ws = Math.floor(now / win) * win, rowH = h / leads.length;
     ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1.1 * dpr / 1.5, 0.3 * mm); ctx.lineJoin = 'round';
     leads.forEach((n, i) => {
-      const buf = ecg.buf[LH.LEADS.indexOf(n)], y0 = rowH * (i + 0.6);
+      const buf = ecg.buf[LH.LEADS.indexOf(n)], y0 = rowH * (i + (fit ? hi / (hi - lo) : 0.6));
       ctx.beginPath();
       stripTrace(ctx, buf, ws, now + 1, 0, y0, gain, pxPerMs);                                   // this sweep
       const t0 = Math.max(0, now - win + ERASE);                                                // the last one, ahead of the cursor
@@ -3615,6 +4205,7 @@ body.only .chips { margin-top: 0; }
       if (!isM()) return;
       pointers = Math.max(0, pointers - 1);
       const d = down; down = null;
+      if (d && e.type === 'pointerup' && ui.learnTap) { const r = canvas.getBoundingClientRect(); ui.learnTap(d.x + r.left, d.y + r.top); return; }
       if (d && e.type === 'pointerup') mobileTap(d.x, d.y, e.timeStamp);
     };
     canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
@@ -3877,7 +4468,7 @@ body.only .chips { margin-top: 0; }
       window.ECGInApp.listen('hide', () => { ui.offstage = true; });
       window.ECGInApp.listen('show', () => { ui.offstage = false; });
       // Android back: close the open layer (menu, sheet, full-screen view, help), as the browser's back does here
-      window.ECGInApp.listen('back', () => {
+      if (!LEARN) window.ECGInApp.listen('back', () => {   // (the course answers its own: src/learn.js)
         let handled = true;
         if (layers.length) history.back(); else if (!$('guide').hidden) hideGuide(); else handled = false;
         window.ECGInApp.post('back', { handled });

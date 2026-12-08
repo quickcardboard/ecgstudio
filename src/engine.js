@@ -97,6 +97,7 @@
   // specialised conduction system, which is electrically insulated from the
   // myocardium except at explicit junctions (as the real His–Purkinje system is).
   const KIND = { NONE: 0, ATRIAL: 1, VENT: 2, AVN: 3, HIS: 4, BUNDLE: 5, PURK: 6 };
+  const ATRIAL_ARR = new Set(['af', 'flutter', 'mat', 'ectopic']);   // atrial arrhythmias (no Ta-wave restitution: see _activate)
 
   // Conduction-system segments (used for blocks, rendering and picking)
   const SEG = {
@@ -136,6 +137,7 @@
     avnSevAH: [85, 240], avnSevAlpha: 320, avnSevTau: 180, avnSevReff: [200, 1100], avnSevComplete: 0.97,
     hisSevReff: [300, 1300], hisSevDrop: 0.35, hisSevComplete: 0.97,
     avnToneExp: 0.45,      // AV-nodal delay ∝ (72/rate)^exp (autonomic coupling)
+    avnToneExpTachy: 0.9, avnToneTachyMax: 150,   // above 72/min, the fast pathway's conduction (not its refractoriness): PR ~145 → ~125 ms at 150/min, no shorter above
     rbbSeptalFrac: 0.3,   // distal fraction of septal RBB giving off RV septal Purkinje (right septal face ~10 ms after the left, Durrer)
     rbbSeptalDelay: 25,    // ms extra delay into the RV septal Purkinje
 
@@ -186,6 +188,7 @@
     apdVentApexExtra: -15, // apicobasal APD gradient (+: apex longer); Round 67: 20 → −15 (base longer than apex, as measured)
     apdRVoffset: 0,        // RV and LV action potentials of similar length (a longer RV APD gave a dip before the T wave)
     apdAtrial: 190, apdMinAtrial: 135, flutterApdMin: 185,
+    taSyncApd: [150, 137], repWAtrialFast: 120,   // the Ta wave at fast rates: atrial APD range over which it grows compact (see _activate)
     apdPurk: 340,
     apdBundle: 360,        // His bundle, LBB and fascicles
     apdRBB: 400,           // right bundle branch: longest refractoriness
@@ -202,7 +205,7 @@
     // Transmembrane potential shape
     vRest: -85, vAmp: 105,
     plateauDecline: 0.05,  // fractional fall in plateau over the APD
-    repWVent: 180, repWAtrial: 220,   // width of phase-3 repolarisation window (ms)
+    repWVent: 180, repWAtrial: 220, repWAVN: 220,   // width of phase-3 repolarisation window (ms)
     upW: 2.0,                        // width of phase-0 upstroke (ms)
 
     // Arrhythmia drivers (see Sim.startArrhythmia)
@@ -211,7 +214,7 @@
     // refractoriness that varies from cell to cell (×(1 ± fibHet)), so AF wavefronts break into wavelets
     // instead of sweeping the atria as one; in sinus rhythm the P wave is broader.
     fibCv: 1, fibHet: 0.45,
-    afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2,   // AF ventricular response: mean rate, ±fraction of RR
+    afAvnTopJitter: 150, afRrScale: 0.8, afRrGain: 0.06, afLongShort: 0.55, afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2,   // AF ventricular response: mean rate, ±fraction of RR
     afQtGap: -100, afQtJitter: 80, afJoinToQrs: 40,   // AF: the next conducted QRS no earlier than the last beat's T end (qtEnd) plus afQtGap and a random 0–afQtJitter (on the T's last tail at most, as in fast AF); the lower AV node to QRS onset (ms)
     flutterRingSlow: 1.1, flutterIsthmusSlow: 2.8, flutterGateTol: 0.03, flutterRadius: 25, flutterBachmannSlow: 40,
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
@@ -254,6 +257,7 @@
     elecHyperKRepW: 0.5, elecHyperKApd: 0.85, elecHyperKGrad: 0.3, elecHyperKSync: 0, elecHyperKCv: 2.6, elecHyperKCvAtrial: 1.8, elecHyperKPAmp: 0.4,
     elecHypoKRepW: 1.2, elecHypoKSag: 0.05, elecHypoKMid: 0, elecHypoKLayer: 0.5, elecHypoKLayerW: 0.25, elecHypoKTail: 0.13, elecHypoKTailMs: 230, elecHypoKTailW: 130,
     elecHypoCaApd: 1.45, elecHyperCaApd: 0.75,
+    elecLongQTApd: 1.6, elecLongQTRepW: 1.2,   // long QT (Sim.setElectrolyte('longQT'), the course only: drugs, inherited): every ventricular cell's APD longer and its repolarisation wider (a long, broad T), unlike low calcium's long ST
     elecHypothermiaApd: 1.3, elecHypothermiaCv: 1.25, elecOsbornNotch: 0.25, elecOsbornMinMs: 25, elecOsbornMs: 90,   // (Osborn: the outer wall's notch depth, the ms to its deepest point, and to the dome)
     wellensA: 0.65, wellensB: 1.2, wellensEndo: 0.1, wellensAt: 0.22,   // Wellens (Sim.setWellens): APD prolongation of type A / B, inner-wall share, LAD node (fraction along it)
     stenosisGlobal: 0.3,   // narrowing: share of its severity in the rest of the LV inner wall
@@ -1609,9 +1613,9 @@
       // repolarisation by convolution: each cell adds W·a once at its repolarisation
       // start τ (histogram per kernel); every step convolves with the fixed smoothstep
       this.hTau = new Int32Array(N).fill(-1e9); this.hAmp = new Float32Array(N); this.hKer = new Uint8Array(N);
-      this.H = [new Float64Array(HRING * model.NE), new Float64Array(HRING * model.NE)];   // [ventricular, atrial]
+      this.H = [new Float64Array(HRING * model.NE), new Float64Array(HRING * model.NE), new Float64Array(HRING * model.NE)];   // [ventricular, atrial, atrial at fast rates]
       const ker = (w) => Float64Array.from({ length: w }, (_, x) => { const u = x / w; return u * u * (3 - 2 * u); });
-      this.K = [ker(Math.round(this.P.repWVent)), ker(Math.round(this.P.repWAtrial))];
+      this.K = [ker(Math.round(this.P.repWVent)), ker(Math.round(this.P.repWAtrial)), ker(Math.round(this.P.repWAtrialFast || this.P.repWAtrial))];
       this._kerVent0 = this.K[0];
       this.tbuckets = Array.from({ length: RING }, () => []);
       this.W = model.W;                                  // lead weights (copied when necrosis uncouples tissue)
@@ -1672,7 +1676,7 @@
           apd = M.seg[c] === SEG.RBB ? P.apdRBB : k === KIND.PURK ? P.apdPurk : P.apdBundle;
           this.repW[c] = P.repWVent;
         }
-        else if (k === KIND.AVN) { apd = P.apdAVN; this.repW[c] = P.repWAtrial; this.erpExtra[c] = P.avnErpExtra; }
+        else if (k === KIND.AVN) { apd = P.apdAVN; this.repW[c] = P.repWAVN; this.erpExtra[c] = P.avnErpExtra; }
         this.apdMax[c] = apd;
         this.cvK[c] = k === KIND.AVN ? P.avnCvRestK : P.cvRestK;
         if (k === KIND.AVN) this.cvTau[c] = P.avnCvRestTau;
@@ -1738,6 +1742,7 @@
     setRate(bpm) {
       this.sinusBpm = bpm;
       this._avnTone = Math.pow(72 / bpm, this.P.avnToneExp);
+      this._avnToneCv = bpm > 72 && this.P.avnToneExpTachy ? Math.max(this._avnTone, Math.pow(72 / Math.min(bpm, this.P.avnToneTachyMax), this.P.avnToneExpTachy)) : this._avnTone;   // (no further than at avnToneTachyMax/min: the ventricles must have recovered)
       this._applyAvn();
       const cl = 60000 / bpm * (1 + this.P.ischSanSlow * (this._sanIschemia || 0));   // SA-node ischaemia slows the sinus rate
       const pm = this.pacemakers.find((p) => p.name === 'sinus');
@@ -1808,7 +1813,7 @@
     _applyAvn() {
       const tone = this._avnTone || 1;
       for (const c of this.M.avn) {
-        this.cvMul[c] = tone * (this.avnBlockMul || 1) * (this._avnLae || 1) * (1 + this.P.ischAvnSlow * (this._avnIschemia || 0));
+        this.cvMul[c] = (this._avnToneCv || tone) * (this.avnBlockMul || 1) * (this._avnLae || 1) * (1 + this.P.ischAvnSlow * (this._avnIschemia || 0));
         // nodal refractoriness also follows autonomic tone (vagal lengthens, sympathetic shortens)
         // (AV-nodal ischaemia also lengthens nodal refractoriness: 1st-degree block, Wenckebach)
         if (this.erpExtra) this.erpExtra[c] = this.P.avnErpExtra * tone * (1 + this.P.ischAvnErp * (this._avnIschemia || 0)) * this._afAvnScale();
@@ -2002,10 +2007,15 @@
     // Wellens syndrome (Round 52): a critical proximal LAD lesion that reperfused before the muscle died: no necrosis, no Q
     // waves, ST back to baseline; the anterior wall (the mid-LAD territory) keeps prolonged action potentials, most in the
     // outer wall (the transmural gradient reverses): type 'A' biphasic T, type 'B' deep symmetric T inversion in V2–V4
-    setWellens(type) {
-      this.wellens = type === 'A' || type === 'B' ? type : null;
+    // node (optional): the same reperfused pattern below another coronary node (the course's T wave inversion of one
+    // wall, any artery: no Q waves, no ST shift); by default the LAD node of Wellens. k (optional): a strength factor on
+    // the action potentials' prolongation (1: Wellens; smaller for a larger territory such as the RCA's)
+    setWellens(type, node, k = 1) {
+      this.wellens = type === 'A' || type === 'B' ? type : null; this._wellensK = k;
+      const lad = this.M.coronary.branches.LAD, at = node != null ? node : lad[Math.round(lad.length * this.P.wellensAt)];
+      if (this._wellensNode !== at) { this._wellensMap = null; this._wellensNode = at; }
       if (this.wellens && !this._wellensMap) {
-        const M = this.M, A = M.A, vn = M.coronary.voxNode, lad = M.coronary.branches.LAD, node = lad[Math.round(lad.length * this.P.wellensAt)], aff = new Uint8Array(A.n);
+        const M = this.M, A = M.A, vn = M.coronary.voxNode, node = at, aff = new Uint8Array(A.n);
         for (let c = 0; c < A.n; c++) if (M.coronary.nodes[node].covers ? M.coronary.nodes[node].covers(c) : vn[c] >= 0 && M.isDownstream(vn[c], node)) aff[c] = 1;
         const ins = this._makeInsult('wellens', aff, this.P.ischBorderMm);
         this._wellensMap = new Map(); for (let q = 0; q < ins.cells.length; q++) this._wellensMap.set(ins.cells[q], ins.sev[q]);
@@ -2064,6 +2074,7 @@
           if (E.hypoK) { repWE *= P.elecHypoKRepW; declE += P.elecHypoKSag; const mid = Math.max(0, 1 - Math.abs(tmE - P.elecHypoKLayer) / P.elecHypoKLayerW); apd *= 1 + P.elecHypoKMid * mid; }
           if (E.hypoCa) apd *= P.elecHypoCaApd;
           if (E.hyperCa) apd *= P.elecHyperCaApd;
+          if (E.longQT) { apd *= P.elecLongQTApd; repWE *= P.elecLongQTRepW; }
           let notch = 0, nMin = P.elecOsbornMinMs, nMs = P.elecOsbornMs;
           // (pericarditis's curved plateau, when pericardNotch is set: on top of the lowered, climbing plateau, the inflamed layer
           // dips by pericardNotch × outer within pericardNotchMin after the upstroke and recovers by pericardNotchMs: a fast
@@ -2075,7 +2086,7 @@
           // elecOsbornMs: a hump at the J point that is gone before the ST; it was a lowered plateau climbing back over the whole
           // APD, which drew a downsloping ST like pericarditis)
           this.notchN[c] = notch; this.notchMs[c] = nMs; this.notchMin[c] = nMin;
-          if (this.wellens && this._wellensMap.has(c)) apd *= 1 + (this.wellens === 'A' ? P.wellensA : P.wellensB) * this._wellensMap.get(c) * (P.wellensEndo + (1 - P.wellensEndo) * tmE);
+          if (this.wellens && this._wellensMap.has(c)) apd *= 1 + (this.wellens === 'A' ? P.wellensA : P.wellensB) * (this._wellensK ?? 1) * this._wellensMap.get(c) * (P.wellensEndo + (1 - P.wellensEndo) * tmE);
           this.cvElec[c] = cvE; this.repW[c] = (this._repWBase || (this._repWBase = this.repW.slice()))[c] * repWE * periRepW;
           if (this.brugada && A.label[c] === LAB.RV && A.epi[c]) {
             const d = Math.hypot(A.pos[3 * c] - puv[0], A.pos[3 * c + 1] - puv[1], A.pos[3 * c + 2] - puv[2]);
@@ -2691,11 +2702,24 @@
         if (apd < floor) apd = floor;
       }
       this.tAct[c] = ta; this.apd[c] = apd;
+      // The atrial repolarisation (Ta wave) grows more synchronous at fast rates: a share of the atrial cells, from none at
+      // an APD of taSyncApd[0] to all at taSyncApd[1] (≈ 150/min), repolarise over the shorter window repWAtrialFast (the
+      // cells mixed by a fixed hash). A compact Ta wave, with the PR shortened by sympathetic tone (avnToneExpTachy), lands
+      // on the J point: the J-point dip and quickly up-sloping ST of sinus tachycardia (exercise). At rest nothing changes.
+      // Only in sinus beats (the atria activated within 250 ms of a sinus firing): not in atrial arrhythmias (their f and F
+      // waves), reentry (AVNRT's retrograde P stays hidden), nor in inflamed atria (pericarditis' PR depression)
+      if (this.M.kind[c] === KIND.ATRIAL && c < this.M.nVox) {
+        this.repW[c] = P.repWAtrial;
+        if (ta - (this._sinusFireT ?? -1e9) < 250 && !(this.arrhythmia && ATRIAL_ARR.has(this.arrhythmia.type)) && Math.abs(this.pDecl[c] - P.plateauDecline) < 1e-6) {
+          const [a0, a1] = P.taSyncApd, f = Math.min(1, Math.max(0, (a0 - apd) / (a0 - a1)));
+          if (f > 0 && ((c * 0.6180339887) % 1) < f) this.repW[c] = P.repWAtrialFast;
+        }
+      }
       this.repEnd[c] = ta + apd;
       this.refEnd[c] = ta + apd * P.erpFrac + this.erpExtra[c];
       this.arrive[c] = Infinity;
       if (this._pendingStim && this._pendingStim.cell === c) { this._pendingStim.captured = true; this._pendingStim = null; }
-      if (c < this.M.nVox && this.M.kind[c]) this._ecgEnter(c, ta, apd);
+      if (c < this.M.nVox && this.M.kind[c]) this._ecgEnter(c, ta, this.apd[c]);
       if (this._raWave && this.atria && this.atria.ra && c < this.M.nVox && this._raWave[c] && !(this._raIn || (this._raIn = new Uint8Array(this.M.nVox)))[c]) { this._raIn[c] = 1; (this._raList || (this._raList = [])).push(c); }
       this._logActivation(c, ta);
       // propagate
@@ -2732,8 +2756,22 @@
       // refractory for a random time around the target RR, so the response
       // is irregularly irregular at the ventricular rate set by the user.
       const avnJoin = this.M.avn[this.M.avn.length - 2];
+      // (and at the top of the node: each impulse that enters leaves it refractory a random while longer, so it does
+      // not fire on its own recovery clock and the response is not whole multiples of one cycle)
+      if (P.afAvnTopJitter && (c === this.M.avn[0] || c === (this.M.avnSlow || [])[0]) && this.arrhythmia && this.arrhythmia.type === 'af') this.refEnd[c] += P.afAvnTopJitter * Math.min(1, 60000 / (this.vResponse || P.afDefaultRate) / 600) * this.rand();   // (less at fast rates, so a rapid response is reachable)
       if (c === avnJoin && this.arrhythmia && this.arrhythmia.type === 'af') {
-        const rr = 60000 / (this.vResponse || P.afDefaultRate);
+        // the mean rate meets the setting: the gate's wait is scaled by _afS (from afRrScale), which follows the beats
+        // conducted, eased toward the setting a little each beat (afRrGain), since the wait for the next wave after the
+        // gate reopens differs with the rate and the atria
+        const target = 60000 / (this.vResponse || P.afDefaultRate);
+        if (this._afS === undefined || this._afTarget !== target) { if (this._afS === undefined) this._afS = P.afRrScale; this._afTarget = target; this._afJoin = null; }
+        let lastRR = 0;
+        if (this._afJoin !== null && this._afJoin !== undefined) { const got = ta - this._afJoin; lastRR = got; if (got > 0 && got < 3 * target) this._afS = Math.max(0.3, Math.min(1.3, this._afS * Math.pow(target / got, P.afRrGain))); }
+        this._afJoin = ta;
+        const rr = target * this._afS;
+        // (no very short interval straight after a long one, at least afLongShort of it: a long-short pair at fast rates
+        // started a ventricular re-entry in the model)
+        if (P.afLongShort && lastRR > 0 && lastRR < 3000) this.refEnd[c] = Math.max(this.refEnd[c], ta + P.afLongShort * lastRR);
         this.refEnd[c] = Math.max(this.refEnd[c], ta + rr * (1 - P.afIrregularity + 2 * P.afIrregularity * this.rand()) - P.afAvnToV);
       }
       // retrograde fast-pathway conduction (AVNRT bookkeeping): the top of the
@@ -2885,7 +2923,7 @@
       }
       // Vm − Vrest = A·pl(s)·(1 − R) ≈ A·pl(s) − A(1 − p)·R (error < 1% of the T wave for |p| ≤ 0.1):
       // a linear/flat plateau piece minus a(=A(1 − p))·R from the convolution
-      const k = this.M.kind[c] === KIND.ATRIAL ? 1 : 0, w = this.K[k].length;
+      const k = this.M.kind[c] === KIND.ATRIAL ? (this.repW[c] === this.P.repWAtrialFast && this.P.repWAtrialFast !== this.P.repWAtrial ? 2 : 1) : 0, w = this.K[k].length;
       const tau = Math.round(ta + apd - 0.5 * this.repW[c]), a = this.vAmp[c] * (1 - p);
       this.hTau[c] = tau; this.hAmp[c] = a; this.hKer[c] = k;
       this._histAdd(c, 1);
@@ -2922,6 +2960,7 @@
             continue;
           }
           this.schedule(pm.cell, t);
+          if (pm.name === 'sinus') this._sinusFireT = t;
           this.fireLog.push({ name: pm.name, t }); if (this.fireLog.length > 40) this.fireLog.shift();
         }
       }
@@ -2972,7 +3011,7 @@
     _ecg(t) {
       const M = this.M, W = this.W, NE = M.NE, phi = this._phi || (this._phi = new Float64Array(NE));
       for (let e = 0; e < NE; e++) phi[e] = this.S0[e] - t * this.S1[e];
-      for (let k = 0; k < 2; k++) {                            // − Σ_x K(x)·H(t − x): cells repolarising now
+      for (let k = 0; k < this.K.length; k++) {               // − Σ_x K(x)·H(t − x): cells repolarising now
         const H = this.H[k], K = this.K[k];
         for (let x = 0; x < K.length; x++) {
           const kx = K[x], o = ((((t - x) % HRING) + HRING) % HRING) * NE;

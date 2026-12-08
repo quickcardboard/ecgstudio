@@ -57,6 +57,60 @@ author; this file is the current state. Other documents, only when the task need
 
 ## Open items
 
+- **WebGL context loss** (2026-12-05, round 20): the page says the 3D view stopped and reloads where the student was; a
+  Pixel 8 lost the course's heart repeatedly (cause not found; Chrome then blocks 3D for the site until it restarts).
+- **Course canvas fixed size** (2026-12-05, round 22): the course's 3D canvas no longer resizes with the layout (each resize reallocated GPU surfaces; suspected cause of the Pixel 8's lost 3D view); the heart is framed above the sheet with `setViewOffset`. Not yet confirmed on the phone.
+- **Phones sideways** (2026-12-05, round 23): the lessons and Training show "Turn your phone upright" (the full-screen 12-lead excepted); the simulator still works sideways.
+- **No full-model view** (2026-12-05, round 24): the course's tap steps and test taps are half and half, the ask in the sheet.
+- **Hidden heart not drawn** (2026-12-05, round 25): the course does not draw the 3D view on screens that hide it (the lesson list among them, where the Pixel 8 lost it on v22). Phone test pending.
+- **Course v26** (2026-12-05, round 26):
+  - Dots: one per screen, or an "n / N" counter when they do not fit.
+  - A speed word on heart screens.
+  - The arrhythmia guard: shock, then restart the screen's rhythm.
+  - Four-chamber cut by default from unit 6.
+  - Full wave names.
+  - 6.2's VT focus now captures.
+  - Typed 12-leads in unit 6 test Q2/Q7/Q9.
+- **Course v28** (2026-12-05, round 28): the header shows the screen number and a red progress bar on every screen.
+- **Course v29** (2026-12-05, round 29): units 7–9 (pauses and escapes, AV blocks and WPW, bundle branch and fascicular blocks) with tests; no next-step questions (a reading course). Unit 9 test 12-leads with RBBB or LPFB use Training's presets.
+- **Course v30** (2026-12-06, round 30): the close button returns to the lesson list at the lesson or test just left; Set-up screens at 1× (the author: they are normal sinus rhythm); the branch-cutting taps wait for Next (`do.stay`); 9.3.2 groups its strips (`top[].group`); 9.6 gains the anterior-fascicle tap (9.6.2). Storyboard updated to match.
+- **Course v31** (2026-12-06, round 31): the typed 12-lead answers lose the "Rhythm?" line (the prompt sits where the chips go; Hint replaces Clear on the keyboard, as in Training); unit 9 test Q4 is a 12-lead to read (AF with LBBB, `aflbbb80`); Back from a bundle or fascicle cut starts a fresh heart and strip; 9.2.6 shows V1; 9.4.1 and 9.5.1 lose the tint; the lesson list loses its subtitle, its title colours ECG (yellow) and heart (pink). Storyboard updated to match.
+- **Course v32** (2026-12-06, round 32): the lesson list has a Continue card (the lesson left part-way, at its screen, or the next one) and a progress ring on each unit (lessons and test done; a finished unit folds to one line); the typed answers' keyboard has Training's 56 px keys where the phone is tall enough; unit 3-5 edits (3.4.2 sinus 80, four-chamber outside view in 3.4.6 and 3.6, 3.5.3-3.5.5 choice C, 4.1.2 at 1/20, 4.1.4 live, 4.2.4 strips only with an idioventricular C, 5.1.4 new text and more atrial taps). Storyboard updated to match.
+- **Course v33** (2026-12-06, round 33): strip choices carry no words (23 lesson screens and a unit 2 test question), and nine word-only questions are strips now (3.4.4, 5.1.3, 5.5.3, 6.1.4, 9.2.3, unit 3 test Q3-Q5, Q7); every two- or three-strip question is full text. Storyboard updated to match.
+- **Course v34** (2026-12-07, round 35): Units 10 (hypertrophy and enlargement) and 11 (ischemia) built: the time bar, artery double-tap blocks, pick-the-leads, wall taps and lead groups in typed answers. Storyboard 10.1 split into RAE and LAE lessons.
+- **Course v35** (2026-12-07, round 36): the author's edits to Units 5, 10 and 11. Set-up screens are always sinus rhythm. T wave inversion without Q or ST change (`setWellens` at any site); lesson 11.6 parked as 12.9. Up-sloping ST (11.4.4) still flat: no Ta wave in the model.
+- **Sinus tachycardia's up-sloping ST** (2026-12-07, round 37): shorter PR above 72/min (`avnToneExpTachy`, capped at 150/min) and a compact Ta wave at fast sinus rates; II at 150/min: J −0.9 mm, back by J+40. Resting ECG unchanged; reader, scorecard, fullcheck unchanged. Open: sinus 200/min degenerates into a wide-complex rhythm (old engine too).
+- **Course Unit 12** (2026-12-07, round 38): ST elevation, reciprocal changes, posterior wall (circumflex: the model's PDA does not depress V1–V3), right ventricle, over time; tombstone strips with the LAD injury current ×2. Lessons upright only on tablets too; finished units: green ring without ✓. Every tablet shows the whole 12-lead (short screen side ≥ 600 px); phones page between limb and chest leads. 12.6 teaches V1 elevation for the right ventricle (author, round 40). Round 41: the author's Unit 12 edits (12.2 five screens, 12.7.6 every stage in V3, test Q6 double-tap block, Q14 plain LBBB, reciprocal never required). Course v39: colons and semicolons rewritten in all lesson text (kept only after a named item; round 42).
+- **Course v40, Units 13 and 14** (2026-12-08, round 43): the course is complete. Unit 13 combines the storyboard's units 13 and 14 (electrolytes, pericarditis, Brugada, long QT and torsades, non-specific changes; long QT is a course-only engine setting `setElectrolyte('longQT')`); Unit 14 is the full read and the final test, 20 fixed generator 12-leads (`src/learn/final.json`, `tools/learn_final.js` + `tools/learn_final_pick.js`), all of Training's answer terms, the score by skill and a link to Training. Hypothermia and STEMI in LBBB are not taught or tested.
+- **Course v27** (2026-12-05, round 27):
+  - Long lessons show the screen number and a red progress bar across the header.
+  - A grammar pass over the lesson text.
+- **Course prototype, units 1–6** (2026-12-03; unit 6, ventricular rhythms, 2026-12-04, round 19, branch `claude/beautiful-hypatia-kf0tl9`, not merged: the author asked for no
+  merge into `milestone-1` until every lesson is done and ready for testing): `index.html?learn` (`&lesson=2.1`,
+  `&test=1`), the player `src/learn.js`, the text `src/learn/lessons.json` from the author's storyboard (Google Doc), the
+  engine's strips `src/learn/strips.json` (`node tools/learn_strips.js`, rerun after engine changes). Lesson 0 and the
+  app shell's tab are not built yet. The author's first edits (units 1–3) are in; DEVELOPMENT.md,
+  `claude/beautiful-hypatia-kf0tl9 round 1` to `round 5`. The author's layout rule: with the heart shown (phones, upright
+  tablets) the heart has the top half and the text the bottom half; text that would not fit goes back to the author.
+  Screen types (the author, 2026-12-04): half and half, full model, full text; a screen about the strip itself puts the
+  paper (strips, a 12-lead) in the top half instead of the heart (layout `S`). Unit 4 built (round 7). Unit 5
+  (supraventricular rhythms) built (round 13, Course v14): lessons run the rhythms live (`heart.rhythm`, `heart.pac`), end
+  cards from unit 5 on are "Name. Criteria." (no advice or next steps: the author, 2026-12-04).
+  From unit 4 the tests' 12-leads are typed as in Training, limited to the terms taught, with a hint and the course's own
+  result screen (round 14); its walk-through and hints are pop-ups (round 15). Rings: what lies under a ring is what it
+  names (round 15: rings on a region go on the part in sight; a hidden spot's ring on the same chamber nearest it in sight;
+  `ringaudit` in round 15 checks every ring).
+  Default views (the author, round 16): the four-chamber cut for rhythms and conduction, the four-chamber outside view
+  for the coronary arteries; teach slides with their own views and the lead lessons (anterior view) keep theirs.
+  The storyboard is the main Google Doc 'ECG course storyboard' (the '-edits' copy is older); read it again only when the
+  author says it has changed (the author, 2026-12-04).
+- **AF is the simulator's 2026-12-01 AF everywhere** (2026-12-04, branch `claude/beautiful-hypatia-kf0tl9` rounds
+  17–18): the 11 atrial foci on fibrosed atria (fibHet 0.45, the speckled atria), which the author prefers for its fine f
+  waves (~0.04 mV in II; without fibrosis ~0.13 mV, coarse); the course's AF adds fibrosis too. Round 18: the ventricular
+  response meets the setting (50 → ~53, 100 → ~97, 120 → ~118; it tops out near 155–160: 150 → ~142) and is no longer
+  near-whole multiples of one cycle (the AV node's entry recovers irregularly, `afAvnTopJitter`; the gate's wait follows
+  the measured rate, `afRrGain`); a beat at least `afLongShort` (0.55) of the interval before it (a long-short pair at
+  fast rates started a ventricular re-entry: 2 of 12 runs at 130–150 before, 0 of 24 after).
 - **Antidromic AVRT** (2026-12-01): in the simulator's rhythm menu only; Training never generates it (it reads as VT). Its
   pathway (antegrade-only, 40 ms, ERP 240) is set back to normal on any other rhythm, a shock, or the end of the circuit.
 - **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the
@@ -119,3 +173,10 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
 - **Wellens type B's deepest T in V4** is fine (textbooks: V2–V3, often V1–V6). Moving its area up the LAD (`wellensAt`
   0.22 → 0) kept V4 deepest and added I/aVL inversion; sparing the apex (zuvc < 0.3) moved the peak to V3 on one beat but
   made V4 upright and V2–V3 biphasic (type A's look) on the 10 s page (claude/adoring-faraday-b281vx round 4).
+- **Result explanations do not say a finding "does not localize the artery"** (the author, 2026-12-07): Training, the course and the simulator's interpretation panel leave that out; grading of ST depression by any lead group is unchanged (round 34).
+- **Course v41** (round 44): result screen in Training's style, the hint key opens on a tap, AIVR/idioventricular foci RV and apex only (Training too), final has WAP and atrial tachycardia.
+- **Course v42** (round 45): Lesson 0 (the teaser) built as unit 0, shown as Introduction in the list.
+- **Course v43** (round 46): Lesson 0 edits (views, speed, 0.5 text).
+- **Course v44** (round 47): the lesson sheet tightens instead of scrolling on small phones; stacked strips get a gap; a chest-lead highlight opens the 12-lead on the chest page.
+- **Course v45** (round 48): the course in the app (opened from Training's home), units 5–14 and unlimited Training on one purchase (`training`); free: Lesson 0, Units 1–4, the daily ECG, 2 Train ECGs a day.
+- **PAC and PVC are "contractions"** everywhere (course v46): the vocabulary's names (Training too; "complex" kept as a synonym), the generator's explanations, the course's test hints.
