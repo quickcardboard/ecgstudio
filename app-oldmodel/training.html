@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-08 (0cb368a)">
+<meta name="version" content="2026-12-08 (8c54a2d)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -4468,11 +4468,13 @@ return module.exports; })();
       escRate: [65, 100], escLim: [60, 105], alt: ['junctional'] },
     // (2026-11-18, the author: the escape rate varies, 40–60 junctional and 20–40 ventricular, and the ventricular escape
     // comes from one of five sites, each with its own QRS shape: escapeCell)
-    idioventricular: { w: 0.5, noP: true, wide: true, rating: 160, block: ['SAN', 'arrest'], block2: ['HIS', 'complete'], optional: ['sinusPause'], read: () => true, escRate: [22, 38], escLim: [20, 40], escFoci: ['lpf', 'laf', 'rv', 'lvLat', 'apex'] },
-    // accelerated idioventricular rhythm (AIVR): the ventricular focus at 50–100/min, from the same five sites; an
+    idioventricular: { w: 0.5, noP: true, wide: true, rating: 160, block: ['SAN', 'arrest'], block2: ['HIS', 'complete'], optional: ['sinusPause'], read: () => true, escRate: [22, 38], escLim: [20, 40], escFoci: ['rv', 'apex'] },
+    // (escape foci: the right ventricle and the apex only, the author 2026-12-08: the fascicular sites (lpf, laf) give a
+    // narrow-looking QRS with an rsR′ in V1 and the lateral LV wall an M-shaped V1, both read as RBBB)
+    // accelerated idioventricular rhythm (AIVR): the ventricular focus at 50–100/min, from the same sites; an
     // idioventricular rhythm partly right
     aivr: { w: 0.4, noP: true, wide: true, rating: 190, block: ['SAN', 'arrest'], block2: ['HIS', 'complete'], optional: ['sinusPause'], read: () => true, escRate: [50, 100], escLim: [45, 105],
-      escFoci: ['lpf', 'laf', 'rv', 'lvLat', 'apex'], alt: ['idioventricular'] },
+      escFoci: ['rv', 'apex'], alt: ['idioventricular'] },
     // no escape at all (the author: sinus arrest with the escapes off): asystole, a flat line; P-wave asystole (ventricular
     // standstill): complete block with P waves and no escape
     asystole: { w: 0.15, noQrs: true, vf: true, tachy: true, rating: 60, block: ['SAN', 'arrest'], escOff: true, read: () => true },

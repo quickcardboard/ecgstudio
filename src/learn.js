@@ -76,6 +76,17 @@ body.learn.lay-K #learn .l-body { padding: 4px 0 0; gap: 6px; overflow-y: auto; 
 #learn .achip .x { color: var(--muted); font-size: 12px; }
 #learn .achip.ok { border-color: #2fb36a; background: rgba(60,196,124,0.14); }
 #learn .achip.bad { border-color: #e0303f; background: rgba(255,90,100,0.12); text-decoration: line-through; text-decoration-color: rgba(255,90,100,0.8); }
+/* (Training's result chips and legend: partly correct orange, missed dashed, cannot be judged dotted; the tag under the
+   strike-through stays plain) */
+#learn .achip.part { border-color: #ff9a3d; background: rgba(255,154,61,0.14); }
+#learn .achip.miss { border-style: dashed; border-color: #93a3b1; color: var(--muted); background: transparent; }
+#learn .achip.info { border-style: dotted; color: var(--muted); background: transparent; }
+#learn .l-res .chips .achip { white-space: normal; }
+#learn .achip .atag { font-size: 10.5px; color: var(--muted); text-decoration: none; display: inline-block; }
+#learn .l-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 8px; }
+#learn .l-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1.5px solid; }
+#learn .l-legend .g-ok::before { border-color: #2fb36a; } #learn .l-legend .g-part::before { border-color: #ff9a3d; }
+#learn .l-legend .g-miss::before { border-color: #93a3b1; border-style: dashed; } #learn .l-legend .g-bad::before { border-color: #e0303f; }
 #learn .l-aslot .sug { white-space: nowrap; padding: 9px 12px; font: 500 14px/1 var(--font-ui); flex: none; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--fg); cursor: pointer; }
 #learn .l-aslot .sug small { color: var(--muted); font-size: 11.5px; margin-left: 6px; }
 #learn .l-frow { display: flex; gap: 8px; margin: 0 12px; flex: none; }
@@ -1274,7 +1285,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       root.appendChild(m); R.modal = close;
     };
     const hint = () => popup('Hint', q.hint || '', 'm-hint');
-    if (R.intro) popup('How to answer', 'Start typing the first letters of the rhythm or finding, then select it from the list. Double tap the tracing to expand the ECG.', 'm-intro', () => { prog.readIntro = true; save(); });
+    if (R.intro) popup('How to answer', 'Start typing the first letters of the rhythm, then the findings. Double tap the ECG to expand it.', 'm-intro', () => { prog.readIntro = true; save(); });
     // the keyboard: letters or numbers; Add picks the first suggestion; holding delete repeats
     const keys = (r) => [...r].map((c) => `<button type="button" data-k="${c}">${c}</button>`).join('');
     const drawKbd = (num) => {
@@ -1291,10 +1302,11 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       const k = b.dataset.k;
       if (k === 'add') { addFirst(); return; }
       if (k === 'num') { drawKbd(!kbd.dataset.num); return; }
-      if (k === 'hint') { b.classList.remove('down'); hint(); return; }
+      if (k === 'hint') return;   // (on its click, below: opened on the press, the release landed on the popup's backdrop and closed it)
       if (k === 'del') { del(); clearInterval(rep); const t0 = Date.now(); rep = setInterval(() => { if (Date.now() - t0 > 400) del(); }, 70); return; }
       type(k);
     });
+    kbd.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.k === 'hint' && R.phase === 'answer') hint(); });
     const stop = () => clearInterval(rep);
     kbd.addEventListener('pointerup', stop); kbd.addEventListener('pointercancel', stop); kbd.addEventListener('pointerleave', stop);
     R.key = (e) => {   // (a hardware keyboard too)
@@ -1384,15 +1396,36 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       R.phase = 'result'; showResult(ok, rh, fs);
     }
     function showResult(ok, rh, fs) {
+      // as Training's result (the author, 2026-12-08): one row of chips, each marked by what it was; correct (green),
+      // partly correct (orange: the right finding, other lead groups), missed (dashed), not present (red, struck
+      // through), also true (green: a true finding the key does not ask for), cannot be judged (dotted)
       E.body.innerHTML = '';   // (the sheet keeps its height: the ECG keeps its size)
-      const k = q.key, res = el('div', 'l-res'), right = [k.rhythm, ...(k.alt || []), ...(k.same || [])], extra = [...(k.optional || []), ...(k.neutral || []), ...(k.notAsked || []).map((x) => x.id)];
+      const k = q.key, res = el('div', 'l-res'), right = [k.rhythm, ...(k.alt || []), ...(k.same || [])];
+      const also = [...(k.optional || []), ...(k.notAsked || []).map((x) => x.id)], neutral = k.neutral || [];
       res.appendChild(el('p', `l-verdict ${ok ? 'ok' : 'no'}`, ok ? 'Correct.' : 'Not quite.'));
-      const keyF = (id) => (k.findings || []).find((f) => fId(f) === id);
-      const chips = (ids, cls, nm = chipName) => { const c = el('div', 'chips'); for (const id of ids) c.appendChild(el('span', `achip ${cls(id)}`, nm(id))); return c; };
-      res.appendChild(el('h4', '', 'Your answer'));
-      const regGood = (id) => { const f = keyF(id); if (!f || typeof f === 'string' || !R.regs[id]) return true; const p = R.regs[id], allow = [...(f.regions || []), ...(f.ok || [])]; return (f.any ? p.length > 0 : (f.regions || []).every((r) => p.includes(r))) && p.every((r) => allow.includes(r)); };
-      res.appendChild(chips([rh, ...fs], (id) => (id === rh ? (right.includes(id) ? 'ok' : 'bad') : ((keyF(id) || extra.includes(id) || (k.altFindings || []).some((w) => w.includes(id))) && regGood(id)) ? 'ok' : 'bad')));
-      if (!ok) { res.appendChild(el('h4', '', 'The answer')); res.appendChild(chips([k.rhythm, ...(k.findings || []).map(fId)], () => 'ok', (id) => { const f = keyF(id); return f && typeof f !== 'string' && f.regions ? `${BY_ID[id].name}, ${f.any ? `any of ${regName(f.regions)}` : regName(f.regions)}` : BY_ID[id].name; })); }
+      const keyF = (id) => (k.findings || []).find((f) => fId(f) === id), rows = [];
+      const regLabel = (f) => (f && typeof f !== 'string' && f.regions && f.regions.length ? `${BY_ID[f.id].name}, ${f.any ? `any of ${regName(f.regions)}` : regName(f.regions)}` : BY_ID[fId(f)].name);
+      if (right.includes(rh)) rows.push({ cls: 'ok', label: BY_ID[rh].name });
+      else rows.push({ cls: 'bad', label: BY_ID[rh].name, tag: 'not this rhythm' }, { cls: 'miss', label: BY_ID[k.rhythm].name, tag: 'missed' });
+      // the set of findings the answer comes closest to (the key's, or one of its alternatives)
+      const sets = [(k.findings || []).map(fId), ...(k.altFindings || [])], want = sets.reduce((b, w) => (w.filter((id) => fs.includes(id)).length > b.filter((id) => fs.includes(id)).length ? w : b), sets[0]);
+      for (const id of want) {
+        const f = keyF(id) || id;
+        if (!fs.includes(id)) { rows.push({ cls: 'miss', label: regLabel(f), tag: 'missed' }); continue; }
+        if (typeof f === 'string' || !f.regions || !R.regs[id]) { rows.push({ cls: 'ok', label: chipName(id) }); continue; }
+        const p = R.regs[id], allow = [...(f.regions || []), ...(f.ok || [])], good = (f.any ? p.length > 0 : f.regions.every((r) => p.includes(r))) && p.every((r) => allow.includes(r));
+        rows.push(good ? { cls: 'ok', label: chipName(id) } : { cls: 'part', label: chipName(id), tag: `leads: ${f.any ? `any of ${regName(f.regions)}` : regName(f.regions)}` });
+      }
+      for (const id of fs) {
+        if (want.includes(id)) continue;
+        if (also.includes(id) || sets.some((w) => w.includes(id))) rows.push({ cls: 'ok', label: chipName(id), tag: 'also true' });
+        else if (neutral.includes(id)) rows.push({ cls: 'info', label: chipName(id), tag: 'cannot be judged here' });
+        else rows.push({ cls: 'bad', label: chipName(id), tag: 'not present' });
+      }
+      const c = el('div', 'chips');
+      for (const r of rows) { const ch = el('span', `achip ${r.cls}`, r.label); if (r.tag) ch.appendChild(el('span', 'atag', ` ${r.tag}`)); c.appendChild(ch); }
+      res.appendChild(c);
+      const lg = el('div', 'l-legend'); lg.innerHTML = '<span class="g-ok">correct</span><span class="g-part">partly correct</span><span class="g-miss">missed</span><span class="g-bad">not present</span>'; res.appendChild(lg);
       if (q.explain) res.appendChild(el('p', 'l-text', q.explain));
       E.body.appendChild(res);
       E.btns.innerHTML = ''; E.btns.appendChild(button(P.qi < P.unit.test.length - 1 ? 'Next' : 'See score', go, true));

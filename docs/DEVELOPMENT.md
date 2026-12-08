@@ -4676,3 +4676,21 @@ of 20; 14.1.2 is a multiple choice; long QT is a course-only model setting.
 - The storyboard doc: units 13 and 14 under one Unit 13 (the 14.x lessons renumbered 13.4–13.7), unit 15 renumbered 14,
   the built test selections, 14.1.2 and the decisions above; two open questions closed (the severe high-potassium strip,
   the test 12-leads).
+
+## claude/beautiful-hypatia-kf0tl9 round 44: course edits after reading Units 13–14 (course v41)
+
+The author's notes, 2026-12-08:
+- **13.4.3** (Pericarditis explain) shows the 12-lead on top, Training style.
+- **14.1.1 part 2** reads "Then the axis (I and II) and bundle branch blocks (V1)," and highlights I, II and V1.
+- **Hint key** opened on pointerdown, so the release landed on the popup's backdrop and closed it (it looked as if it had to be
+  held down). It now opens on click. This affected every typed 12-lead question in every unit test and the final.
+- **How to answer popup:** "Start typing the first letters of the rhythm, then the findings. Double tap the ECG to expand it."
+- **Result screen** after a typed question now follows Training: rhythm right or "not this rhythm" plus "missed"; findings
+  correct, partly correct (orange, with the leads tag when the region is wrong), missed (dashed) or not present (red, struck
+  through); extra findings that are also true are credited ("also true"), and neutral ones say "cannot be judged here". A
+  legend sits under the chips. The best-matching accepted set (key or alternative findings) is used.
+- **Idioventricular rhythm and AIVR** in Training's generator now use only the right ventricle and the apex as foci
+  (`escFoci`): the fascicular foci gave a narrow-looking QRS with an rsR′ in V1 and the lateral LV wall an M-shaped V1, both
+  reading as RBBB. **This changes Training too.**
+- **Final test:** Q8 AF with inferior ST depression; Q9 AIVR from the right ventricle (QS in V1, wide); Q10 atrial
+  tachycardia with LVH; Q17 wandering atrial pacemaker with non-specific ST-T changes. Checked visually.
