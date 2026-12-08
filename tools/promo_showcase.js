@@ -218,7 +218,8 @@ async function recordCourse(browser, url, name, dir) {
     window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
     window.__step = (dt) => { window.__t += dt; const cbs = q; q = []; for (const cb of cbs) cb(window.__t); };
   });
-  for (let i = 0; i < 120; i++) await pg.evaluate(() => window.__step(1000 / 32));
+  // (the tablet's lesson draws its strips over a few seconds: they are full before the recording starts)
+  for (let i = 0; i < (name === 'tabletCourse' ? 400 : 120); i++) await pg.evaluate(() => window.__step(1000 / 32));
   const cdp = await ctx.newCDPSession(pg), grab = enc(dir);
   const row = name === 'phoneCourse' ? await pg.evaluate(() => { const b = [...document.querySelectorAll('button, [role=button]')].find((e) => /^\s*4\.1/.test(e.textContent)); if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }) : null;
   if (name === 'phoneCourse' && !row) console.log('  WARNING: lesson 4.1 not found in the list');
@@ -248,7 +249,7 @@ html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; backgro
 .dev .lab { position: absolute; transform: translate(-50%, -50%); font: 700 40px/1.05 'IBM Plex Sans Condensed', sans-serif; color: #17202a; white-space: nowrap;
   text-shadow: 0 0 6px #f7f8fb, 0 0 12px #f7f8fb, 0 0 18px #f7f8fb; }
 #text { position: absolute; color: #17202a; z-index: 10; }
-#text .small { font-weight: 500; color: #5d6b78; white-space: nowrap; }
+#text .small { font-weight: 500; color: #5d6b78; }
 #text .bold { font: 700 var(--bold)/1.06 'IBM Plex Sans Condensed', sans-serif; margin-top: 12px; }
 #text .bold span { display: inline-block; }
 #logo { position: absolute; display: flex; flex-direction: column; align-items: center; left: 50%; transform: translateX(-50%); z-index: 10; }
