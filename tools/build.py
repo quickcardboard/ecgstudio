@@ -58,8 +58,9 @@ tour = (src / 'tutorial.js').read_text()   # (the interactive tutorial: the simu
 assert '</script' not in tour
 html = html.replace('/*__TOUR__*/', tour, 1)
 # the course, a prototype (src/learn.js, index.html?learn): the player, the lessons (src/learn/lessons.json) and the engine's
-# strips for them (src/learn/strips.json, tools/learn_strips.js), and Training's vocabulary (the tests' typed answers)
-for key, f in (('/*__LEARN__*/', 'learn.js'), ('/*__LEARNDATA__*/', 'learn/lessons.json'), ('/*__LEARNSTRIPS__*/', 'learn/strips.json'), ('/*__LEARNVOCAB__*/', 'training_vocab.txt')):
+# strips for them (src/learn/strips.json, tools/learn_strips.js), the final test's 12-leads from Training's generator
+# (src/learn/final.json, tools/learn_final.js + tools/learn_final_pick.js), and Training's vocabulary (the tests' typed answers)
+for key, f in (('/*__LEARN__*/', 'learn.js'), ('/*__LEARNDATA__*/', 'learn/lessons.json'), ('/*__LEARNSTRIPS__*/', 'learn/strips.json'), ('/*__LEARNFINAL__*/', 'learn/final.json'), ('/*__LEARNVOCAB__*/', 'training_vocab.txt')):
     txt = (src / f).read_text()
     if f.endswith('.json'): txt = json.dumps(json.loads(txt), ensure_ascii=False, separators=(',', ':'))
     if f.endswith('.txt'): txt = json.dumps(txt)   # (Training's vocabulary: the course's typed answers use its names and synonyms)

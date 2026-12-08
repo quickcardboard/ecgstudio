@@ -3422,6 +3422,10 @@ body.only .chips { margin-top: 0; }
       // (unit 12: the posterior wall, for tinting only: the upper (basal) half of the left ventricle's back, the part of the
       // inferior wall seen from behind that no standard lead faces)
       POSTERIOR: (c) => A.label[c] === 1 && A.phi[c] < -0.7 && A.phi[c] > -2.4 && A.zuvc[c] >= 0.5,
+      // (unit 13: the whole heart's surface, for the pericardium; the right ventricle's outflow below the pulmonary valve,
+      // the Brugada pattern's area: as the engine's brugadaMm)
+      ALL: (c) => A.label[c] >= 1 && A.label[c] <= 4,
+      RVOT: (c) => { const p = A.landmarks.PuV.c; return A.label[c] === 2 && Math.hypot(A.pos[3 * c] - p[0], A.pos[3 * c + 1] - p[1], A.pos[3 * c + 2] - p[2]) < (M.P.brugadaMm || 32); },
     };
     for (const f of ['LAD', 'LCX', 'RCA']) REGION[f] = (c) => { const vn = M.coronary.voxNode[c], r = famRoot(f); return vn >= 0 && r >= 0 && M.isDownstream(vn, r) && !(f === 'LCX' && false); };
     const HI = [0.99, 0.80, 0.30], DIM = 0.55;
@@ -3835,6 +3839,16 @@ body.only .chips { margin-top: 0; }
         const key = JSON.stringify(o || null); if (api._wk && api._wk.S === S && api._wk.key === key) return; api._wk = { S, key };
         const t = (o && (typeof o === 'string' ? o : o.type)) || '', site = o && typeof o === 'object' && o.site;
         ui.struct.wellens = site ? '' : t; S.setWellens(t || null, site ? api.siteNode(site) : undefined, (o && o.k) || 1);
+      },
+      // unit 13: electrolytes (the course's long QT among them), pericarditis, the Brugada pattern, non-specific ST-T changes;
+      // null: none of them
+      disease(o) {
+        const key = JSON.stringify(o || null); if (api._dk && api._dk.S === S && api._dk.key === key) return; api._dk = { S, key };
+        const e = (o && o.elec) || {};
+        for (const k of ['hyperK', 'hypoK', 'hypoCa', 'hyperCa', 'hypothermia', 'longQT']) if ((S.elec && S.elec[k]) || e[k]) S.setElectrolyte(k, e[k] || 0);
+        if (!!S.pericarditis !== !!(o && o.peri)) S.setPericarditis(!!(o && o.peri));
+        if (!!S.brugada !== !!(o && o.brugada)) S.setBrugada(!!(o && o.brugada));
+        if (!!S.nsstt !== !!(o && o.nsstt)) S.setNonspecificSTT(!!(o && o.nsstt));
       },
       ladMid() { const b = M.coronary.branches.LAD; return b[Math.floor(b.length * 0.3)]; },
       resize: () => resize3D(),

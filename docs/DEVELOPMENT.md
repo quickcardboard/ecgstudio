@@ -4636,3 +4636,43 @@ were rewritten (feedback "Correct: …" → "Correct. …"; explains "…: sinus
 "Inferior wall: II, III, aVF.", captions "I: left (lateral)", timebar labels, shape names "Concave: …", card criteria,
 titles such as "The ECG: what a lead sees"), the ratios 4:1 and 2:1, and the developer notes. The storyboard doc got the
 same rewrites, plus 35 more in its lesson text for units 13 and up (not built yet).
+
+## claude/beautiful-hypatia-kf0tl9 round 43: Units 13 and 14, the end of the course (course v40)
+
+The author's storyboard units 13 (electrolytes) and 14 (other causes of ST-T changes) are one unit, **Unit 13 · Electrolytes
+and other causes of ST-T changes** (lessons 13.1–13.7, the storyboard's 14.x numbered 13.4–13.7), and storyboard unit 15
+is **Unit 14 · Final test**. The author's answers (2026-12-08): hypothermia and STEMI in LBBB are not taught and not tested
+(not in the final test either); the final test's answer chips are all of Training's; the final test is a fixed, checked set
+of 20; 14.1.2 is a multiple choice; long QT is a course-only model setting.
+
+- Engine: `Sim.setElectrolyte('longQT', 1)`, the course's own long QT (`elecLongQTApd` 1.6, `elecLongQTRepW` 1.2: QT 448 ms
+  at 80/min, QTc 517). Not offered in Training or the simulator.
+- `tools/learn_strips.js`: `rhythm()` takes `peri`, `brugada`, `nsstt`; `U13RUN` (severe high potassium, low potassium, low
+  and high calcium, long QT, pericarditis, Brugada, non-specific changes at 80 and 110/min, and `full`, lesson 14.1's AF
+  with left anterior fascicular block and T wave inversion in V3–V4), each with a check; their strips and 12-leads.
+- Player (`src/learn.js`):
+  - Action potential graphs compare a condition with the normal curve (`graph.compare`: hyperK, hypoK, hypoCa, hyperCa;
+    the normal curve dashed).
+  - A step's heart can carry a condition (`cond`: electrolytes, pericarditis, Brugada, non-specific changes; `app.js`
+    `api.disease`). New tint regions `ALL` (the whole heart, the inflamed lining) and `RVOT` (Brugada).
+  - A 12-lead's `hl` can name `rhythm` (the rhythm strip), for 14.1.1.
+  - Typed answers accept Training's key extras (`same`, `neutral`, `notAsked`).
+  - The final test (`test: "final"`): 20 12-leads from `src/learn/final.json` (new placeholder `/*__LEARNFINAL__*/`, script
+    `learn-final`); every term of Training's vocabulary offered; the score by Training's four skills; a missed question
+    links the units that teach its terms; "Go to Training" (the app's module, or `app/training.html` on the website).
+- The final test's ECGs: `tools/learn_final.js` makes candidates with Training's generator, read "as is" (no artifacts, no
+  hypothermia, no LBBB with ischaemia; `ADJ` weights fill gaps in the mix); `tools/learn_final_pick.js` writes the chosen 20
+  with the course's form of each key, a hint and an explanation written in the course's words. The 20, every unit from 4 on:
+  RAE; flutter 4:1 + RBBB; recent anterior infarct (Q waves, T inversion); high potassium; sinus arrhythmia + first-degree
+  block; VT; WPW; inferior ST depression (RCA narrowing); AIVR; sinus tachycardia + LVH; AVNRT; anterior STEMI; LPFB;
+  pericarditis; Mobitz II + LAFB; low potassium; AF + non-specific changes; complete block + LBBB; evolving lateral STEMI;
+  torsades. Each was looked at, drawn as the course draws it.
+- Unit 13's test: 10 of the storyboard's two lists (high and low potassium, low and high calcium, pericarditis, pericarditis
+  or STEMI or LBBB, Brugada, long QT, inferior STEMI, non-specific changes at 110/min).
+- Unit 13's Explain screens (and 13.6.1, 13.7.1) show the stored, checked strips (`V3-hyperK`, `V2-hypoK`, `II-peri`,
+  `V1-brug`, `II-lqt`, `V5-nsstt`) beside the live heart: a live strip showed the switch from the previous screen's
+  heart at its left edge. The comparison graphs' legend sits on one line under the resting level (it covered the
+  calcium curves' plateaus).
+- The storyboard doc: units 13 and 14 under one Unit 13 (the 14.x lessons renumbered 13.4–13.7), unit 15 renumbered 14,
+  the built test selections, 14.1.2 and the decisions above; two open questions closed (the severe high-potassium strip,
+  the test 12-leads).

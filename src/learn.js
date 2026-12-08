@@ -9,6 +9,10 @@
   if (!/(^|[?&])learn\b/.test(location.search.slice(1))) return;
   const $ = (id) => document.getElementById(id);
   const DATA = JSON.parse($('learn-data').textContent), STR = JSON.parse($('learn-strips').textContent);
+  // the final test (unit 14, `test: "final"`): 20 fixed 12-leads from Training's generator, read "as is" with Training's keys
+  // (src/learn/final.json: tools/learn_final.js, tools/learn_final_pick.js); every term of Training's vocabulary is offered
+  const FIN = JSON.parse($('learn-final').textContent); Object.assign(STR.twelve, FIN.twelve);
+  for (const u of DATA.units) if (u.test === 'final') { u.final = true; u.test = FIN.items.map((it) => ({ type: 'read', ask: 'Rhythm and findings?', top: [{ twelve: it.id }], key: it.key, hint: it.hint, explain: it.explain, skills: it.skills })); }
   const KEY = 'ecgstudio.learn';
   document.body.classList.add('learn', 'lay-home');
 
@@ -220,6 +224,12 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 #learn .l-unit.fold .l-row { display: none; }
 #learn .l-unit h3 .chev { flex: none; color: var(--muted); font-size: 12px; }
 #learn .l-score { font: 600 40px/1 var(--font-display); margin: 8px 0 4px; }
+/* the final test's score by skill (Training's four): a name, a bar, the count */
+#learn .l-skills { display: grid; gap: 6px; margin: 8px 0 10px; }
+#learn .l-skills .r { display: grid; grid-template-columns: 92px 1fr 48px; align-items: center; gap: 8px; font-size: 14px; }
+#learn .l-skills .b { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+#learn .l-skills .b i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+#learn .l-skills .v { text-align: right; opacity: .8; font-variant-numeric: tabular-nums; }
 #learn .l-miss { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); font-size: 14px; }
 #learn .l-miss button { margin-top: 8px; font: 600 13px/1 var(--font-ui); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
 #learn .l-card { font: 600 21px/1.2 var(--font-display); margin: 0 0 8px; }
@@ -399,7 +409,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     cells.push({ lead: 'II', rhythm: true, x0: 0, y0: nr * rowH, t0: layout.t0, t1: layout.t0 + span });
     paper(ctx, w, h, mm);
     for (const c of cells) {
-      if (c.rhythm) continue;
+      if (c.rhythm) { if (opts.hl && opts.hl.includes('rhythm')) { ctx.fillStyle = 'rgba(255,196,0,0.30)'; ctx.fillRect(c.x0 + 1, c.y0 + 1, w - 2, rowH - 2); } continue; }   // (lesson 14.1: 'rhythm', the rhythm strip)
       if (opts.regions) { const r = GROUPS.find((x) => x.leads.includes(c.lead)); if (r) { ctx.fillStyle = `rgba(${r.col},${opts.picked && opts.picked.has(r.name.toLowerCase()) ? 0.22 : 0.07})`; ctx.fillRect(c.x0, c.y0, COL12 * pxMs, rowH); } continue; }
       const g = opts.groups && GROUPS.find((x) => x.leads.includes(c.lead)), hl = opts.hl && opts.hl.includes(c.lead);
       if (g || hl) { ctx.fillStyle = hl ? 'rgba(255,196,0,0.30)' : `rgba(${g.col},0.16)`; ctx.fillRect(c.x0 + 1, c.y0 + 1, COL12 * pxMs - 2, rowH - 2); }
@@ -506,7 +516,46 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     for (const v of [-80, -40, 0]) ctx.fillText(`${v} mV`, 4 * dpr, yLab(v) - 7 * dpr);
   }
   // the AP graph: live (the ringed cell), or a whole fixed curve
+  // unit 13: the action potential with an electrolyte change, drawn over the normal one (dashed): high potassium (resting
+  // level higher, a smaller upstroke, a faster, steeper repolarization), low potassium (slow, with a long tail), low and high
+  // calcium (a longer or shorter plateau)
+  const AP_VAR = {
+    normal: { apd: 280, rw: 90, rest: -85, peak: 25 },
+    hyperK: { apd: 215, rw: 45, rest: -72, peak: 12, col: '#ffd166', label: 'high potassium' },
+    hypoK: { apd: 300, rw: 150, rest: -85, peak: 25, tail: 0.25, col: '#7fd1ff', label: 'low potassium' },
+    hypoCa: { apd: 390, rw: 90, rest: -85, peak: 25, col: '#7fd1ff', label: 'low calcium' },
+    hyperCa: { apd: 200, rw: 90, rest: -85, peak: 25, col: '#ffd166', label: 'high calcium' },
+  };
+  function vmVar(s, o) {
+    const { apd, rw, rest, peak } = o;
+    if (s < 0) return rest;
+    if (s < 2) return rest + ((peak - rest) * s) / 2;
+    if (s < 12) return peak - ((peak - 5) * (s - 2)) / 10;
+    const p3 = apd - 0.35 * rw;
+    if (s < p3) return 5 - (15 * (s - 12)) / Math.max(1, p3 - 12);
+    const e = apd + 0.35 * rw, f = o.tail || 0;
+    if (s < e) { const k = (s - p3) / (e - p3), m = rest + 10 * f * 2; return -10 + (m + 10) * (1 - Math.cos(Math.PI * k)) / 2; }
+    if (f) { const k = Math.min(1, (s - e) / 160); return rest + 20 * f * (1 - k) * (1 - k); }
+    return rest;
+  }
+  function drawAPCompare(cv, g) {
+    const { w, h, dpr } = fit(cv); if (!w) return; const ctx = cv.getContext('2d');
+    const top = 14 * dpr, bot = h - 18 * dpr, Y = (v) => top + (35 - v) / 130 * (bot - top);
+    graphFrame(ctx, w, h, dpr, Y);
+    const x0 = -60, span = 680, X = (t) => ((t - x0) / span) * w;
+    const curve = (o, col, dash, wd) => { ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = wd * dpr; ctx.beginPath(); for (let t = x0; t <= x0 + span; t += 1) { const x = X(t), y = Y(vmVar(t, o)); if (t === x0) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke(); ctx.setLineDash([]); };
+    curve(AP_VAR.normal, 'rgba(242,169,187,0.75)', [6 * dpr, 5 * dpr], 2);
+    const names = [].concat(g.compare || []);
+    names.forEach((k) => curve(AP_VAR[k], AP_VAR[k].col, [], 2.6));
+    ctx.font = `600 ${11.5 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; ctx.textBaseline = 'alphabetic';
+    // (the legend on one line under the resting level, right-aligned: clear of every curve)
+    const leg = [['normal', 'rgba(242,169,187,0.9)'], ...names.map((k) => [AP_VAR[k].label, AP_VAR[k].col])];
+    let lx = w - 6 * dpr; ctx.textAlign = 'right';
+    for (const [t, c] of leg.reverse()) { ctx.fillStyle = c; ctx.fillText(t, lx, h - 4 * dpr); lx -= ctx.measureText(t).width + 14 * dpr; }
+    ctx.textAlign = 'left';
+  }
   function drawAP(cv, g, live) {
+    if (g.compare) { drawAPCompare(cv, g); return; }
     const { w, h, dpr } = fit(cv); if (!w) return; const ctx = cv.getContext('2d');
     const top = 14 * dpr, bot = h - 18 * dpr, Y = (v) => top + (35 - v) / 130 * (bot - top);
     graphFrame(ctx, w, h, dpr, Y);
@@ -581,7 +630,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   let L = null;   // window.ECGStudioApp.learn
   const run = { pace: null, lastPace: -1e9, stop: null, beatT0: 0, rings: [], view: null, key: {} };
   const DEF = { view: null, focus: null, labels: false, tint: null, valves: null, fibrous: false, translucent: false, vessels: null, arteries: null, leads: null, speed: 1, paused: false, quiet: false, rate: 80, pace: null, every: 1000, ring: [], beat: null, stop: null, rhythm: null, pac: null, pvc: null, block: null, escape: null, ap: false,
-    atria: null, hyp: null, isch: null, wellens: null, timebar: null };   // (units 10-11: the atria's size, the hypertrophied heart, ischaemia, Wellens, the time bar)
+    atria: null, hyp: null, isch: null, wellens: null, timebar: null, cond: null };   // (units 10-11: the atria's size, the hypertrophied heart, ischaemia, Wellens, the time bar)
   function tintSpec(t) {
     if (!t) return null;
     if (Array.isArray(t)) return t.length ? t : null;
@@ -642,6 +691,8 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     if (ch('atria', eff.atria)) L.atrialSize(eff.atria);
     if (ch('isch', eff.isch)) { L.ischemia(eff.isch); if (tb.el) showTime(L.ischH || 0); }
     if (ch('wellens', eff.wellens)) L.wellens(eff.wellens);
+    // unit 13: { elec: { hyperK, hypoK, hypoCa, hyperCa, longQT: level }, peri, brugada, nsstt }
+    if (ch('cond', eff.cond)) L.disease(eff.cond);
     if (ch('timebar', eff.timebar)) timeBar(eff.timebar);
     // premature atrial beats (unit 5): { cell, every: one after every n-th sinus beat }
     if (ch('pac', eff.pac)) run.pacs = eff.pac ? { cell: siteCell(eff.pac.cell), every: eff.pac.every || 4, n: 0, last: L.sim.tAct[L.sanCell()] } : null;
@@ -817,7 +868,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   // the heart always has the top half (phones and upright tablets: the author's rule, 2026-12-04); the sheet's text, strip
   // or graph and buttons the bottom half. P.overflow marks a step whose content does not fit there (it scrolls)
   function fitHeart() { P.overflow = E.body.scrollHeight > E.body.clientHeight + 1; }
-  function clearSheet() { E.body.innerHTML = ''; E.btns.innerHTML = ''; view.strip = view.graph = null; view.paperBox = false; view.fixed = []; }
+  function clearSheet() { root.querySelectorAll('.l-modal').forEach((m) => m.remove()); E.body.innerHTML = ''; E.btns.innerHTML = ''; view.strip = view.graph = null; view.paperBox = false; view.fixed = []; }
   // paper drawn from the fixed strips (unit 4): on top of the screen instead of the heart (layout S), or at the bottom of
   // the sheet; redrawn when the screen changes size
   function fixedCanvas(spec, into, cls) {
@@ -1204,7 +1255,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   const REGS = [{ id: 'septal', name: 'Septal', col: '#1aa6c8' }, { id: 'anterior', name: 'Anterior', col: '#d99a00' }, { id: 'lateral', name: 'Lateral', col: '#1f9d55' }, { id: 'inferior', name: 'Inferior', col: '#2f63f0' }];
   const regName = (ids) => ids.map((r) => REGS.find((x) => x.id === r).name.toLowerCase()).join(', ');
   const fId = (f) => (typeof f === 'string' ? f : f.id);
-  const unitVocab = (u) => new Set(DATA.units.filter((x) => x.id <= u.id).flatMap((x) => x.vocab || []));
+  const unitVocab = (u) => (u.final ? new Set(VOCAB.map((t) => t.id)) : new Set(DATA.units.filter((x) => x.id <= u.id).flatMap((x) => x.vocab || [])));   // (the final test: all of Training's)
   function readQuestion(q, u, go) {
     const voc = unitVocab(u), R = { q, typed: '', picked: q.given ? [q.given] : [], regs: {}, phase: 'answer', voc, hasFind: VOCAB.some((t) => t.kind === 'finding' && voc.has(t.id)), intro: !prog.readIntro };
     layout('K'); P.read = R; R.top = q.top ? q.top.map((x) => ({ ...x })) : null; topPaper(R.top); E.btns.innerHTML = '';
@@ -1297,7 +1348,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       if (typing) {   // (the suggestions take the chips' place while typing)
         const { list, qn } = suggestions();
         if (qn.replace(/ /g, '').length < 2) slot.appendChild(el('span', 'prompt', 'one more letter…'));
-        else if (!list.length) slot.appendChild(el('span', 'prompt', `No ${kind} from the lessons so far starts with “${R.typed}”`));
+        else if (!list.length) slot.appendChild(el('span', 'prompt', `No ${kind} ${u.final ? '' : 'from the lessons so far '}starts with “${R.typed}”`));
         for (const { t, via } of list) { const b = el('button', 'sug', t.name); b.type = 'button'; b.dataset.id = t.id; if (via) b.appendChild(el('small', '', via)); b.addEventListener('click', () => pick(t.id)); slot.appendChild(b); }
       } else if (!R.picked.length) slot.appendChild(el('span', 'prompt', R.hasFind ? 'Name the rhythm, then each finding you see.' : 'Name the rhythm.'));
       else chips(true);
@@ -1324,20 +1375,23 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       // (unit 11: a finding of the key with lead groups, { id, regions, ok, any }: right with every region of `regions` (any
       // one of them with any: diffuse ST depression) and none outside `regions` and `ok`)
       const regOk = (f) => { if (typeof f === 'string' || !R.regs[f.id]) return true; const p = R.regs[f.id], allow = [...(f.regions || []), ...(f.ok || [])]; return (f.any ? p.length > 0 : (f.regions || []).every((r) => p.includes(r))) && p.every((r) => allow.includes(r)); };
-      const ok = [k.rhythm, ...(k.alt || [])].includes(rh) && [want, ...(k.altFindings || [])].some((w) => w.every((id) => fs.includes(id)) && fs.every((id) => w.includes(id) || (k.optional || []).includes(id)))
+      // (the final test's keys are Training's: `same`, a rhythm named instead of the key's, full credit; `neutral` and `notAsked`,
+      // findings that neither count nor cost)
+      const extra = [...(k.optional || []), ...(k.neutral || []), ...(k.notAsked || []).map((x) => x.id)];
+      const ok = [k.rhythm, ...(k.alt || []), ...(k.same || [])].includes(rh) && [want, ...(k.altFindings || [])].some((w) => w.every((id) => fs.includes(id)) && fs.every((id) => w.includes(id) || extra.includes(id)))
         && (k.findings || []).every(regOk);
       P.checked = true; if (ok) P.score++; else P.misses.push(q);
       R.phase = 'result'; showResult(ok, rh, fs);
     }
     function showResult(ok, rh, fs) {
       E.body.innerHTML = '';   // (the sheet keeps its height: the ECG keeps its size)
-      const k = q.key, res = el('div', 'l-res'), right = [k.rhythm, ...(k.alt || [])];
+      const k = q.key, res = el('div', 'l-res'), right = [k.rhythm, ...(k.alt || []), ...(k.same || [])], extra = [...(k.optional || []), ...(k.neutral || []), ...(k.notAsked || []).map((x) => x.id)];
       res.appendChild(el('p', `l-verdict ${ok ? 'ok' : 'no'}`, ok ? 'Correct.' : 'Not quite.'));
       const keyF = (id) => (k.findings || []).find((f) => fId(f) === id);
       const chips = (ids, cls, nm = chipName) => { const c = el('div', 'chips'); for (const id of ids) c.appendChild(el('span', `achip ${cls(id)}`, nm(id))); return c; };
       res.appendChild(el('h4', '', 'Your answer'));
       const regGood = (id) => { const f = keyF(id); if (!f || typeof f === 'string' || !R.regs[id]) return true; const p = R.regs[id], allow = [...(f.regions || []), ...(f.ok || [])]; return (f.any ? p.length > 0 : (f.regions || []).every((r) => p.includes(r))) && p.every((r) => allow.includes(r)); };
-      res.appendChild(chips([rh, ...fs], (id) => (id === rh ? (right.includes(id) ? 'ok' : 'bad') : ((keyF(id) || (k.optional || []).includes(id) || (k.altFindings || []).some((w) => w.includes(id))) && regGood(id)) ? 'ok' : 'bad')));
+      res.appendChild(chips([rh, ...fs], (id) => (id === rh ? (right.includes(id) ? 'ok' : 'bad') : ((keyF(id) || extra.includes(id) || (k.altFindings || []).some((w) => w.includes(id))) && regGood(id)) ? 'ok' : 'bad')));
       if (!ok) { res.appendChild(el('h4', '', 'The answer')); res.appendChild(chips([k.rhythm, ...(k.findings || []).map(fId)], () => 'ok', (id) => { const f = keyF(id); return f && typeof f !== 'string' && f.regions ? `${BY_ID[id].name}, ${f.any ? `any of ${regName(f.regions)}` : regName(f.regions)}` : BY_ID[id].name; })); }
       if (q.explain) res.appendChild(el('p', 'l-text', q.explain));
       E.body.appendChild(res);
@@ -1362,7 +1416,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   function testHeartRestore() { const q = P.unit.test[P.qi]; run.key.tint = run.key.valves = run.key.arteries = run.key.leads = null; applyHeart(testHeart(q), {}); }
   function testQuestion() {
     const u = P.unit, q = u.test[P.qi]; clearSheet(); L.onTap(null);
-    bar(`Unit ${u.id} test`, `Question ${P.qi + 1} of ${u.test.length}`);
+    bar(u.final ? 'Final test' : `Unit ${u.id} test`, `Question ${P.qi + 1} of ${u.test.length}`);
     E.dots.innerHTML = '';
     P.answer = null; P.checked = false;
     const done = (ok, rightText) => {
@@ -1437,23 +1491,38 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   }
   function testScore() {
     const u = P.unit, n = u.test.length; clearSheet(); topPaper(null); layout('E');
-    bar(`Unit ${u.id} test`, 'Score');
+    bar(u.final ? 'Final test' : `Unit ${u.id} test`, 'Score');
     prog.tests[u.id] = Math.max(prog.tests[u.id] || 0, P.score); save();
     E.body.appendChild(el('div', 'l-kind', u.title));
     E.body.appendChild(el('div', 'l-score', `${P.score} / ${n}`));
+    if (u.final) {   // (the final test: the score by Training's four skills, then on to Training)
+      const sk = el('div', 'l-skills');
+      for (const [k, name] of [['rhythm', 'Rhythm'], ['conduction', 'Conduction'], ['ischemia', 'Ischemia'], ['conditions', 'Conditions']]) {
+        const qs = u.test.filter((q) => (q.skills || []).includes(k)); if (!qs.length) continue;
+        const got = qs.filter((q) => !P.misses.includes(q)).length, r = el('div', 'r'), b = el('i'); b.style.width = `${Math.round(got / qs.length * 100)}%`;
+        r.append(el('span', 'n', name), el('span', 'b'), el('span', 'v', `${got} / ${qs.length}`)); r.children[1].appendChild(b); sk.appendChild(r);
+      }
+      E.body.appendChild(sk);
+      E.body.appendChild(el('p', 'l-text', 'Keep practising in Training. Its ECGs are new every time, and they get harder as you improve.'));
+    }
     E.body.appendChild(el('p', 'l-note', P.misses.length ? 'To revisit:' : 'All correct.'));
     for (const q of P.misses) {
       const m = el('div', 'l-miss'); m.appendChild(el('div', '', q.type === 'read' ? `12-lead: ${[q.key.rhythm, ...(q.key.findings || []).map(fId)].map((id) => BY_ID[id].name).join(', ')}` : q.ask));
       const l = allLessons.find((x) => x.lesson.id === q.lesson);
+      // (the final test: the unit that teaches each missed term)
+      if (u.final) for (const id of [q.key.rhythm, ...(q.key.alt || []), ...(q.key.findings || []).map(fId)]) { const tu = DATA.units.find((x) => (x.vocab || []).includes(id)); if (tu && !m.querySelector(`[data-u="${tu.id}"]`)) m.appendChild(Object.assign(button(`Unit ${tu.id} · ${tu.title}`, () => startLesson(tu.lessons[0].id)), { className: '' })).dataset.u = tu.id; }
       if (l) m.appendChild(Object.assign(button(`Lesson ${q.lesson} · ${l.lesson.title}`, () => startLesson(q.lesson)), { className: '' }));
       E.body.appendChild(m);
     }
     E.btns.appendChild(button('Lessons', home));
     const nu = DATA.units.find((x) => x.id === u.id + 1);
     if (nu) E.btns.appendChild(button(`Start unit ${nu.id}`, () => startLesson(nu.lessons[0].id), true));
+    if (u.final) E.btns.appendChild(button('Go to Training', goTraining, true));
   }
 
   // ------------------------------------------------------------------ home: the lesson list
+  // Training: in the app, its module (the shell switches); on the website, its page
+  function goTraining() { if (window.ECGInApp && window.ECGInApp.active) window.ECGInApp.go('training'); else location.href = 'app/training.html'; }
   function home() {
     P.mode = 'home'; clearSheet(); topPaper(null); L && L.onTap(null); run.rings = []; run.pace = null; run.stop = null; timeBar(null);
     layout('home'); bar('Learn', 'ECG course · prototype');
@@ -1490,13 +1559,13 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
         r.dataset.at = `l${l.id}`; r.addEventListener('click', () => startLesson(l.id)); box.appendChild(r);
       }
       if (u.test) {
-        const r = el('button', 'l-row test'); r.type = 'button'; r.appendChild(el('span', 'n', '✎')); r.appendChild(el('span', 't', `Unit ${u.id} test`));
+        const r = el('button', 'l-row test'); r.type = 'button'; r.appendChild(el('span', 'n', '✎')); r.appendChild(el('span', 't', u.final ? 'Final test' : `Unit ${u.id} test`));
         r.appendChild(el('span', 's', prog.tests[u.id] !== undefined ? `${prog.tests[u.id]} / ${u.test.length}` : `${u.test.length} questions`));
         r.dataset.at = `t${u.id}`; r.addEventListener('click', () => startTest(u.id)); box.appendChild(r);
       }
       h.appendChild(box);
     }
-    const pr = el('p', 'l-proto'); pr.innerHTML = 'Prototype of units 1–4. <a href="?">Open the simulator</a>';
+    const pr = el('p', 'l-proto'); pr.innerHTML = 'Prototype of the course. <a href="?">Open the simulator</a>';
     h.appendChild(pr);
     E.body.appendChild(h);
     // back at the lesson or test just left, in the middle of the list (the author, 2026-12-06), not at the top
@@ -1516,7 +1585,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     clearInterval(wait); L = window.ECGStudioApp.learn;
     // (where: the step or test question the student is on, for a reload after the browser took the 3D view back, src/app.js)
     const where = () => (P.mode === 'lesson' ? { lesson: cur().lesson.id, si: P.si } : P.mode === 'test' ? { test: P.unit.id, qi: P.qi, score: P.score, misses: P.misses.map((q) => P.unit.test.indexOf(q)) } : {});
-    window.ECGLearn = { P, run, start: startLesson, test: startTest, testQ: (i) => { P.qi = i; testQuestion(); }, home, data: DATA, where };   // (for tests)
+    window.ECGLearn = { P, run, start: startLesson, test: startTest, testQ: (i) => { P.qi = i; testQuestion(); }, score: testScore, home, data: DATA, where };   // (for tests)
     const m = /(?:^|[?&])lesson=([\d.]+)/.exec(location.search), tm = /(?:^|[?&])test=(\d+)/.exec(location.search);
     let back = null; try { back = JSON.parse(sessionStorage.getItem('learnResume') || 'null'); sessionStorage.removeItem('learnResume'); } catch (e) { back = null; }
     if (back && back.lesson) startLesson(back.lesson, back.si || 0);
