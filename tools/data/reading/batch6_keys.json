@@ -1,0 +1,970 @@
+[
+ {
+  "n": "01",
+  "recipe": {
+   "rhythm": "sinusArr",
+   "abn": [
+    {
+     "k": "wpw"
+    }
+   ],
+   "seed": 359300,
+   "rate": 72,
+   "sa": [
+    0.15,
+    5536
+   ]
+  },
+  "key": {
+   "rhythm": "sinusArr",
+   "alt": [
+    "sinusBrady",
+    "sinusTachy"
+   ],
+   "findings": [
+    {
+     "id": "wpw",
+     "skill": "conduction"
+    }
+   ],
+   "optional": [
+    "rad",
+    "twi"
+   ],
+   "same": [
+    "sinus"
+   ],
+   "neutral": [
+    "rbbb",
+    "lbbb",
+    "ivcd"
+   ]
+  },
+  "checks": [
+   "wpw: PR 58, QRS 147, upstroke 83"
+  ],
+  "lines": {
+   "rhythm": "A normal P before every QRS with a constant PR, but the RR lengthens and shortens gradually with breathing (more than 120 ms apart): sinus arrhythmia, a normal finding.",
+   "wpw": "Short PR, slurred delta wave and broad QRS: WPW pattern.",
+   "twi": "T wave inversion in II, III, aVF: also true on this ECG."
+  },
+  "rating": 1508,
+  "link": "r=72&sar=0.15-5536&s=ap",
+  "m": {
+   "rate": 71,
+   "pr": 58,
+   "qrs": 147,
+   "qtc": 500,
+   "axis": 99
+  }
+ },
+ {
+  "n": "02",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "rae"
+    },
+    {
+     "k": "saBlock"
+    }
+   ],
+   "seed": 8146,
+   "rate": 91
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "rae",
+     "skill": "conditions"
+    },
+    {
+     "id": "saBlock",
+     "skill": "rhythm"
+    }
+   ],
+   "optional": []
+  },
+  "checks": [
+   "rae: P in II 0.387 mV",
+   "SA exit block: 5 pauses of 2\u00d7 the sinus cycle (665 ms)"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "rae": "P taller than 2.5 mm in II: right atrial enlargement.",
+   "saBlock": "Whole P\u2013QRS complexes drop out; each pause is twice the P\u2013P interval: sinoatrial exit block."
+  },
+  "rating": 1750,
+  "link": "r=91&b=SAN.sa-exit&s=rae",
+  "m": {
+   "rate": 61,
+   "pr": 115,
+   "qrs": 79,
+   "qtc": null,
+   "axis": 16
+  }
+ },
+ {
+  "n": "03",
+  "recipe": {
+   "rhythm": "vt",
+   "abn": [],
+   "seed": 720905,
+   "rate": 72,
+   "art": {
+    "kinds": [
+     "mains",
+     "tremor"
+    ],
+    "el": {
+     "tremor": "V6"
+    },
+    "level": 0.85
+   }
+  },
+  "key": {
+   "rhythm": "vt",
+   "alt": [],
+   "findings": [],
+   "optional": []
+  },
+  "checks": [],
+  "lines": {
+   "rhythm": "Regular broad-complex tachycardia without related P waves: ventricular tachycardia."
+  },
+  "rating": 1605,
+  "link": "r=72&a=vt",
+  "m": {
+   "rate": 182,
+   "pr": null,
+   "qrs": null,
+   "qtc": null,
+   "axis": null
+  }
+ },
+ {
+  "n": "04",
+  "recipe": {
+   "rhythm": "flutter",
+   "abn": [
+    {
+     "k": "lvh"
+    },
+    {
+     "k": "pvc"
+    }
+   ],
+   "seed": 412360,
+   "rate": 63
+  },
+  "key": {
+   "rhythm": "flutter",
+   "alt": [],
+   "findings": [
+    {
+     "id": "lvh",
+     "skill": "conditions"
+    },
+    {
+     "id": "pvc",
+     "skill": "rhythm"
+    }
+   ],
+   "optional": [
+    "lvhStrain",
+    "twi"
+   ]
+  },
+  "checks": [
+   "lvh: Sokolow 5.24",
+   "pvc: 2 ectopic beats (2 wide, 2 premature)"
+  ],
+  "lines": {
+   "rhythm": "Sawtooth flutter waves at about 300/min, every fifth one conducted: atrial flutter with 5:1 block.",
+   "lvh": "S in V1 plus R in V5/V6 \u2265 35 mm: left ventricular hypertrophy.",
+   "pvc": "An early, wide, bizarre QRS with no P wave before it and a full compensatory pause: premature ventricular complexes.",
+   "twi": "T wave inversion in I, aVL, V5, V6: also true on this ECG."
+  },
+  "rating": 1783,
+  "link": "r=63&a=flutter&v=63&s=lvh",
+  "m": {
+   "rate": 58,
+   "pr": null,
+   "qrs": 88,
+   "qtc": null,
+   "axis": 21
+  }
+ },
+ {
+  "n": "05",
+  "recipe": {
+   "rhythm": "idioventricular",
+   "abn": [],
+   "seed": 479713,
+   "rate": 72,
+   "esc": {
+    "rate": 26,
+    "focus": "apex"
+   }
+  },
+  "key": {
+   "rhythm": "idioventricular",
+   "alt": [],
+   "findings": [],
+   "optional": [
+    "sinusPause"
+   ],
+   "neutral": [
+    "lad",
+    "rad",
+    "ead",
+    "lbbb",
+    "rbbb",
+    "ivcd"
+   ]
+  },
+  "checks": [],
+  "lines": {
+   "rhythm": "No P waves (sinus arrest); regular wide QRS at 26/min (20\u201340): ventricular escape (idioventricular) rhythm. The QRS shape shows where it starts: here the LV apex, with QS waves inferiorly and a superior axis."
+  },
+  "rating": 1376,
+  "link": "r=72&b=SAN.arrest,HIS.complete",
+  "m": {
+   "rate": 26,
+   "pr": null,
+   "qrs": 143,
+   "qtc": null,
+   "axis": null
+  }
+ },
+ {
+  "n": "06",
+  "recipe": {
+   "rhythm": "af",
+   "abn": [
+    {
+     "k": "hypoCa"
+    },
+    {
+     "k": "pvc"
+    }
+   ],
+   "seed": 664680,
+   "rate": 105
+  },
+  "key": {
+   "rhythm": "af",
+   "alt": [],
+   "findings": [
+    {
+     "id": "hypoCa",
+     "skill": "conditions",
+     "adv": 1700
+    },
+    {
+     "id": "pvc",
+     "skill": "rhythm"
+    }
+   ],
+   "optional": [
+    "longqt"
+   ]
+  },
+  "checks": [
+   "hypoCa: QTc 917",
+   "pvc: 2 ectopic beats (2 wide, 2 premature)"
+  ],
+  "lines": {
+   "rhythm": "Irregularly irregular, no P waves, ventricular rate 60\u2013100: atrial fibrillation with a controlled ventricular response.",
+   "hypoCa": "Long QTc from a long, flat ST segment with a normal T wave: hypocalcemia.",
+   "pvc": "An early, wide, bizarre QRS with no P wave before it and a full compensatory pause: premature ventricular complexes."
+  },
+  "rating": 1816,
+  "link": "r=105&a=af&v=105&s=fib,hypoCa",
+  "m": {
+   "rate": 89,
+   "pr": null,
+   "qrs": 79,
+   "qtc": null,
+   "axis": 33
+  }
+ },
+ {
+  "n": "07",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "lbbb"
+    },
+    {
+     "k": "pac"
+    }
+   ],
+   "seed": 312231,
+   "rate": 84,
+   "art": {
+    "kinds": [
+     "tremor"
+    ],
+    "el": {
+     "tremor": "V2"
+    },
+    "level": 0.83
+   }
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "lbbb",
+     "skill": "conduction"
+    }
+   ],
+   "optional": [
+    "pac"
+   ],
+   "notAsked": [
+    {
+     "id": "pac",
+     "site": null,
+     "what": null,
+     "reason": "beats",
+     "detail": "2 of 2"
+    }
+   ]
+  },
+  "checks": [
+   "lbbb: QRS 124 ms",
+   "pac: 2 ectopic beats (2 wide, 2 premature)",
+   "not asked (pac): pac: ectopic beats did not show as planned (2 of 2)"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "lbbb": "QRS \u2265 120 ms, broad notched R in I and V6, deep QS in V1: LBBB."
+  },
+  "rating": 1564,
+  "link": "r=84&b=LBB.complete",
+  "m": {
+   "rate": 87,
+   "pr": 130,
+   "qrs": 124,
+   "qtc": null,
+   "axis": 83
+  }
+ },
+ {
+  "n": "08",
+  "recipe": {
+   "rhythm": "af",
+   "abn": [
+    {
+     "k": "lafb"
+    }
+   ],
+   "seed": 329693,
+   "rate": 94
+  },
+  "key": {
+   "rhythm": "af",
+   "alt": [],
+   "findings": [
+    {
+     "id": "lafb",
+     "skill": "conduction"
+    }
+   ],
+   "optional": [
+    "poorR",
+    "lad"
+   ]
+  },
+  "checks": [
+   "lafb: axis -57\u00b0"
+  ],
+  "lines": {
+   "rhythm": "Irregularly irregular, no P waves, ventricular rate 60\u2013100: atrial fibrillation with a controlled ventricular response.",
+   "lafb": "Axis beyond \u221245\u00b0 with qR in aVL and rS in II, III, aVF: left anterior fascicular block."
+  },
+  "rating": 1508,
+  "link": "r=94&a=af&v=94&b=LAF.complete&s=fib",
+  "m": {
+   "rate": 86,
+   "pr": null,
+   "qrs": 81,
+   "qtc": null,
+   "axis": -57
+  }
+ },
+ {
+  "n": "09",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "peri"
+    }
+   ],
+   "seed": 829222,
+   "rate": 82,
+   "art": {
+    "kinds": [
+     "mains"
+    ],
+    "el": {},
+    "level": 0.17
+   }
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "pericarditis",
+     "skill": "conditions"
+    }
+   ],
+   "optional": [
+    "qwaves"
+   ]
+  },
+  "checks": [
+   "peri: ST up in II III aVF V3 V4 V5, aVR -0.23, PR II -0.9, aVR 0.9 mm"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "pericarditis": "Diffuse concave ST elevation with PR depression and ST depression in aVR: pericarditis.",
+   "qwaves": "Q waves in III, aVF: also true on this ECG."
+  },
+  "rating": 1520,
+  "link": "r=82&s=peri",
+  "m": {
+   "rate": 82,
+   "pr": 125,
+   "qrs": 83,
+   "qtc": 407,
+   "axis": 3
+  }
+ },
+ {
+  "n": "10",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "pac"
+    },
+    {
+     "k": "lpfb"
+    }
+   ],
+   "seed": 843046,
+   "rate": 65,
+   "art": {
+    "kinds": [
+     "wander"
+    ],
+    "el": {
+     "wander": "V3"
+    },
+    "level": 0.43
+   },
+   "pre": "lpfb"
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "pac",
+     "skill": "rhythm"
+    },
+    {
+     "id": "lpfb",
+     "skill": "conduction"
+    }
+   ],
+   "optional": [
+    "poorR",
+    "twi",
+    "rad"
+   ]
+  },
+  "checks": [
+   "pac: 2 ectopic beats (0 wide, 2 premature)",
+   "lpfb: axis 99\u00b0"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "pac": "An early P of another shape, a normal narrow QRS, then a less-than-compensatory pause: premature atrial complexes.",
+   "lpfb": "Right axis with rS in I and qR in III, no RVH: left posterior fascicular block.",
+   "twi": "T wave inversion in II, III, aVF: also true on this ECG."
+  },
+  "rating": 1880,
+  "link": "r=65&b=LPF.complete&lp=lpfb",
+  "m": {
+   "rate": 69,
+   "pr": 131,
+   "qrs": 92,
+   "qtc": null,
+   "axis": 99
+  }
+ },
+ {
+  "n": "11",
+  "recipe": {
+   "rhythm": "chb",
+   "abn": [
+    {
+     "k": "hyperK2"
+    },
+    {
+     "k": "lafb"
+    }
+   ],
+   "seed": 574970,
+   "rate": 85,
+   "avs": {
+    "site": "AVN",
+    "s": 1
+   }
+  },
+  "key": {
+   "rhythm": "chb",
+   "alt": [],
+   "findings": [
+    {
+     "id": "hyperK",
+     "skill": "conditions"
+    }
+   ],
+   "optional": [
+    "avb1",
+    "ivcd",
+    "qwaves",
+    "lafb"
+   ],
+   "notAsked": [
+    {
+     "id": "lafb",
+     "site": null,
+     "what": null,
+     "reason": "criteria",
+     "detail": "axis 42\u00b0"
+    }
+   ]
+  },
+  "checks": [
+   "hyperK2: T V2 14 mm, V3 18 mm, V4 12 mm, QRS 134 ms",
+   "not asked (lafb): lafb criteria not met (axis 42\u00b0)",
+   "as is: blind rhythm read: \"atrial fibrillation\""
+  ],
+  "lines": {
+   "rhythm": "P waves march through at their own rate, unrelated to a slow regular escape: complete AV block.",
+   "hyperK": "Peaked T waves with flattened P waves, a long PR and a wide QRS: severe hyperkalemia (K above 7). Treat now."
+  },
+  "rating": 1706,
+  "link": "r=85&hyperK=severe&b=AVN.s100,LAF.complete",
+  "m": {
+   "rate": 48,
+   "pr": null,
+   "qrs": 134,
+   "qtc": null,
+   "axis": 42
+  }
+ },
+ {
+  "n": "12",
+  "recipe": {
+   "rhythm": "mobitz1",
+   "abn": [
+    {
+     "k": "rbbb"
+    }
+   ],
+   "seed": 17401,
+   "rate": 63,
+   "avs": {
+    "site": "AVN",
+    "s": 0.7
+   },
+   "pre": "rbbb"
+  },
+  "key": {
+   "rhythm": "mobitz1",
+   "alt": [],
+   "findings": [
+    {
+     "id": "rbbb",
+     "skill": "conduction"
+    }
+   ],
+   "optional": [
+    "avb1",
+    "twi"
+   ]
+  },
+  "checks": [
+   "AV conduction (engine): mobitz1",
+   "rbbb: QRS 145 ms"
+  ],
+  "lines": {
+   "rhythm": "PR lengthens beat by beat until a P is not conducted: Mobitz I.",
+   "rbbb": "QRS \u2265 120 ms, rsR\u2032 in V1 and a broad S in I and V6: RBBB."
+  },
+  "rating": 1563,
+  "link": "r=63&b=AVN.s70,RBB.complete&lp=rbbb",
+  "m": {
+   "rate": 44,
+   "pr": null,
+   "qrs": 145,
+   "qtc": null,
+   "axis": -7
+  }
+ },
+ {
+  "n": "13",
+  "recipe": {
+   "rhythm": "vf",
+   "abn": [],
+   "seed": 16289,
+   "rate": 72
+  },
+  "key": {
+   "rhythm": "vf",
+   "alt": [],
+   "findings": [],
+   "optional": []
+  },
+  "checks": [],
+  "lines": {
+   "rhythm": "Chaotic, irregular deflections with no identifiable QRS complexes: ventricular fibrillation. Defibrillate."
+  },
+  "rating": 1304,
+  "link": "r=72&a=vf",
+  "m": {
+   "rate": null,
+   "pr": null,
+   "qrs": null,
+   "qtc": null,
+   "axis": null
+  }
+ },
+ {
+  "n": "14",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "brugada"
+    }
+   ],
+   "seed": 331038,
+   "rate": 77
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "brugada",
+     "skill": "conditions"
+    }
+   ],
+   "optional": []
+  },
+  "checks": [
+   "brugada: coved ST in V1 V2"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "brugada": "Coved ST elevation \u2265 2 mm in V1\u2013V2 into a negative T: Brugada pattern."
+  },
+  "rating": 1486,
+  "link": "r=77&s=brugada",
+  "m": {
+   "rate": 77,
+   "pr": 122,
+   "qrs": 80,
+   "qtc": 460,
+   "axis": 22
+  }
+ },
+ {
+  "n": "15",
+  "recipe": {
+   "rhythm": "avnrt",
+   "abn": [],
+   "seed": 242330,
+   "rate": 72
+  },
+  "key": {
+   "rhythm": "avnrt",
+   "alt": [
+    "svt",
+    "flutter",
+    "avrt"
+   ],
+   "findings": [],
+   "optional": []
+  },
+  "checks": [],
+  "lines": {
+   "rhythm": "Regular narrow tachycardia under 200 with no visible P: AVNRT."
+  },
+  "rating": 1398,
+  "link": "r=72&a=avnrt",
+  "m": {
+   "rate": 174,
+   "pr": null,
+   "qrs": 74,
+   "qtc": null,
+   "axis": 25
+  }
+ },
+ {
+  "n": "16",
+  "recipe": {
+   "rhythm": "sinusTachy",
+   "abn": [
+    {
+     "k": "rbbb"
+    }
+   ],
+   "seed": 421360,
+   "rate": 112,
+   "pre": "rbbb"
+  },
+  "key": {
+   "rhythm": "sinusTachy",
+   "alt": [
+    "sinus",
+    "svt"
+   ],
+   "findings": [
+    {
+     "id": "rbbb",
+     "skill": "conduction"
+    }
+   ],
+   "optional": [
+    "twi",
+    "qwaves"
+   ],
+   "neutral": [
+    "avb1"
+   ]
+  },
+  "checks": [
+   "rbbb: QRS 145 ms"
+  ],
+  "lines": {
+   "rhythm": "A P before every QRS, rate over 100: sinus tachycardia.",
+   "rbbb": "QRS \u2265 120 ms, rsR\u2032 in V1 and a broad S in I and V6: RBBB.",
+   "qwaves": "Q waves in III, aVF: also true on this ECG."
+  },
+  "rating": 1420,
+  "link": "r=112&b=RBB.complete&lp=rbbb",
+  "m": {
+   "rate": 112,
+   "pr": 132,
+   "qrs": 145,
+   "qtc": 486,
+   "axis": -18
+  }
+ },
+ {
+  "n": "17",
+  "recipe": {
+   "rhythm": "sinusTachy",
+   "abn": [
+    {
+     "k": "hypoK"
+    }
+   ],
+   "seed": 64561,
+   "rate": 110,
+   "art": {
+    "kinds": [
+     "mains"
+    ],
+    "el": {},
+    "level": 0.31
+   }
+  },
+  "key": {
+   "rhythm": "sinusTachy",
+   "alt": [
+    "sinus"
+   ],
+   "findings": [
+    {
+     "id": "hypoK",
+     "skill": "conditions"
+    }
+   ],
+   "optional": [
+    "nsstt",
+    "longqt"
+   ],
+   "neutral": [
+    "avb1"
+   ]
+  },
+  "checks": [
+   "hypoK: U waves (engine: slow terminal repolarisation)"
+  ],
+  "lines": {
+   "rhythm": "A P before every QRS, rate over 100: sinus tachycardia.",
+   "hypoK": "Flat T waves followed by prominent U waves in V2\u2013V3: hypokalemia."
+  },
+  "rating": 1614,
+  "link": "r=110&s=hypoK",
+  "m": {
+   "rate": 110,
+   "pr": 150,
+   "qrs": 77,
+   "qtc": 438,
+   "axis": 20
+  }
+ },
+ {
+  "n": "18",
+  "recipe": {
+   "rhythm": "sinusBrady",
+   "abn": [
+    {
+     "k": "nsvt"
+    }
+   ],
+   "seed": 281560,
+   "rate": 55
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "nsvt",
+     "skill": "rhythm"
+    }
+   ],
+   "optional": [
+    "pvc",
+    "couplet"
+   ]
+  },
+  "checks": [
+   "nsvt: 3 ectopic beats (3 wide, 3 premature)"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "nsvt": "A run of three or more broad complexes at over 100/min that stops by itself within 30 s: non-sustained ventricular tachycardia."
+  },
+  "rating": 1552,
+  "link": "r=55",
+  "m": {
+   "rate": 64,
+   "pr": 131,
+   "qrs": 80,
+   "qtc": null,
+   "axis": 26
+  }
+ },
+ {
+  "n": "19",
+  "recipe": {
+   "rhythm": "avrt",
+   "abn": [],
+   "seed": 389133,
+   "rate": 72
+  },
+  "key": {
+   "rhythm": "avrt",
+   "alt": [
+    "svt",
+    "flutter",
+    "avnrt"
+   ],
+   "findings": [],
+   "optional": []
+  },
+  "checks": [],
+  "lines": {
+   "rhythm": "Regular narrow tachycardia above 200 with no visible P: AVRT, not AVNRT."
+  },
+  "rating": 1502,
+  "link": "r=72&a=avrt",
+  "m": {
+   "rate": 207,
+   "pr": null,
+   "qrs": 74,
+   "qtc": null,
+   "axis": 25
+  }
+ },
+ {
+  "n": "20",
+  "recipe": {
+   "rhythm": "sinus",
+   "abn": [
+    {
+     "k": "sinusPause"
+    },
+    {
+     "k": "nsstt"
+    }
+   ],
+   "seed": 948353,
+   "rate": 95,
+   "pauseEscape": false,
+   "art": {
+    "kinds": [
+     "mains",
+     "wander"
+    ],
+    "el": {
+     "wander": "LA"
+    },
+    "level": 0.68
+   }
+  },
+  "key": {
+   "rhythm": "sinus",
+   "alt": [],
+   "findings": [
+    {
+     "id": "sinusPause",
+     "skill": "rhythm"
+    },
+    {
+     "id": "nsstt",
+     "skill": "conditions"
+    }
+   ],
+   "optional": []
+  },
+  "checks": [
+   "pause: longest P\u2013P 2648 ms (4.2\u00d7 the usual), 0 escape beat(s)",
+   "nsstt: flat T in V5 V6"
+  ],
+  "lines": {
+   "rhythm": "Regular, a P before every QRS at a normal rate: sinus rhythm.",
+   "sinusPause": "A sudden pause with no P wave, not a multiple of the P\u2013P interval, then sinus beats resume: sinus pause.",
+   "nsstt": "Flat T waves in V5, V6, no territory, no ST depression or Q waves: non-specific ST-T changes."
+  },
+  "rating": 1964,
+  "link": "r=95&b=SAN.pause&s=nsstt",
+  "m": {
+   "rate": 74,
+   "pr": 118,
+   "qrs": 79,
+   "qtc": null,
+   "axis": 25
+  }
+ }
+]

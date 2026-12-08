@@ -1,0 +1,91 @@
+# The app: state, releases, billing
+
+The Android and iOS apps (Capacitor 8, package `com.ecgstudio.app`, project in `app/`). The history and the decisions that
+shaped them are in `docs/archive/APP_PLAN.md`, `docs/archive/PREMIUM_PLAN.md`, `docs/archive/TUTORIAL_PLAN.md` and
+`docs/archive/PLAY_LISTING.md`.
+
+## State (2026-11-28)
+
+- **Android:** version 1.1.0 (2026-12-08: the course, Round 70) built for Google Play; earlier 1.0.0–1.0.2. Training is a one-time purchase ($9.99, product id `training`); `"premium": true`
+  in `site.json` locks it everywhere except where Google Play says it is owned.
+- **iOS:** Xcode project in `app/ios` (Capacitor iOS, App Store purchases through the same plugin, the real icon and launch
+  screen, App Store signing for Release). Built on the author's Mac; not yet released.
+- **Website:** the simulator is free at ecgstudio.app. `ecgstudio.app/training` is the app's page (what the app adds, the
+  Google Play link). Training on the web is at `ecgstudio.app/app/training.html` (unlinked; locked: its unlock button
+  opens the store page). `ecgstudio.app/app/` is the app shell as a web page (`noindex`), the app's exact look in a browser.
+
+## How the app is put together
+
+- **Shell** (`src/shell.html` → `app/index.html`): the module tabs (Simulator, Training) over the left of each module's
+  header, one frame per module, billing, the back button, the first-run tutorial's hand-over between modules.
+- **Modules:** the simulator (`index.html?app`) and Training (`app/training.html?app`). `src/inapp.js` handles the app mode in
+  each (dark header, no brand or Get the app, no safe-area insets inside the shell, messages to and from the shell).
+- **Build:** `python3 tools/build.py --app` adds `app/www/` (not in git); `--app-only` (the app's `npm run build`) writes
+  only `app/www/`, so a build on the Mac leaves git clean.
+- **Offline:** local fonts in `app/www`; the Training workers come from Blob URLs; no service worker in the app.
+
+## Releases
+
+One version number: `"version"` in `app/package.json`. Android's `versionName` (`app/android/app/build.gradle`) and iOS's
+version (`tools/ios_version.js`, run by `npm run release:ios`) both read it. Raise it for releases users will notice (1.0.1
+fixes, 1.1.0 features). Build numbers count up by themselves: Android's is the workflow's run number, iOS's the UTC date and
+time (YYMMDD.HHMM).
+
+The apps carry a copy of the pages from when they were built; release both from the same `milestone-1` commit, a few fixes at
+a time (the website updates on every merge). `app-1` is kept equal to `milestone-1` (merge `origin/milestone-1` into it);
+its pushes build a debug APK.
+
+1. **Website:** merge into `milestone-1` (live in minutes).
+2. **Android:** Actions > Android app > Run workflow on `milestone-1`, "release" ticked; upload the run's AAB
+   (`ecgstudio-release-aab`) in Play Console and roll it out.
+3. **iOS, on the Mac:** `cd ~/ecgstudio && git checkout milestone-1 && git pull`, then `cd app && npm run release:ios` (sets
+   the version and a new build number); in Xcode, Product > Archive > Distribute App > App Store Connect; commit the Xcode
+   project's change (`git commit -am "iOS <version> (<build>)"`, the record of what went to Apple); in App Store Connect,
+   the new version with that build, submitted for review. Day to day, `npm run sync:ios` for the Simulator changes no file
+   in git.
+
+### Android signing: the upload key
+
+Google Play re-signs the app with its own key (Play App Signing); uploads are signed with an **upload key** that stays with
+the author and in the repository's GitHub secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` = `upload`, `ANDROID_KEY_PASSWORD`), never in the repository. If it is lost, Play support can reset it.
+How it was made: `docs/archive/APP_PLAN.md`, "Release signing".
+
+## Billing
+
+- Plugin `@capgo/native-purchases`. The shell owns it: on start and on every return to the app it lists the account's
+  purchases (Android: purchase state 1 = owned, 2 = payment pending; iOS: current entitlements) and the local prices, keeps
+  what is owned on the device (`ecgApp.ents`, for starts without a connection) and sends it to the modules (`ents`). The
+  modules ask to `buy` or `restore`; the answers are `bought` and `restored`.
+- Products by module: `PRODUCTS` in the shell (`training` → `training`). A new module adds a line.
+- **One purchase unlocks everything** (2026-12-08, same product `training`, same price): unlimited Training and the course's
+  units 5–14. Free: the simulator, the course's Lesson 0 and Units 1–4, Training's daily ECG and 2 Train ECGs a day
+  (`FREE_TRAIN` in `src/training.js`, counted per day when one is shown).
+- **The course in the app:** a module without a tab (`course`, `simulator.html?learn&app`), opened from the course card on
+  Training's home (`go` with `cmd: 'continue' | 'home'`); it covers the tabs; its × on its list, and Android back there,
+  return to Training. The course reads the store's answer (`ents`) like Training and asks to `buy` the product `training`.
+  Training's card is written by the course (`localStorage` `ecgstudio.learn.card`). On the website the card opens
+  `index.html?learn` (`&go=continue`; the website never linked Training or the course: they reach users through the app).
+  The store product keeps its name ("Training", the author: the course is an addition to it).
+- Memory: a hidden module is paused (no simulation, no drawing: `ui.offstage`), but keeps its page in memory (about 60 MB
+  of JavaScript for the simulator, 70 MB for the course, measured in Chromium 2026-12-08, plus the 3D buffers), so a switch
+  back is instant. If a low-memory phone struggles, the shell could unload the simulator's frame while the course shows.
+- No server-side receipt check (the store's own records are the check).
+- Training (`src/training.js`, "premium"): in the app, what the store says decides; the price shown is the store's, in the
+  local currency. On the website the unlock button opens the store page.
+
+### Testing purchases without paying
+
+- **Debug builds own everything:** `app/android/app/src/debug/assets/public/dev-unlock.json` exists only in debug APKs; the
+  shell finds it and treats every product as owned. Release builds never have it.
+- **Previews on the web:** `?premium=1` in Training's address turns on a stand-in purchase for that browser ("Unlock
+  Training" unlocks it, nothing is charged); `?premium=0` turns it off. It is kept in the browser's site data, so it also
+  applies to `/app/`. Do not give the link to students.
+- **License testing** (Play Console > Settings) was skipped: testers buying in a Play build pay for real.
+
+## Play Console notes
+
+- Privacy: the app collects no data (progress lives on the device); privacy page at ecgstudio.app/privacy/. Public contact:
+  tlioudevelop@gmail.com.
+- Medical content: an educational-use statement in the listing and in About (not a diagnostic device).
+- Store listing text as submitted: `docs/archive/PLAY_LISTING.md`.

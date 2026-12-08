@@ -32,6 +32,10 @@ Source: `src/training_vocab.txt`. Name shown on the chip, then what the user can
 | Wandering atrial pacemaker | WAP, wandering pacemaker, multifocal atrial rhythm, WAP/MAT |  |
 | Junctional rhythm | nodal rhythm, junctional escape, junctional escape rhythm, JR |  |
 | Idioventricular rhythm | ventricular escape rhythm, IVR, ventricular escape |  |
+| Accelerated junctional rhythm | AJR, accelerated junctional, accelerated nodal rhythm, nonparoxysmal junctional tachycardia |  |
+| Accelerated idioventricular rhythm | AIVR, accelerated ventricular rhythm, accelerated IVR, accelerated idioventricular, slow VT |  |
+| Asystole | flat line, flatline, cardiac standstill, sinus arrest without escape, no electrical activity |  |
+| Ventricular standstill | P wave asystole, P-wave asystole, ventricular asystole, complete heart block without escape, CHB no escape |  |
 
 ### Findings
 
@@ -120,6 +124,10 @@ scoring messages in `src/training.js` (`oneLine`, `rowLine`, `score`).
 | Ventricular fibrillation | Chaotic, irregular deflections with no identifiable QRS complexes: ventricular fibrillation. Defibrillate. |
 | Junctional rhythm | No P waves before the QRS (sinus arrest); regular narrow QRS at 40–60/min: junctional escape rhythm. |
 | Idioventricular rhythm | No P waves (sinus arrest); regular wide QRS at 20–40/min: ventricular escape (idioventricular) rhythm. |
+| Accelerated junctional rhythm | No P waves before the QRS; regular narrow QRS at 60–100/min, faster than a junctional escape: accelerated junctional rhythm. |
+| Accelerated idioventricular rhythm | No P waves; regular wide QRS at 50–100/min, faster than a ventricular escape and slower than VT: accelerated idioventricular rhythm (AIVR). |
+| Asystole | A flat line: no P waves and no QRS complexes (sinus arrest with no escape rhythm): asystole. Check the leads and the gain, then start CPR. |
+| Ventricular standstill | P waves march on, but no QRS follows any of them and no escape rhythm takes over: ventricular standstill (P-wave asystole), complete AV block with no escape. Start CPR and pace. |
 
 ### Findings (fixed lines)
 
@@ -558,12 +566,29 @@ Pitfalls:
 
 - ST elevation ≥ 1 mm in two contiguous leads (≥ 1.5–2.5 mm in V2–V3, depending on age and sex), measured at the J point.
 - Reciprocal ST depression in the opposite leads supports a true infarction.
-- Territory: V1–V4 anterior (LAD; add I, aVL for proximal); II, III, aVF inferior (RCA or LCx; ST elevation III > II suggests RCA); I, aVL, V5–V6 lateral (LCx, diagonals); ST depression V1–V3 posterior.
+- Territory: V1–V2 (with V3 and aVR) septal (septal perforator); V1–V4 anterior (LAD; add I, aVL for proximal); I and aVL high lateral (first diagonal); II, III, aVF inferior (RCA or LCx; ST elevation III > II suggests RCA); I, aVL, V5–V6 lateral (LCx, diagonals); ST depression V1–V3 posterior.
 
 Pitfalls:
 
 - Pericarditis gives diffuse concave ST elevation without reciprocal depression (except aVR) and with PR depression.
-- With inferior STEMI look at V1 (and right-sided leads) for right ventricular involvement.
+
+### Right ventricular involvement
+
+- Any inferior STEMI can involve the right ventricle when the RCA is blocked proximally. ST elevation in V1, or more ST elevation in III than in II, makes it more likely.
+- The standard 12 leads can only suggest it. Record a 15-lead ECG: ST elevation ≥ 1 mm in the right-sided lead V4R confirms it.
+
+Pitfalls:
+
+- A right ventricular infarct depends on its filling pressure: nitrates and diuretics can drop the blood pressure sharply; treat hypotension with fluids.
+
+### Posterior involvement
+
+- Horizontal ST depression in V1–V3, often with upright T waves and a tall R wave in V2, is the mirror image of ST elevation on the posterior wall.
+- The standard 12 leads can only suggest it. Record a 15-lead ECG: ST elevation ≥ 0.5 mm in the posterior leads V7–V9 confirms a posterior STEMI.
+
+Pitfalls:
+
+- Read as anterior ischemia (an NSTEMI pattern), a posterior STEMI loses the urgent reperfusion it needs.
 
 ### Hyperacute phase
 

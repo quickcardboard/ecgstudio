@@ -1,8 +1,12 @@
 """Assemble the single-file app: src/template.html + Three.js + engine + app + anatomy -> index.html,
 Training -> app/training.html (ecgstudio.app/training is the app's page: tools/learn_pages.py), and the app shell (src/shell.html) -> app/index.html (a preview that frames the two
 pages above). `--app` also writes app/www/ for the native app (the shell and both pages side by side, with local fonts;
-not in git; needs `npm install` in app/ first). Then `cd app && npx cap sync android`."""
+not in git; needs `npm install` in app/ first). Then `cd app && npx cap sync android` (or `ios`).
+`--app-only` (app/'s `npm run build`) writes app/www/ and nothing else: the website's files (index.html, ecg/, app/,
+the variants) stay as they are, so building the app (on the Mac, say) leaves no changes in git."""
 import datetime, html as htmlmod, json, pathlib, shutil, subprocess, sys
+APP_ONLY = '--app-only' in sys.argv
+APP = APP_ONLY or '--app' in sys.argv
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / 'src'
 html = (src / 'template.html').read_text()
@@ -36,7 +40,7 @@ anatomy = (src / 'anatomy.json').read_text()
 assert '</script' not in anatomy
 html = html.replace('/*__ANATOMY__*/', anatomy, 1)
 # limb leads: the solved torso's LA/LL reciprocity fields (limbTorso2); the older cylinder field
-# (torso_leadfield.json) stays in src/ for Node experiments and is not shipped
+# (tools/data/torso_leadfield.json) is kept for experiments and is not shipped
 torso = (src / 'torso_limb.json').read_text()
 assert '</script' not in torso
 html = html.replace('/*__TORSO__*/', torso, 1)
@@ -53,12 +57,23 @@ html = html.replace('/*__APP__*/', (src / 'app.js').read_text(), 1)
 tour = (src / 'tutorial.js').read_text()   # (the interactive tutorial: the simulator's steps and Training's)
 assert '</script' not in tour
 html = html.replace('/*__TOUR__*/', tour, 1)
-(root / 'index.html').write_text(html)
-print('index.html', round(len(html.encode()) / 1e6, 2), 'MB')
-# ECG library (ecgstudio.app/ecg/), sitemap.xml and llms.txt: tools/learn_pages.py (images: tools/seo_shots.js)
-sys.path.insert(0, str(root / "tools")); sys.dont_write_bytecode = True
-import learn_pages
-learn_pages.build(root, LOGO_INLINE, site['author'], site.get('contactForm', ''))
+# the course, a prototype (src/learn.js, index.html?learn): the player, the lessons (src/learn/lessons.json) and the engine's
+# strips for them (src/learn/strips.json, tools/learn_strips.js), the final test's 12-leads from Training's generator
+# (src/learn/final.json, tools/learn_final.js + tools/learn_final_pick.js), and Training's vocabulary (the tests' typed answers)
+for key, f in (('/*__LEARN__*/', 'learn.js'), ('/*__LEARNDATA__*/', 'learn/lessons.json'), ('/*__LEARNSTRIPS__*/', 'learn/strips.json'), ('/*__LEARNFINAL__*/', 'learn/final.json'), ('/*__LEARNVOCAB__*/', 'training_vocab.txt')):
+    txt = (src / f).read_text()
+    if f == 'learn.js': txt = txt.replace('/*__PREMIUM__*/false', 'true' if site.get('premium') else 'false', 1)   # (the course's units 5 on: the same purchase as Training)
+    if f.endswith('.json'): txt = json.dumps(json.loads(txt), ensure_ascii=False, separators=(',', ':'))
+    if f.endswith('.txt'): txt = json.dumps(txt)   # (Training's vocabulary: the course's typed answers use its names and synonyms)
+    assert '</script' not in txt
+    html = html.replace(key, txt, 1)
+if not APP_ONLY:
+    (root / 'index.html').write_text(html)
+    print('index.html', round(len(html.encode()) / 1e6, 2), 'MB')
+    # ECG library (ecgstudio.app/ecg/), sitemap.xml and llms.txt: tools/learn_pages.py (images: tools/seo_shots.js)
+    sys.path.insert(0, str(root / "tools")); sys.dont_write_bytecode = True
+    import learn_pages
+    learn_pages.build(root, LOGO_INLINE, site['author'], site.get('contactForm', ''))
 
 # Training: src/training.html + training.js + the vocabulary, and a background worker that generates the ECGs live
 # (engine + blind readers + src/training_gen.js) -> app/training.html, framed by the /app preview and copied into the
@@ -98,16 +113,17 @@ self.onmessage = (e) => {
 ''')
 t = with_logo((src / 'training.html').read_text()).replace('{{AUTHOR}}', htmlmod.escape(site['author'])).replace('{{VERSION}}', datetime.date.today().isoformat() + (f' ({rev})' if rev else ''))
 t = t.replace('{{CONTACT_HIDDEN}}', '' if cf else ' hidden')
-t = t.replace('{{PREMIUM}}', '1' if site.get('premium') else '0')   # (premium for everyone: docs/PREMIUM_PLAN.md)
+t = t.replace('{{PREMIUM}}', '1' if site.get('premium') else '0')   # (premium for everyone: docs/APP.md)
 t = t.replace('{{REPORT_FORM}}', htmlmod.escape(site.get('reportForm', '').strip()))   # (Google Form prefill link: problem reports)
 for key, text in (('/*__INAPP__*/', inapp), ('/*__VOCAB__*/', json.dumps((src / 'training_vocab.txt').read_text())),
                   ('/*__ANATOMY__*/', anatomy), ('/*__TORSO__*/', torso), ('/*__WORKER__*/', worker),
                   ('/*__TRAIN__*/', (src / 'training.js').read_text()), ('/*__TOUR__*/', tour)):
     assert '</script' not in text
     t = t.replace(key, text, 1)
-(root / 'app').mkdir(exist_ok=True)
-(root / 'app' / 'training.html').write_text(t)
-print('app/training.html', round(len(t.encode()) / 1e6, 2), 'MB')
+if not APP_ONLY:
+    (root / 'app').mkdir(exist_ok=True)
+    (root / 'app' / 'training.html').write_text(t)
+    print('app/training.html', round(len(t.encode()) / 1e6, 2), 'MB')
 
 # The app shell (src/shell.html): one frame per module and the module tabs. app/index.html frames the website's
 # pages (../index.html, app/training.html) as a preview; --app writes app/www/ for Capacitor.
@@ -115,13 +131,14 @@ version = datetime.date.today().isoformat() + (f' ({rev})' if rev else '')
 def shell(urls):
     h = with_logo((src / 'shell.html').read_text()).replace('{{AUTHOR}}', htmlmod.escape(site['author'])).replace('{{VERSION}}', version)
     return h.replace('/*__URLS__*/', json.dumps(urls), 1)
-(root / 'app').mkdir(exist_ok=True)
-(root / 'app' / 'index.html').write_text(shell({'simulator': '../index.html?app', 'training': 'training.html?app'}))
-print('app/index.html (preview)')
-if '--app' in sys.argv:
+if not APP_ONLY:
+    (root / 'app').mkdir(exist_ok=True)
+    (root / 'app' / 'index.html').write_text(shell({'simulator': '../index.html?app', 'course': '../index.html?learn&app', 'training': 'training.html?app'}))
+    print('app/index.html (preview)')
+if APP:
     www = root / 'app' / 'www'
     www.mkdir(parents=True, exist_ok=True)
-    (www / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'training': 'training.html?app'}))
+    (www / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'course': 'simulator.html?learn&app', 'training': 'training.html?app'}))
     # offline: the fonts come with the app (app/node_modules/@fontsource, `npm install` in app/) instead of Google Fonts
     fonts = www / 'fonts'
     fonts.mkdir(exist_ok=True)
@@ -142,15 +159,15 @@ if '--app' in sys.argv:
         assert n == 1
         return h
     (www / 'index.html').write_text(offline((www / 'index.html').read_text()))
-    (www / 'simulator.html').write_text(offline((root / 'index.html').read_text()))
-    (www / 'training.html').write_text(offline((root / 'app' / 'training.html').read_text()))   # (the Training page itself, not the website's /training app page)
+    (www / 'simulator.html').write_text(offline(html))
+    (www / 'training.html').write_text(offline(t))   # (the Training page itself, not the website's /training app page)
     print('app/www/', sorted(p.name for p in www.iterdir()))
 
 # Variants (src/variants/*.json): a preview of other engine defaults at ecgstudio.app/<dir>/ — the app shell with its own
 # simulator and Training pages, built from the same sources with the variant's parameters (assigned to the engine's
 # DEFAULTS right after the engine is defined, in the pages and in Training's worker) and its own torso field.
 engine_src = (src / 'engine.js').read_text()
-for vf in sorted((src / 'variants').glob('*.json')) if (src / 'variants').is_dir() else []:
+for vf in sorted((src / 'variants').glob('*.json')) if (src / 'variants').is_dir() and not APP_ONLY else []:
     v = json.loads(vf.read_text())
     if 'dir' not in v: continue
     patch = ('\n;(function () { var E = (typeof window !== "undefined" ? window : globalThis).ECGStudio; if (E) Object.assign(E.DEFAULTS, '
@@ -163,5 +180,5 @@ for vf in sorted((src / 'variants').glob('*.json')) if (src / 'variants').is_dir
     vd.mkdir(exist_ok=True)
     (vd / 'simulator.html').write_text(variant(html))
     (vd / 'training.html').write_text(variant(t))
-    (vd / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'training': 'training.html?app'}))
+    (vd / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'course': 'simulator.html?learn&app', 'training': 'training.html?app'}))
     print(v['dir'] + '/ (variant: ' + vf.name + ')')

@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh api -X PUT repos/quickcardboard/ecgstudio/pulls/*/merge*)",
+      "Bash(gh api repos/quickcardboard/ecgstudio/pulls/*/merge -X PUT*)"
+    ]
+  }
+}

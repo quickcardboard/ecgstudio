@@ -80,9 +80,12 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
   };
   const MODULES = [
     { id: 'simulator', name: 'Simulator' },
+    { id: 'course', name: 'Course', tab: false },   // (no tab: opened from Training's home, the author 2026-12-08; it covers the tabs)
     { id: 'training', name: 'Training' },
-  ].map((m) => Object.assign(m, { url: URLS[m.id] }));
+  ].filter((m) => URLS[m.id]).map((m) => Object.assign(m, { url: URLS[m.id] }));
   const BY = Object.fromEntries(MODULES.map((m) => [m.id, m]));
+  const TABS = MODULES.filter((m) => m.tab !== false);
+  const cmds = {};   // (a request for a module not ready yet: sent on its 'ready')
   const KEY = 'ecgApp.module';
   const tabs = document.getElementById('tabs'), stage = document.getElementById('stage');
   const btn = {}, frame = {}, chrome = {}, ready = {};
@@ -92,7 +95,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
   let current = null;
   const store = { get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }, set(v) { try { localStorage.setItem(KEY, v); } catch (e) { /* private mode */ } } };
 
-  for (const m of MODULES) {
+  for (const m of TABS) {
     const b = btn[m.id] = document.createElement('button');
     b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.id = m.id; b.setAttribute('aria-label', m.name);
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[m.id] || ''}</svg><span class="name">${m.name}</span>`;
@@ -123,12 +126,14 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
     if (!BY[id]) id = MODULES[0].id;
     const prev = current;
     if (id === prev && !hash) { post(id, 'reselect'); return; }   // (the showing module's tab again: back to its start)
-    const before = new Map(MODULES.map((m) => [m.id, btn[m.id].getBoundingClientRect().left]));
-    current = id; store.set(id);
-    for (const m of [BY[id], ...MODULES.filter((x) => x.id !== id)]) tabs.appendChild(btn[m.id]);
-    for (const m of MODULES) { btn[m.id].classList.toggle('on', m.id === id); btn[m.id].setAttribute('aria-selected', String(m.id === id)); }
-    if (prev && prev !== id && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      for (const m of MODULES) {
+    const before = new Map(TABS.map((m) => [m.id, btn[m.id].getBoundingClientRect().left]));
+    current = id; store.set(btn[id] ? id : 'training');   // (the course is not where the app opens: Training, its door)
+    if (btn[id]) {
+      for (const m of [BY[id], ...TABS.filter((x) => x.id !== id)]) tabs.appendChild(btn[m.id]);
+      for (const m of TABS) { btn[m.id].classList.toggle('on', m.id === id); btn[m.id].setAttribute('aria-selected', String(m.id === id)); }
+    }
+    if (btn[id] && prev && prev !== id && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const m of TABS) {
         const dx = before.get(m.id) - btn[m.id].getBoundingClientRect().left;
         if (Math.abs(dx) > 0.5) btn[m.id].animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
       }
@@ -148,7 +153,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
     if (!d || !d.ecgApp) return;
     const id = Object.keys(frame).find((k) => frame[k].contentWindow === e.source);
     if (!id) return;
-    if (d.ecgApp === 'ready') { ready[id] = true; sendEnts(id); if (id === 'training' && tour.prep) post(id, 'tour', { step: 'prep' }); post(id, 'tabs', { w: tabsWidth() }); post(id, id === current ? 'show' : 'hide'); if (SharePlugin && FsPlugin) post(id, 'caps', { share: true }); }
+    if (d.ecgApp === 'ready') { ready[id] = true; if (cmds[id]) { post(id, 'cmd', { cmd: cmds[id] }); delete cmds[id]; } sendEnts(id); if (id === 'training' && tour.prep) post(id, 'tour', { step: 'prep' }); post(id, 'tabs', { w: tabsWidth() }); post(id, id === current ? 'show' : 'hide'); if (SharePlugin && FsPlugin) post(id, 'caps', { share: true }); }
     if (d.ecgApp === 'share') share(id, d);
     if (d.ecgApp === 'buy') buy(id, d);
     if (d.ecgApp === 'restore') restore(id);
@@ -164,7 +169,10 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
       if (d.step === 'end') { if (tour.ring) btn[tour.ring].classList.remove('tour'); tour.ring = null; tour.prep = false; }
     }
     if (d.ecgApp === 'chrome') { chrome[id] = !!d.on; syncChrome(); }
-    if (d.ecgApp === 'go' && BY[d.module]) open(d.module, typeof d.hash === 'string' ? d.hash : '');
+    if (d.ecgApp === 'go' && BY[d.module]) {
+      open(d.module, typeof d.hash === 'string' ? d.hash : '');
+      if (d.cmd) { if (ready[d.module]) post(d.module, 'cmd', { cmd: d.cmd }); else cmds[d.module] = d.cmd; }   // (the course: 'continue' or 'home')
+    }
     if (d.ecgApp === 'back' && id === current && back.wait) { clearTimeout(back.wait); back.wait = 0; if (!d.handled) back.leave(); }
   });
 
@@ -175,20 +183,25 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
   // sharing from a module (src/inapp.js): files are written to the app's cache, then the system share sheet
   const plugin = (n) => CAP && CAP.isNativePlatform && CAP.isNativePlatform() && (CAP.Plugins[n] || (CAP.registerPlugin && CAP.registerPlugin(n)));
   const SharePlugin = plugin('Share'), FsPlugin = plugin('Filesystem');
-  // Google Play billing (docs/PREMIUM_PLAN.md): one-time products, by module id → Play product id. The shell owns the
-  // purchases; the modules get what this Google account owns ('ents', with the local prices), and ask to buy ('buy') or
-  // to restore ('restore'). What is owned is kept on the phone too, for starts without a connection. A debug build
-  // (the marker file app/android/app/src/debug/assets/public/dev-unlock.json, absent from Play builds) owns everything.
+  // Store billing (Google Play on Android, the App Store on iOS; docs/APP.md): one-time products, by module id →
+  // store product id (the course's units 5 on are unlocked by the same purchase, 'training': the course asks for it by that name) (the same ids in the Play Console and App Store Connect). The shell owns the purchases; the modules get
+  // what this account owns ('ents', with the local prices and the store's name), and ask to buy ('buy') or to restore
+  // ('restore'). What is owned is kept on the phone too, for starts without a connection. A debug build (the marker file
+  // app/android/app/src/debug/assets/public/dev-unlock.json, absent from Play builds) owns everything.
   const PRODUCTS = { training: 'training' };
+  const IOS = !!(CAP && CAP.getPlatform && CAP.getPlatform() === 'ios');
+  const STORE = IOS ? { store: 'the App Store', account: 'Apple ID' } : { store: 'Google Play', account: 'Google account' };
   const Billing = plugin('NativePurchases'), ENT_KEY = 'ecgApp.ents';
   const shop = { billing: !!Billing, dev: false, prices: {}, ents: (() => { try { return JSON.parse(localStorage.getItem(ENT_KEY)) || {}; } catch (e) { return {}; } })() };
-  const entsMsg = () => ({ billing: shop.billing, dev: shop.dev, prices: shop.prices, ents: shop.dev ? Object.fromEntries(Object.keys(PRODUCTS).map((k) => [k, true])) : shop.ents });
+  const entsMsg = () => Object.assign({ billing: shop.billing, dev: shop.dev, prices: shop.prices, ents: shop.dev ? Object.fromEntries(Object.keys(PRODUCTS).map((k) => [k, true])) : shop.ents }, STORE);
   function sendEnts(id) { if (id) post(id, 'ents', entsMsg()); else for (const k in frame) post(k, 'ents', entsMsg()); }
   async function refreshEnts() {
     if (!Billing) return;
     try {
-      const { purchases } = await Billing.getPurchases({ productType: 'inapp' });
-      const owned = new Set((purchases || []).filter((x) => String(x.purchaseState) === '1').map((x) => x.productIdentifier));   // (1: purchased; 2: pending payment)
+      // Android: purchaseState 1 is purchased (2: payment pending). iOS has no purchaseState: StoreKit's current entitlements
+      // (verified, and this Apple ID's only), less any refunded (revoked) one.
+      const { purchases } = await Billing.getPurchases(IOS ? { productType: 'inapp', onlyCurrentEntitlements: true } : { productType: 'inapp' });
+      const owned = new Set((purchases || []).filter((x) => (IOS ? !x.revocationDate : String(x.purchaseState) === '1')).map((x) => x.productIdentifier));
       // Purchases completed outside the purchase sheet (a promo code redeemed in the Play Store, a payment confirmed after the
       // sheet closed) arrive unacknowledged, and Google refunds them after 3 days: acknowledge them here (the plugin only
       // does so after its own purchase sheet and in restorePurchases)
@@ -218,7 +231,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
       post(id, 'bought', { product: d.product, ok: !!shop.ents[d.product], pending: !shop.ents[d.product] });
     } catch (e) {
       const msg = String((e && e.message) || e);
-      post(id, 'bought', { product: d.product, ok: false, cancelled: /cancel/i.test(msg), err: msg });
+      post(id, 'bought', { product: d.product, ok: false, cancelled: /cancel/i.test(msg), pending: /pending/i.test(msg), err: msg });   // (iOS: Ask to Buy and the like end in "Transaction pending")
       refreshEnts();   // (an "already owned" error: the purchase exists, so restore it)
     }
   }
@@ -259,7 +272,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
   if (document.fonts) document.fonts.ready.then(sendWidth);   // (the tab names are wider once the font is in)
 
   window.ECGAppShell = { open, onBack, MODULES, frame, get current() { return current; } };   // (automated tests)
-  open(store.get() || MODULES[0].id);
+  open(BY[store.get()] && BY[store.get()].tab !== false ? store.get() : MODULES[0].id);
 })();
 </script>
 </body>
