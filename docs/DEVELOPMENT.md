@@ -4706,3 +4706,10 @@ The author's Lesson 0 ("A heart that writes its own ECG"), with the wording agre
 4. Explain (full text): "What you'll get out of this course" (every ECG made by this heart, not drawn).
 5. Explain (full text): "What this course is not" (no advice, treatment or triage; not recording; a model, cleaner than real
    tracings; not covered: pacemakers, children's ECGs, drug effects, hypothermia, ischemia in LBBB). Button: Start unit 1.
+
+## claude/beautiful-hypatia-kf0tl9 round 46: Lesson 0 edits (course v43)
+
+The author, 2026-12-08: 0.1 in the four-chamber cut; 0.2 at 1/2× (the early beat given 6 s before the text); 0.3 in the
+four-chamber outside view (`four`); 0.5's text ("…so practice on real ECGs as well. This course does not cover pacemakers,
+children's ECGs, or drug effects."). Also: the final's explanations say BPM, not /min (Q9, Q10, Q17); 14.1.1 part 2 starts
+with a small "then" (it continues the sentence); 14.1.2's feedback names the axis leads as I and II, as the course teaches.

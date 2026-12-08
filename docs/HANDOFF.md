@@ -176,3 +176,4 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
 - **Result explanations do not say a finding "does not localize the artery"** (the author, 2026-12-07): Training, the course and the simulator's interpretation panel leave that out; grading of ST depression by any lead group is unchanged (round 34).
 - **Course v41** (round 44): result screen in Training's style, the hint key opens on a tap, AIVR/idioventricular foci RV and apex only (Training too), final has WAP and atrial tachycardia.
 - **Course v42** (round 45): Lesson 0 (the teaser) built as unit 0, shown as Introduction in the list.
+- **Course v43** (round 46): Lesson 0 edits (views, speed, 0.5 text).
