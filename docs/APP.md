@@ -65,8 +65,11 @@ How it was made: `docs/archive/APP_PLAN.md`, "Release signing".
   Training's home (`go` with `cmd: 'continue' | 'home'`); it covers the tabs; its × on its list, and Android back there,
   return to Training. The course reads the store's answer (`ents`) like Training and asks to `buy` the product `training`.
   Training's card is written by the course (`localStorage` `ecgstudio.learn.card`). On the website the card opens
-  `index.html?learn` (`&go=continue`). The store listings' product name and description ("Training") should be updated by
-  hand in the Play Console and App Store Connect.
+  `index.html?learn` (`&go=continue`; the website never linked Training or the course: they reach users through the app).
+  The store product keeps its name ("Training", the author: the course is an addition to it).
+- Memory: a hidden module is paused (no simulation, no drawing: `ui.offstage`), but keeps its page in memory (about 60 MB
+  of JavaScript for the simulator, 70 MB for the course, measured in Chromium 2026-12-08, plus the 3D buffers), so a switch
+  back is instant. If a low-memory phone struggles, the shell could unload the simulator's frame while the course shows.
 - No server-side receipt check (the store's own records are the check).
 - Training (`src/training.js`, "premium"): in the app, what the store says decides; the price shown is the store's, in the
   local currency. On the website the unlock button opens the store page.

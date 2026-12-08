@@ -218,8 +218,8 @@
     peri: { group: 'peri', skill: 'conditions', rating: 80, id: 'pericarditis', dx: 'pericarditis', peri: true, struct: 'peri', excl: ['isch', 'brugada'], leads: ['I', 'II', 'aVF', 'V5', 'V6', 'aVR'], line: 'Acute pericarditis: Diffuse concave ST elevation.' },
     // ectopy (sinus rhythm only): two PVCs, two PACs, or one ventricular couplet in the strip, timed from the
     // engine's own beats; verified from its timing (the ectopic beat fired, premature, wide or narrow)
-    pvc: { group: 'ectopy', skill: 'rhythm', rating: 20, ectopy: 'pvc', id: 'pvc', leads: ['II'], line: 'An early, wide, bizarre QRS with no P wave before it and a full compensatory pause: premature ventricular complexes.' },
-    pac: { group: 'ectopy', skill: 'rhythm', rating: 80, ectopy: 'pac', id: 'pac', leads: ['II'], line: 'An early P of another shape, a normal narrow QRS, then a less-than-compensatory pause: premature atrial complexes.' },
+    pvc: { group: 'ectopy', skill: 'rhythm', rating: 20, ectopy: 'pvc', id: 'pvc', leads: ['II'], line: 'An early, wide, bizarre QRS with no P wave before it and a full compensatory pause: premature ventricular contractions.' },
+    pac: { group: 'ectopy', skill: 'rhythm', rating: 80, ectopy: 'pac', id: 'pac', leads: ['II'], line: 'An early P of another shape, a normal narrow QRS, then a less-than-compensatory pause: premature atrial contractions.' },
     // SA exit block (3:2): whole P–QRS complexes drop out, each pause twice the P–P interval
     saBlock: { group: 'ectopy', skill: 'rhythm', rating: 100, id: 'saBlock', sinusNode: true, block: ['SAN', 'sa-exit', { n: 3 }], leads: ['II'], line: 'SA exit block: Pauses exactly twice the P–P interval.' },
     // atrial couplet: two PACs in a row
@@ -1156,12 +1156,12 @@
         const rate = ev.length > 1 ? Math.round(60000 * (ev.length - 1) / (ev[ev.length - 1].on - ev[0].on)) : null;
         const wide = `wide complex QRS from ${from}`, early = 'early P of another shape with a narrow QRS';
         switch (kind) {
-          case 'pvc': return `Premature ventricular complex${ns.length > 1 ? 'es' : ''}: ${beats}, ${wide}.`;
+          case 'pvc': return `Premature ventricular contraction${ns.length > 1 ? 's' : ''}: ${beats}, ${wide}.`;
           case 'couplet': return `Ventricular couplet: ${beats}, ${wide}.`;
           case 'vbig': return `Ventricular bigeminy: Every second beat a ${wide} (${beats.toLowerCase()}).`;
           case 'vtrig': return `Ventricular trigeminy: Every third beat a ${wide} (${beats.toLowerCase()}).`;
           case 'nsvt': return `Non-sustained ventricular tachycardia: ${run}, ${wide}${rate ? ` at ${rate}/min` : ''}.`;
-          case 'pac': return `Premature atrial complex${ns.length > 1 ? 'es' : ''}: ${beats}, ${early}.`;
+          case 'pac': return `Premature atrial contraction${ns.length > 1 ? 's' : ''}: ${beats}, ${early}.`;
           case 'acouplet': return `Atrial couplet: ${beats}, early P waves of another shape with a narrow QRS.`;
           case 'abig': return `Atrial bigeminy: Every second beat an ${early} (${beats.toLowerCase()}).`;
           case 'atrig': return `Atrial trigeminy: Every third beat an ${early} (${beats.toLowerCase()}).`;

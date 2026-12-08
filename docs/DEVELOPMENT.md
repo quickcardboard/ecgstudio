@@ -4748,3 +4748,11 @@ Continue card once it is started; no "prototype" or work-in-progress text in the
   12 test's "double-tapping"; rSR′ everywhere; 11.3.6's ask "Double-tap to block an artery." (its hint "Double-tap …"). The
   player's verdicts without colons ("The answer is …", "The leads are …", "Nothing there. Try again."); a result chip
   naming all four regions reads "Widespread ST depression".
+
+## claude/beautiful-hypatia-kf0tl9 round 49: "contraction" for PAC and PVC (course v46)
+
+The author, 2026-12-08: the course's cards already said "premature atrial/ventricular contraction"; the typed answers now
+say it too. Training's vocabulary names are "Premature atrial contractions" and "Premature ventricular contractions" (the
+old "complex" names stay as synonyms, so typing them still works); the generator's explanations and the course's test hints
+follow. **This changes Training's wording as well.** The store product keeps its name. Docs: the website never carried
+Training or the course (only the simulator and the app's page); a note on memory (APP.md).
