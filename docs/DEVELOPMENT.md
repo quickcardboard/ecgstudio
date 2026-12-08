@@ -4756,3 +4756,16 @@ say it too. Training's vocabulary names are "Premature atrial contractions" and 
 old "complex" names stay as synonyms, so typing them still works); the generator's explanations and the course's test hints
 follow. **This changes Training's wording as well.** The store product keeps its name. Docs: the website never carried
 Training or the course (only the simulator and the app's page); a note on memory (APP.md).
+
+## Round 70: the course in the app (app 1.1.0)
+
+`claude/beautiful-hypatia-kf0tl9` (rounds 1–49) merged into `milestone-1` at the author's request (2026-12-08), for an app
+release: the ECG course (Lesson 0 and units 1–14 with their tests and the final) in the app, opened from Training's home;
+units 5 on and unlimited Training on the one purchase (`training`, same price); free: the simulator, Lesson 0 and units
+1–4, the daily ECG, 2 Train ECGs a day. App version 1.1.0. The website still links only the simulator and the app's page
+(ecgstudio.app/training, now describing the course); the course on the website (`index.html?learn`) stays unlinked.
+
+Validation on the merged defaults: reader **55/57**, scorecard **61/66**, fullcheck **iErr 1**, **axErr 5.67** (N 18°, LAFB
+−55°, LPFB 92°, LBBB 84°), all as the baselines. Browser: index.html (1440×900, Pixel 7), app/index.html (Pixel 7),
+app/training.html (iPad Mini) load without page errors; the course walked screen by screen on an iPhone 13 and an iPhone SE
+(rounds 47–48). The /ecg/ library images were not re-rendered (`node tools/seo_shots.js`, after engine changes).

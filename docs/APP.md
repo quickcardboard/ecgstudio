@@ -6,7 +6,7 @@ shaped them are in `docs/archive/APP_PLAN.md`, `docs/archive/PREMIUM_PLAN.md`, `
 
 ## State (2026-11-28)
 
-- **Android:** version 1.0.0 on Google Play. Training is a one-time purchase ($9.99, product id `training`); `"premium": true`
+- **Android:** version 1.1.0 (2026-12-08: the course, Round 70) built for Google Play; earlier 1.0.0–1.0.2. Training is a one-time purchase ($9.99, product id `training`); `"premium": true`
   in `site.json` locks it everywhere except where Google Play says it is owned.
 - **iOS:** Xcode project in `app/ios` (Capacitor iOS, App Store purchases through the same plugin, the real icon and launch
   screen, App Store signing for Release). Built on the author's Mac; not yet released.
