@@ -4726,3 +4726,25 @@ measured again after a Check verdict and after a task's text. On the SE all list
 - A sheet 12-lead whose highlighted leads are all chest leads opens on the chest page (11.3.6 after the LAD block).
 - A long finding chip on a test result (Unit 11 Q5, "ST depression, any of septal, anterior, lateral, inferior") wraps
   instead of running off the right edge.
+
+## claude/beautiful-hypatia-kf0tl9 round 48: the course in the app, one purchase for both (course v45)
+
+The author, 2026-12-08: the course goes into the app behind Training's purchase (same product, same price); Lesson 0 and
+Units 1–4 free; 2 free Train ECGs a day; the course opened from a button on Training's home that looks like the course's
+Continue card once it is started; no "prototype" or work-in-progress text in the course.
+- **Shell** (`src/shell.html`): a `course` module with no tab (`tab: false`), loaded on demand; `go` carries a `cmd` for it
+  (queued until it is ready); the app never reopens on the course (it remembers Training).
+- **Course** (`src/learn.js`): units 5 on locked (a lock on their rows and tests, an "Unlock units 5–14" row at the end of
+  the list, the unlock page in the course's own sheet: buy, restore, not now; after buying, the lesson asked for opens).
+  The build writes site.json's `premium` into it (`/*__PREMIUM__*/`). In the app: the store's answer, Android back (a
+  lesson → the list → Training), Training's `continue`. The × on the list goes to Training (website and app). Gone: the
+  "prototype" subtitle and footer; the version stamp shows on preview links only.
+- **Training:** the course card first on the home screen; Train free twice a day when locked (the card says how many are
+  left); the unlock page is "Unlock everything" and lists the full course; the toasts say "Course and Training unlocked".
+- **ecgstudio.app/training** (the app's page, `tools/learn_pages.py`) and `llms.txt`: the course, what is free, one payment
+  for the full course and unlimited Training.
+- **Text** (the author's report answers): 12.1.5 "often means"; 12.4.5 "makes … unlikely"; 8.4.1, 8.4.2, 10.1.2, 10.2.2,
+  11.1.3, 11.3.1, 11.3.2, 12.1.2, 12.6.2, 12.6.4, 13.1.3 (and 13.3.2's "A short QT interval"), 13.3.2, 13.7.1, 5.1.4, the unit
+  12 test's "double-tapping"; rSR′ everywhere; 11.3.6's ask "Double-tap to block an artery." (its hint "Double-tap …"). The
+  player's verdicts without colons ("The answer is …", "The leads are …", "Nothing there. Try again."); a result chip
+  naming all four regions reads "Widespread ST depression".

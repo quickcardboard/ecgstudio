@@ -4468,7 +4468,7 @@ body.only .chips { margin-top: 0; }
       window.ECGInApp.listen('hide', () => { ui.offstage = true; });
       window.ECGInApp.listen('show', () => { ui.offstage = false; });
       // Android back: close the open layer (menu, sheet, full-screen view, help), as the browser's back does here
-      window.ECGInApp.listen('back', () => {
+      if (!LEARN) window.ECGInApp.listen('back', () => {   // (the course answers its own: src/learn.js)
         let handled = true;
         if (layers.length) history.back(); else if (!$('guide').hidden) hideGuide(); else handled = false;
         window.ECGInApp.post('back', { handled });

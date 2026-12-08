@@ -178,3 +178,4 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
 - **Course v42** (round 45): Lesson 0 (the teaser) built as unit 0, shown as Introduction in the list.
 - **Course v43** (round 46): Lesson 0 edits (views, speed, 0.5 text).
 - **Course v44** (round 47): the lesson sheet tightens instead of scrolling on small phones; stacked strips get a gap; a chest-lead highlight opens the 12-lead on the chest page.
+- **Course v45** (round 48): the course in the app (opened from Training's home), units 5–14 and unlimited Training on one purchase (`training`); free: Lesson 0, Units 1–4, the daily ECG, 2 Train ECGs a day. Update the store product's name and description by hand.

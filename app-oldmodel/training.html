@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-08 (138fdef)">
+<meta name="version" content="2026-12-08 (477c6a6)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -25,7 +25,7 @@
     site: 'https://ecgstudio.app/',   // (links shared from the app point at the website)
     post(type, data) { if (active) parent.postMessage(Object.assign({ ecgApp: type }, data || {}), '*'); },
     listen(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
-    go(module, hash) { api.post('go', { module, hash: hash || '' }); },   // switch to another module (e.g. the simulator on a scenario)
+    go(module, hash, cmd) { api.post('go', { module, hash: hash || '', cmd: cmd || '' }); },   // switch to another module (e.g. the simulator on a scenario)
   };
   if (!active) return;
   document.documentElement.classList.add('inapp');
@@ -268,9 +268,20 @@ header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; m
 .hcard.main { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .hcard.main .hs { color: rgba(22,10,13,0.75); }
 .hcard.daily { border-color: #f0b429; }
+/* the course (index.html?learn): its Continue card, as in the course's own list (src/learn.js .l-cont) */
+.hcard.course { display: block; width: 100%; box-sizing: border-box; border: 1px solid rgba(239,91,122,0.55); background: linear-gradient(135deg, rgba(239,91,122,0.16), rgba(240,180,41,0.06)); padding: 14px 16px 16px; border-radius: 14px; }
+.hcard.course .k { font: 600 11.5px/1 var(--font-data); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.hcard.course .tt { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; font: 600 19px/1.2 var(--font-display); }
+.hcard.course .tt span { flex: 1; }
+.hcard.course .go { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #12161b; display: grid; place-items: center; font-size: 15px; }
+.hcard.course .go svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.hcard.course .w { font: 500 12.5px/1.2 var(--font-data); color: var(--muted); }
+.hcard.course .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); margin-top: 10px; overflow: hidden; }
+.hcard.course .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 /* premium: locked cards and the unlock page */
 .lock { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: none; align-self: center; }
 body.locked .lock { display: inline-block; }
+body.locked.freeleft #btnTrain .lock { display: none; }   /* (the day's free Train ECGs left: no lock yet) */
 body.locked #btnReviews, body.locked #btnStats, body.locked .hskills button { opacity: 0.6; }
 .hskills button .lock { margin-left: 8px; }
 body.locked .hskills button { justify-content: flex-start; }
@@ -594,6 +605,7 @@ body.fsforced #fsClose { display: none; }
         <div><b id="hStreak">0</b><span>Day streak</span></div>
         <div class="hlevel"><b id="hTitle">Medical student</b><span id="hTitleNext"></span></div>
       </div>
+      <button type="button" class="hcard course" id="btnCourse"></button>
       <button type="button" class="hcard daily" id="btnDaily"><span class="ht">Daily ECG <small id="hDailyDate"></small></span><span class="hs" id="hDailyState"></span></button>
       <button type="button" class="hcard main" id="btnTrain"><span class="ht">Train <svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs" id="hTrainSub">ECGs chosen for your level, mixed skills</span></button>
       <button type="button" class="hcard" id="btnReviews"><span class="ht">Reviews <small id="hReviews"></small><svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs">ECGs you missed</span></button>
@@ -604,23 +616,24 @@ body.fsforced #fsClose { display: none; }
   </div>
   <!-- the unlock page (premium): Training is one purchase; the simulator and the daily ECG stay free -->
   <div class="page" id="paywall" hidden>
-    <div class="phead"><button type="button" data-close>‹ Back</button><h2>Unlock Training</h2></div>
+    <div class="phead"><button type="button" data-close>‹ Back</button><h2>Unlock everything</h2></div>
     <div class="pbody pay">
       <div class="payhero"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="236.3,437.8 275.7,460.5 275.7,506.0 236.3,483.3" fill="#a66f81"/><polygon points="315.0,437.8 275.7,460.5 275.7,506.0 315.0,483.3" fill="#f4a3bd"/><polygon points="354.4,369.6 315.0,392.4 315.0,437.8 354.4,415.1" fill="#f4a3bd"/><polygon points="393.8,301.5 354.4,324.2 354.4,369.6 393.8,346.9" fill="#f4a3bd"/><polygon points="433.1,233.3 393.8,256.0 393.8,301.5 433.1,278.7" fill="#f4a3bd"/><polygon points="472.5,165.1 433.1,187.8 433.1,233.3 472.5,210.5" fill="#f4a3bd"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#a66f81"/><polygon points="315.0,392.4 275.7,415.1 275.7,460.5 315.0,437.8" fill="#f4a3bd"/><polygon points="354.4,324.2 315.0,346.9 315.0,392.4 354.4,369.6" fill="#f4a3bd"/><polygon points="393.8,256.0 354.4,278.7 354.4,324.2 393.8,301.5" fill="#f4a3bd"/><polygon points="433.1,187.8 393.8,210.5 393.8,256.0 433.1,233.3" fill="#f4a3bd"/><polygon points="472.5,119.6 433.1,142.4 433.1,187.8 472.5,165.1" fill="#f4a3bd"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#f4a3bd"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#f4a3bd"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#f4a3bd"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#f4a3bd"/><polygon points="433.1,142.4 393.8,165.1 393.8,210.5 433.1,187.8" fill="#f4a3bd"/><polygon points="433.1,51.5 472.5,74.2 433.1,96.9 393.8,74.2" fill="#f8c0d2"/><polygon points="472.5,74.2 433.1,96.9 433.1,142.4 472.5,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#2049ad"/><polygon points="275.7,369.6 236.3,392.4 236.3,437.8 275.7,415.1" fill="#f4a3bd"/><polygon points="315.0,301.5 275.7,324.2 275.7,369.6 315.0,346.9" fill="#f4a3bd"/><polygon points="354.4,233.3 315.0,256.0 315.0,301.5 354.4,278.7" fill="#f4a3bd"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#f4a3bd"/><polygon points="433.1,96.9 393.8,119.6 393.8,165.1 433.1,142.4" fill="#f4a3bd"/><polygon points="354.4,6.0 393.8,28.7 354.4,51.5 315.0,28.7" fill="#f8c0d2"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#2049ad"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#a5c0ff"/><polygon points="275.7,96.9 315.0,119.6 275.7,142.4 236.3,119.6" fill="#729aff"/><polygon points="236.3,119.6 275.7,142.4 275.7,187.8 236.3,165.1" fill="#2049ad"/><polygon points="393.8,119.6 354.4,142.4 354.4,187.8 393.8,165.1" fill="#f4a3bd"/><polygon points="315.0,28.7 354.4,51.5 315.0,74.2 275.7,51.5" fill="#f8c0d2"/><polygon points="275.7,51.5 315.0,74.2 315.0,119.6 275.7,96.9" fill="#a66f81"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="433.1,51.5 393.8,74.2 393.8,119.6 433.1,96.9" fill="#f4a3bd"/><polygon points="236.3,392.4 275.7,415.1 236.3,437.8 197.0,415.1" fill="#729aff"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#2049ad"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#2f6bff"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#536ead"/><polygon points="236.3,346.9 197.0,369.6 197.0,415.1 236.3,392.4" fill="#7aa2ff"/><polygon points="275.7,324.2 315.0,346.9 275.7,369.6 236.3,346.9" fill="#729aff"/><polygon points="236.3,346.9 275.7,369.6 275.7,415.1 236.3,392.4" fill="#2049ad"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#2f6bff"/><polygon points="275.7,278.7 236.3,301.5 236.3,346.9 275.7,324.2" fill="#7aa2ff"/><polygon points="315.0,256.0 354.4,278.7 315.0,301.5 275.7,278.7" fill="#729aff"/><polygon points="275.7,278.7 315.0,301.5 315.0,346.9 275.7,324.2" fill="#2049ad"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#2f6bff"/><polygon points="275.7,187.8 315.0,210.5 275.7,233.3 236.3,210.5" fill="#a5c0ff"/><polygon points="315.0,210.5 275.7,233.3 275.7,278.7 315.0,256.0" fill="#7aa2ff"/><polygon points="315.0,210.5 354.4,233.3 354.4,278.7 315.0,256.0" fill="#2049ad"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#2f6bff"/><polygon points="315.0,119.6 354.4,142.4 315.0,165.1 275.7,142.4" fill="#729aff"/><polygon points="275.7,142.4 315.0,165.1 315.0,210.5 275.7,187.8" fill="#2049ad"/><polygon points="354.4,51.5 393.8,74.2 354.4,96.9 315.0,74.2" fill="#f8c0d2"/><polygon points="315.0,74.2 354.4,96.9 354.4,142.4 315.0,119.6" fill="#a66f81"/><polygon points="393.8,74.2 354.4,96.9 354.4,142.4 393.8,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#536ead"/><polygon points="197.0,369.6 157.6,392.4 157.6,437.8 197.0,415.1" fill="#7aa2ff"/><polygon points="236.3,301.5 197.0,324.2 197.0,369.6 236.3,346.9" fill="#7aa2ff"/><polygon points="275.7,233.3 236.3,256.0 236.3,301.5 275.7,278.7" fill="#7aa2ff"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#8bcfd8"/><polygon points="354.4,142.4 393.8,165.1 354.4,187.8 315.0,165.1" fill="#729aff"/><polygon points="315.0,165.1 354.4,187.8 354.4,233.3 315.0,210.5" fill="#2049ad"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#2f6bff"/><polygon points="39.5,324.2 78.9,346.9 78.9,392.4 39.5,369.6" fill="#3a7e86"/><polygon points="197.0,324.2 157.6,346.9 157.6,392.4 197.0,369.6" fill="#55b9c5"/><polygon points="236.3,256.0 197.0,278.7 197.0,324.2 236.3,301.5" fill="#55b9c5"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#8bcfd8"/><polygon points="275.7,187.8 236.3,210.5 236.3,256.0 275.7,233.3" fill="#55b9c5"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#3a7e86"/><polygon points="157.6,346.9 118.2,369.6 118.2,415.1 157.6,392.4" fill="#55b9c5"/><polygon points="39.5,278.7 78.9,301.5 78.9,346.9 39.5,324.2" fill="#208d5e"/><polygon points="197.0,278.7 157.6,301.5 157.6,346.9 197.0,324.2" fill="#2fcf8a"/><polygon points="236.3,210.5 197.0,233.3 197.0,278.7 236.3,256.0" fill="#2fcf8a"/><polygon points="157.6,119.6 197.0,142.4 157.6,165.1 118.2,142.4" fill="#72deaf"/><polygon points="78.9,301.5 118.2,324.2 118.2,369.6 78.9,346.9" fill="#208d5e"/><polygon points="157.6,301.5 118.2,324.2 118.2,369.6 157.6,346.9" fill="#2fcf8a"/><polygon points="78.9,210.5 118.2,233.3 78.9,256.0 39.5,233.3" fill="#72deaf"/><polygon points="39.5,233.3 78.9,256.0 78.9,301.5 39.5,278.7" fill="#208d5e"/><polygon points="197.0,233.3 157.6,256.0 157.6,301.5 197.0,278.7" fill="#2fcf8a"/><polygon points="118.2,142.4 157.6,165.1 118.2,187.8 78.9,165.1" fill="#72deaf"/><polygon points="78.9,165.1 118.2,187.8 118.2,233.3 78.9,210.5" fill="#208d5e"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#72deaf"/><polygon points="236.3,165.1 197.0,187.8 197.0,233.3 236.3,210.5" fill="#2fcf8a"/><polygon points="118.2,233.3 157.6,256.0 118.2,278.7 78.9,256.0" fill="#72deaf"/><polygon points="78.9,256.0 118.2,278.7 118.2,324.2 78.9,301.5" fill="#208d5e"/><polygon points="157.6,256.0 118.2,278.7 118.2,324.2 157.6,301.5" fill="#2fcf8a"/><polygon points="157.6,165.1 197.0,187.8 157.6,210.5 118.2,187.8" fill="#72deaf"/><polygon points="118.2,187.8 157.6,210.5 157.6,256.0 118.2,233.3" fill="#208d5e"/><polygon points="197.0,187.8 157.6,210.5 157.6,256.0 197.0,233.3" fill="#2fcf8a"/>
 </svg></div>
-      <h3 class="paytitle">Maximize your ECG training</h3>
+      <h3 class="paytitle">The full course and unlimited Training</h3>
       <ul class="paylist">
-        <li><b>Train</b>: a fresh ECG every time, chosen for your level</li>
+        <li><b>The full course</b>: all 14 units, from rhythms and blocks to heart attacks, electrolytes and the final test</li>
+        <li><b>Train</b>: unlimited fresh ECGs, chosen for your level</li>
         <li><b>Practice by skill</b>: rhythm, conduction, ischemia and conditions</li>
         <li><b>Reviews</b>: spaced repetition drills in the findings you missed</li>
         <li><b>Ratings</b> for every skill, and full statistics with review</li>
       </ul>
       <p class="payprice"><b id="payPrice">$9.99</b> one-time purchase · yours to keep</p>
-      <button type="button" class="primary paybuy" id="payBuy">Unlock Training · $9.99</button>
+      <button type="button" class="primary paybuy" id="payBuy">Unlock everything · $9.99</button>
       <button type="button" class="payrestore" id="payRestore">Restore purchase</button>
       <button type="button" class="linkish" id="payLater">Not now</button>
-      <p class="paynote">The simulator and the daily ECG stay free.</p>
+      <p class="paynote">Free: the simulator, the daily ECG, 2 Train ECGs a day, and the course's Lesson 0 and Units 1–4.</p>
     </div>
   </div>
   <div class="page" id="stats" hidden>
@@ -6067,7 +6080,7 @@ self.onmessage = (e) => {
   }
   function fill() {
     if (!gen.ready || gen.failed > 4) { if (gen.failed > 4) setLoading('Could not prepare an ECG. Reload the page to try again.'); return; }
-    const tag = practiceTag(); if (tag === null || !ownsTraining()) return;   // (locked: no Train ECGs are made)
+    const tag = practiceTag(); if (tag === null || !(ownsTraining() || (tag === '' && freeLeft() > 0))) return;   // (locked: no Train ECGs are made, but for the day's free ones)
     gen.queue = gen.queue.filter((x) => x.tag === tag);
     let w;
     while (gen.queue.length + gen.pending < QUEUE_N && (w = pickWorker(true))) {
@@ -6273,6 +6286,8 @@ self.onmessage = (e) => {
   // (a preview: the stand-in purchase on this device; the website with premium on for everyone: never owned, bought in the app)
   const preview = () => store.get(PREMIUM_KEY) === '1';
   const ownsTraining = () => !premiumOn() || (shop.app ? shop.dev || !!shop.ents.training : preview() && store.get(OWNED_KEY) === '1');
+  // locked: two Train ECGs a day stay free (the author, 2026-12-08); counted when one is shown
+  const FREE_TRAIN = 2, freeLeft = () => (ownsTraining() ? Infinity : Math.max(0, FREE_TRAIN - ((st.days[dayKey()] || {}).free || 0)));
   const PRICE = '$9.99', price = () => shop.prices.training || PRICE;   // (Play's price, in the local currency, once known)
   const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app';
   const webStore = () => !shop.app && !preview();   // (no Google Play here, as on the website and its /app copy: Training is bought in the app)
@@ -6286,7 +6301,7 @@ self.onmessage = (e) => {
 
   // start a mode from the home screen
   function startMode(mode, focus = null) {
-    if (['train', 'skill', 'review'].includes(mode) && !ownsTraining()) { showPaywall(); return; }
+    if (['train', 'skill', 'review'].includes(mode) && !ownsTraining() && !(mode === 'train' && freeLeft() > 0)) { showPaywall(); return; }
     st.rateDaily = mode === 'daily' && dailyRated();
     st.mode = mode; st.focus = focus; st.reviewRun = mode === 'review' ? dueReviews().map((r) => r.id) : [];
     $('home').hidden = true; nextItem(); fill();
@@ -6317,9 +6332,12 @@ self.onmessage = (e) => {
       if (!r) { toast('Reviews done for today'); goHome(); return; }
       loading(); request({ type: 'build', recipe: r.recipe }, showItem); return;
     }
+    if (st.mode === 'train' && !ownsTraining() && freeLeft() <= 0) { goHome(); showPaywall(); return; }   // (the day's free ECGs used)
     if (!gen.queue.length) { gen.waiting = true; setLoading(gen.ready ? 'Recording the ECG…' : 'Building the heart…'); render(); fill(); return; }
     setLoading(null);
-    st.item = gen.queue.shift(); fill(); st.t0 = performance.now();
+    st.item = gen.queue.shift();
+    if (st.mode === 'train' && !ownsTraining()) { const d = today(); d.free = (d.free || 0) + 1; saveProgress(); }
+    fill(); st.t0 = performance.now();
     setPage(0, false); render();
   }
 
@@ -6758,20 +6776,40 @@ self.onmessage = (e) => {
     $('hDailyState').textContent = daily === null ? (premiumOn() ? 'Same ECG for everyone today · rated' : 'Same ECG for everyone today · not rated') : `Done today: ${Math.round(daily * 100)}% · tap to see it again`;
     // locked: Train, Reviews and the skills show a lock and open the unlock page; the rating is provisional at first
     const locked = !ownsTraining();
+    courseCard();
     document.body.classList.toggle('locked', locked);
-    $('hTrainSub').textContent = locked ? `Unlock Training: ECGs at your level, practice by skill and reviews · ${price()}` : 'ECGs chosen for your level, mixed skills';
+    const fl = freeLeft();
+    document.body.classList.toggle('freeleft', locked && fl > 0);
+    $('hTrainSub').textContent = !locked ? 'ECGs chosen for your level, mixed skills' : fl > 0 ? `${fl} free ECG${fl > 1 ? 's' : ''} left today · unlock for unlimited` : `Free ECGs used today · unlock for unlimited · ${price()}`;
     $('hRatingLabel').textContent = premiumOn() && ratedCount() < PROVISIONAL_N ? 'Rating · provisional' : 'Rating';
-    $('hStatsSub').textContent = locked ? 'Unlock Training for your ratings by skill' : 'Your ratings, statistics, and review recent ECGs';
+    $('hStatsSub').textContent = locked ? 'Unlock everything for your ratings by skill' : 'Your ratings, statistics, and review recent ECGs';
     $('hReviews').textContent = due ? `${due} due` : st.reviews.length ? 'none due today' : 'none yet';
     $('btnReviews').disabled = !due && ownsTraining();   // (locked: it opens the unlock page)
     $('hSkills').innerHTML = SKILLS.map((k) => `<button type="button" data-skill="${k}"><b>${SKILL_NAME[k]}</b>${locked ? LOCK : `<small>${Math.round(st.skills[k].r)}</small>`}</button>`).join('');   // (locked: no ratings shown)
   }
+  // the course (index.html?learn; in the app, the shell's course module): its card on this home, as the course's own
+  // Continue card once it is started (the author, 2026-12-08). The course writes the card (src/learn.js, writeCard).
+  const COURSE_CARD = 'ecgstudio.learn.card';
+  function courseCard() {
+    let c = null; try { c = JSON.parse(localStorage.getItem(COURSE_CARD)); } catch (e) { c = null; }
+    const esc = (x) => String(x).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]);
+    const go = c && c.locked && !ownsTraining() ? LOCK : '▶';
+    $('btnCourse').dataset.started = c ? '1' : '';
+    $('btnCourse').innerHTML = c
+      ? `<div class="k">${esc(c.k)}</div><div class="tt"><span>${esc(c.title)}</span><b class="go">${go}</b></div><div class="w">${esc(c.w)}</div><div class="bar"><i style="width:${+c.pct || 0}%"></i></div>`
+      : `<div class="k">Course</div><div class="tt"><span>Learn the ECG from the heart</span><b class="go">▶</b></div><div class="w">${ownsTraining() ? '14 units, from the heart\'s wiring to the 12-lead' : 'Lesson 0 and Units 1–4 free'}</div>`;
+  }
+  function openCourse() {
+    const cont = !!$('btnCourse').dataset.started;
+    if (INAPP) window.ECGInApp.go('course', '', cont ? 'continue' : 'home'); else location.href = `../index.html?learn${cont ? '&go=continue' : ''}`;
+  }
+  addEventListener('storage', (e) => { if (e.key === COURSE_CARD && !$('home').hidden) courseCard(); });   // (the course moved on, in the app's other frame)
   // the unlock page. The purchase itself comes with Google Play billing; until then, in the preview, it unlocks this device.
   const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   function payButtons(busy) {
     const web = webStore();
     $('payPrice').textContent = price();
-    $('payBuy').textContent = busy ? `Opening ${shop.store}…` : web ? 'Get ECG Studio on Google Play' : `Unlock Training · ${price()}`;
+    $('payBuy').textContent = busy ? `Opening ${shop.store}…` : web ? 'Get ECG Studio on Google Play' : `Unlock everything · ${price()}`;
     $('payBuy').disabled = !!busy; $('payRestore').hidden = web;
   }
   function showPaywall() { payButtons(false); $('paywall').hidden = false; }
@@ -6780,7 +6818,7 @@ self.onmessage = (e) => {
     if (shop.app) { payButtons(true); window.ECGInApp.post('buy', { product: 'training' }); return; }   // (Google Play's own sheet)
     if (webStore()) { window.open(PLAY_URL, '_blank', 'noopener'); return; }
     store.set(OWNED_KEY, '1'); unlocked();
-    toast('Preview: Training unlocked on this device');
+    toast('Preview: everything unlocked on this device');
   }
   function restoreTraining() {
     if (shop.app) { $('payRestore').disabled = true; window.ECGInApp.post('restore'); return; }
@@ -6793,19 +6831,19 @@ self.onmessage = (e) => {
       if (!$('home').hidden) renderHome();
       if (!$('paywall').hidden) {
         // (a payment confirmed after the purchase sheet closed, or a code redeemed in the Play Store: leave the unlock page)
-        if (ownsTraining()) { payButtons(false); unlocked(); toast('Training unlocked. Thank you!'); }
+        if (ownsTraining()) { payButtons(false); unlocked(); toast('Course and Training unlocked. Thank you!'); }
         else payButtons($('payBuy').disabled);
       }
     });
     window.ECGInApp.listen('bought', (d) => {
       payButtons(false);
-      if (d.ok) { unlocked(); toast('Training unlocked. Thank you!'); }
-      else if (d.pending) toast(`Payment pending: Training unlocks when ${shop.store} confirms it`);
+      if (d.ok) { unlocked(); toast('Course and Training unlocked. Thank you!'); }
+      else if (d.pending) toast(`Payment pending. Everything unlocks when ${shop.store} confirms it`);
       else if (!d.cancelled) toast('The purchase did not go through. Please try again.');
     });
     window.ECGInApp.listen('restored', (d) => {
       $('payRestore').disabled = false;
-      if (ownsTraining()) { unlocked(); toast('Purchase restored'); } else toast(`No Training purchase found for this ${shop.account}`);
+      if (ownsTraining()) { unlocked(); toast('Purchase restored'); } else toast(`No purchase found for this ${shop.account}`);
     });
   }
   function shareDaily() {
@@ -6899,6 +6937,7 @@ self.onmessage = (e) => {
     if (INAPP) window.ECGInApp.listen('reselect', () => { $('menu').hidden = true; $('help').hidden = true; for (const pg of document.querySelectorAll('.page:not(#home)')) pg.hidden = true; if ($('home').hidden) goHome(); });
     $('btnTrain').addEventListener('click', () => startMode('train'));
     $('btnDaily').addEventListener('click', () => startMode('daily'));
+    $('btnCourse').addEventListener('click', openCourse);
     $('btnReviews').addEventListener('click', () => startMode('review'));
     $('hSkills').addEventListener('click', (e) => { const b = e.target.closest('[data-skill]'); if (b) startMode('skill', b.dataset.skill); });
     $('btnStats').addEventListener('click', () => { if (!ownsTraining()) { showPaywall(); return; } renderStats(); $('stats').hidden = false; });
@@ -7303,7 +7342,7 @@ self.onmessage = (e) => {
     || (!document.body.classList.contains('m') && matchMedia('(pointer: coarse)').matches && innerWidth >= 900);
   let visible = true;
   if (INAPP) { window.ECGInApp.listen('hide', () => { visible = false; }); window.ECGInApp.listen('show', () => { visible = true; }); }
-  const pending = () => INAPP && !seen() && !location.hash.slice(1) && !!$('pane3d');
+  const pending = () => INAPP && !seen() && !location.hash.slice(1) && !!$('pane3d') && !/(^|[?&])learn\b/.test(location.search.slice(1));   // (not in the app's course frame)
   window.ECGTour = { pending, start: startSim, startTraining, get running() { return !!run; } };
   if (pending()) {
     const t0 = Date.now(), wait = setInterval(() => {

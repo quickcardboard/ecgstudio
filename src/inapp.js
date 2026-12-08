@@ -10,7 +10,7 @@
     site: 'https://ecgstudio.app/',   // (links shared from the app point at the website)
     post(type, data) { if (active) parent.postMessage(Object.assign({ ecgApp: type }, data || {}), '*'); },
     listen(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
-    go(module, hash) { api.post('go', { module, hash: hash || '' }); },   // switch to another module (e.g. the simulator on a scenario)
+    go(module, hash, cmd) { api.post('go', { module, hash: hash || '', cmd: cmd || '' }); },   // switch to another module (e.g. the simulator on a scenario)
   };
   if (!active) return;
   document.documentElement.classList.add('inapp');

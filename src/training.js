@@ -178,7 +178,7 @@
   }
   function fill() {
     if (!gen.ready || gen.failed > 4) { if (gen.failed > 4) setLoading('Could not prepare an ECG. Reload the page to try again.'); return; }
-    const tag = practiceTag(); if (tag === null || !ownsTraining()) return;   // (locked: no Train ECGs are made)
+    const tag = practiceTag(); if (tag === null || !(ownsTraining() || (tag === '' && freeLeft() > 0))) return;   // (locked: no Train ECGs are made, but for the day's free ones)
     gen.queue = gen.queue.filter((x) => x.tag === tag);
     let w;
     while (gen.queue.length + gen.pending < QUEUE_N && (w = pickWorker(true))) {
@@ -384,6 +384,8 @@
   // (a preview: the stand-in purchase on this device; the website with premium on for everyone: never owned, bought in the app)
   const preview = () => store.get(PREMIUM_KEY) === '1';
   const ownsTraining = () => !premiumOn() || (shop.app ? shop.dev || !!shop.ents.training : preview() && store.get(OWNED_KEY) === '1');
+  // locked: two Train ECGs a day stay free (the author, 2026-12-08); counted when one is shown
+  const FREE_TRAIN = 2, freeLeft = () => (ownsTraining() ? Infinity : Math.max(0, FREE_TRAIN - ((st.days[dayKey()] || {}).free || 0)));
   const PRICE = '$9.99', price = () => shop.prices.training || PRICE;   // (Play's price, in the local currency, once known)
   const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app';
   const webStore = () => !shop.app && !preview();   // (no Google Play here, as on the website and its /app copy: Training is bought in the app)
@@ -397,7 +399,7 @@
 
   // start a mode from the home screen
   function startMode(mode, focus = null) {
-    if (['train', 'skill', 'review'].includes(mode) && !ownsTraining()) { showPaywall(); return; }
+    if (['train', 'skill', 'review'].includes(mode) && !ownsTraining() && !(mode === 'train' && freeLeft() > 0)) { showPaywall(); return; }
     st.rateDaily = mode === 'daily' && dailyRated();
     st.mode = mode; st.focus = focus; st.reviewRun = mode === 'review' ? dueReviews().map((r) => r.id) : [];
     $('home').hidden = true; nextItem(); fill();
@@ -428,9 +430,12 @@
       if (!r) { toast('Reviews done for today'); goHome(); return; }
       loading(); request({ type: 'build', recipe: r.recipe }, showItem); return;
     }
+    if (st.mode === 'train' && !ownsTraining() && freeLeft() <= 0) { goHome(); showPaywall(); return; }   // (the day's free ECGs used)
     if (!gen.queue.length) { gen.waiting = true; setLoading(gen.ready ? 'Recording the ECG…' : 'Building the heart…'); render(); fill(); return; }
     setLoading(null);
-    st.item = gen.queue.shift(); fill(); st.t0 = performance.now();
+    st.item = gen.queue.shift();
+    if (st.mode === 'train' && !ownsTraining()) { const d = today(); d.free = (d.free || 0) + 1; saveProgress(); }
+    fill(); st.t0 = performance.now();
     setPage(0, false); render();
   }
 
@@ -869,20 +874,40 @@
     $('hDailyState').textContent = daily === null ? (premiumOn() ? 'Same ECG for everyone today · rated' : 'Same ECG for everyone today · not rated') : `Done today: ${Math.round(daily * 100)}% · tap to see it again`;
     // locked: Train, Reviews and the skills show a lock and open the unlock page; the rating is provisional at first
     const locked = !ownsTraining();
+    courseCard();
     document.body.classList.toggle('locked', locked);
-    $('hTrainSub').textContent = locked ? `Unlock Training: ECGs at your level, practice by skill and reviews · ${price()}` : 'ECGs chosen for your level, mixed skills';
+    const fl = freeLeft();
+    document.body.classList.toggle('freeleft', locked && fl > 0);
+    $('hTrainSub').textContent = !locked ? 'ECGs chosen for your level, mixed skills' : fl > 0 ? `${fl} free ECG${fl > 1 ? 's' : ''} left today · unlock for unlimited` : `Free ECGs used today · unlock for unlimited · ${price()}`;
     $('hRatingLabel').textContent = premiumOn() && ratedCount() < PROVISIONAL_N ? 'Rating · provisional' : 'Rating';
-    $('hStatsSub').textContent = locked ? 'Unlock Training for your ratings by skill' : 'Your ratings, statistics, and review recent ECGs';
+    $('hStatsSub').textContent = locked ? 'Unlock everything for your ratings by skill' : 'Your ratings, statistics, and review recent ECGs';
     $('hReviews').textContent = due ? `${due} due` : st.reviews.length ? 'none due today' : 'none yet';
     $('btnReviews').disabled = !due && ownsTraining();   // (locked: it opens the unlock page)
     $('hSkills').innerHTML = SKILLS.map((k) => `<button type="button" data-skill="${k}"><b>${SKILL_NAME[k]}</b>${locked ? LOCK : `<small>${Math.round(st.skills[k].r)}</small>`}</button>`).join('');   // (locked: no ratings shown)
   }
+  // the course (index.html?learn; in the app, the shell's course module): its card on this home, as the course's own
+  // Continue card once it is started (the author, 2026-12-08). The course writes the card (src/learn.js, writeCard).
+  const COURSE_CARD = 'ecgstudio.learn.card';
+  function courseCard() {
+    let c = null; try { c = JSON.parse(localStorage.getItem(COURSE_CARD)); } catch (e) { c = null; }
+    const esc = (x) => String(x).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]);
+    const go = c && c.locked && !ownsTraining() ? LOCK : '▶';
+    $('btnCourse').dataset.started = c ? '1' : '';
+    $('btnCourse').innerHTML = c
+      ? `<div class="k">${esc(c.k)}</div><div class="tt"><span>${esc(c.title)}</span><b class="go">${go}</b></div><div class="w">${esc(c.w)}</div><div class="bar"><i style="width:${+c.pct || 0}%"></i></div>`
+      : `<div class="k">Course</div><div class="tt"><span>Learn the ECG from the heart</span><b class="go">▶</b></div><div class="w">${ownsTraining() ? '14 units, from the heart\'s wiring to the 12-lead' : 'Lesson 0 and Units 1–4 free'}</div>`;
+  }
+  function openCourse() {
+    const cont = !!$('btnCourse').dataset.started;
+    if (INAPP) window.ECGInApp.go('course', '', cont ? 'continue' : 'home'); else location.href = `../index.html?learn${cont ? '&go=continue' : ''}`;
+  }
+  addEventListener('storage', (e) => { if (e.key === COURSE_CARD && !$('home').hidden) courseCard(); });   // (the course moved on, in the app's other frame)
   // the unlock page. The purchase itself comes with Google Play billing; until then, in the preview, it unlocks this device.
   const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   function payButtons(busy) {
     const web = webStore();
     $('payPrice').textContent = price();
-    $('payBuy').textContent = busy ? `Opening ${shop.store}…` : web ? 'Get ECG Studio on Google Play' : `Unlock Training · ${price()}`;
+    $('payBuy').textContent = busy ? `Opening ${shop.store}…` : web ? 'Get ECG Studio on Google Play' : `Unlock everything · ${price()}`;
     $('payBuy').disabled = !!busy; $('payRestore').hidden = web;
   }
   function showPaywall() { payButtons(false); $('paywall').hidden = false; }
@@ -891,7 +916,7 @@
     if (shop.app) { payButtons(true); window.ECGInApp.post('buy', { product: 'training' }); return; }   // (Google Play's own sheet)
     if (webStore()) { window.open(PLAY_URL, '_blank', 'noopener'); return; }
     store.set(OWNED_KEY, '1'); unlocked();
-    toast('Preview: Training unlocked on this device');
+    toast('Preview: everything unlocked on this device');
   }
   function restoreTraining() {
     if (shop.app) { $('payRestore').disabled = true; window.ECGInApp.post('restore'); return; }
@@ -904,19 +929,19 @@
       if (!$('home').hidden) renderHome();
       if (!$('paywall').hidden) {
         // (a payment confirmed after the purchase sheet closed, or a code redeemed in the Play Store: leave the unlock page)
-        if (ownsTraining()) { payButtons(false); unlocked(); toast('Training unlocked. Thank you!'); }
+        if (ownsTraining()) { payButtons(false); unlocked(); toast('Course and Training unlocked. Thank you!'); }
         else payButtons($('payBuy').disabled);
       }
     });
     window.ECGInApp.listen('bought', (d) => {
       payButtons(false);
-      if (d.ok) { unlocked(); toast('Training unlocked. Thank you!'); }
-      else if (d.pending) toast(`Payment pending: Training unlocks when ${shop.store} confirms it`);
+      if (d.ok) { unlocked(); toast('Course and Training unlocked. Thank you!'); }
+      else if (d.pending) toast(`Payment pending. Everything unlocks when ${shop.store} confirms it`);
       else if (!d.cancelled) toast('The purchase did not go through. Please try again.');
     });
     window.ECGInApp.listen('restored', (d) => {
       $('payRestore').disabled = false;
-      if (ownsTraining()) { unlocked(); toast('Purchase restored'); } else toast(`No Training purchase found for this ${shop.account}`);
+      if (ownsTraining()) { unlocked(); toast('Purchase restored'); } else toast(`No purchase found for this ${shop.account}`);
     });
   }
   function shareDaily() {
@@ -1010,6 +1035,7 @@
     if (INAPP) window.ECGInApp.listen('reselect', () => { $('menu').hidden = true; $('help').hidden = true; for (const pg of document.querySelectorAll('.page:not(#home)')) pg.hidden = true; if ($('home').hidden) goHome(); });
     $('btnTrain').addEventListener('click', () => startMode('train'));
     $('btnDaily').addEventListener('click', () => startMode('daily'));
+    $('btnCourse').addEventListener('click', openCourse);
     $('btnReviews').addEventListener('click', () => startMode('review'));
     $('hSkills').addEventListener('click', (e) => { const b = e.target.closest('[data-skill]'); if (b) startMode('skill', b.dataset.skill); });
     $('btnStats').addEventListener('click', () => { if (!ownsTraining()) { showPaywall(); return; } renderStats(); $('stats').hidden = false; });

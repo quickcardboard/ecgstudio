@@ -1,4 +1,4 @@
-// The ECG course ("Learn"), a prototype: lessons played on the simulator's own heart (index.html?learn). The lessons'
+// The ECG course ("Learn"): lessons played on the simulator's own heart (index.html?learn). The lessons'
 // text, steps and questions are in src/learn/lessons.json (edit the text there); the choice strips and the ectopic sites
 // in src/learn/strips.json (tools/learn_strips.js). The storyboard's three screen types: half and half (A the heart on top
 // and the lesson sheet below; C the same with choices, the heart dimmed; D a graph in the sheet; S paper on top instead
@@ -14,6 +14,22 @@
   const FIN = JSON.parse($('learn-final').textContent); Object.assign(STR.twelve, FIN.twelve);
   for (const u of DATA.units) if (u.test === 'final') { u.final = true; u.test = FIN.items.map((it) => ({ type: 'read', ask: 'Rhythm and findings?', top: [{ twelve: it.id }], key: it.key, hint: it.hint, explain: it.explain, skills: it.skills })); }
   const KEY = 'ecgstudio.learn';
+  // ------------------------------------------------------------------ the purchase (docs/APP.md, "Billing")
+  // Lesson 0 and units 1–4 are free; units 5 on (lessons and tests) come with the one purchase that unlocks Training (store
+  // product 'training'; the author, 2026-12-08). The same switches as Training (src/training.js): site.json "premium" (the
+  // build writes it here), a preview on this device (?premium=1, shared with Training), in the app what the store says.
+  const FREE_UNITS = 4, PREMIUM_LIVE = /*__PREMIUM__*/false;
+  const INAPP = !!(window.ECGInApp && window.ECGInApp.active);
+  const PREMIUM_KEY = 'ecgstudio.premiumPreview', OWNED_KEY = 'ecgstudio.owned.training', CARD_KEY = 'ecgstudio.learn.card';
+  const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* no storage */ } } };
+  { const q = /[?&]premium=([01])/.exec(location.search); if (q) { ls.set(PREMIUM_KEY, q[1] === '1' ? '1' : null); ls.set(OWNED_KEY, null); } }
+  const shop = { app: false, dev: false, ents: {}, prices: {}, store: 'Google Play', account: 'Google account' };
+  const preview = () => ls.get(PREMIUM_KEY) === '1';
+  const owns = () => !(PREMIUM_LIVE || preview()) || (shop.app ? shop.dev || !!shop.ents.training : preview() && ls.get(OWNED_KEY) === '1');
+  const lockedUnit = (u) => !!u && u.id > FREE_UNITS && !owns();
+  const webStore = () => !shop.app && !preview();   // (the website: bought in the app)
+  const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app', price = () => shop.prices.training || '$9.99';
+  const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   document.body.classList.add('learn', 'lay-home');
 
   // ------------------------------------------------------------------ style
@@ -255,8 +271,15 @@ body.learn.lay-E #learn .l-choice.m canvas { height: 92px; }
 #learn .l-card { font: 600 21px/1.2 var(--font-display); margin: 0 0 8px; }
 #learn .l-card-h { font: 600 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 6px 0 3px; }
 #learn .l-card-t { margin: 0 0 4px; font-size: 15px; }
-#learn .l-proto { font-size: 12.5px; color: var(--muted); margin-top: 18px; }
-#learn .l-proto a { color: inherit; }
+#learn .lock { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px; }
+#learn .l-unlock { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; margin: 18px 0 8px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+#learn .l-unlock .lock { width: 20px; height: 20px; color: var(--accent); flex: none; }
+#learn .l-unlock span { display: flex; flex-direction: column; gap: 4px; } #learn .l-unlock b { font: 600 16px/1.2 var(--font-display); } #learn .l-unlock small { font-size: 12.5px; color: var(--muted); }
+#learn .l-pay h2 { font: 600 22px/1.2 var(--font-display); margin: 6px 0 12px; }
+#learn .l-pay ul { margin: 0 0 14px; padding-left: 20px; font-size: 15px; line-height: 1.45; } #learn .l-pay li { margin-bottom: 6px; }
+#learn .l-pay .price { font-size: 15px; color: var(--muted); } #learn .l-pay .price b { color: var(--fg); font-size: 20px; }
+#learn .l-pay .note { font-size: 13px; color: var(--muted); }
+#learn .l-restore { all: unset; cursor: pointer; color: var(--muted); font-size: 14px; text-decoration: underline; padding: 6px 0; }
 @media (min-width: 900px) and (orientation: landscape) and (pointer: fine) {
   body.learn { --lh: auto; --lw: 58%; }
   body.learn #pane3d { right: auto; width: var(--lw) !important; height: auto; bottom: 0; }
@@ -325,14 +348,17 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   const up = document.createElement('div'); up.className = 'upright'; up.innerHTML = '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="3.5"/><path d="M29 39h6"/><path d="M10 40a22 22 0 0 0 16 16"/><path d="M26 50v6h-6"/></svg><div>Turn your device upright</div><small>The lessons are made for a phone or tablet held upright. On a computer they also work sideways.</small>'; document.body.appendChild(up);
   const E = { speed: root.querySelector('.l-speed'), toast: root.querySelector('.l-toast'), title: root.querySelector('.l-title b'), sub: root.querySelector('.l-title span'), dots: root.querySelector('.l-dots'), prog: root.querySelector('.l-prog'), x: root.querySelector('.l-x'),
     dim: root.querySelector('.l-dim'), top: root.querySelector('.l-top'), rings: root.querySelector('.l-rings'), float: root.querySelector('.l-float'), body: root.querySelector('.l-body'), btns: root.querySelector('.l-btns') };
-  root.querySelector('.l-ver').textContent = DATA.version || '';
+  // (the course's version, to tell which one is loaded: preview links only, not the website or the app)
+  root.querySelector('.l-ver').textContent = INAPP || /(^|\.)ecgstudio\.app$/.test(location.hostname) ? '' : DATA.version || '';
 
   // ------------------------------------------------------------------ progress
   const prog = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
   prog.done = prog.done || {}; prog.tests = prog.tests || {};
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prog)); } catch (e) { /* no storage */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prog)); } catch (e) { /* no storage */ } writeCard(); };
 
   // ------------------------------------------------------------------ helpers
+  // ("The answer is …" continues a sentence: a choice's first word in small letters, unless it is a name or an abbreviation)
+  const lowerFirst = (t) => { t = String(t); const w = t.split(/[ ,.]/)[0]; return (w === 'A' || /^[A-Z][a-z]+$/.test(w)) && !['Mobitz', 'Purkinje', 'Wolff', 'Brugada', 'Wellens'].includes(w) ? t[0].toLowerCase() + t.slice(1) : t; };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const button = (label, fn, main) => { const b = el('button', `l-b${main ? ' main' : ''}`, label); b.type = 'button'; b.addEventListener('click', fn); return b; };
   const COLOURS = { gold: [0.99, 0.80, 0.30], teal: [0.25, 0.80, 0.85], violet: [0.66, 0.50, 0.95], green: [0.37, 0.83, 0.56], red: [0.95, 0.35, 0.35] };
@@ -951,6 +977,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   const P = { mode: 'home' };
   function startLesson(id, stepIdx = 0) {
     const i = allLessons.findIndex((x) => x.lesson.id === id); if (i < 0) return home();
+    if (lockedUnit(allLessons[i].unit)) return paywall({ lesson: id, si: stepIdx });
     Object.assign(P, { mode: 'lesson', li: i, si: stepIdx, pi: 0, at: `l${id}` });
     run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null }); run.view = null;
     enterStep();
@@ -1083,7 +1110,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     const { step } = cur(); const t = step.tap, d = step.do;
     const item = t ? t.items[P.task] : d, pick = (t || d).pick;
     const hit = L.pick(x, y, pick);
-    if (!hit) { say('Nothing there: try again.'); return; }
+    if (!hit) { say('Nothing there. Try again.'); return; }
     if (d) {
       if (!d.accept.includes(hit.id)) { say(`That is ${L.names[hit.id] || hit.id}. ${d.hint || 'Tap the ventricle muscle.'}`); return; }
       if (d.action === 'occlude') { occludeTap(d, hit); return; }   // (unit 11)
@@ -1201,7 +1228,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       return;
       function checkLeads() {
         const ok = leadsRight(grid.picked, need, okL); grid.mark(need, okL);
-        E.body.appendChild(el('p', `l-verdict ${ok ? 'ok' : 'no'}`, ok ? (q.right || 'Correct.') : `The leads: ${need.join(', ')}${okL.length ? ` (${okL.join(', ')} also right)` : ''}.`));
+        E.body.appendChild(el('p', `l-verdict ${ok ? 'ok' : 'no'}`, ok ? (q.right || 'Correct.') : `The leads are ${need.join(', ')}${okL.length ? ` (${okL.join(', ')} also right)` : ''}.`));
         if (step.afterHeart) applyHeart({ ...heartFor(step, 0), ...step.afterHeart }, step.afterHeart);
         navButtons(); fitHeart(); E.body.scrollTop = E.body.scrollHeight;
       }
@@ -1215,7 +1242,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     function check() {
       const i = P.answer, c = q.choices[i], right = q.choices.findIndex((x) => x.correct);
       markChoices(i, right, c.correct ? (q.right || null) : (c.feedback || null));
-      E.body.appendChild(el('p', `l-verdict ${c.correct ? 'ok' : 'no'}`, c.correct ? 'Correct.' : `The answer: ${q.choices[right].text || `${String.fromCharCode(65 + right)}.`}`));
+      E.body.appendChild(el('p', `l-verdict ${c.correct ? 'ok' : 'no'}`, c.correct ? 'Correct.' : `The answer is ${q.choices[right].text ? lowerFirst(q.choices[right].text) : `${String.fromCharCode(65 + right)}.`}`));
       navButtons(); fitHeart();
       E.body.scrollTop = E.body.scrollHeight;
     }
@@ -1425,7 +1452,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       const also = [...(k.optional || []), ...(k.notAsked || []).map((x) => x.id)], neutral = k.neutral || [];
       res.appendChild(el('p', `l-verdict ${ok ? 'ok' : 'no'}`, ok ? 'Correct.' : 'Not quite.'));
       const keyF = (id) => (k.findings || []).find((f) => fId(f) === id), rows = [];
-      const regLabel = (f) => (f && typeof f !== 'string' && f.regions && f.regions.length ? `${BY_ID[f.id].name}, ${f.any ? `any of ${regName(f.regions)}` : regName(f.regions)}` : BY_ID[fId(f)].name);
+      const regLabel = (f) => (f && typeof f !== 'string' && f.regions && f.regions.length ? (f.any && f.regions.length >= 4 ? `Widespread ${BY_ID[f.id].name}` : `${BY_ID[f.id].name}, ${f.any ? `any of ${regName(f.regions)}` : regName(f.regions)}`) : BY_ID[fId(f)].name);
       if (right.includes(rh)) rows.push({ cls: 'ok', label: BY_ID[rh].name });
       else rows.push({ cls: 'bad', label: BY_ID[rh].name, tag: 'not this rhythm' }, { cls: 'miss', label: BY_ID[k.rhythm].name, tag: 'missed' });
       // the set of findings the answer comes closest to (the key's, or one of its alternatives)
@@ -1461,6 +1488,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   // ------------------------------------------------------------------ unit tests
   function startTest(unitId) {
     const unit = DATA.units.find((u) => u.id === unitId);
+    if (lockedUnit(unit)) return paywall({ test: unitId });
     Object.assign(P, { mode: 'test', unit, qi: 0, score: 0, misses: [], at: `t${unitId}` }); timeBar(null);
     run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null, rings: [], ringOk: false });   // (no lesson ring left over the test's paper)
     testQuestion();
@@ -1497,7 +1525,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       const answer = q.target.map((t) => L.names[t]).filter(Boolean).join(' or ');
       E.btns.appendChild(button("I don't know", () => missed(`The answer (ringed): ${answer}.`)));
       L.onTap((x, y) => {
-        const hit = L.pick(x, y, q.pick); if (!hit) { say('Nothing there: try again.'); return; }
+        const hit = L.pick(x, y, q.pick); if (!hit) { say('Nothing there. Try again.'); return; }
         const ok = q.target.includes(hit.id);
         // (unit 12: q.occlude { LAD, LCX, RCA: site }: a double tap blocks the artery, as in the lessons; the first tap alone says so)
         if (q.occlude) {
@@ -1519,19 +1547,19 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     if (q.type === 'choice') {
       choiceCards(q.choices.map((t, i) => ({ text: t, strip: q.strips && q.strips[i], label: q.labels ? q.labels[i] : undefined })), (i) => { P.answer = i; E.btns.innerHTML = ''; E.btns.appendChild(button('Check', check, true)); });
       E.btns.appendChild(Object.assign(button('Check', () => {}, true), { disabled: true }));
-      function check() { const ok = P.answer === q.answer; markChoices(P.answer, q.answer, null); done(ok, `The answer: ${q.choices[q.answer]}.`); }
+      function check() { const ok = P.answer === q.answer; markChoices(P.answer, q.answer, null); done(ok, `The answer is ${lowerFirst(q.choices[q.answer])}.`); }
     } else if (q.type === 'order') {
       const seq = el('div', 'l-seq'), pool = el('div', 'l-order'), picked = [];
       E.body.appendChild(el('p', 'l-note', 'Tap them in order, first to last.')); E.body.appendChild(seq); E.body.appendChild(pool);
       const shuffled = q.items.map((t, i) => [t, (i * 7 + 3) % q.items.length]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
       for (const t of shuffled) { const b = el('button', '', t); b.type = 'button'; b.addEventListener('click', () => { if (P.checked) return; picked.push(t); b.disabled = true; seq.appendChild(el('span', '', t)); if (picked.length === q.items.length) { E.btns.innerHTML = ''; E.btns.appendChild(button('Check', check, true)); } }); pool.appendChild(b); }
       E.btns.appendChild(button('Clear', () => { if (P.checked) return; picked.length = 0; seq.innerHTML = ''; for (const b of pool.children) b.disabled = false; E.btns.innerHTML = ''; }));
-      function check() { const ok = picked.every((t, i) => t === q.items[i]); [...seq.children].forEach((s, i) => s.classList.add(picked[i] === q.items[i] ? 'ok' : 'no')); done(ok, `The order: ${q.items.join(' → ')}.`); }
+      function check() { const ok = picked.every((t, i) => t === q.items[i]); [...seq.children].forEach((s, i) => s.classList.add(picked[i] === q.items[i] ? 'ok' : 'no')); done(ok, `The order is ${q.items.join(' → ')}.`); }
     } else if (q.type === 'leads') {   // (unit 11: pick the leads)
       const grid = leadGrid(E.body), okL = q.ok || [];
       grid.onpick = (p) => { E.btns.innerHTML = ''; const b = button('Check', check, true); b.disabled = !p.size; E.btns.appendChild(b); };
       E.btns.appendChild(Object.assign(button('Check', () => {}, true), { disabled: true }));
-      function check() { const ok = leadsRight(grid.picked, q.need, okL); grid.mark(q.need, okL); done(ok, `The leads: ${q.need.join(', ')}.`); }
+      function check() { const ok = leadsRight(grid.picked, q.need, okL); grid.mark(q.need, okL); done(ok, `The leads are ${q.need.join(', ')}.`); }
     } else if (q.type === 'graph') {
       const g = el('canvas', 'l-graph'); g.style.height = '190px'; E.body.appendChild(g); const spec = { type: 'ap', static: 'full' };
       requestAnimationFrame(() => drawAP(g, spec, false));
@@ -1575,24 +1603,38 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   }
 
   // ------------------------------------------------------------------ home: the lesson list
+  // Continue: the lesson left part-way, at its screen; else the first lesson not done; else nothing
+  function nextUp() {
+    const lastL = prog.last && allLessons.find((x) => x.lesson.id === prog.last.id);
+    const nextL = lastL ? null : allLessons.find((x) => !prog.done[x.lesson.id]);
+    const cl = lastL || nextL; if (!cl) return null;
+    const n = cl.lesson.steps.length, si = lastL ? Math.min(prog.last.si, n - 1) : 0, started = !!lastL && si > 0;
+    return { cl, n, si, started, k: started ? 'Continue' : allLessons.some((x) => prog.done[x.lesson.id]) ? 'Up next' : 'Start here',
+      w: `${cl.unit.id ? `Unit ${cl.unit.id} · Lesson ${cl.lesson.id.split('.')[1]}` : 'Lesson 0'} · ${started ? `screen ${si + 1} of ${n}` : `${n} screens`}` };
+  }
+  // Training's home shows the course as this card (src/training.js, courseCard): written whenever the progress is saved
+  function writeCard() {
+    const x = nextUp(), begun = !!prog.last || Object.keys(prog.done).length > 0;
+    ls.set(CARD_KEY, JSON.stringify(begun ? (x ? { k: x.k, title: x.cl.lesson.title, w: x.w, pct: Math.round((x.started ? x.si / x.n : 0) * 100), locked: lockedUnit(x.cl.unit) } : { k: 'Course complete', title: 'Learn the ECG from the heart', w: 'Open any lesson again', pct: 100 }) : null));
+  }
+  function continueCourse() { const x = nextUp(); if (x) startLesson(x.cl.lesson.id, x.started ? x.si : 0); else home(); }
+  // leaving the course's list: back to Training, where the course is opened (the author, 2026-12-08)
+  function leave() { if (INAPP) window.ECGInApp.go('training'); else location.href = 'app/training.html'; }
   // Training: in the app, its module (the shell switches); on the website, its page
   function goTraining() { if (window.ECGInApp && window.ECGInApp.active) window.ECGInApp.go('training'); else location.href = 'app/training.html'; }
   function home() {
     P.mode = 'home'; clearSheet(); topPaper(null); L && L.onTap(null); run.rings = []; run.pace = null; run.stop = null; timeBar(null);
-    layout('home'); bar('Learn', 'ECG course · prototype');
+    layout('home'); bar('Learn', 'ECG course'); writeCard();
     const h = el('div', 'l-home');
     // (the title's two key words in the course's accents: ECG yellow, as the conduction and the hints; heart the accent pink)
     const t = el('h2'); t.append('Learn the ', el('span', 'ecg', 'ECG'), ' from the ', el('span', 'heart', 'heart')); h.appendChild(t);
-    // Continue: the lesson left part-way, at its screen; else the first lesson not done; else nothing
-    const lastL = prog.last && allLessons.find((x) => x.lesson.id === prog.last.id);
-    const nextL = lastL ? null : allLessons.find((x) => !prog.done[x.lesson.id]);
-    const cl = lastL || nextL;
-    if (cl) {
-      const n = cl.lesson.steps.length, si = lastL ? Math.min(prog.last.si, n - 1) : 0, started = !!lastL && si > 0;
+    const nx = nextUp();
+    if (nx) {
+      const { cl, n, si, started } = nx;
       const c = el('button', 'l-cont'); c.type = 'button';
-      c.appendChild(el('div', 'k', started ? 'Continue' : allLessons.some((x) => prog.done[x.lesson.id]) ? 'Up next' : 'Start here'));
+      c.appendChild(el('div', 'k', nx.k));
       const tt = el('div', 'tt'); tt.append(el('span', '', cl.lesson.title), el('b', 'go', '▶')); c.appendChild(tt);
-      c.appendChild(el('div', 'w', `${cl.unit.id ? `Unit ${cl.unit.id} · Lesson ${cl.lesson.id.split('.')[1]}` : 'Lesson 0'} · ${started ? `screen ${si + 1} of ${n}` : `${n} screens`}`));
+      c.appendChild(el('div', 'w', nx.w));
       const bar = el('div', 'bar'), fill = el('i'); fill.style.width = `${Math.round((started ? si / n : 0) * 100)}%`; bar.appendChild(fill); c.appendChild(bar);
       c.addEventListener('click', () => startLesson(cl.lesson.id, started ? si : 0)); h.appendChild(c);
     }
@@ -1609,18 +1651,18 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       }
       for (const l of u.lessons) {
         const r = el('button', 'l-row'); r.type = 'button';
-        r.appendChild(el('span', 'n', u.id ? l.id : '0')); r.appendChild(el('span', 't', l.title)); r.appendChild(el('span', `s${prog.done[l.id] ? ' done' : ''}`, prog.done[l.id] ? '✓' : ''));
+        r.appendChild(el('span', 'n', u.id ? l.id : '0')); r.appendChild(el('span', 't', l.title));
+        const sEl = el('span', `s${prog.done[l.id] ? ' done' : ''}`, prog.done[l.id] ? '✓' : ''); if (lockedUnit(u)) sEl.innerHTML = LOCK; r.appendChild(sEl);
         r.dataset.at = `l${l.id}`; r.addEventListener('click', () => startLesson(l.id)); box.appendChild(r);
       }
       if (u.test) {
         const r = el('button', 'l-row test'); r.type = 'button'; r.appendChild(el('span', 'n', '✎')); r.appendChild(el('span', 't', u.final ? 'Final test' : `Unit ${u.id} test`));
-        r.appendChild(el('span', 's', prog.tests[u.id] !== undefined ? `${prog.tests[u.id]} / ${u.test.length}` : `${u.test.length} questions`));
+        const sT = el('span', 's', prog.tests[u.id] !== undefined ? `${prog.tests[u.id]} / ${u.test.length}` : `${u.test.length} questions`); if (lockedUnit(u)) sT.innerHTML = LOCK; r.appendChild(sT);
         r.dataset.at = `t${u.id}`; r.addEventListener('click', () => startTest(u.id)); box.appendChild(r);
       }
       h.appendChild(box);
     }
-    const pr = el('p', 'l-proto'); pr.innerHTML = 'Prototype of the course. <a href="?">Open the simulator</a>';
-    h.appendChild(pr);
+    if (!owns()) { const pr = el('button', 'l-unlock'); pr.type = 'button'; pr.innerHTML = `${LOCK}<span><b>Unlock units 5–14</b><small>The full course and unlimited Training · ${price()}</small></span>`; pr.addEventListener('click', () => paywall(null)); h.appendChild(pr); }
     E.body.appendChild(h);
     // back at the lesson or test just left, in the middle of the list (the author, 2026-12-06), not at the top
     const at = P.at && h.querySelector(`[data-at="${P.at}"]`);
@@ -1629,8 +1671,61 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     if (at) { const y = at.getBoundingClientRect().top - E.body.getBoundingClientRect().top; E.body.scrollTop = Math.max(0, y - (E.body.clientHeight - at.offsetHeight) / 2); }
     if (L) { run.hypTok = null; L.hyp(null); run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null }); L.view('outside'); }
   }
-  E.x.addEventListener('click', () => { clearTimeout(P.auto); if (P.mode === 'home') location.href = location.pathname; else home(); });
+  E.x.addEventListener('click', () => { clearTimeout(P.auto); if (P.mode === 'home') leave(); else home(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.target.closest('button')) { const b = E.btns.querySelector('.main'); if (b && !b.disabled) b.click(); } });
+
+  // ------------------------------------------------------------------ the unlock page (as Training's, src/training.html)
+  function paywall(want) {
+    clearTimeout(P.auto); P.mode = 'pay'; P.want = want; clearSheet(); topPaper(null); if (L) L.onTap(null); run.rings = []; timeBar(null);
+    layout('home'); bar('Unlock everything', 'Course and Training');
+    const h = el('div', 'l-pay');
+    h.innerHTML = `<h2>The full course and unlimited Training</h2><ul>
+<li><b>The full course</b>: all 14 units, from rhythms and blocks to heart attacks, electrolytes and the final test</li>
+<li><b>Train</b>: unlimited fresh ECGs, chosen for your level</li>
+<li><b>Practice by skill</b>: rhythm, conduction, ischemia and conditions</li>
+<li><b>Reviews</b>: spaced repetition drills in the findings you missed</li>
+<li><b>Ratings</b> for every skill, and full statistics with review</li></ul>
+<p class="price"><b>${price()}</b> one-time purchase · yours to keep</p>
+<p class="note">Free: Lesson 0 and Units 1–4, the simulator, the daily ECG and 2 Train ECGs a day.</p>`;
+    if (!webStore()) { const r = el('button', 'l-restore', 'Restore purchase'); r.type = 'button'; r.addEventListener('click', restore); h.appendChild(r); }
+    E.body.appendChild(h);
+    E.btns.append(button('Not now', () => home()), button(webStore() ? 'Get ECG Studio on Google Play' : `Unlock everything · ${price()}`, buy, true));
+  }
+  function unlockedGo() {
+    const w = P.want; P.want = null;
+    if (w && w.lesson) startLesson(w.lesson, w.si || 0); else if (w && w.test) startTest(w.test); else home();
+  }
+  function buy() {
+    if (shop.app) { const b = E.btns.querySelector('.main'); if (b) { b.disabled = true; b.textContent = `Opening ${shop.store}…`; } window.ECGInApp.post('buy', { product: 'training' }); return; }
+    if (webStore()) { if (INAPP) window.ECGInApp.post('open', { url: PLAY_URL }); else window.open(PLAY_URL, '_blank', 'noopener'); return; }
+    ls.set(OWNED_KEY, '1'); toast('Preview: everything unlocked on this device'); unlockedGo();
+  }
+  function restore() {
+    if (shop.app) { window.ECGInApp.post('restore'); return; }
+    toast(ls.get(OWNED_KEY) === '1' ? 'Purchase restored' : 'No purchase found on this device (preview)');
+  }
+  if (INAPP) {
+    // what the store says (the shell, src/shell.html), the purchase's answers, Android's back button, Training's card
+    window.ECGInApp.listen('ents', (d) => {
+      Object.assign(shop, { app: !!d.billing, dev: !!d.dev, ents: d.ents || {}, prices: d.prices || {} });
+      if (d.store) shop.store = d.store; if (d.account) shop.account = d.account;
+      if (P.mode === 'pay' && owns()) { toast('Course and Training unlocked. Thank you!'); unlockedGo(); } else if (P.mode === 'home' && L) home();
+      writeCard();
+    });
+    window.ECGInApp.listen('bought', (d) => {
+      if (d.ok || owns()) { toast('Course and Training unlocked. Thank you!'); unlockedGo(); return; }
+      if (P.mode === 'pay') paywall(P.want);
+      if (d.pending) toast(`Payment pending. Everything unlocks when ${shop.store} confirms it`); else if (!d.cancelled) toast(d.err || 'The purchase did not go through');
+    });
+    window.ECGInApp.listen('restored', () => { if (owns()) { toast('Purchase restored'); unlockedGo(); } else toast(`No purchase found for this ${shop.account}`); });
+    window.ECGInApp.listen('back', () => {
+      clearTimeout(P.auto);
+      if (root.querySelector('.l-modal')) root.querySelectorAll('.l-modal').forEach((m) => m.remove());
+      else if (P.mode === 'home') leave(); else home();
+      window.ECGInApp.post('back', { handled: true });
+    });
+    window.ECGInApp.listen('cmd', (d) => { const go = () => (d.cmd === 'continue' ? continueCourse() : home()); if (L) go(); else P.cmdAtStart = go; });
+  }
 
   // ------------------------------------------------------------------ start, once the simulator is up
   bar('Learn', 'Loading the heart…');
@@ -1644,7 +1739,8 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     let back = null; try { back = JSON.parse(sessionStorage.getItem('learnResume') || 'null'); sessionStorage.removeItem('learnResume'); } catch (e) { back = null; }
     if (back && back.lesson) startLesson(back.lesson, back.si || 0);
     else if (back && back.test) { startTest(back.test); P.score = back.score || 0; P.misses = (back.misses || []).map((i) => P.unit.test[i]).filter(Boolean); if (back.qi) { P.qi = back.qi; testQuestion(); } }
-    else if (m) startLesson(m[1]); else if (tm) startTest(+tm[1]); else home();
+    else if (m) startLesson(m[1]); else if (tm) startTest(+tm[1]); else if (P.cmdAtStart) P.cmdAtStart(); else if (/(?:^|[?&])go=continue\b/.test(location.search)) continueCourse(); else home();
+    P.cmdAtStart = null;
     requestAnimationFrame(frame);
   }, 100);
 })();

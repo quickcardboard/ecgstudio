@@ -344,7 +344,7 @@
     || (!document.body.classList.contains('m') && matchMedia('(pointer: coarse)').matches && innerWidth >= 900);
   let visible = true;
   if (INAPP) { window.ECGInApp.listen('hide', () => { visible = false; }); window.ECGInApp.listen('show', () => { visible = true; }); }
-  const pending = () => INAPP && !seen() && !location.hash.slice(1) && !!$('pane3d');
+  const pending = () => INAPP && !seen() && !location.hash.slice(1) && !!$('pane3d') && !/(^|[?&])learn\b/.test(location.search.slice(1));   // (not in the app's course frame)
   window.ECGTour = { pending, start: startSim, startTraining, get running() { return !!run; } };
   if (pending()) {
     const t0 = Date.now(), wait = setInterval(() => {

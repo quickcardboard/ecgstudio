@@ -93,9 +93,20 @@ header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; m
 .hcard.main { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .hcard.main .hs { color: rgba(22,10,13,0.75); }
 .hcard.daily { border-color: #f0b429; }
+/* the course (index.html?learn): its Continue card, as in the course's own list (src/learn.js .l-cont) */
+.hcard.course { display: block; width: 100%; box-sizing: border-box; border: 1px solid rgba(239,91,122,0.55); background: linear-gradient(135deg, rgba(239,91,122,0.16), rgba(240,180,41,0.06)); padding: 14px 16px 16px; border-radius: 14px; }
+.hcard.course .k { font: 600 11.5px/1 var(--font-data); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.hcard.course .tt { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; font: 600 19px/1.2 var(--font-display); }
+.hcard.course .tt span { flex: 1; }
+.hcard.course .go { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #12161b; display: grid; place-items: center; font-size: 15px; }
+.hcard.course .go svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.hcard.course .w { font: 500 12.5px/1.2 var(--font-data); color: var(--muted); }
+.hcard.course .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); margin-top: 10px; overflow: hidden; }
+.hcard.course .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 /* premium: locked cards and the unlock page */
 .lock { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: none; align-self: center; }
 body.locked .lock { display: inline-block; }
+body.locked.freeleft #btnTrain .lock { display: none; }   /* (the day's free Train ECGs left: no lock yet) */
 body.locked #btnReviews, body.locked #btnStats, body.locked .hskills button { opacity: 0.6; }
 .hskills button .lock { margin-left: 8px; }
 body.locked .hskills button { justify-content: flex-start; }
@@ -415,6 +426,7 @@ body.fsforced #fsClose { display: none; }
         <div><b id="hStreak">0</b><span>Day streak</span></div>
         <div class="hlevel"><b id="hTitle">Medical student</b><span id="hTitleNext"></span></div>
       </div>
+      <button type="button" class="hcard course" id="btnCourse"></button>
       <button type="button" class="hcard daily" id="btnDaily"><span class="ht">Daily ECG <small id="hDailyDate"></small></span><span class="hs" id="hDailyState"></span></button>
       <button type="button" class="hcard main" id="btnTrain"><span class="ht">Train <svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs" id="hTrainSub">ECGs chosen for your level, mixed skills</span></button>
       <button type="button" class="hcard" id="btnReviews"><span class="ht">Reviews <small id="hReviews"></small><svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs">ECGs you missed</span></button>
@@ -425,21 +437,22 @@ body.fsforced #fsClose { display: none; }
   </div>
   <!-- the unlock page (premium): Training is one purchase; the simulator and the daily ECG stay free -->
   <div class="page" id="paywall" hidden>
-    <div class="phead"><button type="button" data-close>‹ Back</button><h2>Unlock Training</h2></div>
+    <div class="phead"><button type="button" data-close>‹ Back</button><h2>Unlock everything</h2></div>
     <div class="pbody pay">
       <div class="payhero">{{LOGO_SVG}}</div>
-      <h3 class="paytitle">Maximize your ECG training</h3>
+      <h3 class="paytitle">The full course and unlimited Training</h3>
       <ul class="paylist">
-        <li><b>Train</b>: a fresh ECG every time, chosen for your level</li>
+        <li><b>The full course</b>: all 14 units, from rhythms and blocks to heart attacks, electrolytes and the final test</li>
+        <li><b>Train</b>: unlimited fresh ECGs, chosen for your level</li>
         <li><b>Practice by skill</b>: rhythm, conduction, ischemia and conditions</li>
         <li><b>Reviews</b>: spaced repetition drills in the findings you missed</li>
         <li><b>Ratings</b> for every skill, and full statistics with review</li>
       </ul>
       <p class="payprice"><b id="payPrice">$9.99</b> one-time purchase · yours to keep</p>
-      <button type="button" class="primary paybuy" id="payBuy">Unlock Training · $9.99</button>
+      <button type="button" class="primary paybuy" id="payBuy">Unlock everything · $9.99</button>
       <button type="button" class="payrestore" id="payRestore">Restore purchase</button>
       <button type="button" class="linkish" id="payLater">Not now</button>
-      <p class="paynote">The simulator and the daily ECG stay free.</p>
+      <p class="paynote">Free: the simulator, the daily ECG, 2 Train ECGs a day, and the course's Lesson 0 and Units 1–4.</p>
     </div>
   </div>
   <div class="page" id="stats" hidden>

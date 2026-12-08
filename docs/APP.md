@@ -58,6 +58,15 @@ How it was made: `docs/archive/APP_PLAN.md`, "Release signing".
   what is owned on the device (`ecgApp.ents`, for starts without a connection) and sends it to the modules (`ents`). The
   modules ask to `buy` or `restore`; the answers are `bought` and `restored`.
 - Products by module: `PRODUCTS` in the shell (`training` → `training`). A new module adds a line.
+- **One purchase unlocks everything** (2026-12-08, same product `training`, same price): unlimited Training and the course's
+  units 5–14. Free: the simulator, the course's Lesson 0 and Units 1–4, Training's daily ECG and 2 Train ECGs a day
+  (`FREE_TRAIN` in `src/training.js`, counted per day when one is shown).
+- **The course in the app:** a module without a tab (`course`, `simulator.html?learn&app`), opened from the course card on
+  Training's home (`go` with `cmd: 'continue' | 'home'`); it covers the tabs; its × on its list, and Android back there,
+  return to Training. The course reads the store's answer (`ents`) like Training and asks to `buy` the product `training`.
+  Training's card is written by the course (`localStorage` `ecgstudio.learn.card`). On the website the card opens
+  `index.html?learn` (`&go=continue`). The store listings' product name and description ("Training") should be updated by
+  hand in the Play Console and App Store Connect.
 - No server-side receipt check (the store's own records are the check).
 - Training (`src/training.js`, "premium"): in the app, what the store says decides; the price shown is the store's, in the
   local currency. On the website the unlock button opens the store page.
