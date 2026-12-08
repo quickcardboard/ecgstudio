@@ -4724,3 +4724,5 @@ measured again after a Check verdict and after a task's text. On the SE all list
 - Stacked strips in a lesson (10.3.5 V1 over V5) are drawn at 86% of the fitted gain, so a deep S no longer meets the next
   row's tall R.
 - A sheet 12-lead whose highlighted leads are all chest leads opens on the chest page (11.3.6 after the LAD block).
+- A long finding chip on a test result (Unit 11 Q5, "ST depression, any of septal, anterior, lateral, inferior") wraps
+  instead of running off the right edge.

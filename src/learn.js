@@ -81,7 +81,7 @@ body.learn.lay-K #learn .l-body { padding: 4px 0 0; gap: 6px; overflow-y: auto; 
 #learn .achip.part { border-color: #ff9a3d; background: rgba(255,154,61,0.14); }
 #learn .achip.miss { border-style: dashed; border-color: #93a3b1; color: var(--muted); background: transparent; }
 #learn .achip.info { border-style: dotted; color: var(--muted); background: transparent; }
-#learn .l-res .chips .achip { white-space: normal; }
+#learn .l-res .chips .achip { white-space: normal; max-width: 100%; flex: 0 1 auto; }
 #learn .achip .atag { font-size: 10.5px; color: var(--muted); text-decoration: none; display: inline-block; }
 #learn .l-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 8px; }
 #learn .l-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1.5px solid; }
