@@ -4713,3 +4713,14 @@ The author, 2026-12-08: 0.1 in the four-chamber cut; 0.2 at 1/2× (the early bea
 four-chamber outside view (`four`); 0.5's text ("…so practice on real ECGs as well. This course does not cover pacemakers,
 children's ECGs, or drug effects."). Also: the final's explanations say BPM, not /min (Q9, Q10, Q17); 14.1.1 part 2 starts
 with a small "then" (it continues the sentence); 14.1.2's feedback names the axis leads as I and II, as the course teaches.
+
+## claude/beautiful-hypatia-kf0tl9 round 47: phone fit, from the full course walk (course v44)
+
+A scripted walk of every screen (each task done, each question answered, Back to the start, every unit test and score) on
+an iPhone 13 (390×664) and an iPhone SE (375×667). About 20 screens scrolled a little on those phones (the heart, a strip
+and two or three lines of text; or a Check verdict). No text was cut: the sheet now tightens when it would scroll
+(`fitHeart`): first `.tight` (15 px text, smaller margins, strips 54 px), then `.tighter` (14.5 px, strips 46 px); it is
+measured again after a Check verdict and after a task's text. On the SE all listed screens fit (5.1.4 within 1 px).
+- Stacked strips in a lesson (10.3.5 V1 over V5) are drawn at 86% of the fitted gain, so a deep S no longer meets the next
+  row's tall R.
+- A sheet 12-lead whose highlighted leads are all chest leads opens on the chest page (11.3.6 after the LAD block).

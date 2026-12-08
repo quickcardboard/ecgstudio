@@ -3944,7 +3944,7 @@ body.only .chips { margin-top: 0; }
     // window: a ventricular escape's deep S in II, units 7-9)
     if (fit) for (const n of leads) { const b = ecg.buf[LH.LEADS.indexOf(n)]; for (let t = Math.max(0, Math.floor(S.t) - win); t <= S.t; t += 4) { const v = b[bufIdx(t)]; if (v < (cv.fitLo ?? -1.2)) cv.fitLo = v; if (v > (cv.fitHi ?? 1.8)) cv.fitHi = v; } }
     const lo = fit ? Math.min(-1.2, cv.fitLo ?? -1.2) - 0.05 * (cv.fitLo < -1.2) : -1.2, hi = fit ? Math.max(1.8, cv.fitHi ?? 1.8) + 0.05 * (cv.fitHi > 1.8) : 1.8;
-    const mm = w / (win * 0.025), pxPerMs = 0.025 * mm, gain = fit ? Math.min(10 * mm, h / leads.length / (hi - lo)) : 10 * mm, key = `${w}x${h}:${win}`;
+    const mm = w / (win * 0.025), pxPerMs = 0.025 * mm, gain = fit ? Math.min(10 * mm, h / leads.length / (hi - lo) * (leads.length > 1 ? 0.86 : 1)) : 10 * mm, key = `${w}x${h}:${win}`;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     if (cv.gridKey !== key) { cv.grid = paperGrid(w, h, mm); cv.gridKey = key; }
     const ctx = cv.getContext('2d');

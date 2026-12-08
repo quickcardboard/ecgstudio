@@ -141,6 +141,15 @@ body.learn.lay-E #learn .l-sheet, body.learn.lay-home #learn .l-sheet { top: var
 #learn .l-media canvas.l-strip, #learn .l-media canvas.l-graph { flex: 1 1 64px; height: auto !important; min-height: 64px; max-height: 300px; margin: 2px 0 4px; }
 #learn .l-kind { font: 600 11px/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 6px; }
 #learn .l-text { margin: 0 0 8px; font-size: 16px; }
+#learn .l-body.tight { padding-top: 8px; }
+#learn .l-body.tight .l-kind { margin-bottom: 4px; }
+#learn .l-body.tight .l-text, #learn .l-body.tight .l-card-t { font-size: 15px; line-height: 1.38; margin-bottom: 5px; }
+#learn .l-body.tight .l-card { font-size: 19px; margin-bottom: 5px; }
+#learn .l-body.tight .l-choice { padding: 7px 10px; }
+#learn .l-body.tight .l-verdict { margin: 3px 0; }
+#learn .l-body.tight .l-media canvas.l-strip, #learn .l-body.tight .l-media canvas.l-graph { min-height: 54px; margin: 1px 0 2px; }
+#learn .l-body.tighter .l-text, #learn .l-body.tighter .l-card-t { font-size: 14.5px; line-height: 1.32; }
+#learn .l-body.tighter .l-media canvas.l-strip, #learn .l-body.tighter .l-media canvas.l-graph { min-height: 46px; }
 #learn .l-text .old { color: var(--muted); }
 #learn .l-cap { margin: -4px 0 10px; font: 600 14px/1.3 var(--font-ui); color: var(--fg); }
 #learn .l-text span.line { display: block; margin-bottom: 4px; }
@@ -490,7 +499,10 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       else lastTap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     });
     vw.addEventListener('pointercancel', () => { if (down && down.drag) setPage(page); down = null; });
-    setPage(opts.page || 0, false);   // (opts.page 1: open on the chest leads, 12.6.2-12.6.3: V1)
+    // (opts.page 1: open on the chest leads, 12.6.2-12.6.3: V1; also when every highlighted lead is a chest lead, so the change
+    // is seen without a swipe: 11.3.6, 2026-12-08)
+    const chestOnly = opts.hl && opts.hl.length && opts.hl.every((n) => PAGES12[1].cols.some((c) => c.includes(n)));
+    setPage(opts.page !== undefined ? opts.page : chestOnly ? 1 : 0, false);
     view.fixed.push(draw); requestAnimationFrame(draw); return box;
   }
   // the whole 12-lead full screen: ✕ or a double-tap closes it
@@ -878,7 +890,16 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   // so it does not jump as parts add text)
   // the heart always has the top half (phones and upright tablets: the author's rule, 2026-12-04); the sheet's text, strip
   // or graph and buttons the bottom half. P.overflow marks a step whose content does not fit there (it scrolls)
-  function fitHeart() { P.overflow = E.body.scrollHeight > E.body.clientHeight + 1; }
+  // (2026-12-08: a sheet whose content does not fit is tightened, a step at a time: smaller text and strips, less space;
+  // only then does it scroll)
+  function fitHeart() {
+    if (!E.body) return;
+    const over = () => E.body.scrollHeight > E.body.clientHeight + 1;
+    E.body.classList.remove('tight', 'tighter');
+    for (const c of ['tight', 'tighter']) { if (!over()) break; E.body.classList.add(c); }
+    if (E.body.classList.length > 1) for (const d of view.fixed || []) d();
+    P.overflow = over();
+  }
   function clearSheet() { root.querySelectorAll('.l-modal').forEach((m) => m.remove()); E.body.innerHTML = ''; E.btns.innerHTML = ''; view.strip = view.graph = null; view.paperBox = false; view.fixed = []; }
   // paper drawn from the fixed strips (unit 4): on top of the screen instead of the heart (layout S), or at the bottom of
   // the sheet; redrawn when the screen changes size
@@ -1146,7 +1167,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       if (step.strip) addStrip([].concat(step.strip));
       // (afterTap: the heart still takes taps on the screen after, each one a beat where it lands; 5.1.4, the author 2026-12-06)
       if (step.afterTap) { view.said = el('p', 'l-said', ''); E.body.appendChild(view.said); L.onTap((x, y) => onFreeTap(x, y, step.afterTap)); }
-      navButtons(); return;
+      navButtons(); requestAnimationFrame(fitHeart); return;
     }
     next();
   }
@@ -1182,7 +1203,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
         const ok = leadsRight(grid.picked, need, okL); grid.mark(need, okL);
         E.body.appendChild(el('p', `l-verdict ${ok ? 'ok' : 'no'}`, ok ? (q.right || 'Correct.') : `The leads: ${need.join(', ')}${okL.length ? ` (${okL.join(', ')} also right)` : ''}.`));
         if (step.afterHeart) applyHeart({ ...heartFor(step, 0), ...step.afterHeart }, step.afterHeart);
-        navButtons(); E.body.scrollTop = E.body.scrollHeight;
+        navButtons(); fitHeart(); E.body.scrollTop = E.body.scrollHeight;
       }
     }
     // (with paper on top, the choices' strips are drawn there, lettered, and the choices are words)
@@ -1195,7 +1216,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       const i = P.answer, c = q.choices[i], right = q.choices.findIndex((x) => x.correct);
       markChoices(i, right, c.correct ? (q.right || null) : (c.feedback || null));
       E.body.appendChild(el('p', `l-verdict ${c.correct ? 'ok' : 'no'}`, c.correct ? 'Correct.' : `The answer: ${q.choices[right].text || `${String.fromCharCode(65 + right)}.`}`));
-      navButtons();
+      navButtons(); fitHeart();
       E.body.scrollTop = E.body.scrollHeight;
     }
   }

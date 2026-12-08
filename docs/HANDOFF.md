@@ -177,3 +177,4 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
 - **Course v41** (round 44): result screen in Training's style, the hint key opens on a tap, AIVR/idioventricular foci RV and apex only (Training too), final has WAP and atrial tachycardia.
 - **Course v42** (round 45): Lesson 0 (the teaser) built as unit 0, shown as Introduction in the list.
 - **Course v43** (round 46): Lesson 0 edits (views, speed, 0.5 text).
+- **Course v44** (round 47): the lesson sheet tightens instead of scrolling on small phones; stacked strips get a gap; a chest-lead highlight opens the 12-lead on the chest page.
