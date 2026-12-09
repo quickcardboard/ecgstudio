@@ -16,13 +16,13 @@ const FIRST_DROP = 4.6;            // the first dropped beat lands here (video t
 const TAPS = [[10.0, 'next'], [11.9, 'choiceA'], [12.45, 'check'], [13.5, 'next']];   // the pointer: Next → Predict, answer A, Check, Next → Explain
 const CAPTIONS = [   // [t0, t1, html, top px]
   [0.1, 2.6, '<small>New: the interactive ECG course in ECG Studio</small>Watch the AV node get tired.', 175],
-  [10.25, 12.4, 'Your turn: which one? 👀', 1040],
+  [10.25, 12.4, 'Your turn: which one? 👀', 1190],
   [15.4, TOTAL, 'Next time, the block gets worse. Follow for part 2, or try it now at ecgstudio.app', 760],
 ];
 // the capture's camera [t, zoom, cx, cy] (CSS px of the 432x768 page), eased; zooms stay ≤ 1.5 so the page stays sharp
 const CAM = [[0, 1.12, 216, 300], [2.4, 1.05, 216, 330], [3.6, 1.32, 216, 560], [FIRST_DROP - 0.15, 1.32, 216, 575], [FIRST_DROP + 0.12, 1.5, 216, 590],
   [5.6, 1.5, 216, 590], [6.6, 1.15, 216, 470], [8.9, 1.2, 216, 520], [FIRST_DROP + 5.0 + 0.12, 1.42, 216, 585], [9.9, 1.0, 216, 384],
-  [10.6, 1.0, 216, 384], [12.8, 1.08, 216, 260], [13.5, 1.0, 216, 384], [14.2, 1.22, 216, 520], [15.3, 1.22, 216, 520], [16.0, 1.0, 216, 384], [TOTAL, 1.0, 216, 384]];
+  [10.6, 1.0, 216, 384], [12.8, 1.08, 216, 260], [13.5, 1.0, 216, 384], [16.0, 1.0, 216, 384], [TOTAL, 1.0, 216, 384]];
 
 const lerp = (a, b, u) => a + (b - a) * u;
 const keys = (ks, t) => { const k = ks.findIndex((c) => c[0] > t); if (k < 0) return ks[ks.length - 1].slice(1); if (k === 0) return ks[0].slice(1);
@@ -53,6 +53,7 @@ const OVERLAY_JS = (logo) => {
       const prevMap = new Map(); for (let i = 0; i < all.length; i++) prevMap.set(all[i], i ? prOf(all[i - 1]) : null);
       g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       for (const a of Aa) {
+        if (a.on < (window.__labelFrom || 0)) continue;   // (only the beats after the hook)
         const pr = prOf(a), xa = xOf(a.on); if (xa === null) continue;
         const before = prevMap.get(a), yb = r.y + r.height - 14;
         if (pr === null) {
@@ -124,6 +125,7 @@ async function recordTake(browser, url, file) {
   const wait = next - now0 - FIRST_DROP * 1000;
   for (let left = wait; left > 0; left -= 1000 / 32) await step(Math.min(1000 / 32, left));
   console.log(`  Wenckebach cycle ${Math.round(period)} ms; first drop aligned to ${FIRST_DROP} s`);
+  await pg.evaluate((ms) => { window.__labelFrom = window.ECGStudioApp.sim.t + ms; }, 1800);   // (labels from the cycle the video shows)
   const cdp = await ctx.newCDPSession(pg), n = Math.round(TOTAL * FPS);
   const ff = PREVIEW ? null : spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-', '-vf', 'scale=1080:1920:flags=lanczos,setsar=1',
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', '-r', String(FPS), file], { stdio: ['pipe', 'inherit', 'inherit'] });
