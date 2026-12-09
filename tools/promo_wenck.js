@@ -73,6 +73,14 @@ const OVERLAY_JS = (logo) => {
         g.fillStyle = '#fff'; g.fillText(word, (xa + xv) / 2, yb - 14); g.globalAlpha = 1;
       }
     }
+    // the AV node's ring (as the lesson draws it: a white ring with a dark edge, and a pulse every 1.4 s)
+    if (st.ring) {
+      const p = window.ECGStudioApp.tour.conductionSpot('AVN');
+      if (p) { const ph = (st.t % 1.4) / 1.4;
+        g.lineWidth = 4.5; g.strokeStyle = 'rgba(0,0,0,0.45)'; g.beginPath(); g.arc(p.x, p.y, 20.5, 0, Math.PI * 2); g.stroke();
+        g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, 20.5, 0, Math.PI * 2); g.stroke();
+        g.globalAlpha = 1 - ph; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 22 + ph * 14, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
+    }
     // the pointer and its ripples
     for (const rp of st.rips) { g.globalAlpha = 1 - rp.k; g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.arc(rp.x, rp.y, 12 + 16 * rp.k, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
     if (st.ptr) { const { x, y } = st.ptr; g.save(); g.translate(x - 4, y - 3); g.scale(1.15, 1.15); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 4;
@@ -95,7 +103,10 @@ async function recordTake(browser, url, file) {
   await pg.goto(url + '?learn&app&noworker');
   await pg.waitForFunction(() => window.ECGLearn && window.ECGStudioApp, null, { timeout: 180000 });
   await pg.evaluate(() => Promise.all(["700 20px 'IBM Plex Sans Condensed'", "700 15px 'IBM Plex Sans Condensed'"].map((f) => document.fonts.load(f))));
-  await pg.evaluate(() => window.ECGLearn.start('8.2', 1));   // (the Teach screen: Wenckebach running, the AV node ringed)
+  // (the lesson rings the AV node; in this headless browser that ring's position lookup leaves the 3D view black, so the
+  // recording turns it off and draws the same ring itself, found as in promo_adenosine.js)
+  await pg.evaluate(() => { const D = window.ECGLearn.data, u = (D.lessons || D).units.find((x) => x.id === 8), l = u.lessons.find((x) => x.id === '8.2'); for (const st of l.steps) if (st.heart) st.heart.ring = []; });
+  await pg.evaluate(() => window.ECGLearn.start('8.2', 1));   // (the Teach screen: Wenckebach running)
   await pg.waitForTimeout(1500);
   await pg.evaluate(OVERLAY_JS, logoSvg(9));
   await pg.evaluate(() => {
@@ -127,7 +138,7 @@ async function recordTake(browser, url, file) {
     }
     await step(1000 / FPS);
     const showPtr = t > TAPS[0][0] - 0.8 && t < TAPS[TAPS.length - 1][0] + 0.5;
-    await pg.evaluate((st) => window.__overlay(st), { labels: t < TAPS[0][0] + 0.1, ptr: showPtr ? ptr : null, rips: ripples.filter((r) => t - r.t < 0.4).map((r) => ({ x: r.x, y: r.y, k: (t - r.t) / 0.4 })) });
+    await pg.evaluate((st) => window.__overlay(st), { labels: t < TAPS[0][0] + 0.1, ring: t < TAPS[0][0] + 0.1, t, ptr: showPtr ? ptr : null, rips: ripples.filter((r) => t - r.t < 0.4).map((r) => ({ x: r.x, y: r.y, k: (t - r.t) / 0.4 })) });
     const [z, cx, cy] = keys(CAM, t), clip = clipOf(z, cx, cy);
     if (PREVIEW) { if (PREVIEW.some((x) => Math.round(x * FPS) === f)) { const r = await cdp.send('Page.captureScreenshot', { format: 'png', clip }); fs.writeFileSync(path.join(out, `still-${t.toFixed(2)}.png`), Buffer.from(r.data, 'base64')); } if (f > Math.max(...PREVIEW) * FPS) break; continue; }
     const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95, clip });
