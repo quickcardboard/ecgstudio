@@ -56,9 +56,11 @@ const OVERLAY_JS = ([WAVES, RULE]) => {
     }
     // the trace: this sweep, and the last one ahead of the pen (a small gap at the pen)
     g.strokeStyle = '#141414'; g.lineWidth = 2.4; g.lineJoin = 'round';
-    for (const [lo, hi] of [[ws, now], [now - WIN + ERASE, ws]]) {
+    // (each sweep placed by its own offset, not by a modulo: the last sweep's final point belongs at the right edge, not
+    // the left, or the path would run back across the strip)
+    for (const [lo, hi, off] of [[ws, now, 0], [now - WIN + ERASE, ws - 1, WIN]]) {
       if (hi <= lo) continue; g.beginPath(); let first = true;
-      for (const [t, y] of buf) { if (t < lo || t > hi) continue; const x = xOf(t), yy = yOf(y); if (first) { g.moveTo(x, yy); first = false; } else g.lineTo(x, yy); }
+      for (const [t, y] of buf) { if (t < lo || t > hi) continue; const x = X0 + (t - ws + off) * PX, yy = yOf(y); if (first) { g.moveTo(x, yy); first = false; } else g.lineTo(x, yy); }
       g.stroke();
     }
     g.fillStyle = 'rgba(194,48,79,0.35)'; g.fillRect(xOf(now) - 1, TOP, 3, H);   // (the pen)
