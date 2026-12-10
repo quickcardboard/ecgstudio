@@ -12,19 +12,23 @@ const root = path.resolve(__dirname, '..'), out = path.resolve(process.argv[2] |
 const SKIP = process.argv.includes('--skip-take');
 const PREVIEW = process.env.BEAT_PREVIEW ? process.env.BEAT_PREVIEW.split(',').map(Number) : null;
 const FPS = 60, VW = 432, VH = 768, OUT = 2.5, DSF = 4;
-const RATE = 60, SPEED = 0.1, LEAD_IN = 150;              // the video starts 150 ms (simulated) before the P wave
-const TOTAL = 60 / RATE / SPEED;                          // one beat: 10 s
+const RATE = 80, SPEED = 0.1, LEAD_IN = 150;              // the video starts 150 ms (simulated) before the P wave
+const PERIOD = 60000 / RATE, TOTAL = PERIOD / 1000 / SPEED;   // one beat: 750 ms, 7.5 s of video
 // the waves of one beat (ms after the P wave's start, measured in this simulation) and their labels
+// (at 80 bpm on the app's heart: P 0–106, QRS 134–215, T to 432; the atria recover ~190–296 ms, the atrial action
+// potential (apdAtrial 190) after their activation: under the end of the QRS and the ST segment, so not seen on the ECG)
+// lab: the label's place above the strip [x, row]; shade: whether its section is shaded on the strip
 const WAVES = [
-  { from: 0, to: 106, at: 53, name: 'P', text: 'the atria fire', col: '#ffb020' },
-  { from: 106, to: 141, at: 123, name: 'PR', text: 'the AV node waits', col: '#9bb0c3' },
-  { from: 141, to: 222, at: 181, name: 'QRS', text: 'the ventricles fire', col: '#ef5b7a' },
-  { from: 222, to: 499, at: 370, name: 'T', text: 'the ventricles reset', col: '#3dbb7a' },
+  { from: 0, to: 106, at: 53, name: 'P', text: 'the atria fire', col: '#ffb020', lab: [96, 0] },
+  { from: 106, to: 134, at: 120, name: 'PR', text: 'the AV node waits', col: '#9bb0c3', lab: [96, 1] },
+  { from: 134, to: 215, at: 175, name: 'QRS', text: 'the ventricles fire', col: '#ef5b7a', lab: [318, 0] },
+  { from: 190, to: 296, at: 250, name: '', text: 'the atria recover (hidden)', col: '#b58cff', lab: [216, 2], under: true },
+  { from: 215, to: 432, at: 330, name: 'T', text: 'the ventricles recover', col: '#3dbb7a', lab: [318, 1] },
 ];
-const RULE = [560, 800];   // the rule's caption (ms after the P wave): in the pause, gone before the loop point (850)
+const RULE = [455, 585];   // the rule's caption (ms after the P wave): in the pause, gone before the loop point (600)
 const TITLE = '<small>From ECG Studio</small>One heartbeat, slowed down 10×';
 // the capture's camera, by beat phase (ms after the P wave), so it loops: [phase, zoom, cx, cy]
-const CAM = [[-LEAD_IN, 1.0, 216, 384], [120, 1.0, 216, 384], [170, 1.06, 216, 350], [260, 1.06, 216, 350], [420, 1.0, 216, 384], [1000 - LEAD_IN, 1.0, 216, 384]];
+const CAM = [[-LEAD_IN, 1.0, 216, 384], [PERIOD - LEAD_IN, 1.0, 216, 384]];   // (no zoom: the labels and the strip stay in view)
 
 const lerp = (a, b, u) => a + (b - a) * u;
 const keys = (ks, t) => { const k = ks.findIndex((c) => c[0] > t); if (k < 0) return ks[ks.length - 1].slice(1); if (k === 0) return ks[0].slice(1);
@@ -33,12 +37,12 @@ const clipOf = (z, cx, cy) => { const w = VW / z, h = VH / z; return { x: Math.m
 
 // the overlay: the strip (lead II, ECG paper, 10 mm/mV, scrolling at the slowed time), the current beat's shaded waves and
 // labels, and the rule; everything a function of the simulation's time, so the loop's end matches its start
-const OVERLAY_JS = ([WAVES, RULE]) => {
+const OVERLAY_JS = ([WAVES, RULE, PERIOD]) => {
   const S = window.ECGStudioApp.sim, dpr = 4, cv = document.createElement('canvas');
   cv.width = 432 * dpr; cv.height = 768 * dpr; cv.style.cssText = 'position:fixed;left:0;top:0;width:432px;height:768px;z-index:2147483646;pointer-events:none';
   document.body.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const buf = []; S.onSample((t, v) => { buf.push([t, v[1]]); if (buf.length > 12000) buf.splice(0, 4000); });
-  const X0 = 14, X1 = 418, TOP = 470, H = 150, WIN = 1000, PX = (X1 - X0) / WIN, MM = PX * 40, BASE = TOP + H * 0.64, MV = 10 * MM * 0.8, ERASE = 40;
+  const X0 = 14, X1 = 418, TOP = 500, H = 140, WIN = PERIOD, PX = (X1 - X0) / WIN, MM = PX * 40, BASE = TOP + H * 0.64, MV = 10 * MM * 0.8, ERASE = 40;
   // (a sweep exactly one beat wide, starting LEAD before each P wave: the new beat is drawn over the last one, so the
   // strip at the loop's end is the strip at its start)
   window.__overlay = (st) => {
@@ -52,7 +56,7 @@ const OVERLAY_JS = ([WAVES, RULE]) => {
     for (const w of WAVES) for (const [p, cur] of [[st.beat, true], [st.beat - WIN, false]]) {
       const a = p + w.from, b = cur ? Math.min(now, p + w.to) : p + w.to;
       if (cur ? now < a : p + w.from < now - WIN + ERASE) continue;
-      g.fillStyle = w.col; g.globalAlpha = 0.17; g.fillRect(xOf(a), TOP, (b - a) * PX, H); g.globalAlpha = 1;
+      g.fillStyle = w.col; g.globalAlpha = w.under ? 0.12 : 0.17; if (w.under) g.fillRect(xOf(a), TOP + H * 0.72, (b - a) * PX, H * 0.28); else g.fillRect(xOf(a), TOP, (b - a) * PX, H); g.globalAlpha = 1;   // (the atria's recovery: a band low on the strip, under the others)
     }
     // the trace: this sweep, and the last one ahead of the pen (a small gap at the pen)
     g.strokeStyle = '#141414'; g.lineWidth = 2.4; g.lineJoin = 'round';
@@ -66,31 +70,32 @@ const OVERLAY_JS = ([WAVES, RULE]) => {
     g.fillStyle = 'rgba(194,48,79,0.35)'; g.fillRect(xOf(now) - 1, TOP, 3, H);   // (the pen)
     g.restore();
     g.fillStyle = '#5b2430'; g.font = "700 18px 'IBM Plex Sans Condensed'"; g.textAlign = 'left'; g.fillText('II', X0 + 10, TOP + 22);
-    // a letter on each wave drawn (this beat's, and the last beat's still ahead of the pen); the wave being drawn gets the
-    // big label above the strip, with a line to it
-    let curW = null;
-    for (const w of WAVES) for (const [p, cur] of [[st.beat, true], [st.beat - WIN, false]]) {
-      const show = cur ? now >= p + w.from : p + w.from >= now - WIN + ERASE; if (!show) continue;
-      if (cur && now < p + w.to) curW = w;
-      if (w.name === 'PR') continue;   // (too narrow for a letter beside QRS: its big label is enough)
-      const x = xOf(p + w.at); g.font = "700 15px 'IBM Plex Sans Condensed'"; g.textAlign = 'center'; g.fillStyle = w.col;
-      g.fillText(w.name, x, TOP + H - 8);
-    }
-    if (curW) {
-      const w = curW, x = Math.min(Math.max(xOf(st.beat + w.at), 120), 312), y = TOP - 22;
-      g.font = "700 24px 'IBM Plex Sans Condensed'"; const t1 = w.name; const w1 = g.measureText(t1).width; g.font = "600 20px 'IBM Plex Sans'"; const t2 = '  ' + w.text, w2 = g.measureText(t2).width;
-      const tw = w1 + w2 + 26;
-      g.fillStyle = 'rgba(11,19,26,0.94)'; g.beginPath(); g.roundRect(x - tw / 2, y - 30, tw, 42, 11); g.fill(); g.strokeStyle = w.col; g.lineWidth = 2.5; g.stroke();
-      g.beginPath(); g.moveTo(xOf(st.beat + w.at), y + 12); g.lineTo(xOf(st.beat + w.at), TOP + 6); g.stroke();
-      g.textAlign = 'left'; g.font = "700 24px 'IBM Plex Sans Condensed'"; g.fillStyle = w.col; g.fillText(t1, x - tw / 2 + 13, y - 1);
-      g.font = "600 20px 'IBM Plex Sans'"; g.fillStyle = '#fff'; g.fillText(t2, x - tw / 2 + 13 + w1, y - 1);
+    // the labels: all five stay on screen, stacked above the strip, each with a coloured line down to its section; one
+    // lights up as its wave is drawn and stays lit (dimmed only while the pen starts the next beat: the loop is seamless)
+    const ROW0 = 334, ROWH = 46;
+    for (const w of WAVES) {
+      const since = now - (st.beat + w.from), lit = st.pre ? 1 - st.dim * 0.65 : since < 0 ? 0.35 : Math.min(1, 0.35 + since / 25 * 0.65);
+      const [lx, row] = w.lab, ly = ROW0 + row * ROWH, xw = xOf(st.beat + w.at);
+      g.font = "700 19px 'IBM Plex Sans Condensed'"; const w1 = w.name ? g.measureText(w.name + ' ').width : 0; g.font = "600 15px 'IBM Plex Sans'"; const w2 = g.measureText(w.text).width;
+      const tw = w1 + w2 + 20, bx = Math.min(Math.max(lx - tw / 2, 8), 424 - tw);
+      g.globalAlpha = lit;
+      // the line: down from the label, across, and down to its section's top (an elbow), with a dot on the strip
+      g.strokeStyle = w.col; g.lineWidth = 2.2; g.beginPath();
+      const sx = Math.min(Math.max(xw, bx + 10), bx + tw - 10), ey = TOP - 4, my = ly + 18 + (3 - row) * 4 + 8;
+      g.moveTo(sx, ly + 14); g.lineTo(sx, my); g.lineTo(xw, my); g.lineTo(xw, ey); g.stroke();
+      g.fillStyle = w.col; g.beginPath(); g.arc(xw, ey, 3.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(11,19,26,0.94)'; g.beginPath(); g.roundRect(bx, ly - 18, tw, 32, 9); g.fill(); g.strokeStyle = w.col; g.lineWidth = 2; g.stroke();
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      if (w.name) { g.font = "700 19px 'IBM Plex Sans Condensed'"; g.fillStyle = w.col; g.fillText(w.name, bx + 10, ly + 4); }
+      g.font = "600 15px 'IBM Plex Sans'"; g.fillStyle = '#fff'; g.fillText(w.text, bx + 10 + w1, ly + 4);
+      g.globalAlpha = 1;
     }
     // the rule
     if (st.rule > 0) {
       g.globalAlpha = st.rule; g.font = "700 22px 'IBM Plex Sans Condensed'"; g.textAlign = 'center';
       const msg = 'Arrow toward lead II = the line goes up', tw = g.measureText(msg).width + 30;
-      g.fillStyle = 'rgba(11,19,26,0.94)'; g.beginPath(); g.roundRect(216 - tw / 2, 410, tw, 42, 12); g.fill(); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.stroke();
-      g.fillStyle = '#fff'; g.fillText(msg, 216, 438); g.globalAlpha = 1;
+      g.fillStyle = 'rgba(11,19,26,0.94)'; g.beginPath(); g.roundRect(216 - tw / 2, 660, tw, 42, 12); g.fill(); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.stroke();
+      g.fillStyle = '#fff'; g.fillText(msg, 216, 688); g.globalAlpha = 1;
     }
   };
 };
@@ -101,13 +106,13 @@ async function recordTake(browser, url, file) {
   await pg.goto(url + '?learn&app&noworker');
   await pg.waitForFunction(() => window.ECGLearn && window.ECGStudioApp, null, { timeout: 180000 });
   await pg.evaluate(() => Promise.all(["700 17px 'IBM Plex Sans Condensed'", "600 15px 'IBM Plex Sans'"].map((f) => document.fonts.load(f))));
-  // the step: the four-chamber cut, quiet, 1/10 speed, 60 bpm, lead II's axis and the heart vector (the course's own)
+  // the step: the four-chamber cut, quiet, 1/10 speed, 80 bpm, lead II's axis and the heart vector (the course's own)
   await pg.evaluate(([rate, speed]) => { const D = window.ECGLearn.data, u = (D.lessons || D).units.find((x) => x.id === 4), l = u.lessons.find((x) => x.id === '4.1');
     l.steps[0] = { kind: 'Set-up', layout: 'A', heart: { view: 'cut', quiet: true, speed, rate, leads: { show: ['II'] } }, text: ' ' }; window.ECGLearn.start('4.1', 0); }, [RATE, SPEED]);
   // only the heart: the lesson's header, sheet, buttons and speed badge hidden
   await pg.addStyleTag({ content: '#learn .l-top, #learn .l-body, #learn .l-btns, #learn .l-speed, #learn .l-sheet, #learn .l-bar, #learn header { visibility: hidden !important; }' });
   await pg.waitForTimeout(1200);
-  await pg.evaluate(OVERLAY_JS, [WAVES, RULE]);
+  await pg.evaluate(OVERLAY_JS, [WAVES, RULE, PERIOD]);
   await pg.evaluate(() => {
     let q = []; window.__t = performance.now(); performance.now = () => window.__t;
     window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
@@ -117,7 +122,7 @@ async function recordTake(browser, url, file) {
   for (let i = 0; i < 400; i++) await step(1000 / 32);   // (beats first, so the strip is full and the rhythm settled)
   // align: the video starts LEAD_IN simulated ms before a P wave; one frame advances 1000/60 × SPEED simulated ms
   const dSim = 1000 / FPS * SPEED;
-  const startAt = await pg.evaluate((lead) => { const S = window.ECGStudioApp.sim; let n = S.nextSinus(); while (n - lead < S.t + 50) n += 1000; return n - lead; }, LEAD_IN);
+  const startAt = await pg.evaluate((lead) => { const S = window.ECGStudioApp.sim; let n = S.nextSinus(); while (n - lead < S.t + 50) n += 60000 / 80; return n - lead; }, LEAD_IN);
   for (;;) { const t = await pg.evaluate(() => window.ECGStudioApp.sim.t); if (t >= startAt - dSim / 2) break; await step(Math.min(1000 / 32, (startAt - t) / SPEED)); }
   const t0 = await pg.evaluate(() => window.ECGStudioApp.sim.t);
   console.log(`  aligned: ${Math.round(t0 - startAt)} ms off the start (simulated)`);
@@ -129,7 +134,9 @@ async function recordTake(browser, url, file) {
     if (f) await step(1000 / FPS);
     const beat = t0 + LEAD_IN;   // (this beat's P wave)
     const rule = ph < RULE[0] ? 0 : Math.min(1, (ph - RULE[0]) / 30) * Math.max(0, Math.min(1, (RULE[1] - ph) / 30));
-    await pg.evaluate((st) => window.__overlay(st), { beat, lead: LEAD_IN, rule });
+    // (the labels dim from the loop's start to the P wave: the last beat's are lit at the start, as at the end)
+    const dim = ph < 0 ? Math.min(1, (ph + LEAD_IN) / LEAD_IN) : 0;
+    await pg.evaluate((st) => window.__overlay(st), { beat, lead: LEAD_IN, rule, dim, pre: ph < 0 });
     const [z, cx, cy] = keys(CAM, ph), clip = clipOf(z, cx, cy);
     if (PREVIEW) { if (PREVIEW.some((x) => Math.round(x * FPS) === f)) { const r = await cdp.send('Page.captureScreenshot', { format: 'png', clip }); fs.writeFileSync(path.join(out, `still-${t.toFixed(2)}.png`), Buffer.from(r.data, 'base64')); } if (f > Math.max(...PREVIEW) * FPS) break; continue; }
     const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95, clip });
