@@ -70,6 +70,7 @@ const OVERLAY_JS = ([WAVES, RULE]) => {
     for (const w of WAVES) for (const [p, cur] of [[st.beat, true], [st.beat - WIN, false]]) {
       const show = cur ? now >= p + w.from : p + w.from >= now - WIN + ERASE; if (!show) continue;
       if (cur && now < p + w.to) curW = w;
+      if (w.name === 'PR') continue;   // (too narrow for a letter beside QRS: its big label is enough)
       const x = xOf(p + w.at); g.font = "700 15px 'IBM Plex Sans Condensed'"; g.textAlign = 'center'; g.fillStyle = w.col;
       g.fillText(w.name, x, TOP + H - 8);
     }
