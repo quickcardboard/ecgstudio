@@ -21,10 +21,10 @@ const WAVES = [
   { from: 141, to: 222, at: 181, name: 'QRS', text: 'the ventricles fire', col: '#ef5b7a' },
   { from: 222, to: 499, at: 370, name: 'T', text: 'the ventricles reset', col: '#3dbb7a' },
 ];
-const RULE = [690, 960];   // the rule's caption (ms after the P wave): during the pause before the next beat
+const RULE = [560, 800];   // the rule's caption (ms after the P wave): in the pause, gone before the loop point (850)
 const TITLE = '<small>From ECG Studio</small>One heartbeat, slowed down 10×';
 // the capture's camera, by beat phase (ms after the P wave), so it loops: [phase, zoom, cx, cy]
-const CAM = [[-LEAD_IN, 1.0, 216, 384], [120, 1.0, 216, 384], [170, 1.14, 216, 300], [260, 1.14, 216, 300], [420, 1.0, 216, 384], [1000 - LEAD_IN, 1.0, 216, 384]];
+const CAM = [[-LEAD_IN, 1.0, 216, 384], [120, 1.0, 216, 384], [170, 1.06, 216, 350], [260, 1.06, 216, 350], [420, 1.0, 216, 384], [1000 - LEAD_IN, 1.0, 216, 384]];
 
 const lerp = (a, b, u) => a + (b - a) * u;
 const keys = (ks, t) => { const k = ks.findIndex((c) => c[0] > t); if (k < 0) return ks[ks.length - 1].slice(1); if (k === 0) return ks[0].slice(1);
@@ -38,46 +38,56 @@ const OVERLAY_JS = ([WAVES, RULE]) => {
   cv.width = 432 * dpr; cv.height = 768 * dpr; cv.style.cssText = 'position:fixed;left:0;top:0;width:432px;height:768px;z-index:2147483646;pointer-events:none';
   document.body.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const buf = []; S.onSample((t, v) => { buf.push([t, v[1]]); if (buf.length > 12000) buf.splice(0, 4000); });
-  const X0 = 14, X1 = 418, TOP = 452, H = 150, WIN = 2500, PX = (X1 - X0) / WIN, MM = PX * 40, BASE = TOP + H * 0.66, MV = 10 * MM * 0.8;
+  const X0 = 14, X1 = 418, TOP = 470, H = 150, WIN = 1000, PX = (X1 - X0) / WIN, MM = PX * 40, BASE = TOP + H * 0.64, MV = 10 * MM * 0.8, ERASE = 40;
+  // (a sweep exactly one beat wide, starting LEAD before each P wave: the new beat is drawn over the last one, so the
+  // strip at the loop's end is the strip at its start)
   window.__overlay = (st) => {
-    const now = S.t, xOf = (t) => X1 - (now - t) * PX, yOf = (v) => BASE - v * MV;
+    const now = S.t, ws = st.beat - st.lead, xOf = (t) => X0 + ((t - ws + 2 * WIN) % WIN) * PX, yOf = (v) => BASE - v * MV;
     g.clearRect(0, 0, 432, 768);
-    // the paper (its lines move with the trace)
     g.save(); g.beginPath(); g.roundRect(X0, TOP, X1 - X0, H, 10); g.clip();
     g.fillStyle = '#fff4f5'; g.fillRect(X0, TOP, X1 - X0, H);
-    const off = (now / 40) % 1;
-    for (let i = -1, x; (x = X1 - (i + off) * MM) >= X0 - 1; i++) { const m = Math.floor(now / 40) - i; g.strokeStyle = m % 5 ? '#f6c9d1' : '#eb8d9f'; g.lineWidth = m % 5 ? 0.6 : 1.2; g.beginPath(); g.moveTo(x, TOP); g.lineTo(x, TOP + H); g.stroke(); }
+    for (let i = 0, x; (x = X0 + i * MM) <= X1 + 1; i++) { g.strokeStyle = i % 5 ? '#f6c9d1' : '#eb8d9f'; g.lineWidth = i % 5 ? 0.6 : 1.2; g.beginPath(); g.moveTo(x, TOP); g.lineTo(x, TOP + H); g.stroke(); }
     for (let i = -30; i <= 30; i++) { const y = BASE + i * MM; if (y < TOP || y > TOP + H) continue; g.strokeStyle = i % 5 ? '#f6c9d1' : '#eb8d9f'; g.lineWidth = i % 5 ? 0.6 : 1.2; g.beginPath(); g.moveTo(X0, y); g.lineTo(X1, y); g.stroke(); }
-    // the current beat's waves, shaded as they are drawn
-    const p0 = st.beat;   // (the current beat's P wave, simulated ms)
-    for (const w of WAVES) {
-      if (now < p0 + w.from) continue;
-      const a = xOf(p0 + w.from), b = xOf(Math.min(now, p0 + w.to)), k = st.fade;
-      g.fillStyle = w.col; g.globalAlpha = 0.16 * k; g.fillRect(a, TOP, b - a, H); g.globalAlpha = 1;
+    // the waves shaded: this beat's as drawn, and the last beat's ahead of the pen (the same places)
+    for (const w of WAVES) for (const [p, cur] of [[st.beat, true], [st.beat - WIN, false]]) {
+      const a = p + w.from, b = cur ? Math.min(now, p + w.to) : p + w.to;
+      if (cur ? now < a : p + w.from < now - WIN + ERASE) continue;
+      g.fillStyle = w.col; g.globalAlpha = 0.17; g.fillRect(xOf(a), TOP, (b - a) * PX, H); g.globalAlpha = 1;
     }
-    g.strokeStyle = '#141414'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath();
-    buf.filter(([t]) => t > now - WIN - 20).forEach(([t, y], i) => { const x = xOf(t), yy = yOf(y); i ? g.lineTo(x, yy) : g.moveTo(x, yy); }); g.stroke();
+    // the trace: this sweep, and the last one ahead of the pen (a small gap at the pen)
+    g.strokeStyle = '#141414'; g.lineWidth = 2.4; g.lineJoin = 'round';
+    for (const [lo, hi] of [[ws, now], [now - WIN + ERASE, ws]]) {
+      if (hi <= lo) continue; g.beginPath(); let first = true;
+      for (const [t, y] of buf) { if (t < lo || t > hi) continue; const x = xOf(t), yy = yOf(y); if (first) { g.moveTo(x, yy); first = false; } else g.lineTo(x, yy); }
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(194,48,79,0.35)'; g.fillRect(xOf(now) - 1, TOP, 3, H);   // (the pen)
     g.restore();
     g.fillStyle = '#5b2430'; g.font = "700 18px 'IBM Plex Sans Condensed'"; g.textAlign = 'left'; g.fillText('II', X0 + 10, TOP + 22);
-    // the labels, above their waves (staggered in two rows so neighbours do not collide)
-    WAVES.forEach((w, i) => {
-      const since = now - (p0 + w.from); if (since < 0) return;
-      const k = Math.min(1, since / 25) * st.fade;   // (25 simulated ms: 0.25 s of video)
-      const x = Math.min(Math.max(xOf(p0 + w.at), 70), 362), y = TOP - 14 - (i % 2) * 44;
-      g.globalAlpha = k; g.font = "700 17px 'IBM Plex Sans Condensed'"; const t1 = `${w.name}`, t2 = ` · ${w.text}`;
-      const tw = g.measureText(t1).width + (g.font = "600 15px 'IBM Plex Sans'", g.measureText(t2).width) + 18;
-      g.fillStyle = 'rgba(11,19,26,0.92)'; g.beginPath(); g.roundRect(x - tw / 2, y - 24, tw, 30, 8); g.fill(); g.strokeStyle = w.col; g.lineWidth = 2; g.stroke();
-      g.beginPath(); g.moveTo(x, y + 6); g.lineTo(xOf(p0 + w.at), TOP + 4); g.stroke();
-      g.textAlign = 'left'; g.font = "700 17px 'IBM Plex Sans Condensed'"; g.fillStyle = w.col; const w1 = g.measureText(t1).width; g.fillText(t1, x - tw / 2 + 9, y - 3);
-      g.font = "600 15px 'IBM Plex Sans'"; g.fillStyle = '#fff'; g.fillText(t2, x - tw / 2 + 9 + w1, y - 3);
-      g.globalAlpha = 1;
-    });
+    // a letter on each wave drawn (this beat's, and the last beat's still ahead of the pen); the wave being drawn gets the
+    // big label above the strip, with a line to it
+    let curW = null;
+    for (const w of WAVES) for (const [p, cur] of [[st.beat, true], [st.beat - WIN, false]]) {
+      const show = cur ? now >= p + w.from : p + w.from >= now - WIN + ERASE; if (!show) continue;
+      if (cur && now < p + w.to) curW = w;
+      const x = xOf(p + w.at); g.font = "700 15px 'IBM Plex Sans Condensed'"; g.textAlign = 'center'; g.fillStyle = w.col;
+      g.fillText(w.name, x, TOP + H - 8);
+    }
+    if (curW) {
+      const w = curW, x = Math.min(Math.max(xOf(st.beat + w.at), 120), 312), y = TOP - 22;
+      g.font = "700 24px 'IBM Plex Sans Condensed'"; const t1 = w.name; const w1 = g.measureText(t1).width; g.font = "600 20px 'IBM Plex Sans'"; const t2 = '  ' + w.text, w2 = g.measureText(t2).width;
+      const tw = w1 + w2 + 26;
+      g.fillStyle = 'rgba(11,19,26,0.94)'; g.beginPath(); g.roundRect(x - tw / 2, y - 30, tw, 42, 11); g.fill(); g.strokeStyle = w.col; g.lineWidth = 2.5; g.stroke();
+      g.beginPath(); g.moveTo(xOf(st.beat + w.at), y + 12); g.lineTo(xOf(st.beat + w.at), TOP + 6); g.stroke();
+      g.textAlign = 'left'; g.font = "700 24px 'IBM Plex Sans Condensed'"; g.fillStyle = w.col; g.fillText(t1, x - tw / 2 + 13, y - 1);
+      g.font = "600 20px 'IBM Plex Sans'"; g.fillStyle = '#fff'; g.fillText(t2, x - tw / 2 + 13 + w1, y - 1);
+    }
     // the rule
     if (st.rule > 0) {
       g.globalAlpha = st.rule; g.font = "700 22px 'IBM Plex Sans Condensed'"; g.textAlign = 'center';
       const msg = 'Arrow toward lead II = the line goes up', tw = g.measureText(msg).width + 30;
-      g.fillStyle = 'rgba(11,19,26,0.92)'; g.beginPath(); g.roundRect(216 - tw / 2, 632, tw, 40, 12); g.fill(); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.stroke();
-      g.fillStyle = '#fff'; g.fillText(msg, 216, 659); g.globalAlpha = 1;
+      g.fillStyle = 'rgba(11,19,26,0.94)'; g.beginPath(); g.roundRect(216 - tw / 2, 410, tw, 42, 12); g.fill(); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.stroke();
+      g.fillStyle = '#fff'; g.fillText(msg, 216, 438); g.globalAlpha = 1;
     }
   };
 };
@@ -115,9 +125,8 @@ async function recordTake(browser, url, file) {
     const t = f / FPS, ph = -LEAD_IN + t * 1000 * SPEED;   // (the beat's phase, ms after its P wave)
     if (f) await step(1000 / FPS);
     const beat = t0 + LEAD_IN;   // (this beat's P wave)
-    const fade = ph < 900 ? 1 : Math.max(0, 1 - (ph - 900) / 60);   // (the labels go before the next beat: the loop starts clean)
     const rule = ph < RULE[0] ? 0 : Math.min(1, (ph - RULE[0]) / 30) * Math.max(0, Math.min(1, (RULE[1] - ph) / 30));
-    await pg.evaluate((st) => window.__overlay(st), { beat: ph < -LEAD_IN + 1000 ? beat : beat + 1000, fade: ph < 0 ? 0 : fade, rule });
+    await pg.evaluate((st) => window.__overlay(st), { beat, lead: LEAD_IN, rule });
     const [z, cx, cy] = keys(CAM, ph), clip = clipOf(z, cx, cy);
     if (PREVIEW) { if (PREVIEW.some((x) => Math.round(x * FPS) === f)) { const r = await cdp.send('Page.captureScreenshot', { format: 'png', clip }); fs.writeFileSync(path.join(out, `still-${t.toFixed(2)}.png`), Buffer.from(r.data, 'base64')); } if (f > Math.max(...PREVIEW) * FPS) break; continue; }
     const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95, clip });
