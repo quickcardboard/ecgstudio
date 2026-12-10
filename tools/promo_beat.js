@@ -42,7 +42,7 @@ const OVERLAY_JS = ([WAVES, RULE, PERIOD]) => {
   cv.width = 432 * dpr; cv.height = 768 * dpr; cv.style.cssText = 'position:fixed;left:0;top:0;width:432px;height:768px;z-index:2147483646;pointer-events:none';
   document.body.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const buf = []; S.onSample((t, v) => { buf.push([t, v[1]]); if (buf.length > 12000) buf.splice(0, 4000); });
-  const X0 = 14, X1 = 418, TOP = 500, H = 140, WIN = PERIOD, PX = (X1 - X0) / WIN, MM = PX * 40, BASE = TOP + H * 0.64, MV = 10 * MM * 0.8, ERASE = 40;
+  const X0 = 14, X1 = 418, TOP = 520, H = 140, WIN = PERIOD, PX = (X1 - X0) / WIN, MM = PX * 40, BASE = TOP + H * 0.64, MV = 10 * MM * 0.8, ERASE = 40;
   // (a sweep exactly one beat wide, starting LEAD before each P wave: the new beat is drawn over the last one, so the
   // strip at the loop's end is the strip at its start)
   window.__overlay = (st) => {
@@ -72,18 +72,20 @@ const OVERLAY_JS = ([WAVES, RULE, PERIOD]) => {
     g.fillStyle = '#5b2430'; g.font = "700 18px 'IBM Plex Sans Condensed'"; g.textAlign = 'left'; g.fillText('II', X0 + 10, TOP + 22);
     // the labels: all five stay on screen, stacked above the strip, each with a coloured line down to its section; one
     // lights up as its wave is drawn and stays lit (dimmed only while the pen starts the next beat: the loop is seamless)
-    const ROW0 = 334, ROWH = 46;
-    for (const w of WAVES) {
+    const ROW0 = 354, ROWH = 42;
+    for (const pass of ['lines', 'boxes']) for (const w of WAVES) {   // (all the lines first, then the boxes over them)
       const since = now - (st.beat + w.from), lit = st.pre ? 1 - st.dim * 0.65 : since < 0 ? 0.35 : Math.min(1, 0.35 + since / 25 * 0.65);
       const [lx, row] = w.lab, ly = ROW0 + row * ROWH, xw = xOf(st.beat + w.at);
       g.font = "700 19px 'IBM Plex Sans Condensed'"; const w1 = w.name ? g.measureText(w.name + ' ').width : 0; g.font = "600 15px 'IBM Plex Sans'"; const w2 = g.measureText(w.text).width;
       const tw = w1 + w2 + 20, bx = Math.min(Math.max(lx - tw / 2, 8), 424 - tw);
       g.globalAlpha = lit;
-      // the line: down from the label, across, and down to its section's top (an elbow), with a dot on the strip
-      g.strokeStyle = w.col; g.lineWidth = 2.2; g.beginPath();
-      const sx = Math.min(Math.max(xw, bx + 10), bx + tw - 10), ey = TOP - 4, my = ly + 18 + (3 - row) * 4 + 8;
-      g.moveTo(sx, ly + 14); g.lineTo(sx, my); g.lineTo(xw, my); g.lineTo(xw, ey); g.stroke();
-      g.fillStyle = w.col; g.beginPath(); g.arc(xw, ey, 3.5, 0, Math.PI * 2); g.fill();
+      if (pass === 'lines') {   // the line: down from the label, across, and down to its section's top (an elbow), with a dot on the strip
+        g.strokeStyle = w.col; g.lineWidth = 2.2; g.beginPath();
+        const sx = Math.min(Math.max(xw, bx + 10), bx + tw - 10), ey = TOP - 4, my = ROW0 + 2 * ROWH + 26 + row * 5;
+        g.moveTo(sx, ly + 14); g.lineTo(sx, my); g.lineTo(xw, my); g.lineTo(xw, ey); g.stroke();
+        g.fillStyle = w.col; g.beginPath(); g.arc(xw, ey, 3.5, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 1; continue;
+      }
       g.fillStyle = 'rgba(11,19,26,0.94)'; g.beginPath(); g.roundRect(bx, ly - 18, tw, 32, 9); g.fill(); g.strokeStyle = w.col; g.lineWidth = 2; g.stroke();
       g.textAlign = 'left'; g.textBaseline = 'alphabetic';
       if (w.name) { g.font = "700 19px 'IBM Plex Sans Condensed'"; g.fillStyle = w.col; g.fillText(w.name, bx + 10, ly + 4); }
@@ -94,8 +96,8 @@ const OVERLAY_JS = ([WAVES, RULE, PERIOD]) => {
     if (st.rule > 0) {
       g.globalAlpha = st.rule; g.font = "700 22px 'IBM Plex Sans Condensed'"; g.textAlign = 'center';
       const msg = 'Arrow toward lead II = the line goes up', tw = g.measureText(msg).width + 30;
-      g.fillStyle = 'rgba(11,19,26,0.94)'; g.beginPath(); g.roundRect(216 - tw / 2, 660, tw, 42, 12); g.fill(); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.stroke();
-      g.fillStyle = '#fff'; g.fillText(msg, 216, 688); g.globalAlpha = 1;
+      g.fillStyle = 'rgba(11,19,26,0.94)'; g.beginPath(); g.roundRect(216 - tw / 2, 112, tw, 40, 12); g.fill(); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.stroke();
+      g.fillStyle = '#fff'; g.fillText(msg, 216, 139); g.globalAlpha = 1;
     }
   };
 };
