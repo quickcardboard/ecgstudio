@@ -2,7 +2,9 @@
 // shows the course's heart (index.html?learn: the four-chamber cut) running a rhythm, slowed down, with no ECG; then the
 // answer: its name in plain words and our standard lead II strip (the same simulation) with coloured lines from the strip
 // to the part of the heart that makes it. Round 1 atrial fibrillation (½), round 2 atrial flutter (⅕: one lap of the
-// circuit a second), round 3 complete heart block with a junctional escape (½). Text only: a title over round 1, the round
+// circuit a second), round 3 complete heart block with a junctional escape (½; the atria at 86 and the escape at 36: about
+// 2.4 P waves to a QRS, so they march through, not 2:1; the atria under 87 bpm, where the engine's tachycardia Ta wave
+// mixes in fast-recovering cells, taSyncApd, and the atria's recovery looked speckled like AF on the heart). Text only: a title over round 1, the round
 // card, the answer card, "How many did you get?" over the last answer; a faint ecgstudio.app under the strip; no end
 // screen. Each round is its own take (a fresh lesson step injected at recording time; the course is not changed).
 //   node tools/promo_rounds.js <outdir>                         (~15 min)
@@ -22,7 +24,7 @@ const ROUNDS = [
   { heart: { rate: 80, rhythm: { type: 'flutter', vr: 75 } }, speed: 0.2, guess: 3.5, reveal: 2.6, ask: 'What rhythm is this?',
     name: 'Atrial flutter', why: 'One wave going round in circles: sawtooth waves',
     ptrs: [{ pick: 'gap', cell: 'lowra', col: '#ffb020', tag: 'sawtooth' }] },
-  { heart: { rate: 95, block: { AVN: 'complete' }, escape: { j: 40 } }, speed: 0.5, guess: 4.5, reveal: 3.6, ask: 'This one\'s hard',
+  { heart: { rate: 86, block: { AVN: 'complete' }, escape: { j: 36 } }, speed: 0.5, guess: 4.5, reveal: 3.6, ask: 'This one\'s hard',
     name: 'Complete heart block', why: 'Nothing gets through: the atria and ventricles beat on their own',
     ptrs: [{ pick: 'p', cell: 'lowra', col: '#ffb020', tag: 'P waves' }, { pick: 'qrs', cell: 'vt', col: '#ef5b7a', tag: 'QRS' }], last: 1.8 },
 ];
