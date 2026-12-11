@@ -66,7 +66,7 @@ const OVERLAY_JS = ([STRIP_MS, SITES]) => {
     }
     if (st.last > 0) card(TOP + H + 14, 'How many did you get? 👇', '', st.last, 24);
     // the speed, small, top right of the heart
-    if (st.speed) { g.font = "600 13px 'IBM Plex Sans'"; g.fillStyle = 'rgba(223,231,238,0.75)'; g.textAlign = 'right'; g.fillText(st.speed, 418, 470); }
+    if (st.speed && !st.strip) { g.font = "600 13px 'IBM Plex Sans'"; g.fillStyle = 'rgba(223,231,238,0.75)'; g.textAlign = 'right'; g.fillText(st.speed, 418, 470); }
     // the timer: a thin bar running down while the viewer guesses
     if (st.timer != null) {
       const w = 300, x = 216 - w / 2, y = 572;
@@ -94,7 +94,7 @@ const OVERLAY_JS = ([STRIP_MS, SITES]) => {
         const near = (xs, u) => xs.length ? xs.reduce((a, b) => Math.abs(b - ws - u * STRIP_MS) < Math.abs(a - ws - u * STRIP_MS) ? b : a) : null;   // (the one nearest a place on the strip)
         if (p.pick === 'qrs') { const v = near(vent, 0.72); t = v == null ? null : v + 40; }
         else if (p.pick === 'p') { const c = atr.filter((a) => !vent.some((v) => Math.abs(a + 45 - v - 40) < 160)); const a = near(c, 0.4); t = a == null ? null : a + 45; }
-        else { const q = [ws + 40, ...vent, now - 60]; let best = 0; for (let i = 1; i < q.length; i++) if (q[i] - q[i - 1] > q[best + 1] - q[best]) best = i - 1; t = (q[best] + q[best + 1]) / 2 + 60; }
+        else { const m = []; for (let i = 1; i < vent.length; i++) m.push((vent[i - 1] + vent[i]) / 2 + 60); t = near(m, 0.45); }   // (between two QRS complexes, near the middle)
         if (t == null) continue;
         const a = Math.max(0, Math.min(1, (st.strip - 0.55) / 0.3)); if (a <= 0) continue;
         const sx = xOf(t), sy = TOP - 3, h = app.screenOf(SITES[p.cell]), dx = h.x, dy = h.y;
@@ -106,8 +106,13 @@ const OVERLAY_JS = ([STRIP_MS, SITES]) => {
         g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(p.tag, tx + tw / 2, ty + 17); g.restore();
       }
     }
-    // the site, faint, under the strip
-    g.font = "600 13px 'IBM Plex Sans'"; g.fillStyle = 'rgba(223,231,238,0.42)'; g.textAlign = 'center'; g.fillText('ecgstudio.app', 216, 742);
+    // the legend: what the heart's colours mean
+    { const items = [['#3f6fe0', 'depolarization'], ['#3dbb7a', 'repolarization'], ['#f2a7b8', 'resting']];
+      g.font = "600 13px 'IBM Plex Sans'"; const gap = 18, ws2 = items.map(([, l]) => 16 + g.measureText(l).width), tot = ws2.reduce((a, b) => a + b, 0) + gap * 2;
+      let x = 216 - tot / 2; const y = 726; g.textAlign = 'left';
+      items.forEach(([c, l], i) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y - 10, 11, 11, 3); g.fill(); g.fillStyle = '#dfe7ee'; g.fillText(l, x + 16, y); x += ws2[i] + gap; }); }
+    // the site, faint, at the bottom
+    g.font = "600 13px 'IBM Plex Sans'"; g.fillStyle = 'rgba(223,231,238,0.42)'; g.textAlign = 'center'; g.fillText('ecgstudio.app', 216, 752);
   };
 };
 
