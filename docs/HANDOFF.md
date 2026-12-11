@@ -182,6 +182,10 @@ The song file is not in the repository; ask the author for it.
 - Time is stepped by hand: `requestAnimationFrame` and `performance.now` are replaced in the page, one frame per capture,
   captured over CDP (`Page.captureScreenshot`; Playwright's own screenshot waits on animation frames and stalls). Load
   `index.html?noworker` so the engine steps on the page (the simulation worker would run on its own clock).
+- `?noworker` colours the heart from the engine's own per-cell repolarization window (`repW`); the worker's snapshot
+  sends only `tAct` and `apd`, so the app's heart uses the base window. They differ in sinus beats over ~87 bpm, where
+  the engine gives a hashed mix of atrial cells a short window (`taSyncApd`, the tachycardia Ta wave): a recording shows
+  the atria's recovery speckled, like AF, and the app does not. Keep sinus atria under 87 bpm in recordings.
 - Pre-roll in steps under 34 ms (`1000 / 32`): bigger steps look like a slow machine to the app's adaptive quality
   (`ECGStudioApp.quality`), which then draws the 3D view only every 4th frame and at lower resolution.
 - Zooms are done at capture: the page is drawn at 4× (a temporary copy of `index.html` with the canvas pixel-ratio caps,
