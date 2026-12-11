@@ -75,13 +75,13 @@ const OVERLAY_JS = ([STRIP_MS, SITES]) => {
       g.fillStyle = 'rgba(255,255,255,0.14)'; g.beginPath(); g.roundRect(x, y, w, 6, 3); g.fill();
       g.fillStyle = '#ef5b7a'; g.beginPath(); g.roundRect(x, y, Math.max(6, w * st.timer), 6, 3); g.fill();
     }
-    // the strip (the reveal): wiped in left to right, then scrolling with the simulation
+    // the strip (the reveal): the last 4 s when the answer comes, wiped in left to right, then still (so the pointers stay put)
     if (st.strip > 0) {
-      const ws = now - STRIP_MS, xOf = (t) => X0 + (t - ws) * PX, yOf = (v) => BASE - v * MV, edge = ws + STRIP_MS * ease(st.strip);
+      const ws = ((window.__ws = window.__ws || {})[st.n] ??= now - STRIP_MS), xOf = (t) => X0 + (t - ws) * PX, yOf = (v) => BASE - v * MV, edge = ws + STRIP_MS * ease(st.strip);
       g.save(); g.globalAlpha = Math.min(1, st.strip * 3);
       g.beginPath(); g.roundRect(X0, TOP, X1 - X0, H, 10); g.clip();
       g.fillStyle = '#fff4f5'; g.fillRect(X0, TOP, X1 - X0, H);
-      const off = ((-ws % 200) + 200) % 200 * PX;   // (the grid scrolls with the trace)
+      const off = ((-ws % 200) + 200) % 200 * PX;
       for (let i = -5, x; (x = X0 + off + i * MM) <= X1 + 1; i++) { if (x < X0 - 1) continue; const k = Math.round((ws + (x - X0) / PX) / 40); g.strokeStyle = k % 5 ? '#f6c9d1' : '#eb8d9f'; g.lineWidth = k % 5 ? 0.6 : 1.2; g.beginPath(); g.moveTo(x, TOP); g.lineTo(x, TOP + H); g.stroke(); }
       for (let i = -30; i <= 30; i++) { const y = BASE + i * MM; if (y < TOP || y > TOP + H) continue; g.strokeStyle = i % 5 ? '#f6c9d1' : '#eb8d9f'; g.lineWidth = i % 5 ? 0.6 : 1.2; g.beginPath(); g.moveTo(X0, y); g.lineTo(X1, y); g.stroke(); }
       g.strokeStyle = '#141414'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.beginPath(); let first = true;
@@ -89,17 +89,16 @@ const OVERLAY_JS = ([STRIP_MS, SITES]) => {
       g.stroke(); g.restore();
       g.fillStyle = '#5b2430'; g.font = "700 18px 'IBM Plex Sans Condensed'"; g.textAlign = 'left'; g.globalAlpha = Math.min(1, st.strip * 3); g.fillText('II', X0 + 10, TOP + 22); g.globalAlpha = 1;
       // the pointers: a coloured line from the strip's feature up to the heart, a dot at each end and a small tag
-      const vent = S.log.vent.filter((b) => b.on > ws + 40 && b.on < now - 60).map((b) => b.on);
-      const atr = (S.log.atrial || []).filter((b) => b.on > ws + 40 && b.on < now - 60).map((b) => b.on);
-      // (each feature chosen once, when the strip comes in, then carried along as the strip scrolls: chosen toward the
-      // right so it stays on the strip to the end; the QRS at least 700 ms from the P so the tags do not overlap)
+      const end = ws + STRIP_MS, vent = S.log.vent.filter((b) => b.on > ws + 40 && b.on < end - 60).map((b) => b.on);
+      const atr = (S.log.atrial || []).filter((b) => b.on > ws + 40 && b.on < end - 60).map((b) => b.on);
+      // (each feature chosen once, when the strip comes in; the QRS at least 600 ms from the P so the tags do not overlap)
       const near = (xs, u) => xs.length ? xs.reduce((a, b) => Math.abs(b - ws - u * STRIP_MS) < Math.abs(a - ws - u * STRIP_MS) ? b : a) : null;
       const picks = (window.__picks = window.__picks || {})[st.n] || (window.__picks[st.n] = []);
       st.ptrs.forEach((p, i) => {
         if (picks[i] !== undefined) return;
-        if (p.pick === 'p') { const c = atr.filter((a) => !vent.some((v) => Math.abs(a + 45 - v - 40) < 180)); const a = near(c, 0.72); picks[i] = a == null ? null : a + 45; }
-        else if (p.pick === 'qrs') { const other = picks[st.ptrs.findIndex((q) => q.pick === 'p')]; const v = near(vent.filter((x) => other == null || Math.abs(x + 40 - other) > 700), 0.88); picks[i] = v == null ? null : v + 40; }
-        else { const m = []; for (let k = 1; k < vent.length; k++) m.push((vent[k - 1] + vent[k]) / 2 + 60); picks[i] = near(m, 0.8); }   // (between two QRS complexes)
+        if (p.pick === 'p') { const c = atr.filter((a) => !vent.some((v) => Math.abs(a + 45 - v - 40) < 180)); const a = near(c, 0.4); picks[i] = a == null ? null : a + 45; }
+        else if (p.pick === 'qrs') { const other = picks[st.ptrs.findIndex((q) => q.pick === 'p')]; const v = near(vent.filter((x) => other == null || Math.abs(x + 40 - other) > 600), 0.75); picks[i] = v == null ? null : v + 40; }
+        else { const m = []; for (let k = 1; k < vent.length; k++) m.push((vent[k - 1] + vent[k]) / 2 + 60); picks[i] = near(m, 0.5); }   // (between two QRS complexes)
       });
       for (const [i, p] of st.ptrs.entries()) {
         const t = picks[i];
