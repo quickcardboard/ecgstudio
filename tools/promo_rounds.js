@@ -22,7 +22,7 @@ const ROUNDS = [
   { heart: { rate: 80, rhythm: { type: 'flutter', vr: 75 } }, speed: 0.2, guess: 3.5, reveal: 2.6, ask: 'What rhythm is this?',
     name: 'Atrial flutter', why: 'One wave going round in circles: sawtooth waves',
     ptrs: [{ pick: 'gap', cell: 'lowra', col: '#ffb020', tag: 'sawtooth' }] },
-  { heart: { rate: 80, block: { AVN: 'complete' }, escape: { j: 40 } }, speed: 0.5, guess: 4.5, reveal: 3.6, ask: 'This one\'s hard',
+  { heart: { rate: 95, block: { AVN: 'complete' }, escape: { j: 40 } }, speed: 0.5, guess: 4.5, reveal: 3.6, ask: 'This one\'s hard',
     name: 'Complete heart block', why: 'Nothing gets through: the atria and ventricles beat on their own',
     ptrs: [{ pick: 'p', cell: 'lowra', col: '#ffb020', tag: 'P waves' }, { pick: 'qrs', cell: 'vt', col: '#ef5b7a', tag: 'QRS' }], last: 1.8 },
 ];
