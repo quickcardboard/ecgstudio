@@ -91,14 +91,21 @@ const OVERLAY_JS = ([STRIP_MS, SITES]) => {
       // the pointers: a coloured line from the strip's feature up to the heart, a dot at each end and a small tag
       const vent = S.log.vent.filter((b) => b.on > ws + 40 && b.on < now - 60).map((b) => b.on);
       const atr = (S.log.atrial || []).filter((b) => b.on > ws + 40 && b.on < now - 60).map((b) => b.on);
-      for (const p of st.ptrs) {
-        let t;
-        const near = (xs, u) => xs.length ? xs.reduce((a, b) => Math.abs(b - ws - u * STRIP_MS) < Math.abs(a - ws - u * STRIP_MS) ? b : a) : null;   // (the one nearest a place on the strip)
-        if (p.pick === 'qrs') { const v = near(vent, 0.72); t = v == null ? null : v + 40; }
-        else if (p.pick === 'p') { const c = atr.filter((a) => !vent.some((v) => Math.abs(a + 45 - v - 40) < 160)); const a = near(c, 0.4); t = a == null ? null : a + 45; }
-        else { const m = []; for (let i = 1; i < vent.length; i++) m.push((vent[i - 1] + vent[i]) / 2 + 60); t = near(m, 0.45); }   // (between two QRS complexes, near the middle)
+      // (each feature chosen once, when the strip comes in, then carried along as the strip scrolls: chosen toward the
+      // right so it stays on the strip to the end; the QRS at least 700 ms from the P so the tags do not overlap)
+      const near = (xs, u) => xs.length ? xs.reduce((a, b) => Math.abs(b - ws - u * STRIP_MS) < Math.abs(a - ws - u * STRIP_MS) ? b : a) : null;
+      const picks = (window.__picks = window.__picks || {})[st.n] || (window.__picks[st.n] = []);
+      st.ptrs.forEach((p, i) => {
+        if (picks[i] !== undefined) return;
+        if (p.pick === 'p') { const c = atr.filter((a) => !vent.some((v) => Math.abs(a + 45 - v - 40) < 180)); const a = near(c, 0.72); picks[i] = a == null ? null : a + 45; }
+        else if (p.pick === 'qrs') { const other = picks[st.ptrs.findIndex((q) => q.pick === 'p')]; const v = near(vent.filter((x) => other == null || Math.abs(x + 40 - other) > 700), 0.88); picks[i] = v == null ? null : v + 40; }
+        else { const m = []; for (let k = 1; k < vent.length; k++) m.push((vent[k - 1] + vent[k]) / 2 + 60); picks[i] = near(m, 0.8); }   // (between two QRS complexes)
+      });
+      for (const [i, p] of st.ptrs.entries()) {
+        const t = picks[i];
         if (t == null) continue;
         const a = Math.max(0, Math.min(1, (st.strip - 0.55) / 0.3)); if (a <= 0) continue;
+        if (xOf(t) < X0 + 6) continue;   // (scrolled off)
         const sx = xOf(t), sy = TOP - 3, h = app.screenOf(SITES[p.cell]), dx = h.x, dy = h.y;
         g.save(); g.globalAlpha = a; g.strokeStyle = p.col; g.lineWidth = 2.4; g.lineCap = 'round';
         const k = ease(a); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + (dx - sx) * k, sy + (dy - sy) * k); g.stroke();
