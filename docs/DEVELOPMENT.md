@@ -4791,3 +4791,10 @@ ventricular 32 bpm" (a run with more 3:1 gives ~24/min). An escape pacemaker fir
   rate by site (`escRateBy`: AV node → junctional 40–60, His → ventricular 25–40; it was always 48 or 32); the atrial-rate
   check against escape multiples uses the drawn rate. Built: AVN 40/77, 52/95, 60/90; HIS 25/70, 40/85: key and blind read
   complete AV block.
+
+## claude/gracious-knuth-iadqwl round 1: pacemaker and ICD module plan (2026-12-12)
+
+- The author's scope for a device module (pacemakers, CRT, ICD, S-ICD; 3D leads and generators; a full generic programmer
+  with EGMs; interrogation scenarios) written up as a plan: `docs/PACEMAKER_PLAN.md` (interface, what the engine computes
+  and what is set, phases, and the author's checklist of clinical content). Plan only: nothing built, by the author's
+  request.

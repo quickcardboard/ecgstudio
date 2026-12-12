@@ -1,0 +1,109 @@
+# Pacemaker and ICD module: plan
+
+Status: **plan only, not started** (2026-12-12). Agreed with the author; building waits for the author's go-ahead and the
+clinical content in the checklist at the end.
+
+## Scope the author wants before release
+
+- Devices: single chamber, dual chamber, CRT-P, ICD, CRT-D, S-ICD.
+- A generic 3D model of the generators and leads, including LV leads on the coronary sinus and multiple pacing
+  configurations on quadripolar leads.
+- Pacing sites: apical, septal, and conduction system (His, left bundle branch area).
+- Tap the generator to interrogate it.
+- A full generic programmer with EGMs: all typical settings, including LV vectors and timing, ICD programming, monitoring
+  and therapy zones; modes AAI to DDD.
+- Put the heart in a chosen condition and watch the device work at the programmed settings.
+- Interrogation scenarios: lead dislodgement, rising and falling thresholds and other problems.
+
+## Interface: three places, each with one job
+
+### 1. The 3D view: implant
+
+- A new **Device** tab beside the existing control tabs, with one job: choosing the device (single chamber, dual chamber,
+  CRT-P, ICD, CRT-D, S-ICD).
+- The generator appears in the left chest (S-ICD: left lateral, with the parasternal coil) and the leads thread in.
+- Lead tips move by tapping marked sites: RA appendage, RV apex, RV septum, His, left bundle branch area, coronary sinus
+  branches (lateral, posterolateral, anterior).
+- With no device the simulator looks exactly as it does today.
+
+### 2. The programmer: a full-screen overlay
+
+- Tapping the generator interrogates it and opens the programmer over the app (a programmer is a tablet beside the
+  patient; this suits tablets best).
+- Layout:
+  - top bar: device, battery, lead status;
+  - side tabs: Summary, Parameters (Brady, Tachy, CRT), Tests (threshold, sensing, impedance), Episodes, Diagnostics
+    (counters, % paced, histograms);
+  - bottom, always visible: live EGM channels, event markers and surface lead II.
+- Two rules against clutter:
+  - **only what the mode uses** (AAI hides AV delays and ventricular settings); common settings shown, the rest under
+    "More";
+  - **changes wait for Program**: changed values are highlighted and apply only on **Program**, as on a real programmer.
+- Phones: the programmer fills the screen, the EGM at the top, the tabs at the bottom.
+- Generic look: no manufacturer's layouts, marker names, colours or names (trademarks).
+
+### 3. The live view: watching it work
+
+- Closing the programmer returns to the heart and the 12-lead, with a small EGM strip under the ECG.
+- The heart shows each paced beat starting at the lead tip (why RV apical pacing looks like LBBB; why conduction system
+  pacing is narrow).
+
+## Engine: what is computed and what is set
+
+| Feature | How | Computed or set |
+|---|---|---|
+| EGMs | From the electrode positions (tip–ring, tip–can, coil–can), like the 12 leads; far-field R and T-wave oversensing then happen unscripted | computed |
+| Sensing | The device reads its own EGM against sensitivity, blanking and refractory periods | computed |
+| Capture | Output above the lead's threshold and the tissue not refractory (`stimulate` already ignores refractory tissue) | computed result, set threshold |
+| Thresholds, impedances | Per lead from typical ranges (the author's); scenarios, hyperkalaemia and ischaemia at the tip change them; strength–duration curve for pulse width | set |
+| Conduction system pacing | The model's His bundle and bundle branches: low output captures the His only (narrow QRS), higher output also the muscle around it (slurred onset) | computed |
+| CRT | The quadripolar pole and vector choose the LV pacing site; the LV–RV offset changes the fusion and QRS width; phrenic capture as a marked zone of the lateral LV | computed ECG, set phrenic zone |
+| ICD | Detection zones (rate, duration), SVT discriminators (onset, stability, morphology, AV relationship), therapies; ATP as real paced beats into the VT circuit (can end it, fail or speed it up); shocks with a set chance of success (`shock()` now always works) | mostly computed |
+| S-ICD | Sensing under the skin: new torso solutions at its three sensing vectors (a torso computation; ask the author before running) | computed after the solve |
+
+- The device is its own timing module (`src/device.js`), run in the simulation worker beside the heart.
+- A check tool (`tools/devicecheck.js`) tests the timing against textbook cases (DDD upper-rate Wenckebach, 2:1 block at
+  the total atrial refractory period, PMT, mode switch), as the reader checks the ECG.
+
+### Gaps in the 3D model
+
+- The heart model (Rodero et al.) has no coronary sinus or cardiac veins: draw a generic coronary sinus in the AV groove
+  beside the circumflex, with typical branches. Generic, not anatomically exact.
+- The superior vena cava is a landmark (`SVC`), so the path from the generator into the heart is straightforward.
+
+## Scenarios
+
+Like Training: the patient arrives, interrogate, find the problem, reprogram, graded. Each changes the lead, the patient or
+the device:
+
+- lead dislodgement: loss of capture, or the RV lead in the RA;
+- threshold rise (exit block, hyperkalaemia) or fall;
+- lead fracture: noise and high impedance, oversensing, inappropriate shocks;
+- insulation breach: low impedance;
+- oversensing and undersensing: T-wave, far-field R, myopotentials;
+- crosstalk, PMT;
+- CRT: loss of LV capture, low % biventricular pacing from AF or PVCs;
+- ICD: VT below the detection rate, an inappropriate shock for fast AF;
+- battery at the replacement indicator, phrenic stimulation.
+
+## Phases (release when all are done; a preview after each)
+
+1. **Core:** single and dual chamber, AAI to DDD(R); RA, RV apex and RV septum leads; 3D generator and leads; EGM and
+   markers; programmer basics (rates, AV delays, refractory periods, output, sensitivity); threshold, sensing and impedance
+   tests.
+2. **Conduction system pacing and CRT-P:** His and left bundle area pacing; the coronary sinus lead; quadripolar vectors;
+   LV timing.
+3. **ICD and CRT-D:** zones, discriminators, ATP, shocks, the episode log with stored EGMs.
+4. **S-ICD:** after the torso computation.
+5. **Scenarios and grading.**
+
+## Checklist for the author (clinical content needed before building)
+
+- [ ] Typical ranges: capture thresholds (atrial, RV, LV, His, left bundle area), pacing impedances, shock impedance,
+      sensed P and R amplitudes.
+- [ ] Default (nominal) settings for each device type.
+- [ ] The programmable settings expected for each device type, and which belong under "More".
+- [ ] ICD: default zones, detection durations, discriminators and therapies.
+- [ ] CRT: LV vectors to offer on a quadripolar lead; offset range.
+- [ ] Event marker names (generic).
+- [ ] The scenario list, with the expected finding and a good fix for each.
