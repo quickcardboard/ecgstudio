@@ -65,7 +65,9 @@
     // (the atrial rate must not be a whole or half multiple of the 48/min junctional escape: at 72 or 96 the P waves
     // fall in the same places beat after beat instead of marching through)
     // (complete block at the AV node: a narrow junctional escape at 48/min; in the His bundle: a wide ventricular escape at 32/min)
-    chb: { w: 0.9, open: true, gateRead: true, rating: 120, rate: [60, 100], avSev: [['AVN', 1, 1], ['HIS', 1, 1]], rateOk: (x, esc = 48) => ![1, 1.5, 2, 2.5, 3].some((q) => Math.abs(x / esc - q) < 0.04 * q), block: ['AVN', 'complete'], read: (r) => /complete AV block/.test(r) },
+    // (escRateBy: the escape's rate by the block's site, the textbook ranges (the author, 2026-12-12: it was always 48 or 32):
+    // junctional below an AV node block, ventricular below a His block)
+    chb: { w: 0.9, open: true, gateRead: true, rating: 120, rate: [60, 100], avSev: [['AVN', 1, 1], ['HIS', 1, 1]], escRateBy: { AVN: [40, 60], HIS: [25, 40] }, rateOk: (x, esc = 48) => ![1, 1.5, 2, 2.5, 3].some((q) => Math.abs(x / esc - q) < 0.04 * q), block: ['AVN', 'complete'], read: (r) => /complete AV block/.test(r) },
     vt: { w: 1.2, tachy: true, rating: 120, link: 'a=vt', vt: true, read: (r) => r === 'ventricular tachycardia' },
     // torsades de pointes (Round 53): polymorphic VT, the QRS axis twisting (a focus moving around the LV each beat)
     tdp: { w: 0.3, tachy: true, rating: 180, link: 'a=tdp', poly: true, start: (S) => { S.run(2000); S.startArrhythmia('tdp'); }, read: (r) => /ventricular/.test(r) },
@@ -373,7 +375,8 @@
     let rate = 72;
     const band = R.rateBands ? pickW(rand, R.rateBands.map((b) => [b, b[2]])) : R.rate;
     const avs = R.avSev ? (([site, lo, hi]) => ({ site, s: +(lo + rand() * (hi - lo)).toFixed(2) }))(R.avSev[Math.floor(rand() * R.avSev.length)]) : null;
-    const esc = avs && avs.site === 'HIS' ? 32 : 48;
+    const escBy = R.escRateBy && avs ? R.escRateBy[avs.site] : null, escR = escBy ? Math.round(escBy[0] + rand() * (escBy[1] - escBy[0])) : null;
+    const esc = escR || (avs && avs.site === 'HIS' ? 32 : 48);
     if (R.rate) for (let i = 0; i < 50; i++) { rate = Math.round(band[0] + rand() * (band[1] - band[0])); if (!R.rateOk || R.rateOk(rate, esc)) break; }
     if (AF_FL.includes(rhythm) && abn.some((a) => VENT_ECT.includes(a.k)) && rate > 105) rate = Math.round(65 + rand() * 40);   // (a PVC is told by its pause; at fast rates there is none to see)
     const rec = { rhythm, abn, seed: 1 + Math.floor(rand() * 1e6), rate };
@@ -382,6 +385,7 @@
     for (const a of abn) if (ABN[a.k].avSev) { const [site, lo, hi] = ABN[a.k].avSev[0]; a.avs = { site, s: +(lo + rand() * (hi - lo)).toFixed(2) }; }
     if (R.variable) rec.fv = R.variable[Math.floor(rand() * R.variable.length)];
     if (R.atrialFoci) rec.focus = R.atrialFoci[Math.floor(rand() * R.atrialFoci.length)];
+    if (escR) rec.esc = { rate: escR };
     if (R.escRate) { rec.esc = { rate: Math.round(R.escRate[0] + rand() * (R.escRate[1] - R.escRate[0])) }; if (R.escFoci) rec.esc.focus = R.escFoci[Math.floor(rand() * R.escFoci.length)]; }
     if (rhythm === 'sinusArr') rec.sa = [+(0.15 + 0.07 * rand()).toFixed(2), Math.round(4000 + 2000 * rand())];
     if (abn.some((a) => a.k === 'sinusPause')) rec.pauseEscape = rand() < 0.5;
@@ -487,7 +491,7 @@
       if (R.block2) S.setBlock(R.block2[0], R.block2[1], R.block2[2] || {});
       if (R.escOff) S.setEscapeRates({ junctional: 0, ventricular: 0 });
       if (rec.esc) {   // (the escape pacemaker's rate, and for a ventricular escape its site)
-        const pm = S.pacemakers.find((p) => p.name === (R.wide ? 'ventricular' : 'junctional'));
+        const pm = S.pacemakers.find((p) => p.name === (R.wide || (rec.avs && rec.avs.site === 'HIS' && R.escRateBy) ? 'ventricular' : 'junctional'));
         if (pm) { if (rec.esc.focus) { const c = escapeCell(M, rec.esc.focus); if (c >= 0) { pm.cell = c; S.tAct[c] = 0; S.refEnd[c] = 0; S.repEnd[c] = 0; } } pm.cl = 60000 / rec.esc.rate; }
       }
       const isch = rec.abn.find((a) => ABN[a.k].isch);
