@@ -21,13 +21,16 @@ const TAKES = [   // top, bottom
   { name: 'bottom', heart: {}, tag: 'Normal heart' },
 ];
 // the text over both (s): [from, to, html, place]
+// (fades in s; the last second turns the answer back into the title, so the loop's end is its start)
 const TEXT = [
-  [0, REVEAL, 'Spot the difference #1', 'top'],
-  [0.6, REVEAL - 3, 'One of these hearts has a problem', 'mid'],
-  [REVEAL - 3, REVEAL - 2, '3', 'count'], [REVEAL - 2, REVEAL - 1, '2', 'count'], [REVEAL - 1, REVEAL, '1', 'count'],
-  [REVEAL, TOTAL, 'Left bundle branch block<small>The left ventricle fires late, so the QRS is wide</small>', 'top answer'],
-  [REVEAL + 3.2, TOTAL, 'Try it yourself at ecgstudio.app', 'mid cta'],
+  [0, REVEAL, 'Spot the difference #1', 'top', 0, 0.3],
+  [TOTAL - 0.7, TOTAL, 'Spot the difference #1', 'top', 0.5, 0],
+  [0.6, REVEAL - 3, 'One of these hearts has a problem', 'mid', 0.3, 0.2],
+  [REVEAL - 3, REVEAL - 2, '3', 'count', 0, 0], [REVEAL - 2, REVEAL - 1, '2', 'count', 0, 0], [REVEAL - 1, REVEAL, '1', 'count', 0, 0.2],
+  [REVEAL, TOTAL - 0.5, 'Left bundle branch block<small>The left ventricle fires late, so the QRS is wide</small>', 'top answer', 0.3, 0.4],
+  [REVEAL + 3.2, TOTAL - 0.9, 'Try it yourself at ecgstudio.app', 'mid cta', 0.3, 0.4],
 ];
+const ZOOM = 1.0;   // the zoom out at the reveal and back in at the end (s)
 const SHRINK = 0.74, ORIGIN_Y = 96, STRIP_MS = 4000;   // the heart in the reveal; the strip's 4 s (25 mm/s)
 
 const OVERLAY_JS = ([STRIP_MS, take]) => {
@@ -39,11 +42,11 @@ const OVERLAY_JS = ([STRIP_MS, take]) => {
   const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   window.__overlay = (st) => {
     const now = S.t; g.clearRect(0, 0, 432, 768);
-    if (st.reveal <= 0) return;
-    const a = ease(st.reveal / 0.5);
+    if (st.vis <= 0) return;
+    const a = ease(st.reveal / 0.5) * st.vis; g.globalAlpha = 1;
     // the strip: the last 4 s, scrolling with the simulation, wiped in left to right
     const ws = now - STRIP_MS, xOf = (t) => X0 + (t - ws) * PX, yOf = (v) => BASE - v * MV, edge = ws + STRIP_MS * ease(st.reveal / 0.6);
-    g.save(); g.globalAlpha = Math.min(1, st.reveal * 4);
+    g.save(); g.globalAlpha = Math.min(1, st.reveal * 4) * st.vis;
     g.beginPath(); g.roundRect(X0, TOP, X1 - X0, H, 10); g.clip();
     g.fillStyle = '#fff4f5'; g.fillRect(X0, TOP, X1 - X0, H);
     const off = ((-ws % 200) + 200) % 200 * PX;
@@ -52,7 +55,7 @@ const OVERLAY_JS = ([STRIP_MS, take]) => {
     g.strokeStyle = '#141414'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.beginPath(); let first = true;
     for (const [t, v] of buf) { if (t < ws || t > edge) continue; const x = xOf(t), y = Math.max(TOP + 2, Math.min(TOP + H - 2, yOf(v))); if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y); }
     g.stroke(); g.restore();
-    g.globalAlpha = Math.min(1, st.reveal * 4); g.fillStyle = '#5b2430'; g.font = "700 17px 'IBM Plex Sans Condensed'"; g.textAlign = 'left'; g.fillText('V1', X0 + 9, TOP + 20); g.globalAlpha = 1;
+    g.globalAlpha = Math.min(1, st.reveal * 4) * st.vis; g.fillStyle = '#5b2430'; g.font = "700 17px 'IBM Plex Sans Condensed'"; g.textAlign = 'left'; g.fillText('V1', X0 + 9, TOP + 20); g.globalAlpha = 1;
     // the blocked branch circled (red), with a small tag
     if (take.ring) {
       const ids = M.csSegments[take.ring], p = app.screenOf(ids[Math.floor(ids.length * 0.45)]), r = 19 + 2 * Math.sin(st.reveal * 5);
@@ -84,10 +87,13 @@ async function recordTake(browser, url, take, file) {
   await pg.evaluate(() => {
     let q = []; window.__t = performance.now(); performance.now = () => window.__t;
     window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
-    // (the conduction system shown or hidden before each frame is drawn: the app sets it only when the cut changes)
-    window.__step = (dt, cs) => { window.__g3.cs.visible = cs; window.__t += dt; const cbs = q; q = []; for (const cb of cbs) cb(window.__t); };
+    // (the conduction system faded in or out before each frame is drawn (cs 0–1): the app sets it only when the cut changes)
+    window.__step = (dt, cs) => {
+      const G = window.__g3.cs; G.visible = cs > 0.001;
+      G.traverse((o) => { const m = o.material; if (!m || !o.isMesh) return; const u = m.userData; if (u.op0 === undefined) { u.op0 = m.opacity; u.tr0 = m.transparent; u.dw0 = m.depthWrite; }
+        if (u.op0 === 0) return; const full = cs > 0.999; m.transparent = full ? u.tr0 : true; m.opacity = u.op0 * (full ? 1 : cs); m.depthWrite = full ? u.dw0 : false; m.needsUpdate = true; }); window.__t += dt; const cbs = q; q = []; for (const cb of cbs) cb(window.__t); };
   });
-  const step = (dt, cs = false) => pg.evaluate(([dt, cs]) => window.__step(dt, cs), [dt, cs]);
+  const step = (dt, cs = 0) => pg.evaluate(([dt, cs]) => window.__step(dt, cs), [dt, cs]);
   for (;;) { const t = await pg.evaluate(() => window.ECGStudioApp.sim.t); if (t > 6000) break; await step(1000 / 32); }   // (settle at 1×, the strip full)
   await pg.evaluate((s) => window.ECGStudioApp.learn.speed(s), SPEED); await step(1000 / 60);
   // align: the video starts LEAD_IN simulated ms before a P wave (both takes alike, so the hearts beat in step)
@@ -101,10 +107,11 @@ async function recordTake(browser, url, take, file) {
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', '-r', String(FPS), file], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let f = 0; f < n; f++) {
     const t = f / FPS, rv = t - REVEAL;
-    const k = rv <= 0 ? 0 : Math.min(1, rv / 0.5), s = 1 - (1 - SHRINK) * k * k * (3 - 2 * k);
+    const k = rv <= 0 ? 0 : Math.max(0, Math.min(1, rv / ZOOM, (TOTAL - t) / ZOOM)), s = 1 - (1 - SHRINK) * k * k * (3 - 2 * k);   // (out at the reveal, back in at the end)
+    const vis = rv <= 0 ? 0 : Math.max(0, Math.min(1, rv / 0.6, (TOTAL - t - 0.15) / 0.7));   // (the strips, conduction system and marks)
     await pg.evaluate((s) => { document.getElementById('c3d').style.transform = s < 1 ? `scale(${s})` : ''; }, s);
-    await step(f ? 1000 / FPS : 0, rv >= 0);
-    await pg.evaluate((st) => window.__overlay(st), { reveal: Math.max(0, rv) });
+    await step(f ? 1000 / FPS : 0, vis);
+    await pg.evaluate((st) => window.__overlay(st), { reveal: Math.max(0, rv), vis });
     if (PREVIEW) { if (PREVIEW.some((x) => Math.round(x * FPS) === f)) { const r = await cdp.send('Page.captureScreenshot', { format: 'png', clip }); fs.writeFileSync(path.join(out, `${take.name}-${t.toFixed(2)}.png`), Buffer.from(r.data, 'base64')); } if (f > Math.max(...PREVIEW) * FPS) break; continue; }
     const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95, clip });
     if (!ff.stdin.write(Buffer.from(r.data, 'base64'))) await new Promise((res) => ff.stdin.once('drain', res));
@@ -140,17 +147,18 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
   // the text: one transparent 1080x1920 image each
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
   const caps = [];
-  for (const [i, [a, b, html, cls]] of TEXT.entries()) {
+  for (const [i, [a, b, html, cls, fi, fo]] of TEXT.entries()) {
     await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${CAP_CSS}</style></head><body><div class="cap ${cls}"><b>${html}</b></div></body></html>`);
     await page.evaluate(() => document.fonts.ready);
-    const p = f(`.spot-cap${i}.png`); await page.screenshot({ path: p, omitBackground: true }); caps.push([a, b, p]);
+    const p = f(`.spot-cap${i}.png`); await page.screenshot({ path: p, omitBackground: true }); caps.push([a, b, p, fi, fo]);
   }
   await browser.close();
   if (PREVIEW) {   // stills: the two halves stacked, with the text of that moment
     for (const x of PREVIEW) {
       const tag = x.toFixed(2), on = caps.filter(([a, b]) => x >= a && x < b);
+      const al = ([a, b, , fi, fo]) => Math.min(1, fi ? (x - a) / fi : 1, fo ? (b - x) / fo : 1);
       const args = ['-y', '-loglevel', 'error', '-i', f(`top-${tag}.png`), '-i', f(`bottom-${tag}.png`), ...on.flatMap(([, , p]) => ['-i', p])];
-      let fc = '[0][1]vstack,scale=1080:1920[v0]'; on.forEach((_, i) => { fc += `;[v${i}][${i + 2}]overlay=0:0[v${i + 1}]`; });
+      let fc = '[0][1]vstack,scale=1080:1920[v0]'; on.forEach((c, i) => { fc += `;[${i + 2}]format=rgba,colorchannelmixer=aa=${al(c).toFixed(3)}[c${i}];[v${i}][c${i}]overlay=0:0[v${i + 1}]`; });
       execFileSync('ffmpeg', [...args, '-filter_complex', fc, '-map', `[v${on.length}]`, f(`still-${tag}.png`)]);
     }
     for (const [, , p] of caps) fs.rmSync(p, { force: true });
@@ -160,7 +168,12 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
   const args = ['-y', '-loglevel', 'error', '-i', f('spot-top.mp4'), '-i', f('spot-bottom.mp4'), ...caps.flatMap(([, , p]) => ['-loop', '1', '-t', String(TOTAL), '-i', p]),
     '-f', 'lavfi', '-t', String(TOTAL), '-i', 'anullsrc=r=48000:cl=stereo'];
   let fc = '[0:v][1:v]vstack[v0]';
-  caps.forEach(([a, b], i) => { fc += `;[v${i}][${i + 2}:v]overlay=0:0:enable='between(t,${a.toFixed(3)},${(b - 0.001).toFixed(3)})'[v${i + 1}]`; });
+  caps.forEach(([a, b, , fi, fo], i) => {
+    let src = `[${i + 2}:v]format=rgba`;
+    if (fi) src += `,fade=t=in:st=${a.toFixed(3)}:d=${fi}:alpha=1`;
+    if (fo) src += `,fade=t=out:st=${(b - fo).toFixed(3)}:d=${fo}:alpha=1`;
+    fc += `;${src}[c${i}];[v${i}][c${i}]overlay=0:0:enable='between(t,${a.toFixed(3)},${(b - 0.001).toFixed(3)})'[v${i + 1}]`;
+  });
   fc += `;[v${caps.length}]format=yuv420p[v]`;
   execFileSync('ffmpeg', [...args, '-filter_complex', fc, '-map', '[v]', '-map', `${caps.length + 2}:a`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-r', String(FPS),
     '-c:a', 'aac', '-t', String(TOTAL), '-movflags', '+faststart', final], { stdio: 'inherit' });
