@@ -143,6 +143,7 @@
     bridgeSim(S);
     S.setRate(ui.rate);
     S.setDualAVN(!!ui.struct.dual);                                  // (off unless the condition is on: the slow pathway is open by default in the engine)
+    S.setEscapeArming(true);                                         // (the escapes fire with a partial AV node or His block too: the author, 2026-12-12)
     if (!ui.esc) ui.esc = { ...ESC_DEF };
     if (ui.esc.j !== ESC_DEF.j || ui.esc.v !== ESC_DEF.v) S.setEscapeRates({ junctional: ui.esc.j, ventricular: ui.esc.v });
     for (const c of CONDITIONS) if (c.apply && ui.struct[c.id]) c.apply(ui.struct[c.id]);
@@ -2424,6 +2425,17 @@
     else if (fired('junctional')) rhythm = escName('junctional').replace(/^./, (c) => c.toUpperCase());
     else if (fired('ventricular') || fired('idioventricular')) rhythm = escName('ventricular').replace(/^./, (c) => c.toUpperCase());
     else rhythm = sinusLabel(aRate || rate);
+    // (a partial AV node or His block with escape beats (armed in the simulator, 2026-12-12): named with the block as complete
+    // block names its escape; fewer than half the beats from the escape: "… and <kind> escape beats", as the sinus pauses name
+    // theirs)
+    // (when the escape drives most beats, the P–QRS pattern no longer shows the block's degree: "High-grade AV block with …")
+    const gradedBlk = (k) => B[k] && B[k].type === 'severity';
+    if (!avComplete && !arr && (gradedBlk('AVN') || gradedBlk('HIS') || /AV block/.test(rhythm)) && recent.length) {
+      const escN = (n) => recent.filter((v) => recentFires.some((f) => f.name === n && f.t > v.on - 160 && f.t <= v.on + 1)).length;
+      const nv = escN('ventricular') + escN('idioventricular'), nj = escN('junctional'), kind = nv >= nj ? 'ventricular' : 'junctional';
+      if (nv + nj >= Math.max(1, recent.length / 2)) rhythm = `High-grade AV block with ${escName(kind)}`;
+      else if (nv + nj && /AV block/.test(rhythm)) rhythm = `${rhythm} and ${kind} escape beats`;
+    }
     { // (graded AV conduction: what each slider is producing, for the Active blocks list)
       const graded = ['AVN', 'HIS'].filter((k) => B[k] && B[k].type === 'severity');
       if (graded.length) {
@@ -2540,7 +2552,7 @@
     else if (s.avComplete) keys.push('complete', 'escape');
     else if ((B.AVN && B.AVN.type === 'wenckebach') || /Mobitz I \(/.test(s.rhythm || '')) keys.push('sinus', 'wenckebach');
     else if (/2:1 AV block/.test(s.rhythm || '')) keys.push('sinus', 'twoone');
-    else if (/Mobitz II|high-grade/.test(s.rhythm || '')) keys.push('sinus', 'mobitz2');
+    else if (/Mobitz II|high-grade/i.test(s.rhythm || '')) keys.push('sinus', 'mobitz2');
     else if (B.AVN && B.AVN.type === 'two-to-one') keys.push('sinus', 'twoone');
     else if (B.HIS && B.HIS.type === 'mobitz2') keys.push('sinus', 'mobitz2');
     else if (B.SAN && B.SAN.type === 'sa-exit') keys.push('sinus', 'saexit');

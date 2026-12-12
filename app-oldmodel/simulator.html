@@ -970,7 +970,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-08 (fda8dac).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-12 (be671cd).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1015,7 +1015,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-08 (fda8dac).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-12 (be671cd).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -2464,6 +2464,7 @@ THE SOFTWARE.
     // Automaticity (cycle lengths, ms)
     sinusRate: 72,
     junctionalRate: 48,
+    escapeSuppression: 1.5,   // (partial-block escapes, simulator: the first escape interval after conducted beats, × the escape cycle)
     ventEscapeRate: 32,
     idioventricularRate: 34,
     // recurring sinus pauses (SAN 'pauses', the SA node slider): each pause 2–3 s, the next 2–4 s after it ends, so a 10 s
@@ -3786,13 +3787,18 @@ THE SOFTWARE.
       //   ventricular — block below the AV node (His bundle, or both bundle branches)
       const anyBlocked = (ids) => ids.some((c) => this.blocked[c]);
       const M = model, cs = M.csSegments;
+      // (escapePartial, the simulator's setting (setEscapeArming): a partial AV node or His block arms them too, as it would:
+      // an escape pacemaker fires whenever nothing has reached it for one of its cycles. Training keeps them for complete block)
+      const gated = (ids) => ids.some((c) => this.gates.has(c));
       this._addPacemaker(M.junctionalCell, 60000 / this.P.junctionalRate, 'junctional',
-        () => this.blocked[M.sanCell] || this.sinusArrest || (this.t < this.sinusPauseUntil && this.pauseEscape !== false) || anyBlocked(M.avn));
+        () => this.blocked[M.sanCell] || this.sinusArrest || (this.t < this.sinusPauseUntil && this.pauseEscape !== false) || anyBlocked(M.avn),
+        () => gated(M.avn));
       // Conduction to the ventricles is lost with His block or block of every
       // ventricular route: RBB plus LBB, or RBB plus both left fascicles.
       const allDistal = () => anyBlocked(cs.RBB) && (anyBlocked(cs.LBB) || (anyBlocked(cs.LAF) && anyBlocked(cs.LPF)));
       this._addPacemaker(M.ventEscapeCell, 60000 / this.P.ventEscapeRate, 'ventricular',
-        () => anyBlocked(cs.HIS) || (anyBlocked(cs.LBB) && anyBlocked(cs.RBB)));
+        () => anyBlocked(cs.HIS) || (anyBlocked(cs.LBB) && anyBlocked(cs.RBB)),
+        () => gated(M.avn) || gated(cs.HIS));
       // idioventricular pacemaker in the LV Purkinje network, below every blockable segment
       this._addPacemaker(M.idioCell, 60000 / this.P.idioventricularRate, 'idioventricular',
         () => allDistal() && anyBlocked(cs.LPF));
@@ -3869,10 +3875,11 @@ THE SOFTWARE.
       M._memory = { refAT: this.refAT, delta };
     }
 
-    _addPacemaker(cell, cl, name, armed = null) {
+    // armedPartial: the partial-block condition, used with escapePartial (the simulator's setEscapeArming)
+    _addPacemaker(cell, cl, name, armed = null, armedPartial = null) {
       // subsidiary pacemakers start their cycle at t=0 (they only escape if not overdriven)
       this.tAct[cell] = 0; this.repEnd[cell] = 0; this.refEnd[cell] = 0;
-      this.pacemakers.push({ cell, cl, name, armed });
+      this.pacemakers.push({ cell, cl, name, armed, armedPartial });
     }
     // The sinus-rate control stands in for autonomic tone: vagal tone slows the
     // sinus node and AV node together, sympathetic tone speeds both, so PR
@@ -3884,6 +3891,9 @@ THE SOFTWARE.
     // escape pacemaker rates (bpm; 0: that escape does not fire at all). Ventricular sets both ventricular escape foci
     // (below the His bundle and in the left posterior Purkinje network). Each still takes over only when conduction from
     // above it is interrupted; the rate sets how fast it then goes (accelerated junctional, accelerated idioventricular)
+    // the escapes with a partial AV node or His block (graded, Mobitz, 2:1): armed (true, the simulator) or only with complete
+    // block (false, the default: Training)
+    setEscapeArming(partial) { this.escapePartial = !!partial; }
     setEscapeRates({ junctional, ventricular } = {}) {
       this.escapeRates = { ...(this.escapeRates || {}) };
       if (junctional !== undefined) this.escapeRates.junctional = junctional;
@@ -5104,17 +5114,26 @@ THE SOFTWARE.
       // 1. automaticity: a pacemaker fires when its cycle length has elapsed
       //    since it was last activated (being activated resets it: overdrive suppression)
       for (const pm of this.pacemakers) {
-        if (pm.cl <= 0 || this.blocked[pm.cell] || (pm.armed && !pm.armed())) continue;
+        if (pm.cl <= 0 || this.blocked[pm.cell]) continue;
+        // (armed by a partial block only: overdrive suppression. A focus slower than the sinus node, last activated by a conducted
+        // beat, first fires after escapeSuppression × its cycle, so a single dropped beat (Mobitz I or II, 2:1) does not bring it
+        // out; once it is firing on its own, or when it is faster than the sinus node, its own cycle)
+        let suppress = 1;
+        if (pm.armed && !pm.armed()) {
+          if (!(this.escapePartial && pm.armedPartial && pm.armedPartial())) continue;
+          const sinus = this.pacemakers.find((x) => x.name === 'sinus');
+          if (sinus && pm.cl > sinus.cl && !(pm.lastFire !== undefined && Math.abs(this.tAct[pm.cell] - pm.lastFire) < 5)) suppress = this.P.escapeSuppression;
+        }
         if (pm.name === 'sinus' && (this.sinusArrest || t < this.sinusPauseUntil || (this.arrhythmia && (this.arrhythmia.type === 'ectopic' || this.arrhythmia.type === 'mat')))) continue;
         // (respiratory sinus arrhythmia: the sinus cycle follows breathing, shorter in inspiration)
-        const cl = pm.name === 'sinus' && this.sinusArr ? pm.cl * (1 + this.sinusArr.amp * Math.sin(2 * Math.PI * (t - this.sinusArr.t0) / this.sinusArr.period)) : pm.cl;
+        const cl = pm.name === 'sinus' && this.sinusArr ? pm.cl * (1 + this.sinusArr.amp * Math.sin(2 * Math.PI * (t - this.sinusArr.t0) / this.sinusArr.period)) : pm.cl * suppress;
         if (t - this.tAct[pm.cell] >= cl && t >= this.refEnd[pm.cell]) {
           // SA exit block: the node keeps its rhythm, but every nth impulse fails to exit
           if (pm.name === 'sinus' && this.saExit && ++this.saExit.count % this.saExit.n === 0) {
             this.tAct[pm.cell] = t; this.fireLog.push({ name: 'sinus-blocked', t });
             continue;
           }
-          this.schedule(pm.cell, t);
+          this.schedule(pm.cell, t); pm.lastFire = t;
           if (pm.name === 'sinus') this._sinusFireT = t;
           this.fireLog.push({ name: pm.name, t }); if (this.fireLog.length > 40) this.fireLog.shift();
         }
@@ -5587,6 +5606,7 @@ THE SOFTWARE.
     bridgeSim(S);
     S.setRate(ui.rate);
     S.setDualAVN(!!ui.struct.dual);                                  // (off unless the condition is on: the slow pathway is open by default in the engine)
+    S.setEscapeArming(true);                                         // (the escapes fire with a partial AV node or His block too: the author, 2026-12-12)
     if (!ui.esc) ui.esc = { ...ESC_DEF };
     if (ui.esc.j !== ESC_DEF.j || ui.esc.v !== ESC_DEF.v) S.setEscapeRates({ junctional: ui.esc.j, ventricular: ui.esc.v });
     for (const c of CONDITIONS) if (c.apply && ui.struct[c.id]) c.apply(ui.struct[c.id]);
@@ -7868,6 +7888,17 @@ THE SOFTWARE.
     else if (fired('junctional')) rhythm = escName('junctional').replace(/^./, (c) => c.toUpperCase());
     else if (fired('ventricular') || fired('idioventricular')) rhythm = escName('ventricular').replace(/^./, (c) => c.toUpperCase());
     else rhythm = sinusLabel(aRate || rate);
+    // (a partial AV node or His block with escape beats (armed in the simulator, 2026-12-12): named with the block as complete
+    // block names its escape; fewer than half the beats from the escape: "… and <kind> escape beats", as the sinus pauses name
+    // theirs)
+    // (when the escape drives most beats, the P–QRS pattern no longer shows the block's degree: "High-grade AV block with …")
+    const gradedBlk = (k) => B[k] && B[k].type === 'severity';
+    if (!avComplete && !arr && (gradedBlk('AVN') || gradedBlk('HIS') || /AV block/.test(rhythm)) && recent.length) {
+      const escN = (n) => recent.filter((v) => recentFires.some((f) => f.name === n && f.t > v.on - 160 && f.t <= v.on + 1)).length;
+      const nv = escN('ventricular') + escN('idioventricular'), nj = escN('junctional'), kind = nv >= nj ? 'ventricular' : 'junctional';
+      if (nv + nj >= Math.max(1, recent.length / 2)) rhythm = `High-grade AV block with ${escName(kind)}`;
+      else if (nv + nj && /AV block/.test(rhythm)) rhythm = `${rhythm} and ${kind} escape beats`;
+    }
     { // (graded AV conduction: what each slider is producing, for the Active blocks list)
       const graded = ['AVN', 'HIS'].filter((k) => B[k] && B[k].type === 'severity');
       if (graded.length) {
@@ -7984,7 +8015,7 @@ THE SOFTWARE.
     else if (s.avComplete) keys.push('complete', 'escape');
     else if ((B.AVN && B.AVN.type === 'wenckebach') || /Mobitz I \(/.test(s.rhythm || '')) keys.push('sinus', 'wenckebach');
     else if (/2:1 AV block/.test(s.rhythm || '')) keys.push('sinus', 'twoone');
-    else if (/Mobitz II|high-grade/.test(s.rhythm || '')) keys.push('sinus', 'mobitz2');
+    else if (/Mobitz II|high-grade/i.test(s.rhythm || '')) keys.push('sinus', 'mobitz2');
     else if (B.AVN && B.AVN.type === 'two-to-one') keys.push('sinus', 'twoone');
     else if (B.HIS && B.HIS.type === 'mobitz2') keys.push('sinus', 'mobitz2');
     else if (B.SAN && B.SAN.type === 'sa-exit') keys.push('sinus', 'saexit');
