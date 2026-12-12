@@ -108,7 +108,7 @@ async function recordTake(browser, url, take, file) {
   for (let f = 0; f < n; f++) {
     const t = f / FPS, rv = t - REVEAL;
     const k = rv <= 0 ? 0 : Math.max(0, Math.min(1, rv / ZOOM, (TOTAL - t) / ZOOM)), s = 1 - (1 - SHRINK) * k * k * (3 - 2 * k);   // (out at the reveal, back in at the end)
-    const vis = rv <= 0 ? 0 : Math.max(0, Math.min(1, rv / 0.6, (TOTAL - t - 0.15) / 0.7));   // (the strips, conduction system and marks)
+    const kv = Math.max(0, Math.min(1, (k - 0.55) / 0.45)), vis = kv * kv * (3 - 2 * kv);   // (the strips, conduction system and marks: in once the heart has made room, out before it grows back)
     await pg.evaluate((s) => { document.getElementById('c3d').style.transform = s < 1 ? `scale(${s})` : ''; }, s);
     await step(f ? 1000 / FPS : 0, vis);
     await pg.evaluate((st) => window.__overlay(st), { reveal: Math.max(0, rv), vis });
