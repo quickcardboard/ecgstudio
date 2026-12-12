@@ -4769,3 +4769,25 @@ Validation on the merged defaults: reader **55/57**, scorecard **61/66**, fullch
 −55°, LPFB 92°, LBBB 84°), all as the baselines. Browser: index.html (1440×900, Pixel 7), app/index.html (Pixel 7),
 app/training.html (iPad Mini) load without page errors; the course walked screen by screen on an iPhone 13 and an iPhone SE
 (rounds 47–48). The /ecg/ library images were not re-rendered (`node tools/seo_shots.js`, after engine changes).
+
+## claude/adoring-faraday-b281vx round 21: escapes with partial AV blocks (simulator); faster complete-block escapes (Training) (2026-12-12)
+
+The author's report: `#r=72&ve=82&b=HIS.s85` showed "junctional at 24" instead of a ventricular escape at 82. Measured: the
+ventricular escape was armed only by complete His block (`blocked[]`, His slider ≥ 97%); at 85% the His gate conducted some
+sinus beats 2:1–3:1 (RR 1668–2502 ms) and the escape never fired; the page read "Sinus rhythm with high-grade AV block,
+ventricular 32 bpm" (a run with more 3:1 gives ~24/min). An escape pacemaker fires whenever nothing reaches it for its cycle.
+- Engine: `setEscapeArming(partial)` (off by default) arms the junctional escape with a gated AV node and the ventricular
+  escape with a gated AV node or His bundle (`armedPartial`), besides complete block. Armed that way only, a focus slower
+  than the sinus node and last activated by a conducted beat waits `escapeSuppression` (1.5) × its cycle (overdrive
+  suppression); firing on its own, or faster than the sinus node, its own cycle. Without the suppression a junctional
+  escape fell in every Mobitz I pause at 72–80/min and a ventricular escape after every Mobitz II / 2:1 drop at 60/min;
+  with it, none at 60, 72 and 80 (AV node Wenckebach, slider 50–75%; His Mobitz II 4:3 and 2:1, slider 70%).
+- Simulator: `newSim` calls `setEscapeArming(true)` (the course too). The reading names a partial block's escape as complete
+  block does: half the beats or more from the escape, "High-grade AV block with <escape rhythm>"; fewer, "<block pattern>
+  and <kind> escape beats". The author's link: "High-grade AV block with accelerated idioventricular rhythm", ~88/min, QRS
+  ~100 ms (the escape focus is in the left posterior fascicle: with the His only partly blocked it reaches the right bundle
+  through the distal His, 98 ms; with complete block 135 ms), occasional narrow capture beats.
+- Training: escapes stay armed by complete block only (no `setEscapeArming`). Complete AV block (`chb`) draws its escape
+  rate by site (`escRateBy`: AV node → junctional 40–60, His → ventricular 25–40; it was always 48 or 32); the atrial-rate
+  check against escape multiples uses the drawn rate. Built: AVN 40/77, 52/95, 60/90; HIS 25/70, 40/85: key and blind read
+  complete AV block.
