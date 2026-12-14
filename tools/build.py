@@ -49,6 +49,9 @@ for key, f in (('/*__THREE__*/', 'three.min.js'), ('/*__ORBIT__*/', 'OrbitContro
     assert '</script' not in js
     html = html.replace(key, js, 1)
 html = html.replace('/*__ENGINE__*/', (src / 'engine.js').read_text(), 1)
+dev = (src / 'device.js').read_text()   # (the pacemaker, src/device.js: on the page, and in the simulation worker after the engine)
+assert '</script' not in dev
+html = html.replace('/*__DEVICE__*/', dev, 1)
 # the simulation worker (src/simworker.js): kept as text, started from a blob URL with the engine's own source
 simw = (src / 'simworker.js').read_text()
 assert '</script' not in simw

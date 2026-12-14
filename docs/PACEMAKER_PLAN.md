@@ -82,6 +82,18 @@ clinical content in the checklist at the end.
   (`Model.leadPath`: a shortest path through the cavities kept toward their middle, smoothed). Each has a ring electrode
   10 mm back and a coloured tip (A blue, V red), shown through the heart wall.
 - Dragging a tip shows the chamber's sites as rings and snaps to the nearest, with its name.
+- The leads have slack (round 16): the atrial lead drops into the low RA and hooks up into the appendage (the J); the RV
+  lead sags toward the RA floor before the valve; a septal lead goes down toward the apex and curves up onto the septum.
+
+### Devices tab (desktop, round 16)
+
+- A tab after Conditions: device cards (Single chamber, Dual chamber; CRT-P, ICD, CRT-D, S-ICD later), the lead sites
+  (also set by dragging the tips), "DDD 60, nominal" or "VVI 60, nominal", Remove, and a note that the programmer is in
+  the app. Reset removes the device. Phones: not yet (the author is considering a pacemaker button beside the ••• menu).
+- The device runs in the simulation worker (`Sim.setDevice`, built at the first step). The reading names paced rhythms
+  (atrial paced, AV sequential, atrial-sensed ventricular paced, ventricular paced, intermittent pacing); pacing pulses are
+  not counted as PACs or PVCs; a mostly paced QRS is not read for bundle branch block; with DDD tracking the PR chip
+  becomes the AV delay (measured from the P's onset: the sensed AV delay plus the time for the P to reach the lead).
 
 ### 3. The live view: watching it work
 

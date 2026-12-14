@@ -4998,3 +4998,21 @@ from white to grey as the camera presets moved round the heart.
   header's side is square and the header ends flush with it; the leads leave the header's medial end, curving down and back.
 - The branch preview at raw.githack did not load for the author (the branch name has a slash, which raw.githack reads as
   part of the path). Preview links now name the commit: `https://raw.githack.com/quickcardboard/ecgstudio/<commit>/index.html`.
+
+## claude/pacemaker round 16: lead slack; the Devices tab with a working pacemaker (2026-12-14)
+
+- `Model.leadPath`: way points for the slack an implanter leaves (the author): atrial leads route through the low RA (the
+  appendage lead at 62% of the way SVC→IVC, a quarter toward the valve: the J); RV leads through the RA floor before the
+  valve; the septal lead through a point 72% of the way from the valve to the apex. Each leg a wall-shy shortest path.
+  Lengths: appendage 70 mm (was 41), septal 162 mm (121).
+- `Sim.setDevice(cfg)` / `_makeDevice` (engine): the Device is made at the first step, so the page's replica (which never
+  steps) never computes lead weights; the command reaches the worker through the bridge. `src/device.js` is built into
+  the page (`#device-js`) and the worker's source.
+- The Devices tab (desktop; hidden on phones): `renderDevices`, `applyDevice`, `devCfg`. Reset removes the device.
+- `interpret()`: paced pulses (`stimLog` records with `paced`) are not PACs or PVCs; paced rhythms named from the pulses
+  before each QRS over the window; a mostly ventricular-paced QRS skips the bundle-branch reading; DDD tracking shows an
+  AV chip instead of "PR dissociated".
+- Checks: sinus 45 + DDD: "Atrial paced rhythm (DDD 60)"; + VVI: "Ventricular paced rhythm (VVI 60)"; sinus 80 + VVI:
+  "Normal sinus rhythm" (inhibited); complete AV block + DDD: "Atrial-sensed ventricular paced rhythm", apex QRS 153 ms
+  axis −59°, septum 148 ms +108°. `tools/devicecheck.js` 15 of 15.
+- Not yet: share links do not carry the device; the course and the tutorial ignore it.

@@ -523,6 +523,15 @@ html.inapp body:not(.m) header.top { margin: -10px calc(-1 * max(16px, var(--sa-
 html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !important; }
 .leadTipLabel{position:fixed;z-index:50;transform:translate(14px,-130%);pointer-events:none;background:rgba(11,19,26,.92);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:3px 8px;font:600 12px/1.3 system-ui,sans-serif;white-space:nowrap}
 .leadTipLabel[hidden]{display:none}
+.devcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.devcards button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 8px 7px;border-radius:9px;text-align:left;font-size:13px;line-height:1.2;min-height:52px}
+.devcards button small{font-size:11px;opacity:.65}
+.devcards button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.devcards button:disabled{opacity:.45;cursor:default}
+.devlead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0}
+.devlead select{max-width:62%}
+.devapp b{color:var(--ok,#3fbf7f)}
+body.m [data-tab="devices"]{display:none}
 .genIcon{position:absolute;z-index:3;right:20px;top:72px;width:92px;height:80px;padding:0;border:0;border-radius:16px;background:none;cursor:pointer}
 .genIcon:hover{background:rgba(255,255,255,.05)}
 .genIcon:focus-visible{outline:2px solid rgba(255,255,255,.5)}
@@ -581,6 +590,7 @@ body.m .genPop{top:128px;right:10px}
           <button type="button" role="tab" data-tab="blocks" aria-selected="false">Blocks</button>
           <button type="button" role="tab" data-tab="ischemia" aria-selected="false">Ischemia</button>
           <button type="button" role="tab" data-tab="conditions" aria-selected="false">Conditions</button>
+          <button type="button" role="tab" data-tab="devices" aria-selected="false">Devices</button>
           <button type="button" role="tab" data-tab="learn" aria-selected="false">Learn</button>
         </div>
         <span class="spacer"></span>
@@ -662,6 +672,16 @@ body.m .genPop{top:128px;right:10px}
               <div class="catalog" id="condList"></div>
               <div class="note" id="condNone" hidden>No matching condition.</div>
             </div>
+          </section>
+
+          <section class="tabpanel" data-panel="devices" hidden>
+            <div class="ctl">
+              <span class="lab">Device</span>
+              <div class="devcards" id="devCards"></div>
+            </div>
+            <div class="ctl" id="devLeads" hidden></div>
+            <div class="note" id="devNote">Adds a pacemaker at nominal settings. Drag a lead tip on the heart to move it.</div>
+            <div class="note devapp" id="devApp" hidden><b>Programmer in the app.</b> Interrogate, test and program the device in ECG Studio for Android and iOS.</div>
           </section>
 
           <section class="tabpanel" data-panel="view" hidden><div id="viewSlot"></div></section>
@@ -938,6 +958,9 @@ THE SOFTWARE.
 <script type="application/json" id="torso-data">/*__TORSO__*/</script>
 <script id="engine-js">
 /*__ENGINE__*/
+</script>
+<script id="device-js">
+/*__DEVICE__*/
 </script>
 <script type="text/plain" id="simworker-js">/*__SIMWORKER__*/</script>
 <script>

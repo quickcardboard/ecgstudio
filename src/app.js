@@ -148,6 +148,7 @@
     if (!ui.esc) ui.esc = { ...ESC_DEF };
     if (ui.esc.j !== ESC_DEF.j || ui.esc.v !== ESC_DEF.v) S.setEscapeRates({ junctional: ui.esc.j, ventricular: ui.esc.v });
     for (const c of CONDITIONS) if (c.apply && ui.struct[c.id]) c.apply(ui.struct[c.id]);
+    if (ui.device) S.setDevice(devCfg(ui.device));
     if (!keepEcg) for (const b of ecg.buf) b.fill(NaN);
     ecg.full = true;
     if (g3.apMark) placeAPMarker();
@@ -172,7 +173,7 @@
   function startSimWorker() {
     try {
       if (!window.Worker || !window.Blob || /(^|[?&])(noworker|learn)\b/.test(location.search.slice(1))) return;   // (lessons, src/learn.js: on the page, so a beat can be stopped at an exact moment)
-      const src = $('engine-js').textContent + '\n' + $('simworker-js').textContent;
+      const src = $('engine-js').textContent + '\n' + $('device-js').textContent + '\n' + $('simworker-js').textContent;
       SIMW.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       SIMW.w.onmessage = onSimMessage;
       SIMW.w.onerror = (e) => { e.preventDefault(); simWorkerFailed(e.message); };
@@ -760,7 +761,25 @@
   function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
   function setDevice(d) {
     ui.device = d ? { type: d.type, leads: { ...DEV_TYPES[d.type].leads, ...(d.leads || {}) } } : null;
-    buildDevice3D();
+    buildDevice3D(); applyDevice(); renderDevices();
+  }
+  // the device in the simulation (nominal settings; src/device.js steps with the engine)
+  const devCfg = (d) => ({ mode: d.type === 'dual' ? 'DDD' : 'VVI', aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex' });
+  function applyDevice() { if (S) S.setDevice(ui.device ? devCfg(ui.device) : null); }
+  // the Devices tab (desktop): the device cards, the leads, the nominal settings; the programmer is the app's
+  const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Later'], ['icd', 'ICD', 'Later'], ['crtd', 'CRT-D', 'Later'], ['sicd', 'S-ICD', 'Later']];
+  function renderDevices() {
+    const box = $('devCards'); if (!box) return; const d = ui.device;
+    box.innerHTML = DEV_CARDS.map(([id, n, sub]) => `<button type="button" data-dev="${id}" aria-pressed="${!!d && d.type === id}"${DEV_TYPES[id] ? '' : ' disabled'}>${n}<small>${sub}</small></button>`).join('');
+    box.querySelectorAll('button[data-dev]').forEach((b) => b.addEventListener('click', () => setDevice(ui.device && ui.device.type === b.dataset.dev ? null : { type: b.dataset.dev })));
+    const L = $('devLeads'); L.hidden = !d; $('devApp').hidden = !d;
+    $('devNote').textContent = d ? 'Drag a lead tip on the heart to move it, or choose its site here. Click the selected device again to remove it.' : 'Adds a pacemaker at nominal settings.';
+    if (!d) { L.innerHTML = ''; return; }
+    const S0 = M.leadSites(), lab = { A: 'Atrial lead', V: 'RV lead' };
+    L.innerHTML = Object.keys(d.leads).map((ch) => `<div class="devlead"><span>${lab[ch]}</span><select data-ch="${ch}" aria-label="${lab[ch]} site">${DEV_SITES[ch].map((k) => `<option value="${k}"${d.leads[ch] === k ? ' selected' : ''}>${S0[k].name}</option>`).join('')}</select></div>`).join('')
+      + `<div class="devlead"><span>Settings</span><span>${devCfg(d).mode} 60, nominal</span></div><button type="button" id="devRemove">Remove device</button>`;
+    L.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => { ui.device.leads[sel.dataset.ch] = sel.value; buildLead(sel.dataset.ch); applyDevice(); }));
+    $('devRemove').addEventListener('click', () => setDevice(null));
   }
   function buildDevice3D() {
     if (g3.devLeads) { disposeGroup(g3.devLeads); g3.devLeads = null; }
@@ -909,7 +928,7 @@
     const end = (e) => {
       if (!drag || e.pointerId !== drag.id) return; e.stopImmediatePropagation();
       drag = null; marks(); label(null); canvas.style.cursor = '';
-      if (ui.onDevice) ui.onDevice(ui.device);
+      applyDevice(); renderDevices();
     };
     canvas.addEventListener('pointerup', end, { capture: true }); canvas.addEventListener('pointercancel', end, { capture: true });
   }
@@ -919,7 +938,7 @@
       if (ui.onGenerator) return ui.onGenerator(ui.device);
       const d = ui.device; if (!d) return;
       const names = Object.values(d.leads).map((k) => M.leadSites()[k].name).join(', ');
-      pop.innerHTML = `<b>${DEV_TYPES[d.type].name} pacemaker</b>${d.type === 'dual' ? 'DDD' : 'VVI'} 60, nominal settings<br>Leads: ${names}<br><span style="opacity:.7">The programmer opens here (in development).</span>`;
+      pop.innerHTML = `<b>${DEV_TYPES[d.type].name} pacemaker</b>${devCfg(d).mode} 60, nominal settings<br>Leads: ${names}<br><span style="opacity:.7">The programmer opens here (in development).</span>`;
       pop.hidden = !pop.hidden;
     });
     document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !b.contains(e.target)) pop.hidden = true; }, true);
@@ -2540,7 +2559,7 @@
     // ---- rhythm (ground truth)
     const recentFires = S.fireLog.filter((f) => f.t > S.t - 10000);
     const fired = (name) => recent.some((v) => recentFires.some((f) => f.name === name && f.t > v.on - 160 && f.t <= v.on + 1));
-    const stims = S.stimLog.filter((x) => x.captured && x.t > S.t - 10000);
+    const stims = S.stimLog.filter((x) => x.captured && !x.paced && x.t > S.t - 10000);   // (a pacemaker's pulses are not ectopic beats)
     const nPVC = stims.filter((x) => x.kind === 'ventricular').length;
     // a PAC with no QRS within 450 ms was blocked in the AV node (non-conducted PAC)
     const pacs = stims.filter((x) => x.kind === 'atrial' && x.t < S.t - 450);
@@ -2622,9 +2641,24 @@
       } else if (ui.avDegree) ui.avDegree = null;
     }
     if ((B.AVN && B.AVN.type === 'first') || ((!B.AVN || B.AVN.type === 'severity') && !sevPattern && !avComplete && !tachy && PR !== null && PR > 200 && !prVar)) rhythm += ' with 1st-degree AV block';
+    // an implanted pacemaker (the Devices tab): the paced beats name the rhythm (a ventricular pulse at the QRS onset, an
+    // atrial pulse before it); a paced QRS is not read for bundle branch block
+    let pacedV = 0, pacedA = 0;
+    if (ui.device && recent.length) {
+      const pl = S.stimLog.filter((x) => x.paced && x.captured && x.t > S.t - 10500);
+      for (const v of recent) {
+        if (pl.some((x) => x.kind === 'ventricular' && x.t > v.on - 60 && x.t <= v.on + 5)) pacedV++;
+        if (pl.some((x) => x.kind === 'atrial' && x.t > v.on - 450 && x.t < v.on - 40)) pacedA++;
+      }
+      const n = recent.length, fV = pacedV / n, fA = pacedA / n, mode = devCfg(ui.device).mode + ' ' + 60;
+      const pr = fV >= 0.5 && fA >= 0.5 ? 'AV sequential paced rhythm' : fV >= 0.5 ? (ui.device.type === 'dual' && !arr ? 'Atrial-sensed ventricular paced rhythm' : 'Ventricular paced rhythm') : fA >= 0.5 ? 'Atrial paced rhythm' : null;
+      if (pr) rhythm = `${pr} (${mode})`;
+      else if (pacedV || pacedA) rhythm += ` with intermittent ${pacedV ? 'ventricular' : 'atrial'} pacing (${mode})`;
+      if (fV >= 0.5) pacedV = -1;   // (mostly paced: no bundle branch reading)
+    }
     // ventricular conduction
     const iv = [];
-    if (!avComplete) {
+    if (!avComplete && pacedV >= 0) {
       if (B.LBB) iv.push('left bundle branch block');
       else {
         if (B.RBB && B.LAF) iv.push('bifascicular block (RBBB + LAFB)');
@@ -2647,12 +2681,13 @@
     const axisTxt = axis < -30 ? 'left axis deviation' : axis > 90 ? 'right axis deviation' : 'normal axis';
     $('rhythm').textContent = rhythm;
     const chip = (k, v, flag) => `<span class="chip${flag ? ' flag' : ''}"><em>${k}</em>${v}</span>`;
-    const dissociated = !tachy && (avComplete || Math.abs(aRate - rate) > 4);
+    const tracked = ui.device && ui.device.type === 'dual' && pacedV < 0;   // (a dual-chamber pacemaker paces the ventricles after each P: AV association restored)
+    const dissociated = !tachy && !tracked && (avComplete || Math.abs(aRate - rate) > 4);
     $('chips').innerHTML = [
       chip(dissociated ? 'Ventricular' : 'Rate', `${Math.round(rate)} bpm`, rate < 60 || rate > 100),
       dissociated && aRate ? chip('Atrial', `${Math.round(aRate)} bpm`, aRate < 60 || aRate > 100) : '',
       arr === 'af' ? chip('Atrial', 'fibrillatory', true) : arr === 'flutter' && flutterCl ? chip('Atrial', `${Math.round(60000 / flutterCl)}/min`, true) : '',
-      arr === 'af' || arr === 'flutter' || arr === 'vt' || arr === 'tdp' ? '' : avrt ? chip('RP', (() => { const a = Aa.find((x) => x.on > vb.on); return a ? `${Math.round(a.on - vb.on)} ms (retrograde P)` : '—'; })()) : chip('PR', avComplete ? 'dissociated' : prVar ? `${Math.round(Math.min(...PRs))}–${Math.round(Math.max(...PRs))} ms` : PR !== null ? `${Math.round(PR)} ms` : '—', !avComplete && PR !== null && (PR > 200 || PR < 120 || prVar)),
+      arr === 'af' || arr === 'flutter' || arr === 'vt' || arr === 'tdp' ? '' : avrt ? chip('RP', (() => { const a = Aa.find((x) => x.on > vb.on); return a ? `${Math.round(a.on - vb.on)} ms (retrograde P)` : '—'; })()) : tracked ? chip('AV', PR !== null ? `${Math.round(PR)} ms (paced)` : '—') : chip('PR', avComplete ? 'dissociated' : prVar ? `${Math.round(Math.min(...PRs))}–${Math.round(Math.max(...PRs))} ms` : PR !== null ? `${Math.round(PR)} ms` : '—', !avComplete && PR !== null && (PR > 200 || PR < 120 || prVar)),
       chip('QRS', `${Math.round(QRS)} ms`, QRS >= 120),
       arr === 'tdp' ? '' : chip('QT/QTcF', `${Math.round(QT)}/${Math.round(QTc)} ms`, QTc > 450),
       arr === 'tdp' ? '' : chip(rbbOnly && ui.normalAxis !== undefined ? 'Axis (LV forces)' : axisWin === 60 ? 'Axis (first 60 ms)' : 'Axis', `${axis > 0 ? '+' : ''}${axis}° · ${axisTxt}`, axis < -30 || axis > 90),
@@ -4612,6 +4647,7 @@ body.only .chips { margin-top: 0; }
       const prev = heartKey(), rebuild = !!ui.preset || CONDITIONS.some((c) => c.rebuild && ui.struct[c.id]);
       for (const c of CONDITIONS) ui.struct[c.id] = c.options ? '' : false;
       ui.preset = null;
+      if (ui.device) { ui.device = null; buildDevice3D(); renderDevices(); }   // (Reset: no device)
       placeAPMarker(); showCatalog(false); renderConditions();
       if (rebuild) await rebuildHeart(prev); else newSim();
       renderBlockList(); hideBlockMenu(); setIschTime(0); renderIschList(); ui.rateMode = ''; syncRate();
@@ -4637,7 +4673,7 @@ body.only .chips { margin-top: 0; }
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
-    initPicking(); initLeadDrag(); initGenIcon(); initTrackball(); initTwist(); updateActionNote();
+    initPicking(); initLeadDrag(); initGenIcon(); renderDevices(); initTrackball(); initTwist(); updateActionNote();
     { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
     for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => cameraPreset(b.dataset.cam));
     $('cutDepth').addEventListener('input', (e) => setCut(+e.target.value));

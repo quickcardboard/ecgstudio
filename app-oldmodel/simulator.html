@@ -698,6 +698,15 @@ html.inapp body:not(.m) header.top { margin: -10px calc(-1 * max(16px, var(--sa-
 html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !important; }
 .leadTipLabel{position:fixed;z-index:50;transform:translate(14px,-130%);pointer-events:none;background:rgba(11,19,26,.92);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:3px 8px;font:600 12px/1.3 system-ui,sans-serif;white-space:nowrap}
 .leadTipLabel[hidden]{display:none}
+.devcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.devcards button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 8px 7px;border-radius:9px;text-align:left;font-size:13px;line-height:1.2;min-height:52px}
+.devcards button small{font-size:11px;opacity:.65}
+.devcards button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.devcards button:disabled{opacity:.45;cursor:default}
+.devlead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0}
+.devlead select{max-width:62%}
+.devapp b{color:var(--ok,#3fbf7f)}
+body.m [data-tab="devices"]{display:none}
 .genIcon{position:absolute;z-index:3;right:20px;top:72px;width:92px;height:80px;padding:0;border:0;border-radius:16px;background:none;cursor:pointer}
 .genIcon:hover{background:rgba(255,255,255,.05)}
 .genIcon:focus-visible{outline:2px solid rgba(255,255,255,.5)}
@@ -758,6 +767,7 @@ body.m .genPop{top:128px;right:10px}
           <button type="button" role="tab" data-tab="blocks" aria-selected="false">Blocks</button>
           <button type="button" role="tab" data-tab="ischemia" aria-selected="false">Ischemia</button>
           <button type="button" role="tab" data-tab="conditions" aria-selected="false">Conditions</button>
+          <button type="button" role="tab" data-tab="devices" aria-selected="false">Devices</button>
           <button type="button" role="tab" data-tab="learn" aria-selected="false">Learn</button>
         </div>
         <span class="spacer"></span>
@@ -839,6 +849,16 @@ body.m .genPop{top:128px;right:10px}
               <div class="catalog" id="condList"></div>
               <div class="note" id="condNone" hidden>No matching condition.</div>
             </div>
+          </section>
+
+          <section class="tabpanel" data-panel="devices" hidden>
+            <div class="ctl">
+              <span class="lab">Device</span>
+              <div class="devcards" id="devCards"></div>
+            </div>
+            <div class="ctl" id="devLeads" hidden></div>
+            <div class="note" id="devNote">Adds a pacemaker at nominal settings. Drag a lead tip on the heart to move it.</div>
+            <div class="note devapp" id="devApp" hidden><b>Programmer in the app.</b> Interrogate, test and program the device in ECG Studio for Android and iOS.</div>
           </section>
 
           <section class="tabpanel" data-panel="view" hidden><div id="viewSlot"></div></section>
@@ -982,7 +1002,7 @@ body.m .genPop{top:128px;right:10px}
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (d9fa97b).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (37c2573).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1027,7 +1047,7 @@ body.m .genPop{top:128px;right:10px}
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (d9fa97b).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (37c2573).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -3303,18 +3323,21 @@ THE SOFTWARE.
     }
     // The course of a transvenous lead through the heart, for drawing it (pacemaker module): from the SVC's opening into the RA
     // to the tip cell, through the blood of the RA and RV cavities (and the tricuspid valve), kept toward the middle of the
-    // cavity (the cost of a step grows near the wall), then smoothed. Model-frame points, the first at the SVC, the last the
-    // tip's electrode point. Cached per site.
+    // cavity (the cost of a step grows near the wall), then smoothed. With the slack an implanter leaves (the author,
+    // 2026-12-14): it passes through way points, the atrial lead dropping into the low RA and hooking up into the appendage
+    // (the J), the RV lead sagging toward the RA floor before the valve, and a septal lead going down toward the apex before
+    // it curves up onto the septum. Model-frame points, the first at the SVC, the last the tip's electrode point. Cached.
     leadPath(site) {
       const key = typeof site === 'string' ? site : site.tip, cache = this._leadPaths || (this._leadPaths = {});
       if (cache[key]) return cache[key];
       const A = this.A, s = typeof site === 'string' ? this.leadSites()[site] : site, [nx, ny, nz] = A.dims, N = nx * ny * nz, h = A.h;
       const idx = (i, j, k) => (i * ny + j) * nz + k, ijk = (v) => [(v / (ny * nz)) | 0, ((v / nz) | 0) % ny, v % nz];
+      const o = [0, 1, 2].map((a) => A.p(0)[a] - [A.ii[0], A.jj[0], A.kk[0]][a] * h), at = (v) => { const [i, j, k] = ijk(v); return [o[0] + i * h, o[1] + j * h, o[2] + k * h]; };
       let G = this._leadGrid;
       if (!G) {
-        // open voxels: the RA and RV cavities, the tricuspid valve, and the vein cap of the SVC (where the lead comes in)
+        // open voxels: the RA (1) and RV (4) cavities, the tricuspid valve (2), and the vein cap of the SVC (3, where the lead comes in)
         const open = new Uint8Array(N), comp = A.cavityComp, CL = A.cavityLabel;
-        for (let v = 0; v < N; v++) { const id = comp[v]; if (id > 0 && (CL[id] === LAB.RA || CL[id] === LAB.RV)) open[v] = 1; }
+        for (let v = 0; v < N; v++) { const id = comp[v]; if (id > 0 && CL[id] === LAB.RA) open[v] = 1; else if (id > 0 && CL[id] === LAB.RV) open[v] = 4; }
         const svc = A.landmarks.SVC.c, start = [];
         for (let c = 0; c < A.n; c++) {
           const L = A.label[c]; if (L !== LAB.TV && L !== LAB.VEIN) continue;
@@ -3334,25 +3357,45 @@ THE SOFTWARE.
         G = this._leadGrid = { open, dt, start, NB, inside };
       }
       const { open, dt, start, NB, inside } = G;
+      // the shortest path (wall-shy) from a set of voxels to another
+      const route = (from, goal) => {
+        const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), H = [];
+        const push = (d, v) => { H.push([d, v]); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
+        const pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return top; };
+        for (const v of from) { dist[v] = 0; push(0, v); }
+        let end = -1;
+        while (H.length) {
+          const [d, v] = pop(); if (d > dist[v]) continue;
+          if (goal.has(v)) { end = v; break; }
+          const [i, j, k] = ijk(v);
+          for (const [a, b, e, l] of NB) {
+            if (!inside(i + a, j + b, k + e)) continue; const w = idx(i + a, j + b, k + e); if (!open[w]) continue;
+            const nd = d + l * (1 + 8 / (dt[w] * dt[w])); if (nd < dist[w]) { dist[w] = nd; prev[w] = v; push(nd, w); }
+          }
+        }
+        const out = []; for (let v = end; v >= 0; v = prev[v]) out.unshift(v); return out;
+      };
+      // a way point: the open voxel of the given kind, at least 3 voxels from the wall, nearest the target point
+      const way = (p, kind) => { let best = -1, bd = Infinity; for (let v = 0; v < N; v++) { if (open[v] !== kind || dt[v] < 3) continue; const q = at(v), d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (d < bd) { bd = d; best = v; } } return best; };
+      const lm = A.landmarks, svc = lm.SVC.c, ivc = lm.IVC.c, tv = lm.TV.c, lerp = (a, b, t) => [0, 1, 2].map((x) => a[x] + (b[x] - a[x]) * t);
+      const tipP = A.p(s.tip), vias = [];
+      if (s.chamber === 'atrium') {
+        // down the RA toward the IVC, then (the appendage) a hook forward and up into it
+        const low = lerp(svc, ivc, s.name === 'RA appendage' ? 0.62 : 0.45);
+        vias.push(way(s.name === 'RA appendage' ? lerp(low, tv, 0.25) : low, 1));
+      } else {
+        // slack along the RA floor, then the valve; a septal lead first heads toward the apex
+        vias.push(way(lerp(lerp(svc, ivc, 0.6), tv, 0.45), 1));
+        const apex = A.p(this.leadSites().rvApex.tip);
+        if (s.name !== 'RV apex') vias.push(way(lerp(tv, apex, 0.72), 4));
+      }
       // goal: cavity voxels within two voxels of the tip cell
       const goal = new Set(), ti = A.ii[s.tip], tj = A.jj[s.tip], tk = A.kk[s.tip];
-      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let e = -2; e <= 2; e++) if (inside(ti + a, tj + b, tk + e) && open[idx(ti + a, tj + b, tk + e)] === 1) goal.add(idx(ti + a, tj + b, tk + e));
-      const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), H = [];
-      const push = (d, v) => { H.push([d, v]); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
-      const pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return top; };
-      for (const v of start) { dist[v] = 0; push(0, v); }
-      let end = -1;
-      while (H.length) {
-        const [d, v] = pop(); if (d > dist[v]) continue;
-        if (goal.has(v)) { end = v; break; }
-        const [i, j, k] = ijk(v);
-        for (const [a, b, e, l] of NB) {
-          if (!inside(i + a, j + b, k + e)) continue; const w = idx(i + a, j + b, k + e); if (!open[w]) continue;
-          const nd = d + l * (1 + 8 / (dt[w] * dt[w])); if (nd < dist[w]) { dist[w] = nd; prev[w] = v; push(nd, w); }
-        }
-      }
-      const o = [0, 1, 2].map((a) => A.p(0)[a] - [A.ii[0], A.jj[0], A.kk[0]][a] * h), raw = [];
-      for (let v = end; v >= 0; v = prev[v]) { const [i, j, k] = ijk(v); raw.unshift([o[0] + i * h, o[1] + j * h, o[2] + k * h]); }
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let e = -2; e <= 2; e++) if (inside(ti + a, tj + b, tk + e) && (open[idx(ti + a, tj + b, tk + e)] === 1 || open[idx(ti + a, tj + b, tk + e)] === 4)) goal.add(idx(ti + a, tj + b, tk + e));
+      let from = start, vox = [];
+      for (const w of vias.filter((v) => v >= 0)) { const seg = route(from, new Set([w])); vox = vox.concat(vox.length ? seg.slice(1) : seg); from = [w]; }
+      const last = route(from, goal); vox = vox.concat(vox.length ? last.slice(1) : last);
+      const raw = vox.map(at);
       // every third voxel, then a few passes of neighbour averaging with the ends held, ending at the tip's electrode point
       let pts = raw.filter((_, i) => i % 3 === 0); pts.push(this.egmPoint(s.tip, 0.5));
       for (let it = 0; it < 4; it++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [0, 1, 2].map((a) => 0.25 * pts[i - 1][a] + 0.5 * p[a] + 0.25 * pts[i + 1][a])));
@@ -4082,6 +4125,13 @@ THE SOFTWARE.
         if (pm.name === 'junctional' && this.escapeRates.junctional !== undefined) pm.cl = cl(this.escapeRates.junctional);
         if ((pm.name === 'ventricular' || pm.name === 'idioventricular') && this.escapeRates.ventricular !== undefined) pm.cl = cl(this.escapeRates.ventricular);
       }
+    }
+    // an implanted pacemaker (src/device.js): cfg { mode, aLead, vLead, ... } (Device settings), or null to remove it
+    setDevice(cfg) { this.device = null; this.deviceCfg = cfg ? { ...cfg } : null; }
+    _makeDevice() {
+      const D = typeof ECGDevice !== 'undefined' ? ECGDevice : (typeof self !== 'undefined' && self.ECGDevice) || (typeof require === 'function' ? require('./device.js') : null);
+      if (!D) { this.deviceCfg = null; return; }
+      this.device = new D(this, this.deviceCfg);
     }
     setRate(bpm) {
       this.sinusBpm = bpm;
@@ -5305,6 +5355,7 @@ THE SOFTWARE.
     }    // Advance one millisecond
     step() {
       const t = this.t;
+      if (this.deviceCfg && !this.device) this._makeDevice();   // (built at the first step: the page's replica never steps, and never computes the lead weights)
       if (this.device) this.device.tick(t);   // (an implanted pacemaker: its timing, sensing and pacing; src/device.js)
       // 0. recurring sinus pauses: at a random moment the node stops for a random 2–3 s, then the next is drawn
       if (this.sinusPauses && t >= this.sinusPauses.nextAt) {
@@ -5602,6 +5653,200 @@ THE SOFTWARE.
 ;(function () { var E = (typeof window !== "undefined" ? window : globalThis).ECGStudio; if (E) Object.assign(E.DEFAULTS, {"heartPitch": -10, "heartYaw": 8, "ecgGain": 0.01348, "precordialGain": 0.66, "precordialDipoleW": 0.55, "precordialDipoleGain": 1.7, "dowerChest": 0.5, "atrialFrontalRot": 30, "atrialLimbGain": 1.85, "chestTorsoTGain": 1, "occlusionInj": {"LAD": 1, "LCx": 1, "RCA": 0.33, "LM": 1}, "occlusionBorderMm": null, "septalTerrHalf": 0, "purkCrossFastPhi": null, "purkCrossSlow": 3, "cvPurkinje": 1.8, "lsfZ": 0.42, "lsfPhi": 0.05, "lpfApexZ": 0.25, "fascConnectFrac": 0.45, "lpfZ": 0.3, "rvCvMul": 1, "lsfTieDelay": 0, "brody": 2, "cavityWindow": 0.45, "scarWindow": 0.5, "occlusionScarWindow": null, "occlusionMarginMm": null, "occlusionInjRV": 1.8}); })();
 
 </script>
+<script id="device-js">
+// ECG Studio: implanted pacemaker (pacemaker module, phase 1). The device is a timing state machine stepped with the heart
+// (Sim.step calls device.tick each ms). It senses the heart, decides, and paces through the engine's leads (Sim.pace); the
+// ECG, capture and conduction all come from the engine. Browser: window.ECGDevice; Node: require('./src/device.js').
+//
+//   const dev = new Device(sim, { mode: 'DDD' }); sim.device = dev;     (settings: NOMINAL below, overridden per key)
+//   dev.program({ lowerRate: 70 })     changes settings (the programmer's Program button)
+//   dev.setActivity(0.5)               the patient's activity, 0–1, for the rate-responsive modes (R)
+//   dev.markers                        the event markers: { t, code } (AS AP AR VS VP VR, MS mode switch)
+//
+// Sensing: the device reads its own electrogram (EGM), the potential between the lead's tip and ring (bipolar) or tip and
+// can (unipolar), computed from the heart's cells (Model.egmWeights); the sense amplifier's band-pass filter, then the
+// programmed sensitivity, blanking and refractory periods. Far-field and T-wave signals are sensed if they are large enough.
+//   dev.egm.A / dev.egm.V              the latest sample { raw, d, shown, f } in mV (raw; d: the display's light filter; shown:
+//                                      d with the pulses' artifacts; f: after the sense filter)
+(function (root) {
+  // the author's nominal values (2026-12-14; docs/PACEMAKER_PLAN.md). arp (AAI) and the mode switch rate: proposed, not yet
+  // confirmed by the author
+  const NOMINAL = {
+    mode: 'DDD',
+    lowerRate: 60, upperTrackRate: 130, upperSensorRate: 120,
+    pav: 180, sav: 150,                          // paced / sensed AV delay (ms)
+    pvarp: 250, vrp: 250, arp: 250,              // post-ventricular atrial refractory, ventricular refractory, atrial refractory (AAI)
+    pvab: 150, vBlankAfterAP: 30,                // post-ventricular atrial blanking, ventricular blanking after an atrial pulse
+    aOutput: { volts: 2.0, pw: 0.4 }, vOutput: { volts: 2.0, pw: 0.4 },
+    aSens: 0.5, vSens: 2.5,                      // sensitivity (mV): an event smaller than this is not sensed
+    aPolarity: 'bipolar', vPolarity: 'bipolar',
+    aLead: 'ra', vLead: 'rvApex',                // Model.leadSites() keys
+    modeSwitch: true, modeSwitchRate: 175, modeSwitchBeats: 8,
+    // (proposed, not yet confirmed by the author) the sense amplifier's own blanking: after a sensed event, after a pulse
+    aSenseBlank: 100, vSenseBlank: 120, aPaceBlank: 120, vPaceBlank: 200,
+  };
+  // the implanted leads (set, not programmable): capture threshold at 0.4 ms, chronaxie (strength–duration), pacing impedance.
+  // Typical values (the author: thresholds 0.5–1.0 V at 0.4 ms, 400–1000 Ω). The sensed P and R come from the EGM
+  const LEADS = {
+    atrium: { threshold: 0.75, chronaxie: 0.3, impedance: 550 },
+    ventricle: { threshold: 0.75, chronaxie: 0.3, impedance: 650 },
+  };
+  // the sense amplifier's band-pass (Hz): two high-pass poles, one low-pass (a slow T wave and the far-field R are reduced)
+  const FILTER = { hp: 30, lp: 120 };
+  // the EGM display's light filter (Hz): one high-pass pole (a slow far-field T and baseline drift smaller), one low-pass
+  const DISPLAY = { hp: 8, lp: 150 };
+  const EGM_RADIUS = 40;   // (mm: cells within this distance of an electrode make the EGM)
+  const MODES = {
+    // pace: chambers paced; sense: chambers sensed; track: a sensed P starts the AV delay; inhibit: a sensed event inhibits
+    AOO: { pace: 'A', sense: '', track: false }, VOO: { pace: 'V', sense: '', track: false }, DOO: { pace: 'AV', sense: '', track: false },
+    AAI: { pace: 'A', sense: 'A', track: false }, VVI: { pace: 'V', sense: 'V', track: false },
+    VDD: { pace: 'V', sense: 'AV', track: true }, DDI: { pace: 'AV', sense: 'AV', track: false }, DDD: { pace: 'AV', sense: 'AV', track: true },
+  };
+
+  class Device {
+    constructor(sim, settings = {}) {
+      this.S = sim; this.set = JSON.parse(JSON.stringify(NOMINAL)); this.leads = JSON.parse(JSON.stringify(LEADS));
+      Object.assign(this.set, settings);
+      this.activity = 0; this.markers = []; this.counters = { AS: 0, AP: 0, VS: 0, VP: 0, AR: 0, VR: 0 };
+      this.reset();
+    }
+    reset() {
+      const t = this.S.t;
+      this.lastA = t; this.lastV = t;           // last atrial / ventricular event (either chamber starts its cycle now)
+      this.aKind = null;                        // the last atrial event: 'AS' or 'AP'
+      this.vDue = null;                         // a ventricular pulse scheduled (end of the AV delay, or tracking)
+      this.egm = { A: this.channel('A'), V: this.channel('V') };
+      this.aRefUntil = -1e9; this.aBlankUntil = -1e9; this.vRefUntil = -1e9; this.vBlankUntil = -1e9;
+      this.aSenses = []; this.switched = false; // mode switch: recent atrial sensed intervals
+    }
+    program(changes) {
+      Object.assign(this.set, changes);
+      if ('aLead' in changes || 'vLead' in changes || 'aPolarity' in changes || 'vPolarity' in changes) this.egm = { A: this.channel('A'), V: this.channel('V') };
+    }
+    // an EGM channel: the lead's weights (cached on the model per lead and polarity) and the filter's state
+    channel(ch) {
+      const M = this.S.M, lead = ch === 'A' ? this.set.aLead : this.set.vLead, uni = (ch === 'A' ? this.set.aPolarity : this.set.vPolarity) === 'unipolar';
+      const key = lead + (uni ? ':uni' : ':bi'), cache = M._egmCache || (M._egmCache = {});
+      if (!cache[key]) { const e = M.egmLeadPoints(lead, M.P.egmTipMm); cache[key] = M.egmWeights(e.tip, uni ? null : e.ring, EGM_RADIUS); }
+      return { w: cache[key], raw: 0, f: 0, x1: 0, h1: 0, h2: 0, d: 0, dh: 0, shown: 0, pulseAt: -1e9, art: 0, blankUntil: -1e9 };
+    }
+    // one EGM sample through the sense filter (1 kHz)
+    sample(ch, t) {
+      const c = this.egm[ch], x = this.S.egmSample(c.w, t), a = 1 / (1 + 2 * Math.PI * FILTER.hp / 1000), b = 1 - Math.exp(-2 * Math.PI * FILTER.lp / 1000);
+      const h1 = a * (c.h1 + x - c.raw), h2 = a * (c.h2 + h1 - c.h1);
+      const ad = 1 / (1 + 2 * Math.PI * DISPLAY.hp / 1000), bd = 1 - Math.exp(-2 * Math.PI * DISPLAY.lp / 1000), dh = ad * (c.dh + x - c.raw);
+      c.raw = x; c.h1 = h1; c.h2 = h2; c.f += b * (h2 - c.f); c.dh = dh; c.d += bd * (dh - c.d);
+      // shown: the display with the pulse's artifact, a sharp spike and its small recharge (the display only: sensing is blanked)
+      const k = t - c.pulseAt; c.shown = c.d + (k === 1 ? c.art : k === 2 ? -0.25 * c.art : 0);
+      return c;
+    }
+    setActivity(x) { this.activity = Math.max(0, Math.min(1, x)); }
+    site(ch) { return this.S.M.leadSites()[ch === 'A' ? this.set.aLead : this.set.vLead]; }
+    // the operating mode: the programmed one, or after a mode switch its non-tracking form (DDD → DDI, VDD → VVI), with rate
+    // response kept
+    baseMode() { return this.set.mode.replace(/R$/, ''); }
+    rateResponsive() { return /R$/.test(this.set.mode); }
+    mode() { const m = this.baseMode(); return this.switched ? (m === 'DDD' ? 'DDI' : m === 'VDD' ? 'VVI' : m) : m; }
+    // the lower rate interval: the lower rate, or with rate response the sensor rate (lower → upper sensor rate with activity)
+    lri() {
+      const s = this.set, r = this.rateResponsive() ? s.lowerRate + this.activity * (s.upperSensorRate - s.lowerRate) : s.lowerRate;
+      return 60000 / r;
+    }
+    uri() { return 60000 / this.set.upperTrackRate; }
+    mark(t, code) { this.markers.push({ t, code }); if (this.markers.length > 400) this.markers.shift(); if (this.counters[code] !== undefined) this.counters[code]++; }
+    // capture: the output above the lead's threshold at this pulse width (strength–duration: threshold × (1 + c/pw) relative
+    // to 0.4 ms)
+    captures(ch) {
+      const L = this.leads[ch === 'A' ? 'atrium' : 'ventricle'], o = ch === 'A' ? this.set.aOutput : this.set.vOutput;
+      return o.volts >= L.threshold * (1 + L.chronaxie / o.pw) / (1 + L.chronaxie / 0.4);
+    }
+    pace(ch, t) {
+      const o = ch === 'A' ? this.set.aOutput : this.set.vOutput, polarity = ch === 'A' ? this.set.aPolarity : this.set.vPolarity;
+      this.S.pace(ch === 'A' ? this.set.aLead : this.set.vLead, { time: t, volts: o.volts, unipolar: polarity === 'unipolar', capture: this.captures(ch) });
+      this.egm[ch].blankUntil = t + (ch === 'A' ? this.set.aPaceBlank : this.set.vPaceBlank);
+      this.egm[ch].pulseAt = t; this.egm[ch].art = (ch === 'A' ? 10 : 30) * o.volts / 2;   // (mV: well above the signals, clipped on screen)
+      if (ch === 'A') { this.mark(t, 'AP'); this.atrialEvent(t, 'AP'); }
+      else { this.mark(t, 'VP'); this.ventricularEvent(t); }
+    }
+    // sensing: the filtered EGM reaching the sensitivity, outside blanking (the amplifier's own after a sensed event or a
+    // pulse, and the other chamber's: PVAB, ventricular blanking after an atrial pulse); in a refractory period it is marked
+    // (AR, VR) and does not reset the timing
+    sense(ch, t) {
+      const c = this.sample(ch, t);
+      if (t < c.blankUntil || t < (ch === 'A' ? this.aBlankUntil : this.vBlankUntil)) return null;
+      if (Math.abs(c.f) < (ch === 'A' ? this.set.aSens : this.set.vSens)) return null;
+      c.blankUntil = t + (ch === 'A' ? this.set.aSenseBlank : this.set.vSenseBlank);
+      return t;
+    }
+    atrialEvent(t, kind) {
+      const m = MODES[this.mode()];
+      this.lastA = t; this.aKind = kind;
+      if (this.mode() === 'AAI' || this.mode() === 'AOO') { this.aRefUntil = t + this.set.arp; return; }
+      if (!m.pace.includes('V')) return;
+      if (kind === 'AP') { this.vBlankUntil = t + this.set.vBlankAfterAP; this.vDue = t + this.set.pav; }
+      else if (m.track) this.vDue = Math.max(t + this.set.sav, this.lastV + this.uri());   // (tracking, no faster than the upper rate)
+    }
+    ventricularEvent(t) {
+      this.lastV = t; this.vDue = null;
+      this.vRefUntil = t + this.set.vrp;
+      if (MODES[this.mode()].sense.includes('A') || MODES[this.mode()].pace.includes('A')) { this.aRefUntil = t + this.set.pvarp; this.aBlankUntil = t + this.set.pvab; }
+    }
+    // mode switch: the mean of the last modeSwitchBeats atrial intervals (sensed events, refractory ones included) faster than
+    // modeSwitchRate switches to the non-tracking mode; back when the mean is slower. (A mean, as devices use: fibrillation
+    // sensed at one tip is irregular, and a run of fast intervals in a row did not come)
+    atrialRate(t) {
+      if (!this.set.modeSwitch || !MODES[this.baseMode()].track) return;
+      const a = this.aSenses; a.push(t); if (a.length > this.set.modeSwitchBeats + 1) a.shift();
+      if (a.length < this.set.modeSwitchBeats + 1) return;
+      const mean = (a[a.length - 1] - a[0]) / (a.length - 1), lim = 60000 / this.set.modeSwitchRate;
+      if (mean < lim && !this.switched) { this.switched = true; this.vDue = null; this.mark(t, 'MS'); }
+      else if (mean > lim && this.switched) { this.switched = false; this.mark(t, 'MS-end'); }
+    }
+    tick(t) {
+      const mode = this.mode(), m = MODES[mode], lri = this.lri();
+      // 1. sensing
+      // (each implanted lead's EGM is read every ms, sensed or not, for its display and the filter)
+      const bm = MODES[this.baseMode()], hasA = (bm.pace + bm.sense).includes('A'), hasV = (bm.pace + bm.sense).includes('V');
+      if (hasA) {
+        const ta = this.sense('A', t);
+        if (ta !== null && m.sense.includes('A')) {
+          this.atrialRate(ta);
+          // (refractory: PVARP, the AAI atrial refractory period, and the AV delay itself, which is part of the total atrial
+          // refractory period: an atrial event then must not restart it)
+          if (ta < this.aRefUntil || (this.vDue !== null && m.track)) this.mark(ta, 'AR');
+          else { this.mark(ta, 'AS'); this.atrialEvent(ta, 'AS'); }
+        }
+      }
+      if (hasV) {
+        const tv = this.sense('V', t);
+        if (tv !== null && m.sense.includes('V')) {
+          if (tv < this.vRefUntil) this.mark(tv, 'VR');
+          else { this.mark(tv, 'VS'); this.ventricularEvent(tv); }
+        }
+      }
+      // 2. timers
+      const mode2 = this.mode(), m2 = MODES[mode2];
+      if (mode2 === 'AAI' || mode2 === 'AOO') { if (t - this.lastA >= lri) this.pace('A', t); return; }
+      if (mode2 === 'VVI' || mode2 === 'VOO') { if (t - this.lastV >= lri) this.pace('V', t); return; }
+      if (mode2 === 'VDD') {
+        if (this.vDue !== null && t >= this.vDue) this.pace('V', t);
+        else if (t - this.lastV >= lri) this.pace('V', t);
+        return;
+      }
+      // dual chamber (DDD, DDI, DOO): ventricular-based timing. The atrial escape interval (VA) runs from the last ventricular
+      // event; an atrial event starts the AV delay
+      if (this.vDue !== null && t >= this.vDue) { this.pace('V', t); return; }
+      const aDone = this.lastA > this.lastV;   // (an atrial event since the last ventricular one)
+      if (!aDone && t - this.lastV >= lri - this.set.pav) { this.pace('A', t); return; }
+      // DDI: after a sensed P no tracking: the ventricle is paced at the lower rate interval from the last ventricular event
+      if (mode2 === 'DDI' && aDone && this.aKind === 'AS' && this.vDue === null && t - this.lastV >= lri) this.pace('V', t);
+    }
+  }
+  Device.NOMINAL = NOMINAL; Device.LEADS = LEADS; Device.MODES = MODES;
+  if (typeof module !== 'undefined' && module.exports) module.exports = Device; else root.ECGDevice = Device;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
 <script type="text/plain" id="simworker-js">// ECG Studio simulation worker: the engine steps here, off the page's main thread, so a phone can draw the heart and the
 // ECG while another core keeps the simulation in real time. The page (src/app.js, "Simulation worker") keeps a replica
 // Sim that never steps: commands run on the replica at once (for the controls and lists) and are forwarded here; every
@@ -5834,6 +6079,7 @@ THE SOFTWARE.
     if (!ui.esc) ui.esc = { ...ESC_DEF };
     if (ui.esc.j !== ESC_DEF.j || ui.esc.v !== ESC_DEF.v) S.setEscapeRates({ junctional: ui.esc.j, ventricular: ui.esc.v });
     for (const c of CONDITIONS) if (c.apply && ui.struct[c.id]) c.apply(ui.struct[c.id]);
+    if (ui.device) S.setDevice(devCfg(ui.device));
     if (!keepEcg) for (const b of ecg.buf) b.fill(NaN);
     ecg.full = true;
     if (g3.apMark) placeAPMarker();
@@ -5858,7 +6104,7 @@ THE SOFTWARE.
   function startSimWorker() {
     try {
       if (!window.Worker || !window.Blob || /(^|[?&])(noworker|learn)\b/.test(location.search.slice(1))) return;   // (lessons, src/learn.js: on the page, so a beat can be stopped at an exact moment)
-      const src = $('engine-js').textContent + '\n' + $('simworker-js').textContent;
+      const src = $('engine-js').textContent + '\n' + $('device-js').textContent + '\n' + $('simworker-js').textContent;
       SIMW.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       SIMW.w.onmessage = onSimMessage;
       SIMW.w.onerror = (e) => { e.preventDefault(); simWorkerFailed(e.message); };
@@ -6446,7 +6692,25 @@ THE SOFTWARE.
   function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
   function setDevice(d) {
     ui.device = d ? { type: d.type, leads: { ...DEV_TYPES[d.type].leads, ...(d.leads || {}) } } : null;
-    buildDevice3D();
+    buildDevice3D(); applyDevice(); renderDevices();
+  }
+  // the device in the simulation (nominal settings; src/device.js steps with the engine)
+  const devCfg = (d) => ({ mode: d.type === 'dual' ? 'DDD' : 'VVI', aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex' });
+  function applyDevice() { if (S) S.setDevice(ui.device ? devCfg(ui.device) : null); }
+  // the Devices tab (desktop): the device cards, the leads, the nominal settings; the programmer is the app's
+  const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Later'], ['icd', 'ICD', 'Later'], ['crtd', 'CRT-D', 'Later'], ['sicd', 'S-ICD', 'Later']];
+  function renderDevices() {
+    const box = $('devCards'); if (!box) return; const d = ui.device;
+    box.innerHTML = DEV_CARDS.map(([id, n, sub]) => `<button type="button" data-dev="${id}" aria-pressed="${!!d && d.type === id}"${DEV_TYPES[id] ? '' : ' disabled'}>${n}<small>${sub}</small></button>`).join('');
+    box.querySelectorAll('button[data-dev]').forEach((b) => b.addEventListener('click', () => setDevice(ui.device && ui.device.type === b.dataset.dev ? null : { type: b.dataset.dev })));
+    const L = $('devLeads'); L.hidden = !d; $('devApp').hidden = !d;
+    $('devNote').textContent = d ? 'Drag a lead tip on the heart to move it, or choose its site here. Click the selected device again to remove it.' : 'Adds a pacemaker at nominal settings.';
+    if (!d) { L.innerHTML = ''; return; }
+    const S0 = M.leadSites(), lab = { A: 'Atrial lead', V: 'RV lead' };
+    L.innerHTML = Object.keys(d.leads).map((ch) => `<div class="devlead"><span>${lab[ch]}</span><select data-ch="${ch}" aria-label="${lab[ch]} site">${DEV_SITES[ch].map((k) => `<option value="${k}"${d.leads[ch] === k ? ' selected' : ''}>${S0[k].name}</option>`).join('')}</select></div>`).join('')
+      + `<div class="devlead"><span>Settings</span><span>${devCfg(d).mode} 60, nominal</span></div><button type="button" id="devRemove">Remove device</button>`;
+    L.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => { ui.device.leads[sel.dataset.ch] = sel.value; buildLead(sel.dataset.ch); applyDevice(); }));
+    $('devRemove').addEventListener('click', () => setDevice(null));
   }
   function buildDevice3D() {
     if (g3.devLeads) { disposeGroup(g3.devLeads); g3.devLeads = null; }
@@ -6595,7 +6859,7 @@ THE SOFTWARE.
     const end = (e) => {
       if (!drag || e.pointerId !== drag.id) return; e.stopImmediatePropagation();
       drag = null; marks(); label(null); canvas.style.cursor = '';
-      if (ui.onDevice) ui.onDevice(ui.device);
+      applyDevice(); renderDevices();
     };
     canvas.addEventListener('pointerup', end, { capture: true }); canvas.addEventListener('pointercancel', end, { capture: true });
   }
@@ -6605,7 +6869,7 @@ THE SOFTWARE.
       if (ui.onGenerator) return ui.onGenerator(ui.device);
       const d = ui.device; if (!d) return;
       const names = Object.values(d.leads).map((k) => M.leadSites()[k].name).join(', ');
-      pop.innerHTML = `<b>${DEV_TYPES[d.type].name} pacemaker</b>${d.type === 'dual' ? 'DDD' : 'VVI'} 60, nominal settings<br>Leads: ${names}<br><span style="opacity:.7">The programmer opens here (in development).</span>`;
+      pop.innerHTML = `<b>${DEV_TYPES[d.type].name} pacemaker</b>${devCfg(d).mode} 60, nominal settings<br>Leads: ${names}<br><span style="opacity:.7">The programmer opens here (in development).</span>`;
       pop.hidden = !pop.hidden;
     });
     document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !b.contains(e.target)) pop.hidden = true; }, true);
@@ -8226,7 +8490,7 @@ THE SOFTWARE.
     // ---- rhythm (ground truth)
     const recentFires = S.fireLog.filter((f) => f.t > S.t - 10000);
     const fired = (name) => recent.some((v) => recentFires.some((f) => f.name === name && f.t > v.on - 160 && f.t <= v.on + 1));
-    const stims = S.stimLog.filter((x) => x.captured && x.t > S.t - 10000);
+    const stims = S.stimLog.filter((x) => x.captured && !x.paced && x.t > S.t - 10000);   // (a pacemaker's pulses are not ectopic beats)
     const nPVC = stims.filter((x) => x.kind === 'ventricular').length;
     // a PAC with no QRS within 450 ms was blocked in the AV node (non-conducted PAC)
     const pacs = stims.filter((x) => x.kind === 'atrial' && x.t < S.t - 450);
@@ -8308,9 +8572,24 @@ THE SOFTWARE.
       } else if (ui.avDegree) ui.avDegree = null;
     }
     if ((B.AVN && B.AVN.type === 'first') || ((!B.AVN || B.AVN.type === 'severity') && !sevPattern && !avComplete && !tachy && PR !== null && PR > 200 && !prVar)) rhythm += ' with 1st-degree AV block';
+    // an implanted pacemaker (the Devices tab): the paced beats name the rhythm (a ventricular pulse at the QRS onset, an
+    // atrial pulse before it); a paced QRS is not read for bundle branch block
+    let pacedV = 0, pacedA = 0;
+    if (ui.device && recent.length) {
+      const pl = S.stimLog.filter((x) => x.paced && x.captured && x.t > S.t - 10500);
+      for (const v of recent) {
+        if (pl.some((x) => x.kind === 'ventricular' && x.t > v.on - 60 && x.t <= v.on + 5)) pacedV++;
+        if (pl.some((x) => x.kind === 'atrial' && x.t > v.on - 450 && x.t < v.on - 40)) pacedA++;
+      }
+      const n = recent.length, fV = pacedV / n, fA = pacedA / n, mode = devCfg(ui.device).mode + ' ' + 60;
+      const pr = fV >= 0.5 && fA >= 0.5 ? 'AV sequential paced rhythm' : fV >= 0.5 ? (ui.device.type === 'dual' && !arr ? 'Atrial-sensed ventricular paced rhythm' : 'Ventricular paced rhythm') : fA >= 0.5 ? 'Atrial paced rhythm' : null;
+      if (pr) rhythm = `${pr} (${mode})`;
+      else if (pacedV || pacedA) rhythm += ` with intermittent ${pacedV ? 'ventricular' : 'atrial'} pacing (${mode})`;
+      if (fV >= 0.5) pacedV = -1;   // (mostly paced: no bundle branch reading)
+    }
     // ventricular conduction
     const iv = [];
-    if (!avComplete) {
+    if (!avComplete && pacedV >= 0) {
       if (B.LBB) iv.push('left bundle branch block');
       else {
         if (B.RBB && B.LAF) iv.push('bifascicular block (RBBB + LAFB)');
@@ -8333,12 +8612,13 @@ THE SOFTWARE.
     const axisTxt = axis < -30 ? 'left axis deviation' : axis > 90 ? 'right axis deviation' : 'normal axis';
     $('rhythm').textContent = rhythm;
     const chip = (k, v, flag) => `<span class="chip${flag ? ' flag' : ''}"><em>${k}</em>${v}</span>`;
-    const dissociated = !tachy && (avComplete || Math.abs(aRate - rate) > 4);
+    const tracked = ui.device && ui.device.type === 'dual' && pacedV < 0;   // (a dual-chamber pacemaker paces the ventricles after each P: AV association restored)
+    const dissociated = !tachy && !tracked && (avComplete || Math.abs(aRate - rate) > 4);
     $('chips').innerHTML = [
       chip(dissociated ? 'Ventricular' : 'Rate', `${Math.round(rate)} bpm`, rate < 60 || rate > 100),
       dissociated && aRate ? chip('Atrial', `${Math.round(aRate)} bpm`, aRate < 60 || aRate > 100) : '',
       arr === 'af' ? chip('Atrial', 'fibrillatory', true) : arr === 'flutter' && flutterCl ? chip('Atrial', `${Math.round(60000 / flutterCl)}/min`, true) : '',
-      arr === 'af' || arr === 'flutter' || arr === 'vt' || arr === 'tdp' ? '' : avrt ? chip('RP', (() => { const a = Aa.find((x) => x.on > vb.on); return a ? `${Math.round(a.on - vb.on)} ms (retrograde P)` : '—'; })()) : chip('PR', avComplete ? 'dissociated' : prVar ? `${Math.round(Math.min(...PRs))}–${Math.round(Math.max(...PRs))} ms` : PR !== null ? `${Math.round(PR)} ms` : '—', !avComplete && PR !== null && (PR > 200 || PR < 120 || prVar)),
+      arr === 'af' || arr === 'flutter' || arr === 'vt' || arr === 'tdp' ? '' : avrt ? chip('RP', (() => { const a = Aa.find((x) => x.on > vb.on); return a ? `${Math.round(a.on - vb.on)} ms (retrograde P)` : '—'; })()) : tracked ? chip('AV', PR !== null ? `${Math.round(PR)} ms (paced)` : '—') : chip('PR', avComplete ? 'dissociated' : prVar ? `${Math.round(Math.min(...PRs))}–${Math.round(Math.max(...PRs))} ms` : PR !== null ? `${Math.round(PR)} ms` : '—', !avComplete && PR !== null && (PR > 200 || PR < 120 || prVar)),
       chip('QRS', `${Math.round(QRS)} ms`, QRS >= 120),
       arr === 'tdp' ? '' : chip('QT/QTcF', `${Math.round(QT)}/${Math.round(QTc)} ms`, QTc > 450),
       arr === 'tdp' ? '' : chip(rbbOnly && ui.normalAxis !== undefined ? 'Axis (LV forces)' : axisWin === 60 ? 'Axis (first 60 ms)' : 'Axis', `${axis > 0 ? '+' : ''}${axis}° · ${axisTxt}`, axis < -30 || axis > 90),
@@ -10298,6 +10578,7 @@ body.only .chips { margin-top: 0; }
       const prev = heartKey(), rebuild = !!ui.preset || CONDITIONS.some((c) => c.rebuild && ui.struct[c.id]);
       for (const c of CONDITIONS) ui.struct[c.id] = c.options ? '' : false;
       ui.preset = null;
+      if (ui.device) { ui.device = null; buildDevice3D(); renderDevices(); }   // (Reset: no device)
       placeAPMarker(); showCatalog(false); renderConditions();
       if (rebuild) await rebuildHeart(prev); else newSim();
       renderBlockList(); hideBlockMenu(); setIschTime(0); renderIschList(); ui.rateMode = ''; syncRate();
@@ -10323,7 +10604,7 @@ body.only .chips { margin-top: 0; }
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
-    initPicking(); initLeadDrag(); initGenIcon(); initTrackball(); initTwist(); updateActionNote();
+    initPicking(); initLeadDrag(); initGenIcon(); renderDevices(); initTrackball(); initTwist(); updateActionNote();
     { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
     for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => cameraPreset(b.dataset.cam));
     $('cutDepth').addEventListener('input', (e) => setCut(+e.target.value));
