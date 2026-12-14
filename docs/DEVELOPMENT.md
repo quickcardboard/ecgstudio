@@ -4856,3 +4856,24 @@ septal site gives a tall inferior R, taller the narrower the QRS (high septum 12
 (normal beats small, ectopic beats large; settled questions). The author chose the lead position only (not an engine-wide
 change to ectopic beats): `leadSeptumZ` 0.55 and 28–36 mm below the pulmonary valve (`leadSeptumPvMm`), the cell nearest the
 middle of that region: QRS 144 ms, axis 108°, II/III/aVF R 20/23/21 mm, QS V1–V3. RV apex unchanged (149 ms, −58°).
+
+## claude/pacemaker round 5: the device timing module (2026-12-14)
+
+`src/device.js` (`Device(sim, settings)`; Node `require`, browser `window.ECGDevice`; not yet in the build): the pacemaker's
+timing, run from the Sim's step (`sim.device.tick(t)` at the start of `step()`). Modes AOO, VOO, DOO, AAI, VVI, VDD, DDI, DDD,
+each with R (rate response from `setActivity(0–1)`, lower rate up to the upper sensor rate). Nominal settings
+(`docs/PACEMAKER_PLAN.md`): lower rate 60, upper tracking 130, upper sensor 120, paced/sensed AV delay 180/150 ms, PVARP and
+ventricular refractory 250 ms, post-ventricular atrial blanking 150 ms, ventricular blanking 30 ms after an atrial pulse,
+output 2.0 V at 0.4 ms, sensitivity atrium 0.5 mV, ventricle 2.5 mV. Leads: threshold 0.75 V at 0.4 ms (strength–duration,
+chronaxie 0.3 ms), sensed P 3 mV and R 12 mV. Sensing for now: a new activation at the tip cell (not yet an electrogram).
+Dual-chamber timing is ventricular-based (VA interval = lower rate interval − paced AV delay); a sensed P during the AV delay
+or PVARP is refractory (AR), so the total atrial refractory period (AV delay + PVARP) gives 2:1 block above 150/min, and the
+AV delay stretches to the upper rate interval below that (upper-rate Wenckebach). Mode switch: mean of the last 8 atrial
+intervals above 175/min, DDD → DDI, VDD → VVI (MS marker), back below. Markers AS AP AR VS VP MS. `S.pace(site, { capture:
+false })` gives a spike without a beat (loss of capture).
+
+`tools/devicecheck.js`: 11 textbook cases on the app's heart, each with an expected result: **11 of 11 pass** (DDD with sinus
+50 and complete block paces both at 60; sinus 80 tracked, AS–VP 150 ms; sinus 140 gives 3:2 upper-rate Wenckebach; sinus 165
+2:1; normal conduction inhibits; VVI inhibited and pacing; AAI at 60; DDDR at full activity 120; AF with complete block
+switches to DDI at 60; VVI at 0.5 V loses capture). Three first expectations were wrong, not the device (Wenckebach is 3:2 at
+93/min; escape beats reset VVI). One device fix: a P during the AV delay restarted it; it is now refractory.

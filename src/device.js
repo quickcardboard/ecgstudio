@@ -1,0 +1,160 @@
+// ECG Studio: implanted pacemaker (pacemaker module, phase 1). The device is a timing state machine stepped with the heart
+// (Sim.step calls device.tick each ms). It senses the heart, decides, and paces through the engine's leads (Sim.pace); the
+// ECG, capture and conduction all come from the engine. Browser: window.ECGDevice; Node: require('./src/device.js').
+//
+//   const dev = new Device(sim, { mode: 'DDD' }); sim.device = dev;     (settings: NOMINAL below, overridden per key)
+//   dev.program({ lowerRate: 70 })     changes settings (the programmer's Program button)
+//   dev.setActivity(0.5)               the patient's activity, 0–1, for the rate-responsive modes (R)
+//   dev.markers                        the event markers: { t, code } (AS AP AR VS VP VR, MS mode switch)
+//
+// Sensing (for now): an event is the wave reaching the lead tip (a new activation of the tip cell), with the lead's sensed
+// amplitude compared to the programmed sensitivity. The device's own EGM (tip–ring potentials; far-field and T-wave
+// oversensing) will replace it (phase 1, EGM step) through sense().
+(function (root) {
+  // the author's nominal values (2026-12-14; docs/PACEMAKER_PLAN.md). arp (AAI) and the mode switch rate: proposed, not yet
+  // confirmed by the author
+  const NOMINAL = {
+    mode: 'DDD',
+    lowerRate: 60, upperTrackRate: 130, upperSensorRate: 120,
+    pav: 180, sav: 150,                          // paced / sensed AV delay (ms)
+    pvarp: 250, vrp: 250, arp: 250,              // post-ventricular atrial refractory, ventricular refractory, atrial refractory (AAI)
+    pvab: 150, vBlankAfterAP: 30,                // post-ventricular atrial blanking, ventricular blanking after an atrial pulse
+    aOutput: { volts: 2.0, pw: 0.4 }, vOutput: { volts: 2.0, pw: 0.4 },
+    aSens: 0.5, vSens: 2.5,                      // sensitivity (mV): an event smaller than this is not sensed
+    aPolarity: 'bipolar', vPolarity: 'bipolar',
+    aLead: 'ra', vLead: 'rvApex',                // Model.leadSites() keys
+    modeSwitch: true, modeSwitchRate: 175, modeSwitchBeats: 8,
+  };
+  // the implanted leads (set, not programmable): capture threshold at 0.4 ms, chronaxie (strength–duration), sensed amplitude,
+  // pacing impedance. Typical values (the author: thresholds 0.5–1.0 V at 0.4 ms, P 2–5 mV, R 8–20 mV, 400–1000 Ω)
+  const LEADS = {
+    atrium: { threshold: 0.75, chronaxie: 0.3, sensed: 3.0, impedance: 550 },
+    ventricle: { threshold: 0.75, chronaxie: 0.3, sensed: 12.0, impedance: 650 },
+  };
+  const MODES = {
+    // pace: chambers paced; sense: chambers sensed; track: a sensed P starts the AV delay; inhibit: a sensed event inhibits
+    AOO: { pace: 'A', sense: '', track: false }, VOO: { pace: 'V', sense: '', track: false }, DOO: { pace: 'AV', sense: '', track: false },
+    AAI: { pace: 'A', sense: 'A', track: false }, VVI: { pace: 'V', sense: 'V', track: false },
+    VDD: { pace: 'V', sense: 'AV', track: true }, DDI: { pace: 'AV', sense: 'AV', track: false }, DDD: { pace: 'AV', sense: 'AV', track: true },
+  };
+  const OWN = 30;   // (ms: a tip activation this soon after the device's own pulse there is the capture, not a sensed event)
+
+  class Device {
+    constructor(sim, settings = {}) {
+      this.S = sim; this.set = JSON.parse(JSON.stringify(NOMINAL)); this.leads = JSON.parse(JSON.stringify(LEADS));
+      Object.assign(this.set, settings);
+      this.activity = 0; this.markers = []; this.counters = { AS: 0, AP: 0, VS: 0, VP: 0, AR: 0, VR: 0 };
+      this.reset();
+    }
+    reset() {
+      const t = this.S.t;
+      this.lastA = t; this.lastV = t;           // last atrial / ventricular event (either chamber starts its cycle now)
+      this.aKind = null;                        // the last atrial event: 'AS' or 'AP'
+      this.vDue = null;                         // a ventricular pulse scheduled (end of the AV delay, or tracking)
+      this.seenA = this.S.tAct[this.site('A').tip]; this.seenV = this.S.tAct[this.site('V').tip];
+      this.ownA = -1e9; this.ownV = -1e9;       // the device's last pulse in each chamber
+      this.aRefUntil = -1e9; this.aBlankUntil = -1e9; this.vRefUntil = -1e9; this.vBlankUntil = -1e9;
+      this.aSenses = []; this.switched = false; // mode switch: recent atrial sensed intervals
+    }
+    program(changes) { Object.assign(this.set, changes); }
+    setActivity(x) { this.activity = Math.max(0, Math.min(1, x)); }
+    site(ch) { return this.S.M.leadSites()[ch === 'A' ? this.set.aLead : this.set.vLead]; }
+    // the operating mode: the programmed one, or after a mode switch its non-tracking form (DDD → DDI, VDD → VVI), with rate
+    // response kept
+    baseMode() { return this.set.mode.replace(/R$/, ''); }
+    rateResponsive() { return /R$/.test(this.set.mode); }
+    mode() { const m = this.baseMode(); return this.switched ? (m === 'DDD' ? 'DDI' : m === 'VDD' ? 'VVI' : m) : m; }
+    // the lower rate interval: the lower rate, or with rate response the sensor rate (lower → upper sensor rate with activity)
+    lri() {
+      const s = this.set, r = this.rateResponsive() ? s.lowerRate + this.activity * (s.upperSensorRate - s.lowerRate) : s.lowerRate;
+      return 60000 / r;
+    }
+    uri() { return 60000 / this.set.upperTrackRate; }
+    mark(t, code) { this.markers.push({ t, code }); if (this.markers.length > 400) this.markers.shift(); if (this.counters[code] !== undefined) this.counters[code]++; }
+    // capture: the output above the lead's threshold at this pulse width (strength–duration: threshold × (1 + c/pw) relative
+    // to 0.4 ms)
+    captures(ch) {
+      const L = this.leads[ch === 'A' ? 'atrium' : 'ventricle'], o = ch === 'A' ? this.set.aOutput : this.set.vOutput;
+      return o.volts >= L.threshold * (1 + L.chronaxie / o.pw) / (1 + L.chronaxie / 0.4);
+    }
+    pace(ch, t) {
+      const o = ch === 'A' ? this.set.aOutput : this.set.vOutput, polarity = ch === 'A' ? this.set.aPolarity : this.set.vPolarity;
+      this.S.pace(ch === 'A' ? this.set.aLead : this.set.vLead, { time: t, volts: o.volts, unipolar: polarity === 'unipolar', capture: this.captures(ch) });
+      if (ch === 'A') { this.ownA = t; this.mark(t, 'AP'); this.atrialEvent(t, 'AP'); }
+      else { this.ownV = t; this.mark(t, 'VP'); this.ventricularEvent(t); }
+    }
+    // sensing: a new activation at the tip, not the device's own capture, not blanked, large enough; in a refractory period
+    // it is marked (AR, VR) and does not reset the timing
+    sense(ch, t) {
+      const S = this.S, tip = this.site(ch).tip, ta = S.tAct[tip];
+      if (ch === 'A') { if (!(ta > this.seenA)) return null; this.seenA = ta; if (ta - this.ownA < OWN || ta < this.aBlankUntil) return null; }
+      else { if (!(ta > this.seenV)) return null; this.seenV = ta; if (ta - this.ownV < OWN || ta < this.vBlankUntil) return null; }
+      const L = this.leads[ch === 'A' ? 'atrium' : 'ventricle'];
+      if (L.sensed < (ch === 'A' ? this.set.aSens : this.set.vSens)) return null;   // undersensing
+      return ta;
+    }
+    atrialEvent(t, kind) {
+      const m = MODES[this.mode()];
+      this.lastA = t; this.aKind = kind;
+      if (this.mode() === 'AAI' || this.mode() === 'AOO') { this.aRefUntil = t + this.set.arp; return; }
+      if (!m.pace.includes('V')) return;
+      if (kind === 'AP') { this.vBlankUntil = t + this.set.vBlankAfterAP; this.vDue = t + this.set.pav; }
+      else if (m.track) this.vDue = Math.max(t + this.set.sav, this.lastV + this.uri());   // (tracking, no faster than the upper rate)
+    }
+    ventricularEvent(t) {
+      this.lastV = t; this.vDue = null;
+      this.vRefUntil = t + this.set.vrp;
+      if (MODES[this.mode()].sense.includes('A') || MODES[this.mode()].pace.includes('A')) { this.aRefUntil = t + this.set.pvarp; this.aBlankUntil = t + this.set.pvab; }
+    }
+    // mode switch: the mean of the last modeSwitchBeats atrial intervals (sensed events, refractory ones included) faster than
+    // modeSwitchRate switches to the non-tracking mode; back when the mean is slower. (A mean, as devices use: fibrillation
+    // sensed at one tip is irregular, and a run of fast intervals in a row did not come)
+    atrialRate(t) {
+      if (!this.set.modeSwitch || !MODES[this.baseMode()].track) return;
+      const a = this.aSenses; a.push(t); if (a.length > this.set.modeSwitchBeats + 1) a.shift();
+      if (a.length < this.set.modeSwitchBeats + 1) return;
+      const mean = (a[a.length - 1] - a[0]) / (a.length - 1), lim = 60000 / this.set.modeSwitchRate;
+      if (mean < lim && !this.switched) { this.switched = true; this.vDue = null; this.mark(t, 'MS'); }
+      else if (mean > lim && this.switched) { this.switched = false; this.mark(t, 'MS-end'); }
+    }
+    tick(t) {
+      const mode = this.mode(), m = MODES[mode], lri = this.lri();
+      // 1. sensing
+      if (m.sense.includes('A') || this.baseMode() === 'DDD' || this.baseMode() === 'VDD') {
+        const ta = this.sense('A', t);
+        if (ta !== null && m.sense.includes('A')) {
+          this.atrialRate(ta);
+          // (refractory: PVARP, the AAI atrial refractory period, and the AV delay itself, which is part of the total atrial
+          // refractory period: an atrial event then must not restart it)
+          if (ta < this.aRefUntil || (this.vDue !== null && m.track)) this.mark(ta, 'AR');
+          else { this.mark(ta, 'AS'); this.atrialEvent(ta, 'AS'); }
+        }
+      }
+      if (m.sense.includes('V')) {
+        const tv = this.sense('V', t);
+        if (tv !== null) {
+          if (tv < this.vRefUntil) this.mark(tv, 'VR');
+          else { this.mark(tv, 'VS'); this.ventricularEvent(tv); }
+        }
+      }
+      // 2. timers
+      const mode2 = this.mode(), m2 = MODES[mode2];
+      if (mode2 === 'AAI' || mode2 === 'AOO') { if (t - this.lastA >= lri) this.pace('A', t); return; }
+      if (mode2 === 'VVI' || mode2 === 'VOO') { if (t - this.lastV >= lri) this.pace('V', t); return; }
+      if (mode2 === 'VDD') {
+        if (this.vDue !== null && t >= this.vDue) this.pace('V', t);
+        else if (t - this.lastV >= lri) this.pace('V', t);
+        return;
+      }
+      // dual chamber (DDD, DDI, DOO): ventricular-based timing. The atrial escape interval (VA) runs from the last ventricular
+      // event; an atrial event starts the AV delay
+      if (this.vDue !== null && t >= this.vDue) { this.pace('V', t); return; }
+      const aDone = this.lastA > this.lastV;   // (an atrial event since the last ventricular one)
+      if (!aDone && t - this.lastV >= lri - this.set.pav) { this.pace('A', t); return; }
+      // DDI: after a sensed P no tracking: the ventricle is paced at the lower rate interval from the last ventricular event
+      if (mode2 === 'DDI' && aDone && this.aKind === 'AS' && this.vDue === null && t - this.lastV >= lri) this.pace('V', t);
+    }
+  }
+  Device.NOMINAL = NOMINAL; Device.LEADS = LEADS; Device.MODES = MODES;
+  if (typeof module !== 'undefined' && module.exports) module.exports = Device; else root.ECGDevice = Device;
+})(typeof self !== 'undefined' ? self : this);

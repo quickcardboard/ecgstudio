@@ -2718,10 +2718,12 @@
     // a stimulus delivered at a set (future) time; refractory tissue ignores it
     // a pacing pulse from a lead (pacemaker module): the stimulus at the tip (captures unless refractory or blocked) and its
     // spike on the ECG. site: a leadSites() key or { tip, ring }; opts.unipolar: tip to can (a large spike), else tip to ring;
-    // opts.volts: the output (the spike's size scales with it; paceRefV, the nominal 2.0 V, if not given)
+    // opts.volts: the output (the spike's size scales with it; paceRefV, the nominal 2.0 V, if not given); opts.capture: false
+    // for a pulse below threshold
     pace(site, opts = {}) {
       const s = typeof site === 'string' ? this.M.leadSites()[site] : site, t = Math.max(opts.time || this.t, this.t);
-      const rec = this.stimulate(s.tip, t); rec.paced = true;
+      // (opts.capture false: the output is below the lead's threshold: the spike without a capture)
+      const rec = opts.capture === false ? { t, cell: s.tip, kind: s.chamber, captured: false } : this.stimulate(s.tip, t); rec.paced = true;
       (this.paceSpikes = this.paceSpikes || []).push({ t, tip: s.tip, ring: s.ring, unipolar: !!opts.unipolar, amp: (opts.volts || this.P.paceRefV) / this.P.paceRefV });
       if (this.paceSpikes.length > 8) this.paceSpikes.shift();
       return rec;
@@ -3004,6 +3006,7 @@
     }    // Advance one millisecond
     step() {
       const t = this.t;
+      if (this.device) this.device.tick(t);   // (an implanted pacemaker: its timing, sensing and pacing; src/device.js)
       // 0. recurring sinus pauses: at a random moment the node stops for a random 2–3 s, then the next is drawn
       if (this.sinusPauses && t >= this.sinusPauses.nextAt) {
         const P = this.P, d = P.sinusPauseMin + this.rand() * (P.sinusPauseMax - P.sinusPauseMin);
