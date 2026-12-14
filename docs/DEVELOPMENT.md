@@ -4791,3 +4791,9 @@ ventricular 32 bpm" (a run with more 3:1 gives ~24/min). An escape pacemaker fir
   rate by site (`escRateBy`: AV node → junctional 40–60, His → ventricular 25–40; it was always 48 or 32); the atrial-rate
   check against escape multiples uses the drawn rate. Built: AVN 40/77, 52/95, 60/90; HIS 25/70, 40/85: key and blind read
   complete AV block.
+
+## claude/adoring-faraday-b281vx round 22: the pacemaker work's branch (2026-12-14)
+
+The author: the pacemaker module is built on a branch of its own, `claude/pacemaker` (cut from `milestone-1`, with the plan
+`docs/PACEMAKER_PLAN.md` from `claude/gracious-knuth-iadqwl`), and is merged only when finished; usual Training and engine
+fixes continue on `milestone-1` meanwhile. Handoff updated.
