@@ -31,6 +31,10 @@ const CASES = [
     expect: (r) => r.switched && near(r.vRate, 60, 3) },   // (the switch comes ~2 s after the device is on: before the strip)
   // (the spikes do not capture: the 32/min escape comes through, each sensed escape resets the VVI timer, and a spike follows it
   // 1 s later)
+  // (the atrial lead's far-field R, ~0.7 mV, peaks ~105 ms after a ventricular pulse: inside the nominal 150 ms PVAB; at 60 ms
+  // it is sensed in PVARP after every pulse (AR), the device counts two atrial events per cycle and switches mode)
+  { name: 'DDD, sinus 95, complete heart block, PVAB shortened to 60 ms: far-field R oversensing, inappropriate mode switch', sinus: 95, chb: true, dev: { mode: 'DDD', pvab: 60 },
+    expect: (r) => r.c.AR > 4 && r.anyMS },
   { name: 'VVI 60, output 0.5 V (threshold 0.75 V), complete heart block: loss of capture', sinus: 72, chb: true, dev: { mode: 'VVI', vOutput: { volts: 0.5, pw: 0.4 } },
     expect: (r) => r.c.VP >= 4 && r.captured === 0 && r.c.VS > 0 },
 ];
@@ -43,7 +47,7 @@ for (const k of CASES) {
   if (k.af) S.startArrhythmia('af');
   S.run(500);
   const dev = new Device(S, k.dev); S.device = dev; if (k.activity) dev.setActivity(k.activity);
-  const rec = []; let on = false; S.onSample((t, v) => { if (on) rec.push(Array.from(v)); });
+  const rec = [], egA = [], egV = []; let on = false; S.onSample((t, v) => { if (on) rec.push(Array.from(v)); if (on && t % 2 === 0) { egA.push(dev.egm.A.raw); egV.push(dev.egm.V.raw); } });
   S.run(4500); on = true; const t0 = S.t; const m0 = dev.markers.length, c0 = { ...dev.counters }; const stim0 = S.stimLog.length;
   S.run(10000);
   const mk = dev.markers.filter((x) => x.t >= t0 && x.t < t0 + 10000), c = {};
@@ -52,12 +56,14 @@ for (const k of CASES) {
   const asvps = []; for (let i = 0; i < mk.length - 1; i++) if (mk[i].code === 'AS' && mk[i + 1].code === 'VP') asvps.push(mk[i + 1].t - mk[i].t);
   const paced = S.stimLog.filter((x) => x.paced && x.t >= t0 && x.kind === 'ventricle');
   const r = { vRate, c, asvp: asvps.length ? Math.round(asvps.reduce((a, b) => a + b, 0) / asvps.length) : null, asvpMin: Math.min(...asvps), asvpMax: Math.max(...asvps),
-    captured: S.stimLog.filter((x) => x.t >= t0 && x.paced && x.captured).length, switched: dev.markers.some((x) => x.code === 'MS') && dev.switched };
+    captured: S.stimLog.filter((x) => x.t >= t0 && x.paced && x.captured).length, anyMS: dev.markers.some((x) => x.code === 'MS'), switched: dev.markers.some((x) => x.code === 'MS') && dev.switched };
   const ok = k.expect(r); if (ok) pass++;
   console.log(`${ok ? 'PASS' : 'FAIL'} ${k.name}\n     ventricular ${vRate}/min${r.switched ? ' | mode switched to ' + dev.mode() : ''} | markers ${Object.entries(c).filter(([, n]) => n).map(([a, n]) => `${a} ${n}`).join(', ')}${asvps.length ? ` | AS–VP ${Math.round(r.asvpMin)}–${Math.round(r.asvpMax)} ms` : ''}`);
   const b64 = (a) => Buffer.from(new Int16Array(a).buffer).toString('base64');
   const leads = L12.map((n) => { const ki = LH.LEADS.indexOf(n), x = []; for (let i = 0; i < 2500; i++) x.push(Math.max(-32000, Math.min(32000, Math.round(rec[i * 4][ki] * 1000)))); return b64(x); });
-  items.push({ title: k.name, hz: 250, leads, markers: mk.map((x) => [x.t - t0, x.code]) });
+  // (the EGMs, 500 Hz, µV: the channels the mode uses)
+  const bm = Device.MODES[dev.baseMode()], used = bm.pace + bm.sense, eg = (a) => b64(a.slice(0, 5000).map((x) => Math.max(-32000, Math.min(32000, Math.round(x * 1000)))));
+  items.push({ title: k.name, hz: 250, leads, markers: mk.map((x) => [x.t - t0, x.code]), egm: { hz: 500, A: used.includes('A') ? eg(egA) : null, V: used.includes('V') ? eg(egV) : null } });
 }
 console.log(`\n${pass} of ${CASES.length} pass`);
 if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify(items));

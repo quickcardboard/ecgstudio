@@ -308,7 +308,7 @@
 
     // Automaticity (cycle lengths, ms)
     sinusRate: 72,
-    leadRingMm: 10, leadApexGapMm: 8, leadSeptumZ: 0.55, leadSeptumPvMm: [28, 36], paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75],   // (pacemaker
+    leadRingMm: 10, leadApexGapMm: 8, leadSeptumZ: 0.55, leadSeptumPvMm: [28, 36], paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75], egmGain: 0.0327, egmTipMm: 1.0,   // (pacemaker
     // module: the ring 10 mm behind the tip; the spike's width (ms), its size in the largest lead (mm) at paceRefV volts, bipolar
     // and unipolar; the can's torso position)
     junctionalRate: 48,
@@ -1078,7 +1078,7 @@
       if (!region.length) region = septal;
       const mid = [0, 1, 2].map((a) => region.reduce((m, c) => m + A.p(c)[a], 0) / region.length);
       const rvSeptum = region.reduce((b, c) => { const q = A.p(c), d = Math.hypot(q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]); return !b || d < b.d ? { c, d } : b; }, null).c;
-      const ra = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RA && this.kind[c] === KIND.ATRIAL && !this.seg[c]) ra.push(c);
+      const ra = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RA && this.kind[c] === KIND.ATRIAL && !this.seg[c] && (A.endo[c] & (1 << LAB.RA))) ra.push(c);   // (endocardial: the lead's tip faces the RA cavity; the appendage's outer tip had none beside it)
       const raT = ra.map((c) => [c, T(c)]), yMax = Math.max(...raT.map(([, q]) => q[1])), yMin = Math.min(...raT.map(([, q]) => q[1]));
       const raAppendage = raT.filter(([, q]) => q[1] > yMin + 0.6 * (yMax - yMin)).sort((a, b) => b[1][2] - a[1][2])[0][0];
       const ring = (tip, toward, lab) => {
@@ -1092,6 +1092,53 @@
         rvSeptum: { tip: rvSeptum, ring: ring(rvSeptum, tv, LAB.RV), chamber: 'ventricle', name: 'RV septum' },
       };
       return this._leadSites;
+    }
+
+    // Electrogram electrodes (pacemaker module): an electrode in the blood next to the endocardial cell c, offMm from its
+    // centre toward its own chamber's cavity (the thin atrial wall has blood or pericardium on either side). Returns a model-frame point.
+    egmPoint(c, offMm) {
+      const A = this.A, n = [0, 0, 0], [nx, ny, nz] = A.dims;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) {
+        if (!a && !b && !e) continue;
+        const i = A.ii[c] + a, j = A.jj[c] + b, k = A.kk[c] + e;
+        if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue;
+        const cid = A.cavityComp[(i * ny + j) * nz + k];
+        if (cid > 0 && A.cavityLabel[cid] === A.label[c]) { const l = Math.hypot(a, b, e); n[0] += a / l; n[1] += b / l; n[2] += e / l; }
+      }
+      const l = Math.hypot(n[0], n[1], n[2]) || 1;
+      return add(A.p(c), mul(n, offMm / l));
+    }
+    // a lead's electrode points (model frame): the tip in the blood offMm off its cell, the ring leadRingMm up the lead (toward
+    // the tricuspid valve, or the SVC for the RA lead) from the tip, in the blood
+    egmLeadPoints(site, offMm = 1.5) {
+      const A = this.A, s = typeof site === 'string' ? this.leadSites()[site] : site, p = this.egmPoint(s.tip, offMm);
+      const to = (s.chamber === 'atrium' ? A.landmarks.SVC : A.landmarks.TV).c, d = sub(to, p), L = Math.hypot(...d);
+      return { tip: p, ring: add(p, mul(d, (this.P.leadRingMm || 10) / L)) };
+    }
+    // Lead weights of an electrogram: the potential at point p minus at point q (q null: a distant reference, the can),
+    // an infinite homogeneous medium: φ(p) = −Σ_pairs (Vm_w − Vm_c)·∂(1/r)/∂x_a·h² (no anisotropy, no torso). Only cells within
+    // radiusMm of either point; returns sparse { idx, w } with Σ w·(Vm − Vrest) in arbitrary units (egmGain makes mV)
+    egmWeights(p, q, radiusMm) {
+      const A = this.A, h = A.h, n = A.n, acc = new Map(), r2 = radiusMm * radiusMm;
+      const pts = q ? [[p, 1], [q, -1]] : [[p, 1]];
+      const d2 = (x, y) => (x[0] - y[0]) ** 2 + (x[1] - y[1]) ** 2 + (x[2] - y[2]) ** 2;
+      for (let c = 0; c < n; c++) {
+        const kc = this.kind[c]; if (!kc) continue;
+        const sc = kc === KIND.VENT ? this.P.ventSourceGain : this.P.atrialSourceGain;   // (the engine's source strengths, as for the ECG)
+        const pc = A.p(c); if (!pts.some(([x]) => d2(pc, x) < r2)) continue;
+        for (let a = 0; a < 3; a++) {
+          const w = A.at(A.ii[c] + (a === 0), A.jj[c] + (a === 1), A.kk[c] + (a === 2));
+          if (w < 0 || this.kind[w] !== kc) continue;
+          const m = lerp(pc, A.p(w), 0.5); let cc = 0;
+          for (const [x, sg] of pts) { const r = Math.max(Math.sqrt(d2(m, x)), 0.5 * h); cc += sg * (m[a] - x[a]) / (r * r * r); }
+          cc *= h * h * sc;   // −∂(1/r)/∂x_a = (x_a − e_a)/r³ at the pair's midpoint: −Σ(Vm_w − Vm_c)∂(1/r)/∂x_a
+          acc.set(w, (acc.get(w) || 0) + cc); acc.set(c, (acc.get(c) || 0) - cc);
+        }
+      }
+      // (weights under 1e-4 of the largest dropped: half the cells, under 0.5% change in the EGM)
+      let mx = 0; for (const v of acc.values()) mx = Math.max(mx, Math.abs(v));
+      const keep = [...acc.entries()].filter(([, v]) => Math.abs(v) >= 1e-4 * mx);
+      return { idx: Int32Array.from(keep.map((e) => e[0])), w: Float64Array.from(keep.map((e) => e[1])) };
     }
 
     accessorySite(loc) {
@@ -2727,6 +2774,15 @@
       (this.paceSpikes = this.paceSpikes || []).push({ t, tip: s.tip, ring: s.ring, unipolar: !!opts.unipolar, amp: (opts.volts || this.P.paceRefV) / this.P.paceRefV });
       if (this.paceSpikes.length > 8) this.paceSpikes.shift();
       return rec;
+    }
+    // an electrogram sample (pacemaker module): Σ w·(Vm − Vrest) over the channel's cells (Model.egmWeights), × egmGain (mV)
+    egmSample(ch, t = this.t) {
+      const idx = ch.idx, w = ch.w, tA = this.tAct, apd = this.apd, rw = this.repW; let s = 0;
+      for (let i = 0; i < idx.length; i++) {
+        const c = idx[i], q = t - tA[c]; if (q <= 0 || q >= apd[c] + 0.5 * rw[c]) continue;   // (at rest: nothing)
+        s += w[i] * (this.vm(c, t) - this.vRest[c]);
+      }
+      return s * this.P.egmGain;
     }
     stimulateAt(c, time) { (this.timedStims = this.timedStims || []).push({ c, time: Math.round(time) }); }
     // time of the next sinus discharge

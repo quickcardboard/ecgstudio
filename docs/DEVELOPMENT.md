@@ -4877,3 +4877,29 @@ false })` gives a spike without a beat (loss of capture).
 2:1; normal conduction inhibits; VVI inhibited and pacing; AAI at 60; DDDR at full activity 120; AF with complete block
 switches to DDI at 60; VVI at 0.5 V loses capture). Three first expectations were wrong, not the device (Wenckebach is 3:2 at
 93/min; escape beats reset VVI). One device fix: a P during the AV delay restarted it; it is now refractory.
+
+## claude/pacemaker round 6: electrograms; the device senses its own EGM (2026-12-14)
+
+The author (round 5 review): mode switch counts refractory-sensed atrial events (AR), as devices do (unchanged; only blanked
+events are not seen); rate response: the R modes stay in the device, no activity control in the programmer, an activity
+control later in the simulator and Training (`docs/PACEMAKER_PLAN.md`).
+
+- Electrograms (`Model.egmPoint`, `egmLeadPoints`, `egmWeights`; `Sim.egmSample`): the potential at the lead's tip minus at its
+  ring (bipolar) or the tip alone (unipolar: the can far away), from every cell within 40 mm, in an infinite homogeneous
+  medium (−Σ pairs (Vm_w − Vm_c)·∂(1/r)/∂x, the engine's atrial and ventricular source strengths). The tip sits `egmTipMm`
+  (1.0) off its cell toward its own chamber's cavity, the ring 10 mm up the lead in the blood (toward the tricuspid valve, or
+  the SVC). Weights under 1e-4 of the largest are dropped (half the cells, < 0.5% change). `egmGain` 0.0327 makes the RV
+  apical R 12 mV after the sense filter.
+- RA lead site: the most anterior endocardial cell of the upper RA. The old site, the appendage's outer tip, had no RA cavity
+  beside it (the lead was outside the heart).
+- Measured in sinus rhythm after the sense filter: P 2.65 mV, R 12.0 mV (RV apex), 13.7 mV (septum); far-field R on the atrial
+  lead 0.7 mV, 24 ms after a sensed R and ~105 ms after a ventricular pulse (inside the 150 ms PVAB); ventricular T 0.02–0.12 mV
+  (T-wave oversensing needs a very sensitive setting: phase 3).
+- Device sensing (`src/device.js`): each implanted lead's EGM every ms through the sense amplifier's band-pass (two high-pass
+  poles at 30 Hz, low-pass 120 Hz), compared with the sensitivity, outside blanking: the amplifier's own after a sensed event
+  (atrium 100 ms, ventricle 120 ms) and after a pulse (120, 200 ms; proposed), PVAB, ventricular blanking after an atrial
+  pulse. The leads' fixed sensed amplitudes are gone.
+- `tools/devicecheck.js`: a 12th case, PVAB shortened to 60 ms at sinus 95 with complete block: the far-field R is sensed in
+  PVARP after every pulse (AR), the device counts two atrial events per cycle and switches mode (on and off: in DDI the paced
+  rate falls to 60, so does the count). Items carry the EGMs (500 Hz). **12 of 12 pass.**
+- Cost: the device's two EGMs add ~70% to the simulation's time (Node: 220 → 380 ms per simulated second).

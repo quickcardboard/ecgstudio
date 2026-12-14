@@ -115,6 +115,11 @@ the device:
 Typical lead values: capture thresholds 0.5–1.0 V at 0.4 ms; pacing impedance 400–1000 Ω; sensed P 2–5 mV, sensed R
 8–20 mV.
 
+Rate response (the author, 2026-12-14): the R modes stay in the device code; the programmer has no activity control. An
+activity control belongs to the simulator and Training (future work, with the simulator's controls), e.g. for a paced rate
+above the lower rate with no P tracking. Mode switch counts refractory-sensed atrial events (AR), as devices do; only
+blanked events are not seen.
+
 ## Checklist for the author (clinical content needed before building)
 
 - [ ] Typical ranges: capture thresholds (atrial, RV, LV, His, left bundle area), pacing impedances, shock impedance,

@@ -7,9 +7,10 @@
 //   dev.setActivity(0.5)               the patient's activity, 0–1, for the rate-responsive modes (R)
 //   dev.markers                        the event markers: { t, code } (AS AP AR VS VP VR, MS mode switch)
 //
-// Sensing (for now): an event is the wave reaching the lead tip (a new activation of the tip cell), with the lead's sensed
-// amplitude compared to the programmed sensitivity. The device's own EGM (tip–ring potentials; far-field and T-wave
-// oversensing) will replace it (phase 1, EGM step) through sense().
+// Sensing: the device reads its own electrogram (EGM), the potential between the lead's tip and ring (bipolar) or tip and
+// can (unipolar), computed from the heart's cells (Model.egmWeights); the sense amplifier's band-pass filter, then the
+// programmed sensitivity, blanking and refractory periods. Far-field and T-wave signals are sensed if they are large enough.
+//   dev.egm.A / dev.egm.V              the latest sample { raw, f } in mV (raw: the EGM shown; f: after the sense filter)
 (function (root) {
   // the author's nominal values (2026-12-14; docs/PACEMAKER_PLAN.md). arp (AAI) and the mode switch rate: proposed, not yet
   // confirmed by the author
@@ -24,20 +25,24 @@
     aPolarity: 'bipolar', vPolarity: 'bipolar',
     aLead: 'ra', vLead: 'rvApex',                // Model.leadSites() keys
     modeSwitch: true, modeSwitchRate: 175, modeSwitchBeats: 8,
+    // (proposed, not yet confirmed by the author) the sense amplifier's own blanking: after a sensed event, after a pulse
+    aSenseBlank: 100, vSenseBlank: 120, aPaceBlank: 120, vPaceBlank: 200,
   };
-  // the implanted leads (set, not programmable): capture threshold at 0.4 ms, chronaxie (strength–duration), sensed amplitude,
-  // pacing impedance. Typical values (the author: thresholds 0.5–1.0 V at 0.4 ms, P 2–5 mV, R 8–20 mV, 400–1000 Ω)
+  // the implanted leads (set, not programmable): capture threshold at 0.4 ms, chronaxie (strength–duration), pacing impedance.
+  // Typical values (the author: thresholds 0.5–1.0 V at 0.4 ms, 400–1000 Ω). The sensed P and R come from the EGM
   const LEADS = {
-    atrium: { threshold: 0.75, chronaxie: 0.3, sensed: 3.0, impedance: 550 },
-    ventricle: { threshold: 0.75, chronaxie: 0.3, sensed: 12.0, impedance: 650 },
+    atrium: { threshold: 0.75, chronaxie: 0.3, impedance: 550 },
+    ventricle: { threshold: 0.75, chronaxie: 0.3, impedance: 650 },
   };
+  // the sense amplifier's band-pass (Hz): two high-pass poles, one low-pass (a slow T wave and the far-field R are reduced)
+  const FILTER = { hp: 30, lp: 120 };
+  const EGM_RADIUS = 40;   // (mm: cells within this distance of an electrode make the EGM)
   const MODES = {
     // pace: chambers paced; sense: chambers sensed; track: a sensed P starts the AV delay; inhibit: a sensed event inhibits
     AOO: { pace: 'A', sense: '', track: false }, VOO: { pace: 'V', sense: '', track: false }, DOO: { pace: 'AV', sense: '', track: false },
     AAI: { pace: 'A', sense: 'A', track: false }, VVI: { pace: 'V', sense: 'V', track: false },
     VDD: { pace: 'V', sense: 'AV', track: true }, DDI: { pace: 'AV', sense: 'AV', track: false }, DDD: { pace: 'AV', sense: 'AV', track: true },
   };
-  const OWN = 30;   // (ms: a tip activation this soon after the device's own pulse there is the capture, not a sensed event)
 
   class Device {
     constructor(sim, settings = {}) {
@@ -51,12 +56,28 @@
       this.lastA = t; this.lastV = t;           // last atrial / ventricular event (either chamber starts its cycle now)
       this.aKind = null;                        // the last atrial event: 'AS' or 'AP'
       this.vDue = null;                         // a ventricular pulse scheduled (end of the AV delay, or tracking)
-      this.seenA = this.S.tAct[this.site('A').tip]; this.seenV = this.S.tAct[this.site('V').tip];
-      this.ownA = -1e9; this.ownV = -1e9;       // the device's last pulse in each chamber
+      this.egm = { A: this.channel('A'), V: this.channel('V') };
       this.aRefUntil = -1e9; this.aBlankUntil = -1e9; this.vRefUntil = -1e9; this.vBlankUntil = -1e9;
       this.aSenses = []; this.switched = false; // mode switch: recent atrial sensed intervals
     }
-    program(changes) { Object.assign(this.set, changes); }
+    program(changes) {
+      Object.assign(this.set, changes);
+      if ('aLead' in changes || 'vLead' in changes || 'aPolarity' in changes || 'vPolarity' in changes) this.egm = { A: this.channel('A'), V: this.channel('V') };
+    }
+    // an EGM channel: the lead's weights (cached on the model per lead and polarity) and the filter's state
+    channel(ch) {
+      const M = this.S.M, lead = ch === 'A' ? this.set.aLead : this.set.vLead, uni = (ch === 'A' ? this.set.aPolarity : this.set.vPolarity) === 'unipolar';
+      const key = lead + (uni ? ':uni' : ':bi'), cache = M._egmCache || (M._egmCache = {});
+      if (!cache[key]) { const e = M.egmLeadPoints(lead, M.P.egmTipMm); cache[key] = M.egmWeights(e.tip, uni ? null : e.ring, EGM_RADIUS); }
+      return { w: cache[key], raw: 0, f: 0, x1: 0, h1: 0, h2: 0, blankUntil: -1e9 };
+    }
+    // one EGM sample through the sense filter (1 kHz)
+    sample(ch, t) {
+      const c = this.egm[ch], x = this.S.egmSample(c.w, t), a = 1 / (1 + 2 * Math.PI * FILTER.hp / 1000), b = 1 - Math.exp(-2 * Math.PI * FILTER.lp / 1000);
+      const h1 = a * (c.h1 + x - c.raw), h2 = a * (c.h2 + h1 - c.h1);
+      c.raw = x; c.h1 = h1; c.h2 = h2; c.f += b * (h2 - c.f);
+      return c;
+    }
     setActivity(x) { this.activity = Math.max(0, Math.min(1, x)); }
     site(ch) { return this.S.M.leadSites()[ch === 'A' ? this.set.aLead : this.set.vLead]; }
     // the operating mode: the programmed one, or after a mode switch its non-tracking form (DDD → DDI, VDD → VVI), with rate
@@ -80,18 +101,19 @@
     pace(ch, t) {
       const o = ch === 'A' ? this.set.aOutput : this.set.vOutput, polarity = ch === 'A' ? this.set.aPolarity : this.set.vPolarity;
       this.S.pace(ch === 'A' ? this.set.aLead : this.set.vLead, { time: t, volts: o.volts, unipolar: polarity === 'unipolar', capture: this.captures(ch) });
-      if (ch === 'A') { this.ownA = t; this.mark(t, 'AP'); this.atrialEvent(t, 'AP'); }
-      else { this.ownV = t; this.mark(t, 'VP'); this.ventricularEvent(t); }
+      this.egm[ch].blankUntil = t + (ch === 'A' ? this.set.aPaceBlank : this.set.vPaceBlank);
+      if (ch === 'A') { this.mark(t, 'AP'); this.atrialEvent(t, 'AP'); }
+      else { this.mark(t, 'VP'); this.ventricularEvent(t); }
     }
-    // sensing: a new activation at the tip, not the device's own capture, not blanked, large enough; in a refractory period
-    // it is marked (AR, VR) and does not reset the timing
+    // sensing: the filtered EGM reaching the sensitivity, outside blanking (the amplifier's own after a sensed event or a
+    // pulse, and the other chamber's: PVAB, ventricular blanking after an atrial pulse); in a refractory period it is marked
+    // (AR, VR) and does not reset the timing
     sense(ch, t) {
-      const S = this.S, tip = this.site(ch).tip, ta = S.tAct[tip];
-      if (ch === 'A') { if (!(ta > this.seenA)) return null; this.seenA = ta; if (ta - this.ownA < OWN || ta < this.aBlankUntil) return null; }
-      else { if (!(ta > this.seenV)) return null; this.seenV = ta; if (ta - this.ownV < OWN || ta < this.vBlankUntil) return null; }
-      const L = this.leads[ch === 'A' ? 'atrium' : 'ventricle'];
-      if (L.sensed < (ch === 'A' ? this.set.aSens : this.set.vSens)) return null;   // undersensing
-      return ta;
+      const c = this.sample(ch, t);
+      if (t < c.blankUntil || t < (ch === 'A' ? this.aBlankUntil : this.vBlankUntil)) return null;
+      if (Math.abs(c.f) < (ch === 'A' ? this.set.aSens : this.set.vSens)) return null;
+      c.blankUntil = t + (ch === 'A' ? this.set.aSenseBlank : this.set.vSenseBlank);
+      return t;
     }
     atrialEvent(t, kind) {
       const m = MODES[this.mode()];
@@ -120,7 +142,9 @@
     tick(t) {
       const mode = this.mode(), m = MODES[mode], lri = this.lri();
       // 1. sensing
-      if (m.sense.includes('A') || this.baseMode() === 'DDD' || this.baseMode() === 'VDD') {
+      // (each implanted lead's EGM is read every ms, sensed or not, for its display and the filter)
+      const bm = MODES[this.baseMode()], hasA = (bm.pace + bm.sense).includes('A'), hasV = (bm.pace + bm.sense).includes('V');
+      if (hasA) {
         const ta = this.sense('A', t);
         if (ta !== null && m.sense.includes('A')) {
           this.atrialRate(ta);
@@ -130,9 +154,9 @@
           else { this.mark(ta, 'AS'); this.atrialEvent(ta, 'AS'); }
         }
       }
-      if (m.sense.includes('V')) {
+      if (hasV) {
         const tv = this.sense('V', t);
-        if (tv !== null) {
+        if (tv !== null && m.sense.includes('V')) {
           if (tv < this.vRefUntil) this.mark(tv, 'VR');
           else { this.mark(tv, 'VS'); this.ventricularEvent(tv); }
         }
