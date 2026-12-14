@@ -10,8 +10,8 @@
 // Sensing: the device reads its own electrogram (EGM), the potential between the lead's tip and ring (bipolar) or tip and
 // can (unipolar), computed from the heart's cells (Model.egmWeights); the sense amplifier's band-pass filter, then the
 // programmed sensitivity, blanking and refractory periods. Far-field and T-wave signals are sensed if they are large enough.
-//   dev.egm.A / dev.egm.V              the latest sample { raw, d, f } in mV (raw; d: the display's light filter; f: after the
-//                                      sense filter)
+//   dev.egm.A / dev.egm.V              the latest sample { raw, d, shown, f } in mV (raw; d: the display's light filter; shown:
+//                                      d with the pulses' artifacts; f: after the sense filter)
 (function (root) {
   // the author's nominal values (2026-12-14; docs/PACEMAKER_PLAN.md). arp (AAI) and the mode switch rate: proposed, not yet
   // confirmed by the author
@@ -72,7 +72,7 @@
       const M = this.S.M, lead = ch === 'A' ? this.set.aLead : this.set.vLead, uni = (ch === 'A' ? this.set.aPolarity : this.set.vPolarity) === 'unipolar';
       const key = lead + (uni ? ':uni' : ':bi'), cache = M._egmCache || (M._egmCache = {});
       if (!cache[key]) { const e = M.egmLeadPoints(lead, M.P.egmTipMm); cache[key] = M.egmWeights(e.tip, uni ? null : e.ring, EGM_RADIUS); }
-      return { w: cache[key], raw: 0, f: 0, x1: 0, h1: 0, h2: 0, d: 0, dh: 0, blankUntil: -1e9 };
+      return { w: cache[key], raw: 0, f: 0, x1: 0, h1: 0, h2: 0, d: 0, dh: 0, shown: 0, pulseAt: -1e9, art: 0, blankUntil: -1e9 };
     }
     // one EGM sample through the sense filter (1 kHz)
     sample(ch, t) {
@@ -80,6 +80,8 @@
       const h1 = a * (c.h1 + x - c.raw), h2 = a * (c.h2 + h1 - c.h1);
       const ad = 1 / (1 + 2 * Math.PI * DISPLAY.hp / 1000), bd = 1 - Math.exp(-2 * Math.PI * DISPLAY.lp / 1000), dh = ad * (c.dh + x - c.raw);
       c.raw = x; c.h1 = h1; c.h2 = h2; c.f += b * (h2 - c.f); c.dh = dh; c.d += bd * (dh - c.d);
+      // shown: the display with the pulse's artifact, a sharp spike and its small recharge (the display only: sensing is blanked)
+      const k = t - c.pulseAt; c.shown = c.d + (k === 1 ? c.art : k === 2 ? -0.25 * c.art : 0);
       return c;
     }
     setActivity(x) { this.activity = Math.max(0, Math.min(1, x)); }
@@ -106,6 +108,7 @@
       const o = ch === 'A' ? this.set.aOutput : this.set.vOutput, polarity = ch === 'A' ? this.set.aPolarity : this.set.vPolarity;
       this.S.pace(ch === 'A' ? this.set.aLead : this.set.vLead, { time: t, volts: o.volts, unipolar: polarity === 'unipolar', capture: this.captures(ch) });
       this.egm[ch].blankUntil = t + (ch === 'A' ? this.set.aPaceBlank : this.set.vPaceBlank);
+      this.egm[ch].pulseAt = t; this.egm[ch].art = (ch === 'A' ? 10 : 30) * o.volts / 2;   // (mV: well above the signals, clipped on screen)
       if (ch === 'A') { this.mark(t, 'AP'); this.atrialEvent(t, 'AP'); }
       else { this.mark(t, 'VP'); this.ventricularEvent(t); }
     }

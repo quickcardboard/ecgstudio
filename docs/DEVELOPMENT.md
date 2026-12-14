@@ -4928,3 +4928,16 @@ lead position, not a toggle:
 The author: lightly filter the EGM display. `dev.egm.A.d` / `.V.d`: the EGM through one high-pass pole at 8 Hz and one low-pass
 pole at 150 Hz (sensing keeps its own 30 Hz × 2 band-pass). The low septal lead's broad far-field T becomes a small biphasic
 wave. The review images draw `d`. 15 of 15 pass.
+
+## claude/pacemaker round 9: clean atrial EGMs, no AR at typical settings (2026-12-14)
+
+The author: the low septal lead's EGM (AAI) looked odd; a clean atrial EGM at the pulse; no AR under typical circumstances.
+- Low septal site: searched 43 lower-RA cells (P, far-field R after the sense filter, paced P polarity). 4–6 mm from the
+  ventricle the far-field R was 0.4–2.5 mV; at least 10 mm (`leadRaLowGapMm`) it is 0.27–0.4 mV. `raLowSeptal`: 5–20% of
+  the RA's height, at least 10 mm from ventricular muscle, nearest the tricuspid annulus toward the septum: P 2.46 mV,
+  far-field R 0.28 mV; paced P II −2.3, III −1.3, aVF −1.8 mm.
+- The EGM display (`dev.egm.X.shown`) draws each pulse's artifact: a sharp spike (atrium 10 mV, ventricle 30 mV at 2 V,
+  clipped on screen) and a small recharge; sensing is blanked then, as before.
+- `tools/devicecheck.js`: typical cases (AV pacing, tracking, sensed and conducted, AAI from each position) now require no AR;
+  the far-field case uses atrial sensitivity 0.25 mV (as for sensing AF) with PVAB 60 ms; the same at the nominal 0.5 mV gives
+  none. EGMs recorded at 1 kHz. AR only in upper-rate Wenckebach, 2:1, AF and the oversensing case. **15 of 15 pass.**

@@ -308,7 +308,7 @@
 
     // Automaticity (cycle lengths, ms)
     sinusRate: 72,
-    leadRingMm: 10, leadApexGapMm: 8, leadRaGapMm: 15, leadSeptumZ: 0.55, leadSeptumPvMm: [28, 36], paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75], egmGain: 0.0327, egmTipMm: 1.0,   // (pacemaker
+    leadRingMm: 10, leadApexGapMm: 8, leadRaGapMm: 15, leadRaLowGapMm: 10, leadSeptumZ: 0.55, leadSeptumPvMm: [28, 36], paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75], egmGain: 0.0327, egmTipMm: 1.0,   // (pacemaker
     // module: the ring 10 mm behind the tip; the spike's width (ms), its size in the largest lead (mm) at paceRefV volts, bipolar
     // and unipolar; the can's torso position)
     junctionalRate: 48,
@@ -1090,11 +1090,14 @@
       // (RA lateral wall: the rightmost cell at 90% of the RA's height, the high lateral wall: paced P upright inferiorly (II 2.2,
       // aVF 1.1 mm); lower on the wall it turned negative (at 50–65%: II −1.3 to 0.5, III about −2 mm, a low atrial pattern).
       // Low septal, near the
-      // tricuspid annulus: the cell at 10% of the RA's height nearest the annulus, toward the septum: paced P negative in II, III,
-      // aVF (−3.0, −1.9, −2.4 mm); at 40% it was positive inferiorly)
+      // tricuspid annulus: the cell at 5–20% of the RA's height, at least leadRaLowGapMm (10) from ventricular muscle, nearest
+      // the annulus toward the septum: P 2.4 mV, far-field R 0.27 mV, paced P negative inferiorly. At 40% the paced P was
+      // positive; 4–6 mm from the ventricle the far-field R was 0.4–2.5 mV, sensed at the nominal 0.5 mV (the author: no AR
+      // under typical circumstances))
       const raLateral = raT.filter(([, q]) => Math.abs(q[1] - yAt(0.9)) < 3).sort((a, b) => a[1][0] - b[1][0])[0][0];
       const tvc = A.landmarks.TV.c, dTV = (c) => { const q = A.p(c); return Math.hypot(q[0] - tvc[0], q[1] - tvc[1], q[2] - tvc[2]); };
-      const raLowSeptal = raT.filter(([, q]) => Math.abs(q[1] - yAt(0.1)) < 0.05 * (yMax - yMin)).sort((a, b) => (dTV(a[0]) - 0.3 * a[1][0]) - (dTV(b[0]) - 0.3 * b[1][0]))[0][0];
+      const low = raT.filter(([, q]) => q[1] >= yAt(0.05) && q[1] <= yAt(0.2)), lowOk = low.filter(([c]) => !nearVent(c, P.leadRaLowGapMm));
+      const raLowSeptal = (lowOk.length ? lowOk : low).sort((a, b) => (dTV(a[0]) - 0.3 * a[1][0]) - (dTV(b[0]) - 0.3 * b[1][0]))[0][0];
       const ring = (tip, toward, lab) => {
         const p = A.p(tip), dir = sub(toward, p), L = Math.hypot(...dir), q = add(p, mul(dir, (P.leadRingMm || 10) / L));
         return A.nearest(q, (c) => A.label[c] === lab && !!this.kind[c] && c !== tip);

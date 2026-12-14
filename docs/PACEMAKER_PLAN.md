@@ -122,7 +122,8 @@ blanked events are not seen.
 
 Far-field R (the author, 2026-12-14: not every patient has it; no toggle and nothing random): it follows the atrial lead's
 position, the settings and the heart. Atrial lead positions (`leadSites`): RA appendage (default; far-field R 0.39 mV, below
-the nominal 0.5 mV), RA high lateral wall (0.03 mV), RA low septum near the tricuspid annulus (0.58 mV, P 0.94 mV). Sense
+the nominal 0.5 mV), RA high lateral wall (0.03 mV), RA low septum near the tricuspid annulus (0.28 mV, P 2.5 mV). No AR at typical settings (the author); far-field oversensing
+needs an atypical setting (more sensitive atrium, shorter PVAB) or a condition. Sense
 amplifier blanking (the author: fine): atrium 100 ms after a sensed event, 120 ms after a pulse; ventricle 120, 200 ms.
 Review images: no pulse lines across the EGMs, a small line above the AP/VP marker.
 
