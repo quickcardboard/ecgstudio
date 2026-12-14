@@ -4941,3 +4941,12 @@ The author: the low septal lead's EGM (AAI) looked odd; a clean atrial EGM at th
 - `tools/devicecheck.js`: typical cases (AV pacing, tracking, sensed and conducted, AAI from each position) now require no AR;
   the far-field case uses atrial sensitivity 0.25 mV (as for sensing AF) with PVAB 60 ms; the same at the nominal 0.5 mV gives
   none. EGMs recorded at 1 kHz. AR only in upper-rate Wenckebach, 2:1, AF and the oversensing case. **15 of 15 pass.**
+
+## claude/pacemaker round 10: the interface mock-up, second version (2026-12-14)
+
+The clickable mock-up (scratchpad, published as an artifact, not in the repository) was rebuilt to the author's review:
+Devices in the phone's ••• menu and as a desktop tab after Conditions; lead tips dragged on the heart; the programmer with
+the full EGM (lead II no longer cut off), markers under their own EGM, tap-for-gain and removable channels; tabs Summary,
+Diagnostics, Episodes, Parameters; a two-column Summary whose rows open the tests; Parameters in tables with sliding
+pickers. The programmer is app only; the desktop adds devices at nominal settings. Decisions recorded in
+`docs/PACEMAKER_PLAN.md` ("Decided after the mock-up").

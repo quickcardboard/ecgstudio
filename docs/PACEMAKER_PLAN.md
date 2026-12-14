@@ -42,6 +42,26 @@ clinical content in the checklist at the end.
 - Phones: the programmer fills the screen, the EGM at the top, the tabs at the bottom.
 - Generic look: no manufacturer's layouts, marker names, colours or names (trademarks).
 
+### Decided after the mock-up (the author, 2026-12-14; mock-up https://claude.ai/artifact/4a4jUDuDMZWvQvXJqduHg6)
+
+- Where Devices lives: on phones, **Devices** is an item in the ••• menu (a bottom sheet: device cards, lead list,
+  Remove / Programmer / Done); on the desktop, a **Devices** tab after Conditions (Rhythm, Blocks, Ischemia, Conditions,
+  Devices, Learn).
+- Lead tips are **dragged** on the heart and snap to the nearest site (RA appendage, high lateral RA, low septal RA; RV
+  apex, RV septum; CS branches). The programmer does not show lead position.
+- **The programmer is app only (possibly paid).** The desktop adds a device at nominal settings only; tapping the
+  generator there points to the app.
+- Programmer (phones full screen): EGM panel at the top (A EGM with A markers directly below it, V EGM with V markers,
+  lead II; tap a channel's name for its gain, × removes it, "+" adds it back); tabs at the bottom in the order
+  **Summary, Diagnostics, Episodes, Parameters**.
+- Summary: Battery, Mode, Lower and Upper rate at the top; a table with one column per chamber (A, V; CRT: A, RV, LV)
+  and rows Sensing, Impedance, Threshold; tapping a row opens that test.
+- Parameters: sections of tables, each value set in a pop-up with a sliding ruler; changed values wait (amber) for
+  Program or Undo.
+  - Rates: lower rate, max sensor rate, max tracking rate, mode switch and its rate.
+  - Pacing: mode (AAI to DDD) and rate response, then amplitude, pulse width, sensitivity and polarities per chamber.
+  - Timing: AV delays, refractory periods, blanking periods.
+
 ### 3. The live view: watching it work
 
 - Closing the programmer returns to the heart and the 12-lead, with a small EGM strip under the ECG.
