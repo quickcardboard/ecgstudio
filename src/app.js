@@ -64,6 +64,7 @@
         segmentName: (id) => segmentName(id),
       },
       interpret: () => interpret(),
+      device: (d) => setDevice(d), get deviceState() { return ui.device; }, deviceTip: (ch) => g3.devTips && g3.devTips[ch] && screenPt(g3.devTips[ch]), leadSiteScreen: (k) => screenPt(new THREE.Vector3(...M.egmPoint(M.leadSites()[k].tip, 0.5))),
       screenOf(id) {
         const p = new THREE.Vector3(M.x[id], M.y[id], M.z[id]).applyMatrix4(g3.inner.matrixWorld).project(g3.camera);
         const r = $('c3d').getBoundingClientRect();
@@ -129,7 +130,7 @@
       $('labels').innerHTML = '';
       buildSurfaces(); buildConduction(); buildCoronaries(); buildCutPlane(); buildOverlays();
     }
-    placeAPMarker(); recolorIschemia();
+    placeAPMarker(); recolorIschemia(); buildDevice3D();
     const v = ui.view; setView(v);
     renderBlockList(); setIschTime(0); renderIschList(); ui.ref = null; ui.normalAxis = undefined;
     $('rebuildNote').hidden = true; syncRate();
@@ -747,6 +748,114 @@
     // conduction points for touch (the nearest one on screen within a fingertip)
     g3.csPts = [{ site: 'SAN', p: san.position.clone() }];
     for (const [site, ids] of Object.entries(segs)) for (const id of ids) g3.csPts.push({ site, p: new THREE.Vector3(...nodePos(id)) });
+  }
+
+
+  // ---- pacemaker hardware (pacemaker module): the generator in the left infraclavicular pocket, its leads through the
+  // subclavian vein and the SVC into the RA and RV (the in-heart course: M.leadPath, through the blood). ui.device:
+  // null, or { type, leads: { A: site, V: site } } with sites of M.leadSites(). A lead's tip can be dragged to another site.
+  const DEV_TYPES = { single: { name: 'Single chamber', leads: { V: 'rvApex' } }, dual: { name: 'Dual chamber', leads: { A: 'ra', V: 'rvApex' } } };
+  const DEV_SITES = { A: ['ra', 'raLateral', 'raLowSeptal'], V: ['rvApex', 'rvSeptum'] };
+  const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b };
+  // world (torso frame about the heart's centre) <-> model frame
+  const toWorld = (p) => { const R = M.rot, C = M.center, x = p[0] - C[0], y = p[1] - C[1], z = p[2] - C[2]; return [R[0] * x + R[1] * y + R[2] * z, R[3] * x + R[4] * y + R[5] * z, R[6] * x + R[7] * y + R[8] * z]; };
+  const toModel = (w) => { const R = M.rot, C = M.center; return [R[0] * w[0] + R[3] * w[1] + R[6] * w[2] + C[0], R[1] * w[0] + R[4] * w[1] + R[7] * w[2] + C[1], R[2] * w[0] + R[5] * w[1] + R[8] * w[2] + C[2]]; };
+  function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
+  function setDevice(d) {
+    ui.device = d ? { type: d.type, leads: { ...DEV_TYPES[d.type].leads, ...(d.leads || {}) } } : null;
+    buildDevice3D();
+  }
+  function roundRect(w, h, r) {
+    const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
+    sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh;
+  }
+  function buildDevice3D() {
+    if (g3.devGen) { disposeGroup(g3.devGen); disposeGroup(g3.devLeads); g3.devGen = g3.devLeads = null; }
+    g3.devTips = {};
+    const d = ui.device; if (!d || !g3.world) return;
+    // generator: 44 × 50 × 7 mm titanium can, a clear header on top, in the pocket below the left clavicle (the engine's
+    // unipolar reference, paceCan), its face toward the skin, tilted so the header points up and in toward the vein
+    const gen = g3.devGen = new THREE.Group(), C = M.center, can = M.P.paceCan; gen.name = 'devGen';
+    // (drawn 2–3 cm lower and further left than paceCan, the electrical reference 12 cm above the heart's centre, so that it
+    // shows in the views framed on the heart)
+    gen.position.set(can[0] - C[0] + 22, can[1] - C[1] - 26, can[2] - C[2] - 12); gen.rotation.set(-0.25, 0.45, 0.35);
+    const ex = (w, h, r, dpt) => { const g = new THREE.ExtrudeGeometry(roundRect(w, h, r), { depth: dpt, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 3, curveSegments: 10 }); g.translate(0, 0, -dpt / 2); return g; };
+    const body = new THREE.Mesh(ex(42, 44, 14, 4.6), new THREE.MeshPhongMaterial({ color: 0xb4bec8, specular: 0x9aa4ae, shininess: 70 }));
+    const head = new THREE.Mesh(ex(30, 11, 4, 4.6), new THREE.MeshPhongMaterial({ color: 0xd6ecf4, specular: 0xffffff, shininess: 90, transparent: true, opacity: 0.7 }));
+    head.position.y = 28.5; gen.add(body, head);
+    g3.world.add(gen);
+    g3.devLeads = new THREE.Group(); g3.inner.add(g3.devLeads);
+    for (const ch of Object.keys(d.leads)) buildLead(ch);
+  }
+  // one lead: header -> subclavian and brachiocephalic veins -> SVC (world points, by eye from the torso) -> M.leadPath
+  function buildLead(ch) {
+    const d = ui.device, old = g3.devLeads.getObjectByName('lead' + ch); if (old) disposeGroup(old);
+    const grp = new THREE.Group(); grp.name = 'lead' + ch; g3.devLeads.add(grp);
+    const gen = g3.devGen; gen.updateMatrix();
+    const port = (dx, dy) => new THREE.Vector3(dx, dy, 0).applyMatrix4(gen.matrix);   // (in the world group's frame)
+    const o = ch === 'A' ? 3 : -3, heart = M.leadPath(d.leads[ch]);
+    const svc = toWorld(heart[0]);
+    const outW = [port(o * 2, 30), port(o * 2, 40), port(o * 3, 52), [40 + o, 112, 40], [12 + o, 116, 28 + o * 0.5], [-12 + o * 0.6, 100, 20 + o * 0.5], [svc[0] + o * 0.4, svc[1] + 14, svc[2] + o * 0.3]];
+    const pts = outW.map((w) => new THREE.Vector3(...toModel(w.isVector3 ? [w.x, w.y, w.z] : w))).concat(heart.map((p) => new THREE.Vector3(...p)));
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), r = isM() ? 1.3 : 1.0, seg = pts.length * 8;
+    const geo = new THREE.TubeGeometry(curve, seg, r, 8, false);
+    grp.add(new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: 0xeef1f4, specular: 0x444444, shininess: 40 })));
+    const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xdfe6ec, transparent: true, opacity: 0.4, depthTest: false, depthWrite: false })); ghost.renderOrder = 9; grp.add(ghost);
+    // ring electrode 10 mm back from the tip, the tip electrode in the lead's colour
+    const L = curve.getLength(), uR = Math.max(0, 1 - (M.P.leadRingMm || 10) / L);
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.25, r * 1.25, 2.6, 12), new THREE.MeshPhongMaterial({ color: 0x8a949e, specular: 0xffffff, shininess: 90 }));
+    ring.position.copy(curve.getPointAt(uR)); ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangentAt(uR)); grp.add(ring);
+    const tr = isM() ? 3.2 : 2.4, col = LEAD_COL[ch];
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(tr, 16, 12), new THREE.MeshPhongMaterial({ color: col, emissive: col, emissiveIntensity: 0.25 }));
+    tip.position.copy(pts[pts.length - 1]); grp.add(tip);
+    const tg = new THREE.Mesh(tip.geometry, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false })); tg.renderOrder = 10; tg.position.copy(tip.position); grp.add(tg);
+    g3.devTips[ch] = tip;
+  }
+  // the page point of a model-frame point (or a mesh)
+  function screenPt(v) {
+    const p = (v.isObject3D ? v.getWorldPosition(new THREE.Vector3()) : v.clone().applyMatrix4(g3.inner.matrixWorld)).project(g3.camera), r = $('c3d').getBoundingClientRect();
+    return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
+  }
+  // dragging a lead tip: the chamber's sites show as rings, the tip follows the nearest one and the lead is redrawn there
+  function initLeadDrag() {
+    const canvas = $('c3d'); let drag = null;
+    const marks = () => {
+      if (g3.devMarks) disposeGroup(g3.devMarks); g3.devMarks = null; if (!drag) return;
+      const grp = g3.devMarks = new THREE.Group(), S0 = M.leadSites(), rr = isM() ? 4.5 : 3.4;
+      for (const k of DEV_SITES[drag.ch]) {
+        const m = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.6, 8, 24), new THREE.MeshBasicMaterial({ color: k === ui.device.leads[drag.ch] ? 0xffffff : LEAD_COL[drag.ch], transparent: true, opacity: 0.9, depthTest: false, depthWrite: false }));
+        m.renderOrder = 11; m.position.set(...M.egmPoint(S0[k].tip, 0.5)); m.quaternion.copy(g3.camera.quaternion).premultiply(g3.inner.getWorldQuaternion(new THREE.Quaternion()).invert()); grp.add(m);
+      }
+      g3.inner.add(grp);
+    };
+    const label = (txt, x, y) => {
+      let el = $('leadTipLabel'); if (!el) { el = document.createElement('div'); el.id = 'leadTipLabel'; el.className = 'leadTipLabel'; document.body.appendChild(el); }
+      el.hidden = !txt; if (txt) { el.textContent = txt; el.style.left = x + 'px'; el.style.top = y + 'px'; }
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!ui.device || !g3.devTips || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const R = e.pointerType === 'touch' ? 28 : 16; let best = null;
+      for (const [ch, tip] of Object.entries(g3.devTips)) { const p = screenPt(tip), dd = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (dd < R && (!best || dd < best.d)) best = { ch, d: dd }; }
+      if (!best) return;
+      e.stopImmediatePropagation(); e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, ch: best.ch }; marks(); canvas.style.cursor = 'grabbing';
+      label(M.leadSites()[ui.device.leads[best.ch]].name, e.clientX, e.clientY);
+    }, { capture: true });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drag) { if (ui.device && g3.devTips && e.pointerType === 'mouse') { const hit = Object.values(g3.devTips).some((t) => { const p = screenPt(t); return Math.hypot(p.x - e.clientX, p.y - e.clientY) < 16; }); canvas.style.cursor = hit ? 'grab' : ''; } return; }
+      if (e.pointerId !== drag.id) return; e.stopImmediatePropagation();
+      const S0 = M.leadSites(); let best = null;
+      for (const k of DEV_SITES[drag.ch]) { const p = screenPt(new THREE.Vector3(...M.egmPoint(S0[k].tip, 0.5))), dd = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (!best || dd < best.d) best = { k, d: dd }; }
+      if (best.k !== ui.device.leads[drag.ch]) { ui.device.leads[drag.ch] = best.k; buildLead(drag.ch); marks(); }
+      label(S0[best.k].name, e.clientX, e.clientY);
+    }, { capture: true });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return; e.stopImmediatePropagation();
+      drag = null; marks(); label(null); canvas.style.cursor = '';
+      if (ui.onDevice) ui.onDevice(ui.device);
+    };
+    canvas.addEventListener('pointerup', end, { capture: true }); canvas.addEventListener('pointercancel', end, { capture: true });
   }
 
   function placeAPMarker() {
@@ -4460,7 +4569,8 @@ body.only .chips { margin-top: 0; }
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
-    initPicking(); initTrackball(); initTwist(); updateActionNote();
+    initPicking(); initLeadDrag(); initTrackball(); initTwist(); updateActionNote();
+    { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
     for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => cameraPreset(b.dataset.cam));
     $('cutDepth').addEventListener('input', (e) => setCut(+e.target.value));
     { // the view bar scrolls sideways when the pane is narrow: a fade at the right edge says there is more

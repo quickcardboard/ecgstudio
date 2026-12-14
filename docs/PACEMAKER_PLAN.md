@@ -55,19 +55,30 @@ clinical content in the checklist at the end.
   lead II; tap a channel's name for its gain, × removes it, "+" adds it back); tabs at the bottom: **Summary, Diagnostics, Parameters**.
 - Summary: Battery, Mode, Lower and Upper rate at the top; a table with one column per chamber (A, V; CRT: A, RV, LV)
   and rows Sensing, Impedance, Threshold; tapping a row opens that test.
-- Summary is compact: two lines (Battery, Mode; Lower, Upper rate) with no boxes, then the tests table, then an episode
-  summary (VHR, AHR, mode switch; counts with "new"). There is no Episodes tab: a badge on the Summary tab counts new
-  episodes, and tapping an episode type lists its episodes.
+- Summary is compact: two lines (Battery, Mode; Rates as lower/upper, e.g. 60/130, and AF burden as the percentage of time
+  in mode switch) with no boxes, then the tests table, then an episode
+  summary (VHR, AHR, mode switch; counts with "new"). There is no Episodes tab and no badge on the tabs; tapping an episode
+  type lists its episodes.
 - Tests are manual: each opens a setup (chamber, test mode, test rate; threshold also starting amplitude, pulse width,
   step, beats per step, AV delay in dual modes) before Start; the threshold test steps down until the user taps
   Capture lost.
-- Parameters: sections of tables, each value set in a pop-up **drum picker** (a spinning wheel); changed values wait
-  (amber) for Program or Undo.
+- Parameters: sections of tables that fold (a heading with a short line naming what is in it; a dot marks a section with
+  changes waiting), so that long CRT-D settings stay manageable; each value set in a pop-up **drum picker** (a wheel
+  spun by a finger or dragged with a mouse); changed values wait (amber) for Program or Undo.
   - Pacing (first): mode, with the rate-responsive modes in the same list (AAI, AAIR, VVI, VVIR, DDD, DDDR, DDI, DDIR,
     VDD, AOO, VOO, DOO; no separate rate-response line), then amplitude, pulse width, sensitivity and polarities per
     chamber.
   - Rates: lower rate, max sensor rate (R modes), max tracking rate, mode switch and its rate.
   - Timing: AV delays, refractory periods, blanking periods.
+
+### 3D hardware (claude/pacemaker round 12)
+
+- The generator (44 × 50 mm can, clear header) sits below the left clavicle, drawn 2–3 cm lower and further left than the
+  engine's unipolar reference (`paceCan`, 12 cm above the heart's centre) so that it shows in the Anterior view.
+- Leads run from the header through the subclavian and brachiocephalic veins into the SVC (by eye), then through the blood
+  of the RA and RV (`Model.leadPath`: a shortest path through the cavities kept toward their middle, smoothed). Each has a
+  ring electrode 10 mm back and a coloured tip (A blue, V red), drawn through the heart wall faintly.
+- Dragging a tip shows the chamber's sites as rings and snaps to the nearest, with its name.
 
 ### 3. The live view: watching it work
 

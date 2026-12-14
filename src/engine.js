@@ -1134,6 +1134,63 @@
       const to = (s.chamber === 'atrium' ? A.landmarks.SVC : A.landmarks.TV).c, d = sub(to, p), L = Math.hypot(...d);
       return { tip: p, ring: add(p, mul(d, (this.P.leadRingMm || 10) / L)) };
     }
+    // The course of a transvenous lead through the heart, for drawing it (pacemaker module): from the SVC's opening into the RA
+    // to the tip cell, through the blood of the RA and RV cavities (and the tricuspid valve), kept toward the middle of the
+    // cavity (the cost of a step grows near the wall), then smoothed. Model-frame points, the first at the SVC, the last the
+    // tip's electrode point. Cached per site.
+    leadPath(site) {
+      const key = typeof site === 'string' ? site : site.tip, cache = this._leadPaths || (this._leadPaths = {});
+      if (cache[key]) return cache[key];
+      const A = this.A, s = typeof site === 'string' ? this.leadSites()[site] : site, [nx, ny, nz] = A.dims, N = nx * ny * nz, h = A.h;
+      const idx = (i, j, k) => (i * ny + j) * nz + k, ijk = (v) => [(v / (ny * nz)) | 0, ((v / nz) | 0) % ny, v % nz];
+      let G = this._leadGrid;
+      if (!G) {
+        // open voxels: the RA and RV cavities, the tricuspid valve, and the vein cap of the SVC (where the lead comes in)
+        const open = new Uint8Array(N), comp = A.cavityComp, CL = A.cavityLabel;
+        for (let v = 0; v < N; v++) { const id = comp[v]; if (id > 0 && (CL[id] === LAB.RA || CL[id] === LAB.RV)) open[v] = 1; }
+        const svc = A.landmarks.SVC.c, start = [];
+        for (let c = 0; c < A.n; c++) {
+          const L = A.label[c]; if (L !== LAB.TV && L !== LAB.VEIN) continue;
+          const v = idx(A.ii[c], A.jj[c], A.kk[c]);
+          if (L === LAB.TV) open[v] = 2;
+          else { const q = A.p(c); if (Math.hypot(q[0] - svc[0], q[1] - svc[1], q[2] - svc[2]) < 15) { open[v] = 3; start.push(v); } }
+        }
+        // distance from the wall, in voxels
+        const dt = new Float32Array(N), q = [], F6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+        const inside = (i, j, k) => i >= 0 && j >= 0 && k >= 0 && i < nx && j < ny && k < nz;
+        for (let v = 0; v < N; v++) {
+          if (!open[v]) continue; dt[v] = 1e9; const [i, j, k] = ijk(v);
+          if (F6.some(([a, b, e]) => !inside(i + a, j + b, k + e) || !open[idx(i + a, j + b, k + e)])) { dt[v] = 1; q.push(v); }
+        }
+        for (let n = 0; n < q.length; n++) { const v = q[n], [i, j, k] = ijk(v); for (const [a, b, e] of F6) { if (!inside(i + a, j + b, k + e)) continue; const w = idx(i + a, j + b, k + e); if (open[w] && dt[w] > dt[v] + 1) { dt[w] = dt[v] + 1; q.push(w); } } }
+        const NB = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) if (a || b || e) NB.push([a, b, e, Math.hypot(a, b, e)]);
+        G = this._leadGrid = { open, dt, start, NB, inside };
+      }
+      const { open, dt, start, NB, inside } = G;
+      // goal: cavity voxels within two voxels of the tip cell
+      const goal = new Set(), ti = A.ii[s.tip], tj = A.jj[s.tip], tk = A.kk[s.tip];
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let e = -2; e <= 2; e++) if (inside(ti + a, tj + b, tk + e) && open[idx(ti + a, tj + b, tk + e)] === 1) goal.add(idx(ti + a, tj + b, tk + e));
+      const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), H = [];
+      const push = (d, v) => { H.push([d, v]); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
+      const pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return top; };
+      for (const v of start) { dist[v] = 0; push(0, v); }
+      let end = -1;
+      while (H.length) {
+        const [d, v] = pop(); if (d > dist[v]) continue;
+        if (goal.has(v)) { end = v; break; }
+        const [i, j, k] = ijk(v);
+        for (const [a, b, e, l] of NB) {
+          if (!inside(i + a, j + b, k + e)) continue; const w = idx(i + a, j + b, k + e); if (!open[w]) continue;
+          const nd = d + l * (1 + 8 / (dt[w] * dt[w])); if (nd < dist[w]) { dist[w] = nd; prev[w] = v; push(nd, w); }
+        }
+      }
+      const o = [0, 1, 2].map((a) => A.p(0)[a] - [A.ii[0], A.jj[0], A.kk[0]][a] * h), raw = [];
+      for (let v = end; v >= 0; v = prev[v]) { const [i, j, k] = ijk(v); raw.unshift([o[0] + i * h, o[1] + j * h, o[2] + k * h]); }
+      // every third voxel, then a few passes of neighbour averaging with the ends held, ending at the tip's electrode point
+      let pts = raw.filter((_, i) => i % 3 === 0); pts.push(this.egmPoint(s.tip, 0.5));
+      for (let it = 0; it < 4; it++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [0, 1, 2].map((a) => 0.25 * pts[i - 1][a] + 0.5 * p[a] + 0.25 * pts[i + 1][a])));
+      return (cache[key] = pts);
+    }
     // Lead weights of an electrogram: the potential at point p minus at point q (q null: a distant reference, the can),
     // an infinite homogeneous medium: φ(p) = −Σ_pairs (Vm_w − Vm_c)·∂(1/r)/∂x_a·h² (no anisotropy, no torso). Only cells within
     // radiusMm of either point; returns sparse { idx, w } with Σ w·(Vm − Vrest) in arbitrary units (egmGain makes mV)

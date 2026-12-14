@@ -4957,3 +4957,18 @@ From the author's review: drum pickers instead of the sliding ruler; the summary
 Episodes tab removed (a badge on Summary counts new episodes, and the summary lists VHR, AHR and mode switch episodes);
 tests set up manually before they start (mode, rate, starting output, step); under Parameters, Pacing comes before Rates
 and the rate-responsive modes join the mode list (the rate-response line removed). Recorded in `docs/PACEMAKER_PLAN.md`.
+
+## claude/pacemaker round 12: the generator and leads in 3D; mock-up, fourth version (2026-12-14)
+
+- `Model.leadPath(site)` (engine): the course of a transvenous lead from the SVC to the tip through the blood of the RA and
+  RV cavities and the tricuspid valve, a Dijkstra path whose step cost grows near the wall, smoothed; 6–140 ms per site,
+  cached.
+- `src/app.js`: `setDevice`, `buildDevice3D`, `buildLead`, `initLeadDrag`. The generator in the left infraclavicular pocket
+  (drawn lower and more lateral than `paceCan` to stay in view), the leads through the veins into the heart, ring and tip
+  electrodes; tips dragged between `leadSites()` with rings on the candidate sites and a label. Preview only for now:
+  `?dev=single` or `?dev=dual` (no Devices tab yet, no pacing on the page). `ECGStudioApp.device(d)`,
+  `deviceState`, `deviceTip(ch)`, `leadSiteScreen(k)` for tests.
+- Open question for the author: in the default 4-chamber view (and the phone's), the generator, being anterior, lies in
+  front of the heart.
+- Mock-up: Rates as one value (60/130) and AF burden (time in mode switch) in the summary's header; no badge on the tabs;
+  the drum picker drags with a mouse; parameter sections fold, each with a line naming its contents.

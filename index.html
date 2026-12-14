@@ -696,6 +696,8 @@ html.inapp header.top { --bg: #0b131a; --surface: #1b2834; --fg: #e3eaf0; --mute
   background: var(--bg); color: var(--fg); color-scheme: dark; min-height: 50px; box-sizing: border-box; padding-left: var(--tabs-w, 12px); }
 html.inapp body:not(.m) header.top { margin: -10px calc(-1 * max(16px, var(--sa-r))) 0 calc(-1 * max(16px, var(--sa-l))); padding-right: 16px; }
 html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !important; }
+.leadTipLabel{position:fixed;z-index:50;transform:translate(14px,-130%);pointer-events:none;background:rgba(11,19,26,.92);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:3px 8px;font:600 12px/1.3 system-ui,sans-serif;white-space:nowrap}
+.leadTipLabel[hidden]{display:none}
 </style>
 
 <div id="app">
@@ -970,7 +972,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-12 (be671cd).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (f969c4f).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1015,7 +1017,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-12 (be671cd).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (f969c4f).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -2463,6 +2465,9 @@ THE SOFTWARE.
 
     // Automaticity (cycle lengths, ms)
     sinusRate: 72,
+    leadRingMm: 10, leadApexGapMm: 8, leadRaGapMm: 15, leadRaLowGapMm: 10, leadSeptumZ: 0.55, leadSeptumPvMm: [28, 36], paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75], egmGain: 0.0327, egmTipMm: 1.0,   // (pacemaker
+    // module: the ring 10 mm behind the tip; the spike's width (ms), its size in the largest lead (mm) at paceRefV volts, bipolar
+    // and unipolar; the can's torso position)
     junctionalRate: 48,
     escapeSuppression: 1.5,   // (partial-block escapes, simulator: the first escape interval after conducted beats, × the escape cycle)
     ventEscapeRate: 32,
@@ -3205,6 +3210,170 @@ THE SOFTWARE.
     // Accessory pathway endpoints: the ventricular voxel on the AV ring in the
     // named direction from the valve centre (torso frame), and the nearest
     // voxel of the atrium across the ring.
+    // ---- Pacing lead sites (pacemaker module, phase 1) ----------------------
+    // Tip and ring cells of the transvenous leads: RA appendage (the most anterior part of the upper right atrium), RV apex (the
+    // most apical RV endocardial cell 12 mm or more from the LV), RV septum (the anterior mid-to-high septum). The ring sits
+    // ringMm back along the lead: toward the tricuspid valve for the RV leads, toward the SVC for the RA lead; the nearest cell
+    // of the same chamber stands in for it (the ring itself lies in the blood).
+    leadSites() {
+      if (this._leadSites) return this._leadSites;
+      const A = this.A, P = this.P, T = (c) => this.toTorso(A.p(c));
+      const near = (c, lab, rmm) => { const r = Math.ceil(rmm / A.h); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) { if (a * a + b * b + e * e > r * r) continue; const w = A.at(A.ii[c] + a, A.jj[c] + b, A.kk[c] + e); if (w >= 0 && A.label[w] === lab) return true; } return false; };
+      const rvEndo = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RV && A.endo[c] && this.kind[c] === KIND.VENT) rvEndo.push(c);
+      // (RV apex: in the trabeculated apex, at least leadApexGapMm from LV muscle: the very tip, the apical septum, reached the LV
+      // in 5 ms and its paced QRS was 128 ms, narrower than septal pacing (the author, 2026-12-14); 8 mm: ~150 ms, axis about
+      // −55° (12 mm sat higher: 160 ms but −31°, the inferior leads lost the apical pattern))
+      const apexOk = rvEndo.filter((c) => !near(c, LAB.LV, P.leadApexGapMm));
+      const rvApex = apexOk.reduce((b, c) => (A.zuvc[c] < A.zuvc[b] ? c : b), apexOk[0]);
+      // (RV septum: the anterior mid septum, the cell nearest the middle of the septal cells at zuvc leadSeptumZ ± 0.03 and
+      // leadSeptumPvMm below the pulmonary valve: QRS ~142 ms, axis ~105°, inferior R ~20–23 mm. The high septum under the
+      // outflow tract paced narrower (122–137 ms) but its inferior R was 27–37 mm: a wave from the top sweeps the whole heart
+      // one way, little cancels (the engine's ectopic beats are large); the author, 2026-12-14: too big, the mid septum)
+      const pv = A.landmarks.PuV.c, dpv = (c) => { const q = A.p(c); return Math.hypot(q[0] - pv[0], q[1] - pv[1], q[2] - pv[2]); };
+      const septal = rvEndo.filter((c) => near(c, LAB.LV, 12));
+      let region = septal.filter((c) => Math.abs(A.zuvc[c] - P.leadSeptumZ) <= 0.03 && dpv(c) >= P.leadSeptumPvMm[0] && dpv(c) <= P.leadSeptumPvMm[1]);
+      if (!region.length) region = septal;
+      const mid = [0, 1, 2].map((a) => region.reduce((m, c) => m + A.p(c)[a], 0) / region.length);
+      const rvSeptum = region.reduce((b, c) => { const q = A.p(c), d = Math.hypot(q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]); return !b || d < b.d ? { c, d } : b; }, null).c;
+      const ra = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RA && this.kind[c] === KIND.ATRIAL && !this.seg[c] && (A.endo[c] & (1 << LAB.RA))) ra.push(c);   // (endocardial: the lead's tip faces the RA cavity; the appendage's outer tip had none beside it)
+      const raT = ra.map((c) => [c, T(c)]), yMax = Math.max(...raT.map(([, q]) => q[1])), yMin = Math.min(...raT.map(([, q]) => q[1])), yAt = (f) => yMin + f * (yMax - yMin);
+      // (RA appendage: the most anterior cell of the upper RA at least leadRaGapMm from ventricular muscle. The far-field R on
+      // the atrial lead is set by how near the ventricles the tip is (after the sense filter, sinus rhythm: 11 mm 0.71 mV,
+      // 15 mm 0.39 mV with P 2.1 mV, 17 mm 0.31 mV with P 1.8 mV); the author, 2026-12-14: most patients do not have far-field
+      // sensing: below the nominal 0.5 mV)
+      const nearVent = (c, rmm) => { const r = Math.ceil(rmm / A.h), p = A.p(c); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) { const w = A.at(A.ii[c] + a, A.jj[c] + b, A.kk[c] + e); if (w < 0 || this.kind[w] !== KIND.VENT) continue; const q = A.p(w); if (Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < rmm) return true; } return false; };
+      const upper = raT.filter(([, q]) => q[1] > yAt(0.6)), upperOk = upper.filter(([c]) => !nearVent(c, P.leadRaGapMm));
+      const raAppendage = (upperOk.length ? upperOk : upper).sort((a, b) => b[1][2] - a[1][2])[0][0];
+      // (RA lateral wall: the rightmost cell at 90% of the RA's height, the high lateral wall: paced P upright inferiorly (II 2.2,
+      // aVF 1.1 mm); lower on the wall it turned negative (at 50–65%: II −1.3 to 0.5, III about −2 mm, a low atrial pattern).
+      // Low septal, near the
+      // tricuspid annulus: the cell at 5–20% of the RA's height, at least leadRaLowGapMm (10) from ventricular muscle, nearest
+      // the annulus toward the septum: P 2.4 mV, far-field R 0.27 mV, paced P negative inferiorly. At 40% the paced P was
+      // positive; 4–6 mm from the ventricle the far-field R was 0.4–2.5 mV, sensed at the nominal 0.5 mV (the author: no AR
+      // under typical circumstances))
+      const raLateral = raT.filter(([, q]) => Math.abs(q[1] - yAt(0.9)) < 3).sort((a, b) => a[1][0] - b[1][0])[0][0];
+      const tvc = A.landmarks.TV.c, dTV = (c) => { const q = A.p(c); return Math.hypot(q[0] - tvc[0], q[1] - tvc[1], q[2] - tvc[2]); };
+      const low = raT.filter(([, q]) => q[1] >= yAt(0.05) && q[1] <= yAt(0.2)), lowOk = low.filter(([c]) => !nearVent(c, P.leadRaLowGapMm));
+      const raLowSeptal = (lowOk.length ? lowOk : low).sort((a, b) => (dTV(a[0]) - 0.3 * a[1][0]) - (dTV(b[0]) - 0.3 * b[1][0]))[0][0];
+      const ring = (tip, toward, lab) => {
+        const p = A.p(tip), dir = sub(toward, p), L = Math.hypot(...dir), q = add(p, mul(dir, (P.leadRingMm || 10) / L));
+        return A.nearest(q, (c) => A.label[c] === lab && !!this.kind[c] && c !== tip);
+      };
+      const tv = A.landmarks.TV.c, svc = A.landmarks.SVC.c;
+      this._leadSites = {
+        ra: { tip: raAppendage, ring: ring(raAppendage, svc, LAB.RA), chamber: 'atrium', name: 'RA appendage' },
+        raLateral: { tip: raLateral, ring: ring(raLateral, svc, LAB.RA), chamber: 'atrium', name: 'RA lateral wall' },
+        raLowSeptal: { tip: raLowSeptal, ring: ring(raLowSeptal, svc, LAB.RA), chamber: 'atrium', name: 'RA low septum' },
+        rvApex: { tip: rvApex, ring: ring(rvApex, tv, LAB.RV), chamber: 'ventricle', name: 'RV apex' },
+        rvSeptum: { tip: rvSeptum, ring: ring(rvSeptum, tv, LAB.RV), chamber: 'ventricle', name: 'RV septum' },
+      };
+      return this._leadSites;
+    }
+
+    // Electrogram electrodes (pacemaker module): an electrode in the blood next to the endocardial cell c, offMm from its
+    // centre toward its own chamber's cavity (the thin atrial wall has blood or pericardium on either side). Returns a model-frame point.
+    egmPoint(c, offMm) {
+      const A = this.A, n = [0, 0, 0], [nx, ny, nz] = A.dims;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) {
+        if (!a && !b && !e) continue;
+        const i = A.ii[c] + a, j = A.jj[c] + b, k = A.kk[c] + e;
+        if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue;
+        const cid = A.cavityComp[(i * ny + j) * nz + k];
+        if (cid > 0 && A.cavityLabel[cid] === A.label[c]) { const l = Math.hypot(a, b, e); n[0] += a / l; n[1] += b / l; n[2] += e / l; }
+      }
+      const l = Math.hypot(n[0], n[1], n[2]) || 1;
+      return add(A.p(c), mul(n, offMm / l));
+    }
+    // a lead's electrode points (model frame): the tip in the blood offMm off its cell, the ring leadRingMm up the lead (toward
+    // the tricuspid valve, or the SVC for the RA lead) from the tip, in the blood
+    egmLeadPoints(site, offMm = 1.5) {
+      const A = this.A, s = typeof site === 'string' ? this.leadSites()[site] : site, p = this.egmPoint(s.tip, offMm);
+      const to = (s.chamber === 'atrium' ? A.landmarks.SVC : A.landmarks.TV).c, d = sub(to, p), L = Math.hypot(...d);
+      return { tip: p, ring: add(p, mul(d, (this.P.leadRingMm || 10) / L)) };
+    }
+    // The course of a transvenous lead through the heart, for drawing it (pacemaker module): from the SVC's opening into the RA
+    // to the tip cell, through the blood of the RA and RV cavities (and the tricuspid valve), kept toward the middle of the
+    // cavity (the cost of a step grows near the wall), then smoothed. Model-frame points, the first at the SVC, the last the
+    // tip's electrode point. Cached per site.
+    leadPath(site) {
+      const key = typeof site === 'string' ? site : site.tip, cache = this._leadPaths || (this._leadPaths = {});
+      if (cache[key]) return cache[key];
+      const A = this.A, s = typeof site === 'string' ? this.leadSites()[site] : site, [nx, ny, nz] = A.dims, N = nx * ny * nz, h = A.h;
+      const idx = (i, j, k) => (i * ny + j) * nz + k, ijk = (v) => [(v / (ny * nz)) | 0, ((v / nz) | 0) % ny, v % nz];
+      let G = this._leadGrid;
+      if (!G) {
+        // open voxels: the RA and RV cavities, the tricuspid valve, and the vein cap of the SVC (where the lead comes in)
+        const open = new Uint8Array(N), comp = A.cavityComp, CL = A.cavityLabel;
+        for (let v = 0; v < N; v++) { const id = comp[v]; if (id > 0 && (CL[id] === LAB.RA || CL[id] === LAB.RV)) open[v] = 1; }
+        const svc = A.landmarks.SVC.c, start = [];
+        for (let c = 0; c < A.n; c++) {
+          const L = A.label[c]; if (L !== LAB.TV && L !== LAB.VEIN) continue;
+          const v = idx(A.ii[c], A.jj[c], A.kk[c]);
+          if (L === LAB.TV) open[v] = 2;
+          else { const q = A.p(c); if (Math.hypot(q[0] - svc[0], q[1] - svc[1], q[2] - svc[2]) < 15) { open[v] = 3; start.push(v); } }
+        }
+        // distance from the wall, in voxels
+        const dt = new Float32Array(N), q = [], F6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+        const inside = (i, j, k) => i >= 0 && j >= 0 && k >= 0 && i < nx && j < ny && k < nz;
+        for (let v = 0; v < N; v++) {
+          if (!open[v]) continue; dt[v] = 1e9; const [i, j, k] = ijk(v);
+          if (F6.some(([a, b, e]) => !inside(i + a, j + b, k + e) || !open[idx(i + a, j + b, k + e)])) { dt[v] = 1; q.push(v); }
+        }
+        for (let n = 0; n < q.length; n++) { const v = q[n], [i, j, k] = ijk(v); for (const [a, b, e] of F6) { if (!inside(i + a, j + b, k + e)) continue; const w = idx(i + a, j + b, k + e); if (open[w] && dt[w] > dt[v] + 1) { dt[w] = dt[v] + 1; q.push(w); } } }
+        const NB = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) if (a || b || e) NB.push([a, b, e, Math.hypot(a, b, e)]);
+        G = this._leadGrid = { open, dt, start, NB, inside };
+      }
+      const { open, dt, start, NB, inside } = G;
+      // goal: cavity voxels within two voxels of the tip cell
+      const goal = new Set(), ti = A.ii[s.tip], tj = A.jj[s.tip], tk = A.kk[s.tip];
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let e = -2; e <= 2; e++) if (inside(ti + a, tj + b, tk + e) && open[idx(ti + a, tj + b, tk + e)] === 1) goal.add(idx(ti + a, tj + b, tk + e));
+      const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), H = [];
+      const push = (d, v) => { H.push([d, v]); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
+      const pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return top; };
+      for (const v of start) { dist[v] = 0; push(0, v); }
+      let end = -1;
+      while (H.length) {
+        const [d, v] = pop(); if (d > dist[v]) continue;
+        if (goal.has(v)) { end = v; break; }
+        const [i, j, k] = ijk(v);
+        for (const [a, b, e, l] of NB) {
+          if (!inside(i + a, j + b, k + e)) continue; const w = idx(i + a, j + b, k + e); if (!open[w]) continue;
+          const nd = d + l * (1 + 8 / (dt[w] * dt[w])); if (nd < dist[w]) { dist[w] = nd; prev[w] = v; push(nd, w); }
+        }
+      }
+      const o = [0, 1, 2].map((a) => A.p(0)[a] - [A.ii[0], A.jj[0], A.kk[0]][a] * h), raw = [];
+      for (let v = end; v >= 0; v = prev[v]) { const [i, j, k] = ijk(v); raw.unshift([o[0] + i * h, o[1] + j * h, o[2] + k * h]); }
+      // every third voxel, then a few passes of neighbour averaging with the ends held, ending at the tip's electrode point
+      let pts = raw.filter((_, i) => i % 3 === 0); pts.push(this.egmPoint(s.tip, 0.5));
+      for (let it = 0; it < 4; it++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [0, 1, 2].map((a) => 0.25 * pts[i - 1][a] + 0.5 * p[a] + 0.25 * pts[i + 1][a])));
+      return (cache[key] = pts);
+    }
+    // Lead weights of an electrogram: the potential at point p minus at point q (q null: a distant reference, the can),
+    // an infinite homogeneous medium: φ(p) = −Σ_pairs (Vm_w − Vm_c)·∂(1/r)/∂x_a·h² (no anisotropy, no torso). Only cells within
+    // radiusMm of either point; returns sparse { idx, w } with Σ w·(Vm − Vrest) in arbitrary units (egmGain makes mV)
+    egmWeights(p, q, radiusMm) {
+      const A = this.A, h = A.h, n = A.n, acc = new Map(), r2 = radiusMm * radiusMm;
+      const pts = q ? [[p, 1], [q, -1]] : [[p, 1]];
+      const d2 = (x, y) => (x[0] - y[0]) ** 2 + (x[1] - y[1]) ** 2 + (x[2] - y[2]) ** 2;
+      for (let c = 0; c < n; c++) {
+        const kc = this.kind[c]; if (!kc) continue;
+        const sc = kc === KIND.VENT ? this.P.ventSourceGain : this.P.atrialSourceGain;   // (the engine's source strengths, as for the ECG)
+        const pc = A.p(c); if (!pts.some(([x]) => d2(pc, x) < r2)) continue;
+        for (let a = 0; a < 3; a++) {
+          const w = A.at(A.ii[c] + (a === 0), A.jj[c] + (a === 1), A.kk[c] + (a === 2));
+          if (w < 0 || this.kind[w] !== kc) continue;
+          const m = lerp(pc, A.p(w), 0.5); let cc = 0;
+          for (const [x, sg] of pts) { const r = Math.max(Math.sqrt(d2(m, x)), 0.5 * h); cc += sg * (m[a] - x[a]) / (r * r * r); }
+          cc *= h * h * sc;   // −∂(1/r)/∂x_a = (x_a − e_a)/r³ at the pair's midpoint: −Σ(Vm_w − Vm_c)∂(1/r)/∂x_a
+          acc.set(w, (acc.get(w) || 0) + cc); acc.set(c, (acc.get(c) || 0) - cc);
+        }
+      }
+      // (weights under 1e-4 of the largest dropped: half the cells, under 0.5% change in the EGM)
+      let mx = 0; for (const v of acc.values()) mx = Math.max(mx, Math.abs(v));
+      const keep = [...acc.entries()].filter(([, v]) => Math.abs(v) >= 1e-4 * mx);
+      return { idx: Int32Array.from(keep.map((e) => e[0])), w: Float64Array.from(keep.map((e) => e[1])) };
+    }
+
     accessorySite(loc) {
       this._apSites = this._apSites || {};
       if (this._apSites[loc]) return this._apSites[loc];
@@ -4827,6 +4996,27 @@ THE SOFTWARE.
     giveAdenosine() { this.adenosine = { start: this.t + this.P.adenosineDelay, end: this.t + this.P.adenosineDelay + this.P.adenosineBlock }; this.rhythmChangedAt = this.adenosine.start; }
 
     // a stimulus delivered at a set (future) time; refractory tissue ignores it
+    // a pacing pulse from a lead (pacemaker module): the stimulus at the tip (captures unless refractory or blocked) and its
+    // spike on the ECG. site: a leadSites() key or { tip, ring }; opts.unipolar: tip to can (a large spike), else tip to ring;
+    // opts.volts: the output (the spike's size scales with it; paceRefV, the nominal 2.0 V, if not given); opts.capture: false
+    // for a pulse below threshold
+    pace(site, opts = {}) {
+      const s = typeof site === 'string' ? this.M.leadSites()[site] : site, t = Math.max(opts.time || this.t, this.t);
+      // (opts.capture false: the output is below the lead's threshold: the spike without a capture)
+      const rec = opts.capture === false ? { t, cell: s.tip, kind: s.chamber, captured: false } : this.stimulate(s.tip, t); rec.paced = true;
+      (this.paceSpikes = this.paceSpikes || []).push({ t, tip: s.tip, ring: s.ring, unipolar: !!opts.unipolar, amp: (opts.volts || this.P.paceRefV) / this.P.paceRefV });
+      if (this.paceSpikes.length > 8) this.paceSpikes.shift();
+      return rec;
+    }
+    // an electrogram sample (pacemaker module): Σ w·(Vm − Vrest) over the channel's cells (Model.egmWeights), × egmGain (mV)
+    egmSample(ch, t = this.t) {
+      const idx = ch.idx, w = ch.w, tA = this.tAct, apd = this.apd, rw = this.repW; let s = 0;
+      for (let i = 0; i < idx.length; i++) {
+        const c = idx[i], q = t - tA[c]; if (q <= 0 || q >= apd[c] + 0.5 * rw[c]) continue;   // (at rest: nothing)
+        s += w[i] * (this.vm(c, t) - this.vRest[c]);
+      }
+      return s * this.P.egmGain;
+    }
     stimulateAt(c, time) { (this.timedStims = this.timedStims || []).push({ c, time: Math.round(time) }); }
     // time of the next sinus discharge
     nextSinus() { const pm = this.pacemakers.find((p) => p.name === 'sinus'); return pm ? Math.max(this.t, this.tAct[pm.cell] + pm.cl) : this.t; }
@@ -5105,6 +5295,7 @@ THE SOFTWARE.
     }    // Advance one millisecond
     step() {
       const t = this.t;
+      if (this.device) this.device.tick(t);   // (an implanted pacemaker: its timing, sensing and pacing; src/device.js)
       // 0. recurring sinus pauses: at a random moment the node stops for a random 2–3 s, then the next is drawn
       if (this.sinusPauses && t >= this.sinusPauses.nextAt) {
         const P = this.P, d = P.sinusPauseMin + this.rand() * (P.sinusPauseMax - P.sinusPauseMin);
@@ -5310,6 +5501,28 @@ THE SOFTWARE.
       if (this._vfG === undefined) this._vfG = 1;
       if (this._vfG !== gT) { this._vfG += (gT - this._vfG) / 500; if (Math.abs(this._vfG - gT) < 1e-4) this._vfG = gT; }
       if (this._vfG !== 1) for (let k = 0; k < 12; k++) L[k] *= this._vfG;
+      // pacing spikes (pacemaker module): the pulse as a current dipole in the torso frame, from the lead tip to the ring
+      // (bipolar, ~10 mm) or to the can in the left infraclavicular pocket (unipolar), projected as the heart vector is:
+      // Einthoven's axes for the limb leads, each chest lead's direction for V1–V6; paceSpikeMs long, so a 250 Hz strip
+      // shows it
+      if (this.paceSpikes && this.paceSpikes.length) {
+        const P = this.P, M = this.M, dir = M.leadDir;
+        for (const sp of this.paceSpikes) {
+          if (t <= sp.t || t > sp.t + P.paceSpikeMs) continue;   // (the ECG is output after each step, at t + 1: the pulse's paceSpikeMs samples follow it)
+          if (!sp.p) {
+            // (the tip is the cathode, the ring or can the anode: the dipole points from the tip to it. Its direction gives each
+            // lead's polarity; its size is set so the largest lead shows paceSpikeBiMm / paceSpikeUniMm at paceRefV, in
+            // proportion to the output (the author, 2026-12-14: an RV apical bipolar spike projected at ~1 mm was too small)
+            const tip = M.toTorso(M.A.p(sp.tip)), ref = sp.unipolar ? P.paceCan : M.toTorso(M.A.p(sp.ring)), u = [0, 1, 2].map((a) => ref[a] - tip[a]);
+            const lead = (q) => { const l2 = 0.5 * q[0] - 0.8660254 * q[1]; return [q[0], l2, l2 - q[0], -(q[0] + l2) / 2, (2 * q[0] - l2) / 2, (2 * l2 - q[0]) / 2].concat([0, 1, 2, 3, 4, 5].map((k) => q[0] * dir[k][0] + q[1] * dir[k][1] + q[2] * dir[k][2])); };
+            const big = Math.max(...lead(u).map(Math.abs)) || 1, mm = sp.unipolar ? P.paceSpikeUniMm : P.paceSpikeBiMm;
+            sp.p = u.map((x) => x * (mm / 10) * sp.amp / big);
+          }
+          const [px, py] = sp.p, d = [px, 0.5 * px - 0.8660254 * py];
+          L[0] += d[0]; L[1] += d[1]; L[2] += d[1] - d[0]; L[3] += -(d[0] + d[1]) / 2; L[4] += (2 * d[0] - d[1]) / 2; L[5] += (2 * d[1] - d[0]) / 2;
+          for (let k = 0; k < 6; k++) L[6 + k] += sp.p[0] * dir[k][0] + sp.p[1] * dir[k][1] + sp.p[2] * dir[k][2];
+        }
+      }
       for (const f of this.listeners) f(t, L);
     }
 
@@ -5525,6 +5738,7 @@ THE SOFTWARE.
         segmentName: (id) => segmentName(id),
       },
       interpret: () => interpret(),
+      device: (d) => setDevice(d), get deviceState() { return ui.device; }, deviceTip: (ch) => g3.devTips && g3.devTips[ch] && screenPt(g3.devTips[ch]), leadSiteScreen: (k) => screenPt(new THREE.Vector3(...M.egmPoint(M.leadSites()[k].tip, 0.5))),
       screenOf(id) {
         const p = new THREE.Vector3(M.x[id], M.y[id], M.z[id]).applyMatrix4(g3.inner.matrixWorld).project(g3.camera);
         const r = $('c3d').getBoundingClientRect();
@@ -5590,7 +5804,7 @@ THE SOFTWARE.
       $('labels').innerHTML = '';
       buildSurfaces(); buildConduction(); buildCoronaries(); buildCutPlane(); buildOverlays();
     }
-    placeAPMarker(); recolorIschemia();
+    placeAPMarker(); recolorIschemia(); buildDevice3D();
     const v = ui.view; setView(v);
     renderBlockList(); setIschTime(0); renderIschList(); ui.ref = null; ui.normalAxis = undefined;
     $('rebuildNote').hidden = true; syncRate();
@@ -6208,6 +6422,114 @@ THE SOFTWARE.
     // conduction points for touch (the nearest one on screen within a fingertip)
     g3.csPts = [{ site: 'SAN', p: san.position.clone() }];
     for (const [site, ids] of Object.entries(segs)) for (const id of ids) g3.csPts.push({ site, p: new THREE.Vector3(...nodePos(id)) });
+  }
+
+
+  // ---- pacemaker hardware (pacemaker module): the generator in the left infraclavicular pocket, its leads through the
+  // subclavian vein and the SVC into the RA and RV (the in-heart course: M.leadPath, through the blood). ui.device:
+  // null, or { type, leads: { A: site, V: site } } with sites of M.leadSites(). A lead's tip can be dragged to another site.
+  const DEV_TYPES = { single: { name: 'Single chamber', leads: { V: 'rvApex' } }, dual: { name: 'Dual chamber', leads: { A: 'ra', V: 'rvApex' } } };
+  const DEV_SITES = { A: ['ra', 'raLateral', 'raLowSeptal'], V: ['rvApex', 'rvSeptum'] };
+  const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b };
+  // world (torso frame about the heart's centre) <-> model frame
+  const toWorld = (p) => { const R = M.rot, C = M.center, x = p[0] - C[0], y = p[1] - C[1], z = p[2] - C[2]; return [R[0] * x + R[1] * y + R[2] * z, R[3] * x + R[4] * y + R[5] * z, R[6] * x + R[7] * y + R[8] * z]; };
+  const toModel = (w) => { const R = M.rot, C = M.center; return [R[0] * w[0] + R[3] * w[1] + R[6] * w[2] + C[0], R[1] * w[0] + R[4] * w[1] + R[7] * w[2] + C[1], R[2] * w[0] + R[5] * w[1] + R[8] * w[2] + C[2]]; };
+  function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
+  function setDevice(d) {
+    ui.device = d ? { type: d.type, leads: { ...DEV_TYPES[d.type].leads, ...(d.leads || {}) } } : null;
+    buildDevice3D();
+  }
+  function roundRect(w, h, r) {
+    const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
+    sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh;
+  }
+  function buildDevice3D() {
+    if (g3.devGen) { disposeGroup(g3.devGen); disposeGroup(g3.devLeads); g3.devGen = g3.devLeads = null; }
+    g3.devTips = {};
+    const d = ui.device; if (!d || !g3.world) return;
+    // generator: 44 × 50 × 7 mm titanium can, a clear header on top, in the pocket below the left clavicle (the engine's
+    // unipolar reference, paceCan), its face toward the skin, tilted so the header points up and in toward the vein
+    const gen = g3.devGen = new THREE.Group(), C = M.center, can = M.P.paceCan; gen.name = 'devGen';
+    // (drawn 2–3 cm lower and further left than paceCan, the electrical reference 12 cm above the heart's centre, so that it
+    // shows in the views framed on the heart)
+    gen.position.set(can[0] - C[0] + 22, can[1] - C[1] - 26, can[2] - C[2] - 12); gen.rotation.set(-0.25, 0.45, 0.35);
+    const ex = (w, h, r, dpt) => { const g = new THREE.ExtrudeGeometry(roundRect(w, h, r), { depth: dpt, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 3, curveSegments: 10 }); g.translate(0, 0, -dpt / 2); return g; };
+    const body = new THREE.Mesh(ex(42, 44, 14, 4.6), new THREE.MeshPhongMaterial({ color: 0xb4bec8, specular: 0x9aa4ae, shininess: 70 }));
+    const head = new THREE.Mesh(ex(30, 11, 4, 4.6), new THREE.MeshPhongMaterial({ color: 0xd6ecf4, specular: 0xffffff, shininess: 90, transparent: true, opacity: 0.7 }));
+    head.position.y = 28.5; gen.add(body, head);
+    g3.world.add(gen);
+    g3.devLeads = new THREE.Group(); g3.inner.add(g3.devLeads);
+    for (const ch of Object.keys(d.leads)) buildLead(ch);
+  }
+  // one lead: header -> subclavian and brachiocephalic veins -> SVC (world points, by eye from the torso) -> M.leadPath
+  function buildLead(ch) {
+    const d = ui.device, old = g3.devLeads.getObjectByName('lead' + ch); if (old) disposeGroup(old);
+    const grp = new THREE.Group(); grp.name = 'lead' + ch; g3.devLeads.add(grp);
+    const gen = g3.devGen; gen.updateMatrix();
+    const port = (dx, dy) => new THREE.Vector3(dx, dy, 0).applyMatrix4(gen.matrix);   // (in the world group's frame)
+    const o = ch === 'A' ? 3 : -3, heart = M.leadPath(d.leads[ch]);
+    const svc = toWorld(heart[0]);
+    const outW = [port(o * 2, 30), port(o * 2, 40), port(o * 3, 52), [40 + o, 112, 40], [12 + o, 116, 28 + o * 0.5], [-12 + o * 0.6, 100, 20 + o * 0.5], [svc[0] + o * 0.4, svc[1] + 14, svc[2] + o * 0.3]];
+    const pts = outW.map((w) => new THREE.Vector3(...toModel(w.isVector3 ? [w.x, w.y, w.z] : w))).concat(heart.map((p) => new THREE.Vector3(...p)));
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), r = isM() ? 1.3 : 1.0, seg = pts.length * 8;
+    const geo = new THREE.TubeGeometry(curve, seg, r, 8, false);
+    grp.add(new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: 0xeef1f4, specular: 0x444444, shininess: 40 })));
+    const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xdfe6ec, transparent: true, opacity: 0.4, depthTest: false, depthWrite: false })); ghost.renderOrder = 9; grp.add(ghost);
+    // ring electrode 10 mm back from the tip, the tip electrode in the lead's colour
+    const L = curve.getLength(), uR = Math.max(0, 1 - (M.P.leadRingMm || 10) / L);
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.25, r * 1.25, 2.6, 12), new THREE.MeshPhongMaterial({ color: 0x8a949e, specular: 0xffffff, shininess: 90 }));
+    ring.position.copy(curve.getPointAt(uR)); ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangentAt(uR)); grp.add(ring);
+    const tr = isM() ? 3.2 : 2.4, col = LEAD_COL[ch];
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(tr, 16, 12), new THREE.MeshPhongMaterial({ color: col, emissive: col, emissiveIntensity: 0.25 }));
+    tip.position.copy(pts[pts.length - 1]); grp.add(tip);
+    const tg = new THREE.Mesh(tip.geometry, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false })); tg.renderOrder = 10; tg.position.copy(tip.position); grp.add(tg);
+    g3.devTips[ch] = tip;
+  }
+  // the page point of a model-frame point (or a mesh)
+  function screenPt(v) {
+    const p = (v.isObject3D ? v.getWorldPosition(new THREE.Vector3()) : v.clone().applyMatrix4(g3.inner.matrixWorld)).project(g3.camera), r = $('c3d').getBoundingClientRect();
+    return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
+  }
+  // dragging a lead tip: the chamber's sites show as rings, the tip follows the nearest one and the lead is redrawn there
+  function initLeadDrag() {
+    const canvas = $('c3d'); let drag = null;
+    const marks = () => {
+      if (g3.devMarks) disposeGroup(g3.devMarks); g3.devMarks = null; if (!drag) return;
+      const grp = g3.devMarks = new THREE.Group(), S0 = M.leadSites(), rr = isM() ? 4.5 : 3.4;
+      for (const k of DEV_SITES[drag.ch]) {
+        const m = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.6, 8, 24), new THREE.MeshBasicMaterial({ color: k === ui.device.leads[drag.ch] ? 0xffffff : LEAD_COL[drag.ch], transparent: true, opacity: 0.9, depthTest: false, depthWrite: false }));
+        m.renderOrder = 11; m.position.set(...M.egmPoint(S0[k].tip, 0.5)); m.quaternion.copy(g3.camera.quaternion).premultiply(g3.inner.getWorldQuaternion(new THREE.Quaternion()).invert()); grp.add(m);
+      }
+      g3.inner.add(grp);
+    };
+    const label = (txt, x, y) => {
+      let el = $('leadTipLabel'); if (!el) { el = document.createElement('div'); el.id = 'leadTipLabel'; el.className = 'leadTipLabel'; document.body.appendChild(el); }
+      el.hidden = !txt; if (txt) { el.textContent = txt; el.style.left = x + 'px'; el.style.top = y + 'px'; }
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!ui.device || !g3.devTips || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const R = e.pointerType === 'touch' ? 28 : 16; let best = null;
+      for (const [ch, tip] of Object.entries(g3.devTips)) { const p = screenPt(tip), dd = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (dd < R && (!best || dd < best.d)) best = { ch, d: dd }; }
+      if (!best) return;
+      e.stopImmediatePropagation(); e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, ch: best.ch }; marks(); canvas.style.cursor = 'grabbing';
+      label(M.leadSites()[ui.device.leads[best.ch]].name, e.clientX, e.clientY);
+    }, { capture: true });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drag) { if (ui.device && g3.devTips && e.pointerType === 'mouse') { const hit = Object.values(g3.devTips).some((t) => { const p = screenPt(t); return Math.hypot(p.x - e.clientX, p.y - e.clientY) < 16; }); canvas.style.cursor = hit ? 'grab' : ''; } return; }
+      if (e.pointerId !== drag.id) return; e.stopImmediatePropagation();
+      const S0 = M.leadSites(); let best = null;
+      for (const k of DEV_SITES[drag.ch]) { const p = screenPt(new THREE.Vector3(...M.egmPoint(S0[k].tip, 0.5))), dd = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (!best || dd < best.d) best = { k, d: dd }; }
+      if (best.k !== ui.device.leads[drag.ch]) { ui.device.leads[drag.ch] = best.k; buildLead(drag.ch); marks(); }
+      label(S0[best.k].name, e.clientX, e.clientY);
+    }, { capture: true });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return; e.stopImmediatePropagation();
+      drag = null; marks(); label(null); canvas.style.cursor = '';
+      if (ui.onDevice) ui.onDevice(ui.device);
+    };
+    canvas.addEventListener('pointerup', end, { capture: true }); canvas.addEventListener('pointercancel', end, { capture: true });
   }
 
   function placeAPMarker() {
@@ -9921,7 +10243,8 @@ body.only .chips { margin-top: 0; }
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
-    initPicking(); initTrackball(); initTwist(); updateActionNote();
+    initPicking(); initLeadDrag(); initTrackball(); initTwist(); updateActionNote();
+    { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
     for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => cameraPreset(b.dataset.cam));
     $('cutDepth').addEventListener('input', (e) => setCut(+e.target.value));
     { // the view bar scrolls sideways when the pane is narrow: a fade at the right edge says there is more
