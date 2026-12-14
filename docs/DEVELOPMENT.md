@@ -4922,3 +4922,9 @@ lead position, not a toggle:
   marks AR.
 - Seen on the low septal lead's EGM (display, unfiltered): a large far-field T (the ventricle 4 mm away); the sense filter
   removes it.
+
+## claude/pacemaker round 8: a lightly filtered EGM display (2026-12-14)
+
+The author: lightly filter the EGM display. `dev.egm.A.d` / `.V.d`: the EGM through one high-pass pole at 8 Hz and one low-pass
+pole at 150 Hz (sensing keeps its own 30 Hz × 2 band-pass). The low septal lead's broad far-field T becomes a small biphasic
+wave. The review images draw `d`. 15 of 15 pass.

@@ -54,7 +54,7 @@ for (const k of CASES) {
   if (k.af) S.startArrhythmia('af');
   S.run(500);
   const dev = new Device(S, k.dev); S.device = dev; if (k.activity) dev.setActivity(k.activity);
-  const rec = [], egA = [], egV = []; let on = false; S.onSample((t, v) => { if (on) rec.push(Array.from(v)); if (on && t % 2 === 0) { egA.push(dev.egm.A.raw); egV.push(dev.egm.V.raw); } });
+  const rec = [], egA = [], egV = []; let on = false; S.onSample((t, v) => { if (on) rec.push(Array.from(v)); if (on && t % 2 === 0) { egA.push(dev.egm.A.d); egV.push(dev.egm.V.d); } });
   S.run(4500); on = true; const t0 = S.t; const m0 = dev.markers.length, c0 = { ...dev.counters }; const stim0 = S.stimLog.length;
   S.run(10000);
   const mk = dev.markers.filter((x) => x.t >= t0 && x.t < t0 + 10000), c = {};

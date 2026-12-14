@@ -10,7 +10,8 @@
 // Sensing: the device reads its own electrogram (EGM), the potential between the lead's tip and ring (bipolar) or tip and
 // can (unipolar), computed from the heart's cells (Model.egmWeights); the sense amplifier's band-pass filter, then the
 // programmed sensitivity, blanking and refractory periods. Far-field and T-wave signals are sensed if they are large enough.
-//   dev.egm.A / dev.egm.V              the latest sample { raw, f } in mV (raw: the EGM shown; f: after the sense filter)
+//   dev.egm.A / dev.egm.V              the latest sample { raw, d, f } in mV (raw; d: the display's light filter; f: after the
+//                                      sense filter)
 (function (root) {
   // the author's nominal values (2026-12-14; docs/PACEMAKER_PLAN.md). arp (AAI) and the mode switch rate: proposed, not yet
   // confirmed by the author
@@ -36,6 +37,8 @@
   };
   // the sense amplifier's band-pass (Hz): two high-pass poles, one low-pass (a slow T wave and the far-field R are reduced)
   const FILTER = { hp: 30, lp: 120 };
+  // the EGM display's light filter (Hz): one high-pass pole (a slow far-field T and baseline drift smaller), one low-pass
+  const DISPLAY = { hp: 8, lp: 150 };
   const EGM_RADIUS = 40;   // (mm: cells within this distance of an electrode make the EGM)
   const MODES = {
     // pace: chambers paced; sense: chambers sensed; track: a sensed P starts the AV delay; inhibit: a sensed event inhibits
@@ -69,13 +72,14 @@
       const M = this.S.M, lead = ch === 'A' ? this.set.aLead : this.set.vLead, uni = (ch === 'A' ? this.set.aPolarity : this.set.vPolarity) === 'unipolar';
       const key = lead + (uni ? ':uni' : ':bi'), cache = M._egmCache || (M._egmCache = {});
       if (!cache[key]) { const e = M.egmLeadPoints(lead, M.P.egmTipMm); cache[key] = M.egmWeights(e.tip, uni ? null : e.ring, EGM_RADIUS); }
-      return { w: cache[key], raw: 0, f: 0, x1: 0, h1: 0, h2: 0, blankUntil: -1e9 };
+      return { w: cache[key], raw: 0, f: 0, x1: 0, h1: 0, h2: 0, d: 0, dh: 0, blankUntil: -1e9 };
     }
     // one EGM sample through the sense filter (1 kHz)
     sample(ch, t) {
       const c = this.egm[ch], x = this.S.egmSample(c.w, t), a = 1 / (1 + 2 * Math.PI * FILTER.hp / 1000), b = 1 - Math.exp(-2 * Math.PI * FILTER.lp / 1000);
       const h1 = a * (c.h1 + x - c.raw), h2 = a * (c.h2 + h1 - c.h1);
-      c.raw = x; c.h1 = h1; c.h2 = h2; c.f += b * (h2 - c.f);
+      const ad = 1 / (1 + 2 * Math.PI * DISPLAY.hp / 1000), bd = 1 - Math.exp(-2 * Math.PI * DISPLAY.lp / 1000), dh = ad * (c.dh + x - c.raw);
+      c.raw = x; c.h1 = h1; c.h2 = h2; c.f += b * (h2 - c.f); c.dh = dh; c.d += bd * (dh - c.d);
       return c;
     }
     setActivity(x) { this.activity = Math.max(0, Math.min(1, x)); }
