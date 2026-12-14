@@ -4798,3 +4798,8 @@ ventricular 32 bpm" (a run with more 3:1 gives ~24/min). An escape pacemaker fir
   with EGMs; interrogation scenarios) written up as a plan: `docs/PACEMAKER_PLAN.md` (interface, what the engine computes
   and what is set, phases, and the author's checklist of clinical content). Plan only: nothing built, by the author's
   request.
+## claude/adoring-faraday-b281vx round 22: the pacemaker work's branch (2026-12-14)
+
+The author: the pacemaker module is built on a branch of its own, `claude/pacemaker` (cut from `milestone-1`, with the plan
+`docs/PACEMAKER_PLAN.md` from `claude/gracious-knuth-iadqwl`), and is merged only when finished; usual Training and engine
+fixes continue on `milestone-1` meanwhile. Handoff updated.
