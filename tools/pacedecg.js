@@ -1,6 +1,6 @@
 // Paced ECGs for the author's review (pacemaker module, phase 1): node tools/pacedecg.js items.json titles.json, then draw
 // them as the reading batches are drawn. A simple test loop does the timing here (no device module yet): sensing is a new
-// activation at a lead tip; VVI, AAI and DDD at a lower rate of 60, paced AV 150 ms, sensed AV 120 ms (placeholders).
+// activation at a lead tip; VVI, AAI and DDD at a lower rate of 60, paced AV 180 ms, sensed AV 150 ms, 2.0 V (the author's nominal values).
 const fs = require('fs'), path = require('path'), R = path.resolve(__dirname, '..') + '/', LH = require(R + 'src/engine.js');
 const { read } = require(R + 'tools/reader.js');
 const ho = LH.hypertrophyOptions({}); const A = new LH.Anatomy(JSON.parse(fs.readFileSync(R + 'src/anatomy.json')), ho.anatomy);
@@ -10,8 +10,8 @@ const cases = [
   { name: 'VVI 60, RV septum, bipolar (complete heart block)', sinus: 72, chb: true, v: 'rvSeptum', mode: 'VVI' },
   { name: 'VVI 60, RV apex, unipolar (complete heart block)', sinus: 72, chb: true, v: 'rvApex', mode: 'VVI', uni: true },
   { name: 'AAI 60, RA appendage, bipolar (sinus 50)', sinus: 50, a: 'ra', mode: 'AAI' },
-  { name: 'DDD 60, AV paced: RA appendage then RV apex, AV delay 150 ms (complete heart block, sinus 50)', sinus: 50, chb: true, a: 'ra', v: 'rvApex', mode: 'DDD', pav: 150, sav: 120 },
-  { name: 'DDD tracking sinus 80: RV apex 120 ms after each sensed P (complete heart block)', sinus: 80, chb: true, a: 'ra', v: 'rvApex', mode: 'DDD', pav: 150, sav: 120 },
+  { name: 'DDD 60, AV paced: RA appendage then RV apex, AV delay 180 ms (complete heart block, sinus 50)', sinus: 50, chb: true, a: 'ra', v: 'rvApex', mode: 'DDD', pav: 180, sav: 150 },
+  { name: 'DDD tracking sinus 80: RV apex 150 ms after each sensed P (complete heart block)', sinus: 80, chb: true, a: 'ra', v: 'rvApex', mode: 'DDD', pav: 180, sav: 150 },
 ];
 const items = [], cl = 1000;
 for (const k of cases) {

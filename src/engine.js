@@ -308,8 +308,9 @@
 
     // Automaticity (cycle lengths, ms)
     sinusRate: 72,
-    leadRingMm: 10, paceSpikeMs: 4, paceSpikeBi: 0.03, paceSpikeUni: 0.015, paceCan: [70, 110, 75],   // (pacemaker module: the ring
-    // 10 mm behind the tip; the spike's width (ms) and gains (mV per mm of tip–ring or tip–can dipole); the can's torso position)
+    leadRingMm: 10, paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75],   // (pacemaker
+    // module: the ring 10 mm behind the tip; the spike's width (ms), its size in the largest lead (mm) at paceRefV volts, bipolar
+    // and unipolar; the can's torso position)
     junctionalRate: 48,
     escapeSuppression: 1.5,   // (partial-block escapes, simulator: the first escape interval after conducted beats, × the escape cycle)
     ventEscapeRate: 32,
@@ -2703,11 +2704,12 @@
 
     // a stimulus delivered at a set (future) time; refractory tissue ignores it
     // a pacing pulse from a lead (pacemaker module): the stimulus at the tip (captures unless refractory or blocked) and its
-    // spike on the ECG. site: a leadSites() key or { tip, ring }; opts.unipolar: tip to can (a large spike), else tip to ring
+    // spike on the ECG. site: a leadSites() key or { tip, ring }; opts.unipolar: tip to can (a large spike), else tip to ring;
+    // opts.volts: the output (the spike's size scales with it; paceRefV, the nominal 2.0 V, if not given)
     pace(site, opts = {}) {
       const s = typeof site === 'string' ? this.M.leadSites()[site] : site, t = Math.max(opts.time || this.t, this.t);
       const rec = this.stimulate(s.tip, t); rec.paced = true;
-      (this.paceSpikes = this.paceSpikes || []).push({ t, tip: s.tip, ring: s.ring, unipolar: !!opts.unipolar, amp: opts.amp || 1 });
+      (this.paceSpikes = this.paceSpikes || []).push({ t, tip: s.tip, ring: s.ring, unipolar: !!opts.unipolar, amp: (opts.volts || this.P.paceRefV) / this.P.paceRefV });
       if (this.paceSpikes.length > 8) this.paceSpikes.shift();
       return rec;
     }
@@ -3202,9 +3204,17 @@
         const P = this.P, M = this.M, dir = M.leadDir;
         for (const sp of this.paceSpikes) {
           if (t < sp.t || t >= sp.t + P.paceSpikeMs) continue;
-          if (!sp.p) { const tip = M.toTorso(M.A.p(sp.tip)), ref = sp.unipolar ? P.paceCan : M.toTorso(M.A.p(sp.ring)), k = (sp.unipolar ? P.paceSpikeUni : P.paceSpikeBi) * sp.amp; sp.p = [0, 1, 2].map((a) => k * (ref[a] - tip[a])); }   // (the tip is the cathode, the ring or can the anode: the dipole points from the tip to it)
+          if (!sp.p) {
+            // (the tip is the cathode, the ring or can the anode: the dipole points from the tip to it. Its direction gives each
+            // lead's polarity; its size is set so the largest lead shows paceSpikeBiMm / paceSpikeUniMm at paceRefV, in
+            // proportion to the output (the author, 2026-12-14: an RV apical bipolar spike projected at ~1 mm was too small)
+            const tip = M.toTorso(M.A.p(sp.tip)), ref = sp.unipolar ? P.paceCan : M.toTorso(M.A.p(sp.ring)), u = [0, 1, 2].map((a) => ref[a] - tip[a]);
+            const lead = (q) => { const l2 = 0.5 * q[0] - 0.8660254 * q[1]; return [q[0], l2, l2 - q[0], -(q[0] + l2) / 2, (2 * q[0] - l2) / 2, (2 * l2 - q[0]) / 2].concat([0, 1, 2, 3, 4, 5].map((k) => q[0] * dir[k][0] + q[1] * dir[k][1] + q[2] * dir[k][2])); };
+            const big = Math.max(...lead(u).map(Math.abs)) || 1, mm = sp.unipolar ? P.paceSpikeUniMm : P.paceSpikeBiMm;
+            sp.p = u.map((x) => x * (mm / 10) * sp.amp / big);
+          }
           const [px, py] = sp.p, d = [px, 0.5 * px - 0.8660254 * py];
-          L[0] += d[0]; L[1] += d[1]; L[2] += d[1] - d[0]; L[3] += -(d[0] + d[1]) / 2; L[4] += (d[0] - (d[1] - d[0])) / 2; L[5] += (d[1] + (d[1] - d[0])) / 2;
+          L[0] += d[0]; L[1] += d[1]; L[2] += d[1] - d[0]; L[3] += -(d[0] + d[1]) / 2; L[4] += (2 * d[0] - d[1]) / 2; L[5] += (2 * d[1] - d[0]) / 2;
           for (let k = 0; k < 6; k++) L[6 + k] += sp.p[0] * dir[k][0] + sp.p[1] * dir[k][1] + sp.p[2] * dir[k][2];
         }
       }

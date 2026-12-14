@@ -4820,3 +4820,12 @@ The pacemaker module starts with paced morphology, for the author's review befor
 - `tools/pacedecg.js`: six review ECGs (VVI 60 RV apex bipolar and unipolar, VVI 60 RV septum, AAI 60 RA appendage, DDD 60 AV
   paced, DDD tracking sinus 80), timing by a simple loop. RV apex: LBBB-like, QS V1–V4, deep negative inferior leads
   (superior axis), discordant T; RV septum: inferior leads no longer deeply negative, V5–V6 positive, notched I.
+
+## claude/pacemaker round 2: spike size; the author's nominal values (2026-12-14)
+
+The author's review of round 1: good, except the ventricular spike in ECG 06 (RV apex, bipolar) was barely visible (the
+tip–ring dipole lies almost across the lead axes there: ~1 mm). The spike's direction still comes from the geometry (each
+lead's polarity), but its size is now set: the largest lead shows `paceSpikeBiMm` 3 mm bipolar, `paceSpikeUniMm` 15 mm
+unipolar, at `paceRefV` 2.0 V, in proportion to the output (`S.pace(site, { volts })`). The author's nominal values (paced/
+sensed AV delay 180/150 ms, output 2.0 V at 0.4 ms in both chambers; the rest as proposed) are in `docs/PACEMAKER_PLAN.md`;
+`tools/pacedecg.js` uses them. The six review ECGs regenerated.

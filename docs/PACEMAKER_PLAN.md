@@ -1,6 +1,6 @@
 # Pacemaker and ICD module: plan
 
-Status: **plan only, not started** (2026-12-12). Agreed with the author; building waits for the author's go-ahead and the
+Status: **phase 1 under way** on branch `claude/pacemaker` (2026-12-14; plan 2026-12-12). Agreed with the author; building waits for the author's go-ahead and the
 clinical content in the checklist at the end.
 
 ## Scope the author wants before release
@@ -97,11 +97,29 @@ the device:
 4. **S-ICD:** after the torso computation.
 5. **Scenarios and grading.**
 
+## Nominal values (the author, 2026-12-14; single and dual chamber)
+
+| Setting | Nominal |
+|---|---|
+| Lower rate | 60/min |
+| Upper tracking rate | 130/min |
+| Upper sensor rate (DDDR) | 120/min |
+| Paced AV delay / sensed AV delay | 180 ms / 150 ms |
+| PVARP | 250 ms |
+| Ventricular refractory period | 250 ms |
+| Post-ventricular atrial blanking | 150 ms |
+| Ventricular blanking after an atrial pulse | 30 ms |
+| Output, both chambers | 2.0 V at 0.4 ms |
+| Sensitivity | atrial 0.5 mV, ventricular 2.5 mV, bipolar |
+
+Typical lead values: capture thresholds 0.5–1.0 V at 0.4 ms; pacing impedance 400–1000 Ω; sensed P 2–5 mV, sensed R
+8–20 mV.
+
 ## Checklist for the author (clinical content needed before building)
 
 - [ ] Typical ranges: capture thresholds (atrial, RV, LV, His, left bundle area), pacing impedances, shock impedance,
-      sensed P and R amplitudes.
-- [ ] Default (nominal) settings for each device type.
+      sensed P and R amplitudes. (Atrial and RV: above, 2026-12-14.)
+- [ ] Default (nominal) settings for each device type. (Single and dual chamber: above, 2026-12-14.)
 - [ ] The programmable settings expected for each device type, and which belong under "More".
 - [ ] ICD: default zones, detection durations, discriminators and therapies.
 - [ ] CRT: LV vectors to offer on a quadripolar lead; offset range.
