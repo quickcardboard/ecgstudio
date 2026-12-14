@@ -4829,3 +4829,21 @@ lead's polarity), but its size is now set: the largest lead shows `paceSpikeBiMm
 unipolar, at `paceRefV` 2.0 V, in proportion to the output (`S.pace(site, { volts })`). The author's nominal values (paced/
 sensed AV delay 180/150 ms, output 2.0 V at 0.4 ms in both chambers; the rest as proposed) are in `docs/PACEMAKER_PLAN.md`;
 `tools/pacedecg.js` uses them. The six review ECGs regenerated.
+
+## claude/pacemaker round 3: spikes on every beat; apex wider than septum (2026-12-14)
+
+The author's review of round 2: the ventricular spikes in ECG 06 showed on every other beat, and the apical paced QRS looked
+too narrow beside the septal one.
+- Spikes: the ECG is output after each step (at t + 1), so the pulse's first millisecond was never output: 3 of the 4 ms
+  showed, which a 250 Hz strip catches on three beats in four (alternate beats at 80/min, a 750 ms cycle). The window is now
+  the 4 ms after the pulse.
+- Paced QRS width (engine activation, complete His block): the old apex site (the most apical RV cell) is the thin apical
+  septum: the LV is reached in 5 ms, QRS 128 ms; the old mid-septal site 163 ms. Over 10 RV apical sites: at least 8 mm from
+  LV muscle, QRS ~150 ms, axis about −55° (12 mm sat higher on the wall: 160 ms but −31°, the inferior leads lost the
+  apical pattern). Over 30 anterior high-septal sites (zuvc 0.55–0.85, under 30 mm from the pulmonary valve): 122–137 ms,
+  axis 80–100° for most; single cells nearby up to 150 ms. Sites now (`leadSites`): RV apex, the most apical RV endocardial
+  cell at least `leadApexGapMm` (8) from LV muscle: QRS 149 ms, superior axis, QS V1–V4; RV septum, the cell nearest the
+  middle of the anterior high septum (zuvc `leadSeptumZ` 0.76 ± 0.03, 15–25 mm below the pulmonary valve), where septal
+  leads are aimed and kept when the paced QRS is narrow: QRS 128 ms, inferior axis (tall II, III, aVF ~25 mm), negative
+  aVL. A global slower muscle-to-Purkinje entry (`pmjRetroRV` 80) also widened the apex but would change every PVC and VT:
+  not used.

@@ -308,7 +308,7 @@
 
     // Automaticity (cycle lengths, ms)
     sinusRate: 72,
-    leadRingMm: 10, paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75],   // (pacemaker
+    leadRingMm: 10, leadApexGapMm: 8, leadSeptumZ: 0.76, paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75],   // (pacemaker
     // module: the ring 10 mm behind the tip; the spike's width (ms), its size in the largest lead (mm) at paceRefV volts, bipolar
     // and unipolar; the can's torso position)
     junctionalRate: 48,
@@ -1055,7 +1055,7 @@
     // voxel of the atrium across the ring.
     // ---- Pacing lead sites (pacemaker module, phase 1) ----------------------
     // Tip and ring cells of the transvenous leads: RA appendage (the most anterior part of the upper right atrium), RV apex (the
-    // most apical RV endocardial cell), RV mid septum (an RV endocardial cell on the septal surface, mid level). The ring sits
+    // most apical RV endocardial cell 12 mm or more from the LV), RV septum (the anterior mid-to-high septum). The ring sits
     // ringMm back along the lead: toward the tricuspid valve for the RV leads, toward the SVC for the RA lead; the nearest cell
     // of the same chamber stands in for it (the ring itself lies in the blood).
     leadSites() {
@@ -1063,8 +1063,20 @@
       const A = this.A, P = this.P, T = (c) => this.toTorso(A.p(c));
       const near = (c, lab, rmm) => { const r = Math.ceil(rmm / A.h); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) { if (a * a + b * b + e * e > r * r) continue; const w = A.at(A.ii[c] + a, A.jj[c] + b, A.kk[c] + e); if (w >= 0 && A.label[w] === lab) return true; } return false; };
       const rvEndo = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RV && A.endo[c] && this.kind[c] === KIND.VENT) rvEndo.push(c);
-      const rvApex = rvEndo.reduce((b, c) => (A.zuvc[c] < A.zuvc[b] ? c : b), rvEndo[0]);
-      const rvSeptum = rvEndo.filter((c) => near(c, LAB.LV, 12)).sort((x, y) => Math.abs(A.zuvc[x] - 0.5) - Math.abs(A.zuvc[y] - 0.5))[0];
+      // (RV apex: in the trabeculated apex, at least leadApexGapMm from LV muscle: the very tip, the apical septum, reached the LV
+      // in 5 ms and its paced QRS was 128 ms, narrower than septal pacing (the author, 2026-12-14); 8 mm: ~150 ms, axis about
+      // −55° (12 mm sat higher: 160 ms but −31°, the inferior leads lost the apical pattern))
+      const apexOk = rvEndo.filter((c) => !near(c, LAB.LV, P.leadApexGapMm));
+      const rvApex = apexOk.reduce((b, c) => (A.zuvc[c] < A.zuvc[b] ? c : b), apexOk[0]);
+      // (RV septum: the anterior high septum under the outflow tract, where septal leads are aimed and kept when the paced QRS is
+      // narrow: the cell nearest the middle of the septal cells at zuvc leadSeptumZ ± 0.03, 15–25 mm below the pulmonary valve.
+      // Measured over 30 anterior high-septal sites: 122–137 ms, axis 80–100° for most; single cells nearby reach 150 ms)
+      const pv = A.landmarks.PuV.c, dpv = (c) => { const q = A.p(c); return Math.hypot(q[0] - pv[0], q[1] - pv[1], q[2] - pv[2]); };
+      const septal = rvEndo.filter((c) => near(c, LAB.LV, 12));
+      let region = septal.filter((c) => Math.abs(A.zuvc[c] - P.leadSeptumZ) <= 0.03 && dpv(c) >= 15 && dpv(c) <= 25);
+      if (!region.length) region = septal;
+      const mid = [0, 1, 2].map((a) => region.reduce((m, c) => m + A.p(c)[a], 0) / region.length);
+      const rvSeptum = region.reduce((b, c) => { const q = A.p(c), d = Math.hypot(q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]); return !b || d < b.d ? { c, d } : b; }, null).c;
       const ra = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RA && this.kind[c] === KIND.ATRIAL && !this.seg[c]) ra.push(c);
       const raT = ra.map((c) => [c, T(c)]), yMax = Math.max(...raT.map(([, q]) => q[1])), yMin = Math.min(...raT.map(([, q]) => q[1]));
       const raAppendage = raT.filter(([, q]) => q[1] > yMin + 0.6 * (yMax - yMin)).sort((a, b) => b[1][2] - a[1][2])[0][0];
@@ -3203,7 +3215,7 @@
       if (this.paceSpikes && this.paceSpikes.length) {
         const P = this.P, M = this.M, dir = M.leadDir;
         for (const sp of this.paceSpikes) {
-          if (t < sp.t || t >= sp.t + P.paceSpikeMs) continue;
+          if (t <= sp.t || t > sp.t + P.paceSpikeMs) continue;   // (the ECG is output after each step, at t + 1: the pulse's paceSpikeMs samples follow it)
           if (!sp.p) {
             // (the tip is the cathode, the ring or can the anode: the dipole points from the tip to it. Its direction gives each
             // lead's polarity; its size is set so the largest lead shows paceSpikeBiMm / paceSpikeUniMm at paceRefV, in
