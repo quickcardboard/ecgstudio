@@ -308,7 +308,7 @@
 
     // Automaticity (cycle lengths, ms)
     sinusRate: 72,
-    leadRingMm: 10, leadApexGapMm: 8, leadSeptumZ: 0.76, paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75],   // (pacemaker
+    leadRingMm: 10, leadApexGapMm: 8, leadSeptumZ: 0.55, leadSeptumPvMm: [28, 36], paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75],   // (pacemaker
     // module: the ring 10 mm behind the tip; the spike's width (ms), its size in the largest lead (mm) at paceRefV volts, bipolar
     // and unipolar; the can's torso position)
     junctionalRate: 48,
@@ -1068,12 +1068,13 @@
       // −55° (12 mm sat higher: 160 ms but −31°, the inferior leads lost the apical pattern))
       const apexOk = rvEndo.filter((c) => !near(c, LAB.LV, P.leadApexGapMm));
       const rvApex = apexOk.reduce((b, c) => (A.zuvc[c] < A.zuvc[b] ? c : b), apexOk[0]);
-      // (RV septum: the anterior high septum under the outflow tract, where septal leads are aimed and kept when the paced QRS is
-      // narrow: the cell nearest the middle of the septal cells at zuvc leadSeptumZ ± 0.03, 15–25 mm below the pulmonary valve.
-      // Measured over 30 anterior high-septal sites: 122–137 ms, axis 80–100° for most; single cells nearby reach 150 ms)
+      // (RV septum: the anterior mid septum, the cell nearest the middle of the septal cells at zuvc leadSeptumZ ± 0.03 and
+      // leadSeptumPvMm below the pulmonary valve: QRS ~142 ms, axis ~105°, inferior R ~20–23 mm. The high septum under the
+      // outflow tract paced narrower (122–137 ms) but its inferior R was 27–37 mm: a wave from the top sweeps the whole heart
+      // one way, little cancels (the engine's ectopic beats are large); the author, 2026-12-14: too big, the mid septum)
       const pv = A.landmarks.PuV.c, dpv = (c) => { const q = A.p(c); return Math.hypot(q[0] - pv[0], q[1] - pv[1], q[2] - pv[2]); };
       const septal = rvEndo.filter((c) => near(c, LAB.LV, 12));
-      let region = septal.filter((c) => Math.abs(A.zuvc[c] - P.leadSeptumZ) <= 0.03 && dpv(c) >= 15 && dpv(c) <= 25);
+      let region = septal.filter((c) => Math.abs(A.zuvc[c] - P.leadSeptumZ) <= 0.03 && dpv(c) >= P.leadSeptumPvMm[0] && dpv(c) <= P.leadSeptumPvMm[1]);
       if (!region.length) region = septal;
       const mid = [0, 1, 2].map((a) => region.reduce((m, c) => m + A.p(c)[a], 0) / region.length);
       const rvSeptum = region.reduce((b, c) => { const q = A.p(c), d = Math.hypot(q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]); return !b || d < b.d ? { c, d } : b; }, null).c;

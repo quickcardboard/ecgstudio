@@ -4847,3 +4847,12 @@ too narrow beside the septal one.
   leads are aimed and kept when the paced QRS is narrow: QRS 128 ms, inferior axis (tall II, III, aVF ~25 mm), negative
   aVL. A global slower muscle-to-Purkinje entry (`pmjRetroRV` 80) also widened the apex but would change every PVC and VT:
   not used.
+
+## claude/pacemaker round 4: the RV septal lead in the mid septum (2026-12-14)
+
+The author: the high-septal paced complexes were too big (II, III, aVF 31–33 mm). Measured over 20 septal sites: every
+septal site gives a tall inferior R, taller the narrower the QRS (high septum 122–148 ms, 27–37 mm; mid septum 142–163 ms,
+18–25 mm): a wave from the top of the septum sweeps the whole heart one way and little cancels, the engine's character
+(normal beats small, ectopic beats large; settled questions). The author chose the lead position only (not an engine-wide
+change to ectopic beats): `leadSeptumZ` 0.55 and 28–36 mm below the pulmonary valve (`leadSeptumPvMm`), the cell nearest the
+middle of that region: QRS 144 ms, axis 108°, II/III/aVF R 20/23/21 mm, QS V1–V3. RV apex unchanged (149 ms, −58°).
