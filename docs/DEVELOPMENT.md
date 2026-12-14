@@ -4988,3 +4988,13 @@ dome), a clear header, a connector pin per lead with a coloured seal at the bore
 curving down and fading. A child of the camera, placed each frame under the button `#genIcon` (`placeGen`: 160 mm in
 front, scaled to the button's height). Shaded by matcaps drawn on a canvas (`matcap`): under the scene's lights it went
 from white to grey as the camera presets moved round the heart.
+
+## claude/pacemaker round 15: the generator turns with the heart; previews by commit (2026-12-14)
+
+- The author: the generator stays at its place on the screen but turns with the heart, oriented as implanted under the left
+  clavicle; the header's edge flush with the can's. `placeGen` sets its orientation each frame from the world group's
+  (the torso frame) as the camera sees it; the implanted pose is the torso frame's (face anterior, turned 0.3 rad about
+  the vertical to follow the chest wall, 0.22 rad so the header leans toward the midline). The can's top corner on the
+  header's side is square and the header ends flush with it; the leads leave the header's medial end, curving down and back.
+- The branch preview at raw.githack did not load for the author (the branch name has a slash, which raw.githack reads as
+  part of the path). Preview links now name the commit: `https://raw.githack.com/quickcardboard/ecgstudio/<commit>/index.html`.

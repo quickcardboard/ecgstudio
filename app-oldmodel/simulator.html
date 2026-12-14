@@ -982,7 +982,7 @@ body.m .genPop{top:128px;right:10px}
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (c06595d).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (d9fa97b).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1027,7 +1027,7 @@ body.m .genPop{top:128px;right:10px}
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (c06595d).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (d9fa97b).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -6476,7 +6476,8 @@ THE SOFTWARE.
   function buildGen(chs) {
     const gen = g3.devGen = new THREE.Group(), body = new THREE.Group(); gen.add(body);
     const sh = new THREE.Shape(), W = 25, top = 12, rC = 8;   // (half-width, top edge height, top corner radius; the bottom a half-ellipse)
-    sh.moveTo(-W + rC, top); sh.lineTo(W - rC, top); sh.quadraticCurveTo(W, top, W, top - rC); sh.lineTo(W, -2);
+    sh.moveTo(-W + rC, top); sh.lineTo(W - 1.5, top); sh.quadraticCurveTo(W, top, W, top - 1.5); sh.lineTo(W, -2);   // (the header's side: a square corner, the header flush with it)
+   
     sh.absellipse(0, -2, W, 22, 0, -Math.PI, true); sh.lineTo(-W, top - rC); sh.quadraticCurveTo(-W, top, -W + rC, top);
     const canG = new THREE.ExtrudeGeometry(sh, { depth: 3.6, bevelEnabled: true, bevelThickness: 1.8, bevelSize: 1.8, bevelSegments: 5, curveSegments: 28 }); canG.translate(0, 0, -1.8);
     { // (the faces shaded as a shallow dome, as a real can is a little convex: their normals lean out toward the rim)
@@ -6485,8 +6486,9 @@ THE SOFTWARE.
       N.needsUpdate = true;
     }
     body.add(new THREE.Mesh(canG, new THREE.MeshMatcapMaterial({ matcap: matcap('#b9c1c8', '#f4f6f8', '#5d6770') })));
-    const hs = new THREE.Shape(), hw = 17, hh = 10, hr = 3; hs.moveTo(-hw + hr, 0); hs.lineTo(hw - hr, 0); hs.quadraticCurveTo(hw, 0, hw, hr); hs.lineTo(hw, hh - hr); hs.quadraticCurveTo(hw, hh, hw - hr, hh); hs.lineTo(-hw + hr, hh); hs.quadraticCurveTo(-hw, hh, -hw, hh - hr); hs.lineTo(-hw, hr); hs.quadraticCurveTo(-hw, 0, -hw + hr, 0);
-    const hG = new THREE.ExtrudeGeometry(hs, { depth: 4.4, bevelEnabled: true, bevelThickness: 1.4, bevelSize: 1.2, bevelSegments: 3, curveSegments: 8 }); hG.translate(-3, top + 0.4, -2.2);
+    const hw = 17, hh = 10, hr = 3, HX = W + 1.8 - hw - 1.2, xL = HX - hw - 1.2;   // (the header's right edge flush with the can's (both with their bevels); xL: its left end, where the leads come out)
+    const hs = new THREE.Shape(); hs.moveTo(-hw + hr, 0); hs.lineTo(hw - hr, 0); hs.quadraticCurveTo(hw, 0, hw, hr); hs.lineTo(hw, hh - hr); hs.quadraticCurveTo(hw, hh, hw - hr, hh); hs.lineTo(-hw + hr, hh); hs.quadraticCurveTo(-hw, hh, -hw, hh - hr); hs.lineTo(-hw, hr); hs.quadraticCurveTo(-hw, 0, -hw + hr, 0);
+    const hG = new THREE.ExtrudeGeometry(hs, { depth: 4.4, bevelEnabled: true, bevelThickness: 1.4, bevelSize: 1.2, bevelSegments: 3, curveSegments: 8 }); hG.translate(HX, top + 0.4, -2.2);
     const header = new THREE.Mesh(hG, new THREE.MeshMatcapMaterial({ matcap: matcap('#cfe4ec', '#ffffff', '#7f98a4'), transparent: true, opacity: 0.6, depthWrite: false }));
     header.renderOrder = 2; body.add(header);
     // lead bores along the header (from its left side), a coloured seal at each bore, the leads leaving to the left
@@ -6494,11 +6496,11 @@ THE SOFTWARE.
     chs.forEach((ch, i) => {
       const y = top + 0.4 + hh / 2 + (n > 1 ? (i - (n - 1) / 2) * 4.2 : 0), z = 0, col = LEAD_COL[ch], r = 1.15;
       const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 22, 10), new THREE.MeshMatcapMaterial({ matcap: matcap('#9aa4ad', '#eef2f5', '#4d5861') }));
-      pin.rotation.z = Math.PI / 2; pin.position.set(-5, y, z); body.add(pin);
+      pin.rotation.z = Math.PI / 2; pin.position.set(HX, y, z); body.add(pin);
       const seal = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.45, r * 1.45, 3, 14), new THREE.MeshMatcapMaterial({ color: col, matcap: matcap('#c8c8c8', '#ffffff', '#6a6a6a') }));
-      seal.rotation.z = Math.PI / 2; seal.position.set(-hw - 3.5, y, z); body.add(seal);
+      seal.rotation.z = Math.PI / 2; seal.position.set(xL - 1.4, y, z); body.add(seal);
       // the lead out of the side: a little way left, then curving down and away, fading
-      const k = i - (n - 1) / 2, curve = new THREE.CatmullRomCurve3([[-hw - 5, y, z], [-hw - 14, y + 0.5, z + 1], [-hw - 24 - k * 3, y - 4, z + 2], [-hw - 31 - k * 5, y - 14, z + 2], [-hw - 33 - k * 6, y - 26, z + 1]].map((p) => new THREE.Vector3(...p)));
+      const k = i - (n - 1) / 2, curve = new THREE.CatmullRomCurve3([[xL - 3, y, z], [xL - 12, y + 0.5, z - 1], [xL - 22 - k * 3, y - 4, z - 2.5], [xL - 29 - k * 5, y - 14, z - 4], [xL - 31 - k * 6, y - 26, z - 5]].map((p) => new THREE.Vector3(...p)));
       const nF = 8; for (let s2 = 0; s2 < nF; s2++) {
         const a = s2 / nF, b2 = (s2 + 1) / nF, op = s2 < 3 ? 1 : 1 - (s2 - 2) / (nF - 2);
         const seg = new THREE.CatmullRomCurve3([0, 0.5, 1].map((t) => curve.getPointAt(a + (b2 - a) * t)));
@@ -6506,17 +6508,20 @@ THE SOFTWARE.
         body.add(m);
       }
     });
-    body.position.set(11, -1, 0); body.rotation.set(0.3, -0.62, 0.1);   // (centred on its button with the leads; turned to show its edge and the header)
+    body.position.set(6, -1, 0); body.rotation.set(0, 0.3, 0.22);   // (as implanted, in the torso frame: its face to the skin, following the chest wall's curve, the header up and toward the midline with the leads leaving medially)
     g3.camera.add(gen); if (!g3.camera.parent) g3.scene.add(g3.camera);
     placeGen();
   }
-  // keep the generator under its button: the button's centre, 160 mm in front of the camera, its height matching
+  // keep the generator under its button (fixed on the screen: the author, 2026-12-14): the button's centre, 160 mm in front
+  // of the camera, its height matching; its orientation follows the heart's
   function placeGen() {
     const gen = g3.devGen, b = $('genIcon'); if (!gen || !b || b.hidden) return;
     const c = $('c3d').getBoundingClientRect(), r = b.getBoundingClientRect(); if (!c.width || !r.width) return;
     const D = 160, cam = g3.camera, th = Math.tan(cam.fov * Math.PI / 360), hW = 2 * D * th;   // (the view's height in mm at D)
     const nx = ((r.left + r.width / 2 - c.left) / c.width) * 2 - 1, ny = 1 - ((r.top + r.height / 2 - c.top) / c.height) * 2;
     gen.position.set(nx * D * th * cam.aspect, ny * D * th, -D);
+    // (turned with the heart: the torso frame is the world group's, seen from the camera)
+    gen.quaternion.copy(cam.quaternion).invert().multiply(g3.world.getWorldQuaternion(new THREE.Quaternion()));
     const s = (r.height / c.height) * hW / 68; gen.scale.setScalar(s);
   }
   // one lead, in the heart only: from above the SVC (fading out as it leaves the heart) to its tip (M.leadPath)
