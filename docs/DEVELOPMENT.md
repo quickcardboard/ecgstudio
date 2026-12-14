@@ -4950,3 +4950,10 @@ the full EGM (lead II no longer cut off), markers under their own EGM, tap-for-g
 Diagnostics, Episodes, Parameters; a two-column Summary whose rows open the tests; Parameters in tables with sliding
 pickers. The programmer is app only; the desktop adds devices at nominal settings. Decisions recorded in
 `docs/PACEMAKER_PLAN.md` ("Decided after the mock-up").
+
+## claude/pacemaker round 11: mock-up, third version (2026-12-14)
+
+From the author's review: drum pickers instead of the sliding ruler; the summary's header shrunk to two lines; the
+Episodes tab removed (a badge on Summary counts new episodes, and the summary lists VHR, AHR and mode switch episodes);
+tests set up manually before they start (mode, rate, starting output, step); under Parameters, Pacing comes before Rates
+and the rate-responsive modes join the mode list (the rate-response line removed). Recorded in `docs/PACEMAKER_PLAN.md`.

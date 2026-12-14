@@ -52,14 +52,21 @@ clinical content in the checklist at the end.
 - **The programmer is app only (possibly paid).** The desktop adds a device at nominal settings only; tapping the
   generator there points to the app.
 - Programmer (phones full screen): EGM panel at the top (A EGM with A markers directly below it, V EGM with V markers,
-  lead II; tap a channel's name for its gain, × removes it, "+" adds it back); tabs at the bottom in the order
-  **Summary, Diagnostics, Episodes, Parameters**.
+  lead II; tap a channel's name for its gain, × removes it, "+" adds it back); tabs at the bottom: **Summary, Diagnostics, Parameters**.
 - Summary: Battery, Mode, Lower and Upper rate at the top; a table with one column per chamber (A, V; CRT: A, RV, LV)
   and rows Sensing, Impedance, Threshold; tapping a row opens that test.
-- Parameters: sections of tables, each value set in a pop-up with a sliding ruler; changed values wait (amber) for
-  Program or Undo.
-  - Rates: lower rate, max sensor rate, max tracking rate, mode switch and its rate.
-  - Pacing: mode (AAI to DDD) and rate response, then amplitude, pulse width, sensitivity and polarities per chamber.
+- Summary is compact: two lines (Battery, Mode; Lower, Upper rate) with no boxes, then the tests table, then an episode
+  summary (VHR, AHR, mode switch; counts with "new"). There is no Episodes tab: a badge on the Summary tab counts new
+  episodes, and tapping an episode type lists its episodes.
+- Tests are manual: each opens a setup (chamber, test mode, test rate; threshold also starting amplitude, pulse width,
+  step, beats per step, AV delay in dual modes) before Start; the threshold test steps down until the user taps
+  Capture lost.
+- Parameters: sections of tables, each value set in a pop-up **drum picker** (a spinning wheel); changed values wait
+  (amber) for Program or Undo.
+  - Pacing (first): mode, with the rate-responsive modes in the same list (AAI, AAIR, VVI, VVIR, DDD, DDDR, DDI, DDIR,
+    VDD, AOO, VOO, DOO; no separate rate-response line), then amplitude, pulse width, sensitivity and polarities per
+    chamber.
+  - Rates: lower rate, max sensor rate (R modes), max tracking rate, mode switch and its rate.
   - Timing: AV delays, refractory periods, blanking periods.
 
 ### 3. The live view: watching it work
