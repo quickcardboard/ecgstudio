@@ -44,8 +44,9 @@ clinical content in the checklist at the end.
 
 ### Decided after the mock-up (the author, 2026-12-14; mock-up https://claude.ai/artifact/4a4jUDuDMZWvQvXJqduHg6)
 
-- Where Devices lives: on phones, **Devices** is an item in the ••• menu (a bottom sheet: device cards, lead list,
-  Remove / Programmer / Done); on the desktop, a **Devices** tab after Conditions (Rhythm, Blocks, Ischemia, Conditions,
+- Where Devices lives: on phones and tablets, a **pacemaker button** beside the ••• menu (outline with no device; the
+  mode, e.g. DDD, in the accent colour once implanted) opens the Devices sheet (round 17; it replaced the ••• menu item
+  first planned); on the desktop, a **Devices** tab after Conditions (Rhythm, Blocks, Ischemia, Conditions,
   Devices, Learn).
 - Lead tips are **dragged** on the heart and snap to the nearest site (RA appendage, high lateral RA, low septal RA; RV
   apex, RV septum; CS branches). The programmer does not show lead position.
@@ -89,7 +90,7 @@ clinical content in the checklist at the end.
 
 - A tab after Conditions: device cards (Single chamber, Dual chamber; CRT-P, ICD, CRT-D, S-ICD later), the lead sites
   (also set by dragging the tips), "DDD 60, nominal" or "VVI 60, nominal", Remove, and a note that the programmer is in
-  the app. Reset removes the device. Phones: not yet (the author is considering a pacemaker button beside the ••• menu).
+  the app. Reset removes the device. Phones and tablets: the pacemaker button beside ••• (round 17).
 - The device runs in the simulation worker (`Sim.setDevice`, built at the first step). The reading names paced rhythms
   (atrial paced, AV sequential, atrial-sensed ventricular paced, ventricular paced, intermittent pacing); pacing pulses are
   not counted as PACs or PVCs; a mostly paced QRS is not read for bundle branch block; with DDD tracking the PR chip

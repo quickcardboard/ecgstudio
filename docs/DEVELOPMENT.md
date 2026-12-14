@@ -5016,3 +5016,20 @@ from white to grey as the camera presets moved round the heart.
   "Normal sinus rhythm" (inhibited); complete AV block + DDD: "Atrial-sensed ventricular paced rhythm", apex QRS 153 ms
   axis −59°, septum 148 ms +108°. `tools/devicecheck.js` 15 of 15.
 - Not yet: share links do not carry the device; the course and the tutorial ignore it.
+
+## claude/pacemaker round 17: the pacemaker button on phones and tablets; Learn in the ••• menu (2026-12-14)
+
+The author's choice: on touch layouts the header keeps two buttons, a **pacemaker button** and •••.
+- The pacemaker button (`#mDev`) is an outline icon with no device; once implanted it fills in the accent colour and
+  shows the mode (DDD or VVI). It opens the Devices sheet (cards, leads, Remove); tapping it again closes it.
+- Speed (1×) and pause moved from the header to the lower right of the heart view (`#mFloat`, a row under Shock /
+  Adenosine when those show). Hold-to-reset on pause and the speed chip behave as before.
+- Learn moved from the button on the heart into the ••• menu ("Learn: read this ECG", first item). The desktop keeps
+  its Learn tab (the desktop has no ••• menu); the desktop is otherwise unchanged (Devices tab beside Conditions).
+- On phones the 3D generator sits higher (top 10 px), clear of the header.
+- Help guide: one sentence the change made untrue was changed: "Learn button: top right of the heart; …" now reads
+  "Learn: in the ••• menu; …".
+- Sideways phones show the full 12-lead only (as before), so the button is not shown there.
+- Checked: iPhone 13 upright, iPad Mini both ways, desktop 1280×720 and 1440×900; `tools/devicecheck.js` 15/15; built
+  scripts parse.
+

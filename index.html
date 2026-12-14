@@ -515,7 +515,7 @@ body:not(.m) .toc .mo, body.m .toc .dk { display: none; }
    shows that view upright. A double-tap beside the heart fills the screen with
    it (body.fs-heart) above one live lead. */
 :root { --tabh: 56px; }
-.mctl, .mtabs, .mmenu, .leadmenu, .mscrub, .mlearn, .mfloat, .gbar, .fsbar, #cgroup, #cgroup2, .shead, .press, .live { display: none; }
+.mctl, .mtabs, .mmenu, .leadmenu, .mscrub, .mfloat, .gbar, .fsbar, #cgroup, #cgroup2, .shead, .press, .live { display: none; }
 body.m { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 body.m button { touch-action: manipulation; }
 body.m #c3d, body.m #ecgWrap, body.m .live, body.m #shead { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -525,7 +525,15 @@ body.m .brand h1 { font-size: 19px; }
 body.m .brand .logo { width: 26px; height: 26px; }
 body.m .brand span, body.m .simctl, body.m #btnShare, body.m #btnHelp, body.m #btnContact, body.m #btnAlpha { display: none; }
 body.m .mctl { display: flex; align-items: center; gap: 6px; }
-.mctl button { height: 38px; min-width: 42px; padding: 0 11px; border-radius: 19px; display: grid; place-items: center; }
+.mctl button, .mplayrow button { height: 38px; min-width: 42px; padding: 0 11px; border-radius: 19px; display: grid; place-items: center; }
+.mfloat .mplayrow button { min-width: 44px; height: 40px; padding: 0 12px; border-radius: 20px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+.mplayrow svg { width: 20px; height: 20px; fill: currentColor; }
+.mctl .mdev { display: flex; align-items: center; gap: 5px; padding: 0 10px; }
+.mctl .mdev svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.mctl .mdev.on svg .pcan, .mctl .mdev.on svg .phead { fill: currentColor; fill-opacity: 0.35; }
+.mdev.on { color: var(--accent); border-color: var(--accent); }
+.mdevmode { font: 600 12px/1 var(--font-data); }
+.mdevmode:empty { display: none; }
 .mctl svg { width: 20px; height: 20px; fill: currentColor; }
 .mspeed { font: 500 13px/1 var(--font-data); }
 .mplay { position: relative; overflow: hidden; }
@@ -547,14 +555,14 @@ body.m #divider, body.m .pane-head, body.m .hint, body.m .clock, body.m .strips,
 body.m .vinfo { left: 8px; bottom: 8px; max-width: calc(100% - 140px); }
 body.m .vtitle { font-size: 10.5px; padding: 4px 7px; }
 body.m .legend { font-size: 11px; gap: 8px; padding: 5px 8px; }
-body.m .mlearn { display: block; position: absolute; z-index: 3; top: 8px; right: 8px; padding: 8px 13px; font-size: 13px; background: var(--panel); color: var(--viewport-fg); border-color: var(--panel-line); border-radius: 17px; }
-body.m .mlearn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 body.m #controls .viewbar { position: static; display: flex; flex-wrap: wrap; height: auto; padding: 0; gap: 10px; background: none; border: 0; backdrop-filter: none; overflow: visible; }
 body.m #controls .viewbar .vcut { flex: 1 1 100%; max-width: none; }
 body.m #controls .viewbar .vgroup { flex: 1 1 100%; }
 body.m #controls .viewbar .vgroup > * { flex: 1; text-align: center; }
 body.m #controls .viewbar button, body.m #controls .viewbar .tog { padding: 10px 11px; font-size: 13px; }
-body.m .mfloat { display: flex; gap: 8px; position: absolute; z-index: 3; right: 8px; bottom: 8px; }
+body.m .mfloat { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; position: absolute; z-index: 3; right: 8px; bottom: 8px; }
+.mfrow { display: flex; gap: 8px; }
+.mfrow:not(:has(button:not([hidden]))) { display: none; }
 .mfloat button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 96px; padding: 11px 15px; font: 600 14px/1 var(--font-ui); text-align: center; border-radius: 21px; border: 0; box-shadow: 0 4px 14px rgba(0,0,0,0.35); }
 .mfloat .shock { background: #ffcc33; color: #1a1300; }
 .mfloat .adeno { background: #38c6e8; color: #04222b; }
@@ -713,8 +721,8 @@ body.m [data-tab="devices"]{display:none}
 .genIcon[hidden],.genPop[hidden]{display:none}
 .genPop{position:absolute;z-index:4;right:16px;top:158px;width:220px;background:var(--panel,#121d27);color:var(--panel-fg,#e3eaf0);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .genPop b{display:block;font-size:14px}
-body.m .genIcon{top:56px;right:12px;width:78px;height:68px}
-body.m .genPop{top:128px;right:10px}
+body.m .genIcon{top:10px;right:10px;width:78px;height:68px}
+body.m .genPop{top:84px;right:10px}
 </style>
 
 <div id="app">
@@ -743,12 +751,12 @@ body.m .genPop{top:128px;right:10px}
     <button id="btnHelp" type="button">Help</button>
     <a id="btnContact" class="hbtn" href="https://ecgstudio.app/contact/" target="_blank" rel="noopener">Contact</a>
     <div class="mctl" role="group" aria-label="Simulation">
-      <button type="button" id="mSpeed" class="mspeed" aria-label="Simulation speed: 1×. Tap to change">1×</button>
-      <button type="button" id="mPlay" class="mplay" aria-label="Pause. Hold to reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ir" d="M8 5l11 7-11 7z"/></svg></button>
+      <button type="button" id="mDev" class="mdev" aria-label="Pacemaker: none. Add a device"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pcan" d="M5 10.5h14v2.5c0 4.2-3.1 7-7 7s-7-2.8-7-7z"/><rect class="phead" x="8" y="6" width="11" height="4.5" rx="1.2"/><path class="plead" d="M8 7.2C5.5 7.2 4 5.6 3.2 3.5M8 9.2C5 9.2 3 7.8 2 6.2"/></svg><span class="mdevmode" id="mDevMode"></span></button>
       <button type="button" id="mMore" class="mmore" aria-label="More" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     </div>
   </header>
   <div class="mmenu" id="mMenu" role="menu" hidden>
+    <button type="button" role="menuitem" id="mLearnItem">Learn: read this ECG</button>
     <button type="button" role="menuitem" id="mShare">Share this scenario</button>
     <button type="button" role="menuitem" id="mPng">Save ECG image</button>
     <button type="button" role="menuitem" id="mHelp">Help</button>
@@ -907,10 +915,13 @@ body.m .genPop{top:128px;right:10px}
         </div>
       </div>
       <div class="rebuild" id="rebuildNote" hidden>Building the heart…</div>
-      <button type="button" class="mlearn" id="mLearn" aria-pressed="false">Learn</button>
       <div class="mfloat" id="mFloat">
-        <button type="button" id="mShock" class="shock" hidden>Shock</button>
-        <button type="button" id="mAdeno" class="adeno" hidden>Adenosine</button>
+        <div class="mfrow"><button type="button" id="mShock" class="shock" hidden>Shock</button>
+        <button type="button" id="mAdeno" class="adeno" hidden>Adenosine</button></div>
+        <div class="mfrow mplayrow" role="group" aria-label="Simulation">
+          <button type="button" id="mSpeed" class="mspeed" aria-label="Simulation speed: 1×. Tap to change">1×</button>
+          <button type="button" id="mPlay" class="mplay" aria-label="Pause. Hold to reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ir" d="M8 5l11 7-11 7z"/></svg></button>
+        </div>
       </div>
       <div class="mscrub" id="mScrub" hidden>
         <span class="sval" id="mScrubVal" aria-hidden="true">1 h</span>
@@ -1002,7 +1013,7 @@ body.m .genPop{top:128px;right:10px}
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (37c2573).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (7f40f24).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1021,7 +1032,7 @@ body.m .genPop{top:128px;right:10px}
             <li>Drag to rotate the heart and pinch to zoom.</li>
           </ul>
         </li>
-        <li><b>Learn button:</b> top right of the heart; explains the key features and pitfalls of the current ECG.</li>
+        <li><b>Learn:</b> in the <b>•••</b> menu; explains the key features and pitfalls of the current ECG.</li>
       </ul>
     </section>
     <section class="hpage" data-page="mpanel" hidden>
@@ -1047,7 +1058,7 @@ body.m .genPop{top:128px;right:10px}
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (37c2573).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (7f40f24).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -6699,6 +6710,7 @@ THE SOFTWARE.
   const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Later'], ['icd', 'ICD', 'Later'], ['crtd', 'CRT-D', 'Later'], ['sicd', 'S-ICD', 'Later']];
   function renderDevices() {
     const box = $('devCards'); if (!box) return; const d = ui.device;
+    const mb = $('mDev'); if (mb) { mb.classList.toggle('on', !!d); $('mDevMode').textContent = d ? devCfg(d).mode : ''; mb.setAttribute('aria-label', d ? `Pacemaker: ${DEV_TYPES[d.type].name.toLowerCase()}, ${devCfg(d).mode}. Devices` : 'Pacemaker: none. Add a device'); }
     box.innerHTML = DEV_CARDS.map(([id, n, sub]) => `<button type="button" data-dev="${id}" aria-pressed="${!!d && d.type === id}"${DEV_TYPES[id] ? '' : ' disabled'}>${n}<small>${sub}</small></button>`).join('');
     box.querySelectorAll('button[data-dev]').forEach((b) => b.addEventListener('click', () => setDevice(ui.device && ui.device.type === b.dataset.dev ? null : { type: b.dataset.dev })));
     const L = $('devLeads'); L.hidden = !d; $('devApp').hidden = !d;
@@ -8035,8 +8047,7 @@ THE SOFTWARE.
   function toggleControls(show) {
     const c = $('controls').classList.toggle('collapsed', show === undefined ? undefined : !show);
     for (const b of document.querySelectorAll('#tabs button, #mTabs button')) b.setAttribute('aria-selected', String(!c && b.dataset.tab === ui.tab));
-    const tb = document.querySelector(`#mTabs [data-tab="${ui.tab}"] span`); $('stitle').textContent = tb ? tb.textContent : ui.tab === 'learn' ? 'Learn' : '';
-    $('mLearn').setAttribute('aria-pressed', String(!c && ui.tab === 'learn'));
+    const tb = document.querySelector(`#mTabs [data-tab="${ui.tab}"] span`); $('stitle').textContent = tb ? tb.textContent : ui.tab === 'learn' ? 'Learn' : ui.tab === 'devices' ? 'Devices' : '';
     resize3D();
   }
   // tabs (top row of the heart view): the open tab also sets what a click on
@@ -10496,7 +10507,9 @@ body.only .chips { margin-top: 0; }
     $('mContact').addEventListener('click', () => { if (hasLayer('menu')) closeLayer('menu'); });   // (the link opens the contact page)
     $('mHelp').addEventListener('click', () => { showGuide(); swapLayer('menu', 'help', () => { $('guide').hidden = true; }); });
     // heart: view options, floating actions, live lead
-    $('mLearn').addEventListener('click', () => { if (sheetOpen() && ui.tab === 'learn') closeLayer('sheet'); else openSheet('learn'); });
+    $('mLearnItem').addEventListener('click', () => { closeLayer('menu'); openSheet('learn'); });   // (Learn: in the ••• menu, the author 2026-12-14)
+    // the pacemaker button (beside •••): the Devices sheet; its icon shows the device (outline: none; filled, with the mode)
+    $('mDev').addEventListener('click', () => { if (sheetOpen() && ui.tab === 'devices') closeLayer('sheet'); else openSheet('devices'); });
     $('mScrubR').addEventListener('input', (e) => {
       if (+e.target.value === +$('ischTime').value) return;
       $('ischTime').value = e.target.value; $('ischTime').dispatchEvent(new Event('input')); buzz(8);
