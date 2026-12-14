@@ -4972,3 +4972,10 @@ and the rate-responsive modes join the mode list (the rate-response line removed
   front of the heart.
 - Mock-up: Rates as one value (60/130) and AF burden (time in mode switch) in the summary's header; no badge on the tabs;
   the drum picker drags with a mouse; parameter sections fold, each with a line naming its contents.
+
+## claude/pacemaker round 13: the generator as a fixed icon, leads fading above the SVC (2026-12-14)
+
+The author's review of round 12: the generator in the chest lay in front of the heart in most views. Now a small fixed icon
+at the top right of the 3D view (`genIcon`, `#genIcon`; a generic rounded can, no brand), one lead stub per lead, clickable
+(for now a note with the device and lead sites; the programmer later). The leads start 30 mm up the SVC and fade out over
+their first 26 mm; the veins and the 3D generator are gone. The leads seen through the wall at 60% (40% was faint).

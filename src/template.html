@@ -523,6 +523,14 @@ html.inapp body:not(.m) header.top { margin: -10px calc(-1 * max(16px, var(--sa-
 html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !important; }
 .leadTipLabel{position:fixed;z-index:50;transform:translate(14px,-130%);pointer-events:none;background:rgba(11,19,26,.92);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:3px 8px;font:600 12px/1.3 system-ui,sans-serif;white-space:nowrap}
 .leadTipLabel[hidden]{display:none}
+.genIcon{position:absolute;z-index:3;right:22px;top:74px;width:58px;height:66px;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.genIcon svg{display:block;width:100%;height:100%;overflow:visible}
+.genIcon:hover{filter:drop-shadow(0 0 6px rgba(255,255,255,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.genIcon[hidden],.genPop[hidden]{display:none}
+.genPop{position:absolute;z-index:4;right:16px;top:146px;width:220px;background:var(--panel,#121d27);color:var(--panel-fg,#e3eaf0);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.genPop b{display:block;font-size:14px}
+body.m .genIcon{top:58px;right:14px;width:50px;height:58px}
+body.m .genPop{top:120px;right:10px}
 </style>
 
 <div id="app">
@@ -579,6 +587,8 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
         <button id="focus3d" type="button" title="Give the heart more room">Expand</button>
       </div>
       <div class="hint" id="hint">Drag to rotate · scroll to zoom</div>
+      <button type="button" class="genIcon" id="genIcon" hidden aria-label="Pacemaker"></button>
+      <div class="genPop" id="genPop" hidden></div>
 
       <div id="controls">
         <div class="shead" id="shead"><span class="grab" aria-hidden="true"></span><span class="stitle" id="stitle"></span><button type="button" class="sclose" id="sclose" aria-label="Close controls">✕</button></div>

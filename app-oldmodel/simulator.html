@@ -698,6 +698,14 @@ html.inapp body:not(.m) header.top { margin: -10px calc(-1 * max(16px, var(--sa-
 html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !important; }
 .leadTipLabel{position:fixed;z-index:50;transform:translate(14px,-130%);pointer-events:none;background:rgba(11,19,26,.92);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:3px 8px;font:600 12px/1.3 system-ui,sans-serif;white-space:nowrap}
 .leadTipLabel[hidden]{display:none}
+.genIcon{position:absolute;z-index:3;right:22px;top:74px;width:58px;height:66px;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.genIcon svg{display:block;width:100%;height:100%;overflow:visible}
+.genIcon:hover{filter:drop-shadow(0 0 6px rgba(255,255,255,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.genIcon[hidden],.genPop[hidden]{display:none}
+.genPop{position:absolute;z-index:4;right:16px;top:146px;width:220px;background:var(--panel,#121d27);color:var(--panel-fg,#e3eaf0);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.genPop b{display:block;font-size:14px}
+body.m .genIcon{top:58px;right:14px;width:50px;height:58px}
+body.m .genPop{top:120px;right:10px}
 </style>
 
 <div id="app">
@@ -756,6 +764,8 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
         <button id="focus3d" type="button" title="Give the heart more room">Expand</button>
       </div>
       <div class="hint" id="hint">Drag to rotate · scroll to zoom</div>
+      <button type="button" class="genIcon" id="genIcon" hidden aria-label="Pacemaker"></button>
+      <div class="genPop" id="genPop" hidden></div>
 
       <div id="controls">
         <div class="shead" id="shead"><span class="grab" aria-hidden="true"></span><span class="stitle" id="stitle"></span><button type="button" class="sclose" id="sclose" aria-label="Close controls">✕</button></div>
@@ -972,7 +982,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (f969c4f).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (70d72f0).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1017,7 +1027,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (f969c4f).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (70d72f0).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -6427,59 +6437,60 @@ THE SOFTWARE.
   }
 
 
-  // ---- pacemaker hardware (pacemaker module): the generator in the left infraclavicular pocket, its leads through the
-  // subclavian vein and the SVC into the RA and RV (the in-heart course: M.leadPath, through the blood). ui.device:
+  // ---- pacemaker hardware (pacemaker module): the generator as a fixed icon (genIcon), the leads in the heart from the SVC
+  // into the RA and RV (their course: M.leadPath, through the blood). ui.device:
   // null, or { type, leads: { A: site, V: site } } with sites of M.leadSites(). A lead's tip can be dragged to another site.
   const DEV_TYPES = { single: { name: 'Single chamber', leads: { V: 'rvApex' } }, dual: { name: 'Dual chamber', leads: { A: 'ra', V: 'rvApex' } } };
   const DEV_SITES = { A: ['ra', 'raLateral', 'raLowSeptal'], V: ['rvApex', 'rvSeptum'] };
   const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b };
-  // world (torso frame about the heart's centre) <-> model frame
-  const toWorld = (p) => { const R = M.rot, C = M.center, x = p[0] - C[0], y = p[1] - C[1], z = p[2] - C[2]; return [R[0] * x + R[1] * y + R[2] * z, R[3] * x + R[4] * y + R[5] * z, R[6] * x + R[7] * y + R[8] * z]; };
-  const toModel = (w) => { const R = M.rot, C = M.center; return [R[0] * w[0] + R[3] * w[1] + R[6] * w[2] + C[0], R[1] * w[0] + R[4] * w[1] + R[7] * w[2] + C[1], R[2] * w[0] + R[5] * w[1] + R[8] * w[2] + C[2]]; };
   function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
   function setDevice(d) {
     ui.device = d ? { type: d.type, leads: { ...DEV_TYPES[d.type].leads, ...(d.leads || {}) } } : null;
     buildDevice3D();
   }
-  function roundRect(w, h, r) {
-    const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
-    sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh;
-  }
   function buildDevice3D() {
-    if (g3.devGen) { disposeGroup(g3.devGen); disposeGroup(g3.devLeads); g3.devGen = g3.devLeads = null; }
-    g3.devTips = {};
-    const d = ui.device; if (!d || !g3.world) return;
-    // generator: 44 × 50 × 7 mm titanium can, a clear header on top, in the pocket below the left clavicle (the engine's
-    // unipolar reference, paceCan), its face toward the skin, tilted so the header points up and in toward the vein
-    const gen = g3.devGen = new THREE.Group(), C = M.center, can = M.P.paceCan; gen.name = 'devGen';
-    // (drawn 2–3 cm lower and further left than paceCan, the electrical reference 12 cm above the heart's centre, so that it
-    // shows in the views framed on the heart)
-    gen.position.set(can[0] - C[0] + 22, can[1] - C[1] - 26, can[2] - C[2] - 12); gen.rotation.set(-0.25, 0.45, 0.35);
-    const ex = (w, h, r, dpt) => { const g = new THREE.ExtrudeGeometry(roundRect(w, h, r), { depth: dpt, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 3, curveSegments: 10 }); g.translate(0, 0, -dpt / 2); return g; };
-    const body = new THREE.Mesh(ex(42, 44, 14, 4.6), new THREE.MeshPhongMaterial({ color: 0xb4bec8, specular: 0x9aa4ae, shininess: 70 }));
-    const head = new THREE.Mesh(ex(30, 11, 4, 4.6), new THREE.MeshPhongMaterial({ color: 0xd6ecf4, specular: 0xffffff, shininess: 90, transparent: true, opacity: 0.7 }));
-    head.position.y = 28.5; gen.add(body, head);
-    g3.world.add(gen);
+    if (g3.devLeads) { disposeGroup(g3.devLeads); g3.devLeads = null; }
+    g3.devTips = {}; genIcon();
+    const d = ui.device; if (!d || !g3.inner) return;
     g3.devLeads = new THREE.Group(); g3.inner.add(g3.devLeads);
     for (const ch of Object.keys(d.leads)) buildLead(ch);
   }
-  // one lead: header -> subclavian and brachiocephalic veins -> SVC (world points, by eye from the torso) -> M.leadPath
+  // the generator: a small fixed icon at the top right of the heart's view (it stays put as the heart turns), one lead
+  // stub per lead; a tap opens the programmer (the author, 2026-12-14: the leads in the heart need not reach it)
+  function genIcon() {
+    const b = $('genIcon'), d = ui.device; if (!b) return;
+    b.hidden = !d; $('genPop').hidden = true; if (!d) return;
+    const chs = Object.keys(d.leads), hex = (n) => '#' + n.toString(16).padStart(6, '0');
+    const stubs = chs.map((ch, i) => { const x = 24 + (i - (chs.length - 1) / 2) * 7; return `<path d="M${x} 20 C${x} 10 ${x - 6} 4 ${x - 16} -2" fill="none" stroke="url(#gl${ch})" stroke-width="3.2" stroke-linecap="round"/><linearGradient id="gl${ch}" x1="${x}" y1="20" x2="${x - 16}" y2="-2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#eef1f4"/><stop offset=".55" stop-color="${hex(LEAD_COL[ch])}"/><stop offset="1" stop-color="${hex(LEAD_COL[ch])}" stop-opacity="0"/></linearGradient>`; }).join('');
+    b.innerHTML = `<svg viewBox="0 0 58 66" aria-hidden="true"><defs><linearGradient id="gcan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".55" stop-color="#c3cbd2"/><stop offset="1" stop-color="#8d98a2"/></linearGradient></defs>${stubs}
+      <rect x="13" y="17" width="27" height="11" rx="3" fill="rgba(214,236,244,.75)" stroke="#9fb3bd" stroke-width="1"/>${chs.map((ch, i) => `<circle cx="${24 + (i - (chs.length - 1) / 2) * 7}" cy="22.5" r="2" fill="${hex(LEAD_COL[ch])}"/>`).join('')}
+      <path d="M5 31 Q5 26 10 26 H48 Q53 26 53 31 V40 C53 55 42 63 29 63 C16 63 5 55 5 40 Z" fill="url(#gcan)" stroke="#6f7b86" stroke-width="1"/>
+      <path d="M10 31 H48" stroke="rgba(255,255,255,.7)" stroke-width="1"/></svg>`;
+    b.setAttribute('aria-label', (DEV_TYPES[d.type].name) + ' pacemaker: programmer');
+    b.title = DEV_TYPES[d.type].name + ' pacemaker';
+  }
+  // one lead, in the heart only: from above the SVC (fading out as it leaves the heart) to its tip (M.leadPath)
   function buildLead(ch) {
     const d = ui.device, old = g3.devLeads.getObjectByName('lead' + ch); if (old) disposeGroup(old);
     const grp = new THREE.Group(); grp.name = 'lead' + ch; g3.devLeads.add(grp);
-    const gen = g3.devGen; gen.updateMatrix();
-    const port = (dx, dy) => new THREE.Vector3(dx, dy, 0).applyMatrix4(gen.matrix);   // (in the world group's frame)
-    const o = ch === 'A' ? 3 : -3, heart = M.leadPath(d.leads[ch]);
-    const svc = toWorld(heart[0]);
-    const outW = [port(o * 2, 30), port(o * 2, 40), port(o * 3, 52), [40 + o, 112, 40], [12 + o, 116, 28 + o * 0.5], [-12 + o * 0.6, 100, 20 + o * 0.5], [svc[0] + o * 0.4, svc[1] + 14, svc[2] + o * 0.3]];
-    const pts = outW.map((w) => new THREE.Vector3(...toModel(w.isVector3 ? [w.x, w.y, w.z] : w))).concat(heart.map((p) => new THREE.Vector3(...p)));
-    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), r = isM() ? 1.3 : 1.0, seg = pts.length * 8;
-    const geo = new THREE.TubeGeometry(curve, seg, r, 8, false);
-    grp.add(new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: 0xeef1f4, specular: 0x444444, shininess: 40 })));
-    const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xdfe6ec, transparent: true, opacity: 0.4, depthTest: false, depthWrite: false })); ghost.renderOrder = 9; grp.add(ghost);
+    const heart = M.leadPath(d.leads[ch]), o = ch === 'A' ? 1.6 : -1.6;
+    // up the SVC: 30 mm along the SVC's axis from where the path enters, the two leads side by side
+    const svcN = A.landmarks.SVC.n, up = new THREE.Vector3(-svcN[0], -svcN[1], -svcN[2]).normalize(), side = new THREE.Vector3(1, 0, 0).cross(up).normalize();
+    const p0 = new THREE.Vector3(...heart[0]).addScaledVector(side, o), top = [30, 20, 10].map((k) => p0.clone().addScaledVector(up, k));
+    const pts = top.concat(heart.map((p, i) => new THREE.Vector3(...p).addScaledVector(side, o * Math.max(0, 1 - i / 3))));
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), r = isM() ? 1.3 : 1.0, L = curve.getLength();
+    const fadeMm = 26, uF = fadeMm / L, body = new THREE.CatmullRomCurve3(curve.getSpacedPoints(Math.max(12, Math.round(L / 3))).filter((_, i, a) => i / (a.length - 1) >= uF - 1e-6), false, 'centripetal');
+    const mat = (op) => new THREE.MeshPhongMaterial({ color: 0xeef1f4, specular: 0x444444, shininess: 40, transparent: op < 1, opacity: op, depthWrite: op >= 1 });
+    const geo = new THREE.TubeGeometry(body, Math.round(L / 1.5), r, 8, false);
+    grp.add(new THREE.Mesh(geo, mat(1)));
+    const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xeef2f5, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false })); ghost.renderOrder = 9; grp.add(ghost);
+    // the fading end, in short pieces each fainter than the last
+    const nF = 6; for (let i = 0; i < nF; i++) {
+      const a = uF * i / nF, b2 = uF * (i + 1) / nF, seg = new THREE.CatmullRomCurve3([0, 0.5, 1].map((t) => curve.getPointAt(a + (b2 - a) * t)));
+      const m = new THREE.Mesh(new THREE.TubeGeometry(seg, 3, r, 8, false), mat((i + 0.5) / nF * 0.9)); m.renderOrder = 8; grp.add(m);
+    }
     // ring electrode 10 mm back from the tip, the tip electrode in the lead's colour
-    const L = curve.getLength(), uR = Math.max(0, 1 - (M.P.leadRingMm || 10) / L);
+    const uR = Math.max(0, 1 - (M.P.leadRingMm || 10) / L);
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.25, r * 1.25, 2.6, 12), new THREE.MeshPhongMaterial({ color: 0x8a949e, specular: 0xffffff, shininess: 90 }));
     ring.position.copy(curve.getPointAt(uR)); ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangentAt(uR)); grp.add(ring);
     const tr = isM() ? 3.2 : 2.4, col = LEAD_COL[ch];
@@ -6532,6 +6543,17 @@ THE SOFTWARE.
       if (ui.onDevice) ui.onDevice(ui.device);
     };
     canvas.addEventListener('pointerup', end, { capture: true }); canvas.addEventListener('pointercancel', end, { capture: true });
+  }
+  function initGenIcon() {
+    const b = $('genIcon'), pop = $('genPop'); if (!b) return;
+    b.addEventListener('click', () => {
+      if (ui.onGenerator) return ui.onGenerator(ui.device);
+      const d = ui.device; if (!d) return;
+      const names = Object.values(d.leads).map((k) => M.leadSites()[k].name).join(', ');
+      pop.innerHTML = `<b>${DEV_TYPES[d.type].name} pacemaker</b>${d.type === 'dual' ? 'DDD' : 'VVI'} 60, nominal settings<br>Leads: ${names}<br><span style="opacity:.7">The programmer opens here (in development).</span>`;
+      pop.hidden = !pop.hidden;
+    });
+    document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !b.contains(e.target)) pop.hidden = true; }, true);
   }
 
   function placeAPMarker() {
@@ -10245,7 +10267,7 @@ body.only .chips { margin-top: 0; }
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
-    initPicking(); initLeadDrag(); initTrackball(); initTwist(); updateActionNote();
+    initPicking(); initLeadDrag(); initGenIcon(); initTrackball(); initTwist(); updateActionNote();
     { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
     for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => cameraPreset(b.dataset.cam));
     $('cutDepth').addEventListener('input', (e) => setCut(+e.target.value));
