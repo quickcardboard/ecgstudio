@@ -31,10 +31,17 @@ const CASES = [
     expect: (r) => r.switched && near(r.vRate, 60, 3) },   // (the switch comes ~2 s after the device is on: before the strip)
   // (the spikes do not capture: the 32/min escape comes through, each sensed escape resets the VVI timer, and a spike follows it
   // 1 s later)
-  // (the atrial lead's far-field R, ~0.7 mV, peaks ~105 ms after a ventricular pulse: inside the nominal 150 ms PVAB; at 60 ms
-  // it is sensed in PVARP after every pulse (AR), the device counts two atrial events per cycle and switches mode)
-  { name: 'DDD, sinus 95, complete heart block, PVAB shortened to 60 ms: far-field R oversensing, inappropriate mode switch', sinus: 95, chb: true, dev: { mode: 'DDD', pvab: 60 },
+  // (the far-field R peaks ~105 ms after a ventricular pulse, inside the nominal 150 ms PVAB; at the appendage it is 0.39 mV,
+  // below the 0.5 mV sensitivity. A low septal atrial lead sees 2 mV: with PVAB 60 ms it is sensed in PVARP after every pulse
+  // (AR), the device counts two atrial events per cycle and switches mode)
+  { name: 'DDD, atrial lead low septal, PVAB 60 ms, sinus 95, complete heart block: far-field R oversensing, inappropriate mode switch', sinus: 95, chb: true, dev: { mode: 'DDD', aLead: 'raLowSeptal', pvab: 60 },
     expect: (r) => r.c.AR > 4 && r.anyMS },
+  { name: 'DDD, atrial lead in the appendage, PVAB 60 ms, sinus 95, complete heart block: far-field R below sensitivity, no oversensing', sinus: 95, chb: true, dev: { mode: 'DDD', pvab: 60 },
+    expect: (r) => r.c.AR === 0 && !r.anyMS },
+  { name: 'AAI 60, sinus 50, atrial lead on the lateral wall: atrial pacing at 60', sinus: 50, dev: { mode: 'AAI', aLead: 'raLateral' },
+    expect: (r) => near(r.vRate, 60, 2) && r.c.AP > 8 },
+  { name: 'AAI 60, sinus 50, atrial lead low septal: atrial pacing at 60 (P negative inferiorly)', sinus: 50, dev: { mode: 'AAI', aLead: 'raLowSeptal' },
+    expect: (r) => near(r.vRate, 60, 2) && r.c.AP > 8 },
   { name: 'VVI 60, output 0.5 V (threshold 0.75 V), complete heart block: loss of capture', sinus: 72, chb: true, dev: { mode: 'VVI', vOutput: { volts: 0.5, pw: 0.4 } },
     expect: (r) => r.c.VP >= 4 && r.captured === 0 && r.c.VS > 0 },
 ];

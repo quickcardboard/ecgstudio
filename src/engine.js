@@ -308,7 +308,7 @@
 
     // Automaticity (cycle lengths, ms)
     sinusRate: 72,
-    leadRingMm: 10, leadApexGapMm: 8, leadSeptumZ: 0.55, leadSeptumPvMm: [28, 36], paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75], egmGain: 0.0327, egmTipMm: 1.0,   // (pacemaker
+    leadRingMm: 10, leadApexGapMm: 8, leadRaGapMm: 15, leadSeptumZ: 0.55, leadSeptumPvMm: [28, 36], paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75], egmGain: 0.0327, egmTipMm: 1.0,   // (pacemaker
     // module: the ring 10 mm behind the tip; the spike's width (ms), its size in the largest lead (mm) at paceRefV volts, bipolar
     // and unipolar; the can's torso position)
     junctionalRate: 48,
@@ -1079,8 +1079,22 @@
       const mid = [0, 1, 2].map((a) => region.reduce((m, c) => m + A.p(c)[a], 0) / region.length);
       const rvSeptum = region.reduce((b, c) => { const q = A.p(c), d = Math.hypot(q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]); return !b || d < b.d ? { c, d } : b; }, null).c;
       const ra = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RA && this.kind[c] === KIND.ATRIAL && !this.seg[c] && (A.endo[c] & (1 << LAB.RA))) ra.push(c);   // (endocardial: the lead's tip faces the RA cavity; the appendage's outer tip had none beside it)
-      const raT = ra.map((c) => [c, T(c)]), yMax = Math.max(...raT.map(([, q]) => q[1])), yMin = Math.min(...raT.map(([, q]) => q[1]));
-      const raAppendage = raT.filter(([, q]) => q[1] > yMin + 0.6 * (yMax - yMin)).sort((a, b) => b[1][2] - a[1][2])[0][0];
+      const raT = ra.map((c) => [c, T(c)]), yMax = Math.max(...raT.map(([, q]) => q[1])), yMin = Math.min(...raT.map(([, q]) => q[1])), yAt = (f) => yMin + f * (yMax - yMin);
+      // (RA appendage: the most anterior cell of the upper RA at least leadRaGapMm from ventricular muscle. The far-field R on
+      // the atrial lead is set by how near the ventricles the tip is (after the sense filter, sinus rhythm: 11 mm 0.71 mV,
+      // 15 mm 0.39 mV with P 2.1 mV, 17 mm 0.31 mV with P 1.8 mV); the author, 2026-12-14: most patients do not have far-field
+      // sensing: below the nominal 0.5 mV)
+      const nearVent = (c, rmm) => { const r = Math.ceil(rmm / A.h), p = A.p(c); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) { const w = A.at(A.ii[c] + a, A.jj[c] + b, A.kk[c] + e); if (w < 0 || this.kind[w] !== KIND.VENT) continue; const q = A.p(w); if (Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < rmm) return true; } return false; };
+      const upper = raT.filter(([, q]) => q[1] > yAt(0.6)), upperOk = upper.filter(([c]) => !nearVent(c, P.leadRaGapMm));
+      const raAppendage = (upperOk.length ? upperOk : upper).sort((a, b) => b[1][2] - a[1][2])[0][0];
+      // (RA lateral wall: the rightmost cell at 90% of the RA's height, the high lateral wall: paced P upright inferiorly (II 2.2,
+      // aVF 1.1 mm); lower on the wall it turned negative (at 50–65%: II −1.3 to 0.5, III about −2 mm, a low atrial pattern).
+      // Low septal, near the
+      // tricuspid annulus: the cell at 10% of the RA's height nearest the annulus, toward the septum: paced P negative in II, III,
+      // aVF (−3.0, −1.9, −2.4 mm); at 40% it was positive inferiorly)
+      const raLateral = raT.filter(([, q]) => Math.abs(q[1] - yAt(0.9)) < 3).sort((a, b) => a[1][0] - b[1][0])[0][0];
+      const tvc = A.landmarks.TV.c, dTV = (c) => { const q = A.p(c); return Math.hypot(q[0] - tvc[0], q[1] - tvc[1], q[2] - tvc[2]); };
+      const raLowSeptal = raT.filter(([, q]) => Math.abs(q[1] - yAt(0.1)) < 0.05 * (yMax - yMin)).sort((a, b) => (dTV(a[0]) - 0.3 * a[1][0]) - (dTV(b[0]) - 0.3 * b[1][0]))[0][0];
       const ring = (tip, toward, lab) => {
         const p = A.p(tip), dir = sub(toward, p), L = Math.hypot(...dir), q = add(p, mul(dir, (P.leadRingMm || 10) / L));
         return A.nearest(q, (c) => A.label[c] === lab && !!this.kind[c] && c !== tip);
@@ -1088,6 +1102,8 @@
       const tv = A.landmarks.TV.c, svc = A.landmarks.SVC.c;
       this._leadSites = {
         ra: { tip: raAppendage, ring: ring(raAppendage, svc, LAB.RA), chamber: 'atrium', name: 'RA appendage' },
+        raLateral: { tip: raLateral, ring: ring(raLateral, svc, LAB.RA), chamber: 'atrium', name: 'RA lateral wall' },
+        raLowSeptal: { tip: raLowSeptal, ring: ring(raLowSeptal, svc, LAB.RA), chamber: 'atrium', name: 'RA low septum' },
         rvApex: { tip: rvApex, ring: ring(rvApex, tv, LAB.RV), chamber: 'ventricle', name: 'RV apex' },
         rvSeptum: { tip: rvSeptum, ring: ring(rvSeptum, tv, LAB.RV), chamber: 'ventricle', name: 'RV septum' },
       };

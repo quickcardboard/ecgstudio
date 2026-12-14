@@ -4903,3 +4903,22 @@ control later in the simulator and Training (`docs/PACEMAKER_PLAN.md`).
   PVARP after every pulse (AR), the device counts two atrial events per cycle and switches mode (on and off: in DDI the paced
   rate falls to 60, so does the count). Items carry the EGMs (500 Hz). **12 of 12 pass.**
 - Cost: the device's two EGMs add ~70% to the simulation's time (Node: 220 → 380 ms per simulated second).
+
+## claude/pacemaker round 7: atrial lead positions; far-field R follows the lead's position (2026-12-14)
+
+The author: blanking values fine; far-field sensing is not in every patient: should it be a toggle or random? Measured (sinus
+rhythm, after the sense filter): the far-field R on the atrial lead is set by the tip's distance from ventricular muscle
+(appendage 11 mm 0.71 mV; high lateral wall 30 mm 0.05 mV; high septum 13 mm 0.85 mV; low septum 4 mm 2 mV). The author chose
+lead position, not a toggle:
+- RA appendage (default `ra`): the most anterior upper RA cell at least `leadRaGapMm` (15) from ventricular muscle: P 3.0 mV,
+  far-field R 0.39 mV (below the nominal 0.5 mV: not sensed). Paced P: II 1.5, aVF 1.2 mm.
+- RA high lateral wall (`raLateral`): the rightmost cell at 90% of the RA's height: far-field R 0.03 mV; paced P upright
+  inferiorly (II 2.2, aVF 1.1 mm). Lower on the lateral wall (50–65%) the paced P was negative inferiorly: not used.
+- RA low septum near the tricuspid annulus (`raLowSeptal`): at 10% of the RA's height: P 0.94 mV, far-field R 0.58 mV; paced
+  P negative in II, III, aVF (−3.0, −1.9, −2.4 mm; at 40% it was positive).
+- `tools/devicecheck.js`, 15 cases, **15 of 15 pass**: the far-field case now uses the low septal lead (PVAB 60 ms: AR after
+  every pulse, inappropriate mode switch); the same settings with the appendage lead give no oversensing; AAI from the lateral
+  wall and from the low septum (its far-field R sensed in the atrial refractory period, AR). AAI from the appendage no longer
+  marks AR.
+- Seen on the low septal lead's EGM (display, unfiltered): a large far-field T (the ventricle 4 mm away); the sense filter
+  removes it.
