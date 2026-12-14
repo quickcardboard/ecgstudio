@@ -4803,3 +4803,20 @@ ventricular 32 bpm" (a run with more 3:1 gives ~24/min). An escape pacemaker fir
 The author: the pacemaker module is built on a branch of its own, `claude/pacemaker` (cut from `milestone-1`, with the plan
 `docs/PACEMAKER_PLAN.md` from `claude/gracious-knuth-iadqwl`), and is merged only when finished; usual Training and engine
 fixes continue on `milestone-1` meanwhile. Handoff updated.
+
+## claude/pacemaker round 1: phase 1, step 1: lead sites, pacing pulses and spikes (2026-12-14)
+
+The pacemaker module starts with paced morphology, for the author's review before any timing or programmer work.
+- Engine: `M.leadSites()` finds the lead tips and rings: RA appendage (the most anterior part of the upper right atrium,
+  ~45 mm in front of the SVC, 39 mm from the sinus node), RV apex (the most apical RV endocardial cell), RV mid septum (an RV
+  endocardial cell on the septal surface at mid level, 37 mm from the apex); the ring 10 mm back along the lead (toward the
+  tricuspid valve, or the SVC for the RA lead), the nearest cell of the same chamber standing in for it. `S.pace(site,
+  { unipolar })` stimulates at the tip and records the pulse.
+- The spike: the pulse as a current dipole in the torso frame, from the tip (cathode) toward the ring (bipolar) or the can
+  (unipolar; `paceCan`, the left infraclavicular pocket), projected as the heart vector is (Einthoven for the limb leads,
+  each chest lead's direction for V1–V6), 4 ms wide so a 250 Hz strip shows it. A first try through the cells' lead weights
+  gave nothing visible and then unphysical sizes (they describe a cell's own sources, not a point potential). Gains: bipolar
+  1–3 mm, unipolar 15–21 mm (negative in II, III, aVF from the RV).
+- `tools/pacedecg.js`: six review ECGs (VVI 60 RV apex bipolar and unipolar, VVI 60 RV septum, AAI 60 RA appendage, DDD 60 AV
+  paced, DDD tracking sinus 80), timing by a simple loop. RV apex: LBBB-like, QS V1–V4, deep negative inferior leads
+  (superior axis), discordant T; RV septum: inferior leads no longer deeply negative, V5–V6 positive, notched I.

@@ -308,6 +308,8 @@
 
     // Automaticity (cycle lengths, ms)
     sinusRate: 72,
+    leadRingMm: 10, paceSpikeMs: 4, paceSpikeBi: 0.03, paceSpikeUni: 0.015, paceCan: [70, 110, 75],   // (pacemaker module: the ring
+    // 10 mm behind the tip; the spike's width (ms) and gains (mV per mm of tip–ring or tip–can dipole); the can's torso position)
     junctionalRate: 48,
     escapeSuppression: 1.5,   // (partial-block escapes, simulator: the first escape interval after conducted beats, × the escape cycle)
     ventEscapeRate: 32,
@@ -1050,6 +1052,34 @@
     // Accessory pathway endpoints: the ventricular voxel on the AV ring in the
     // named direction from the valve centre (torso frame), and the nearest
     // voxel of the atrium across the ring.
+    // ---- Pacing lead sites (pacemaker module, phase 1) ----------------------
+    // Tip and ring cells of the transvenous leads: RA appendage (the most anterior part of the upper right atrium), RV apex (the
+    // most apical RV endocardial cell), RV mid septum (an RV endocardial cell on the septal surface, mid level). The ring sits
+    // ringMm back along the lead: toward the tricuspid valve for the RV leads, toward the SVC for the RA lead; the nearest cell
+    // of the same chamber stands in for it (the ring itself lies in the blood).
+    leadSites() {
+      if (this._leadSites) return this._leadSites;
+      const A = this.A, P = this.P, T = (c) => this.toTorso(A.p(c));
+      const near = (c, lab, rmm) => { const r = Math.ceil(rmm / A.h); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) { if (a * a + b * b + e * e > r * r) continue; const w = A.at(A.ii[c] + a, A.jj[c] + b, A.kk[c] + e); if (w >= 0 && A.label[w] === lab) return true; } return false; };
+      const rvEndo = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RV && A.endo[c] && this.kind[c] === KIND.VENT) rvEndo.push(c);
+      const rvApex = rvEndo.reduce((b, c) => (A.zuvc[c] < A.zuvc[b] ? c : b), rvEndo[0]);
+      const rvSeptum = rvEndo.filter((c) => near(c, LAB.LV, 12)).sort((x, y) => Math.abs(A.zuvc[x] - 0.5) - Math.abs(A.zuvc[y] - 0.5))[0];
+      const ra = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RA && this.kind[c] === KIND.ATRIAL && !this.seg[c]) ra.push(c);
+      const raT = ra.map((c) => [c, T(c)]), yMax = Math.max(...raT.map(([, q]) => q[1])), yMin = Math.min(...raT.map(([, q]) => q[1]));
+      const raAppendage = raT.filter(([, q]) => q[1] > yMin + 0.6 * (yMax - yMin)).sort((a, b) => b[1][2] - a[1][2])[0][0];
+      const ring = (tip, toward, lab) => {
+        const p = A.p(tip), dir = sub(toward, p), L = Math.hypot(...dir), q = add(p, mul(dir, (P.leadRingMm || 10) / L));
+        return A.nearest(q, (c) => A.label[c] === lab && !!this.kind[c] && c !== tip);
+      };
+      const tv = A.landmarks.TV.c, svc = A.landmarks.SVC.c;
+      this._leadSites = {
+        ra: { tip: raAppendage, ring: ring(raAppendage, svc, LAB.RA), chamber: 'atrium', name: 'RA appendage' },
+        rvApex: { tip: rvApex, ring: ring(rvApex, tv, LAB.RV), chamber: 'ventricle', name: 'RV apex' },
+        rvSeptum: { tip: rvSeptum, ring: ring(rvSeptum, tv, LAB.RV), chamber: 'ventricle', name: 'RV septum' },
+      };
+      return this._leadSites;
+    }
+
     accessorySite(loc) {
       this._apSites = this._apSites || {};
       if (this._apSites[loc]) return this._apSites[loc];
@@ -2672,6 +2702,15 @@
     giveAdenosine() { this.adenosine = { start: this.t + this.P.adenosineDelay, end: this.t + this.P.adenosineDelay + this.P.adenosineBlock }; this.rhythmChangedAt = this.adenosine.start; }
 
     // a stimulus delivered at a set (future) time; refractory tissue ignores it
+    // a pacing pulse from a lead (pacemaker module): the stimulus at the tip (captures unless refractory or blocked) and its
+    // spike on the ECG. site: a leadSites() key or { tip, ring }; opts.unipolar: tip to can (a large spike), else tip to ring
+    pace(site, opts = {}) {
+      const s = typeof site === 'string' ? this.M.leadSites()[site] : site, t = Math.max(opts.time || this.t, this.t);
+      const rec = this.stimulate(s.tip, t); rec.paced = true;
+      (this.paceSpikes = this.paceSpikes || []).push({ t, tip: s.tip, ring: s.ring, unipolar: !!opts.unipolar, amp: opts.amp || 1 });
+      if (this.paceSpikes.length > 8) this.paceSpikes.shift();
+      return rec;
+    }
     stimulateAt(c, time) { (this.timedStims = this.timedStims || []).push({ c, time: Math.round(time) }); }
     // time of the next sinus discharge
     nextSinus() { const pm = this.pacemakers.find((p) => p.name === 'sinus'); return pm ? Math.max(this.t, this.tAct[pm.cell] + pm.cl) : this.t; }
@@ -3155,6 +3194,20 @@
       if (this._vfG === undefined) this._vfG = 1;
       if (this._vfG !== gT) { this._vfG += (gT - this._vfG) / 500; if (Math.abs(this._vfG - gT) < 1e-4) this._vfG = gT; }
       if (this._vfG !== 1) for (let k = 0; k < 12; k++) L[k] *= this._vfG;
+      // pacing spikes (pacemaker module): the pulse as a current dipole in the torso frame, from the lead tip to the ring
+      // (bipolar, ~10 mm) or to the can in the left infraclavicular pocket (unipolar), projected as the heart vector is:
+      // Einthoven's axes for the limb leads, each chest lead's direction for V1–V6; paceSpikeMs long, so a 250 Hz strip
+      // shows it
+      if (this.paceSpikes && this.paceSpikes.length) {
+        const P = this.P, M = this.M, dir = M.leadDir;
+        for (const sp of this.paceSpikes) {
+          if (t < sp.t || t >= sp.t + P.paceSpikeMs) continue;
+          if (!sp.p) { const tip = M.toTorso(M.A.p(sp.tip)), ref = sp.unipolar ? P.paceCan : M.toTorso(M.A.p(sp.ring)), k = (sp.unipolar ? P.paceSpikeUni : P.paceSpikeBi) * sp.amp; sp.p = [0, 1, 2].map((a) => k * (ref[a] - tip[a])); }   // (the tip is the cathode, the ring or can the anode: the dipole points from the tip to it)
+          const [px, py] = sp.p, d = [px, 0.5 * px - 0.8660254 * py];
+          L[0] += d[0]; L[1] += d[1]; L[2] += d[1] - d[0]; L[3] += -(d[0] + d[1]) / 2; L[4] += (d[0] - (d[1] - d[0])) / 2; L[5] += (d[1] + (d[1] - d[0])) / 2;
+          for (let k = 0; k < 6; k++) L[6 + k] += sp.p[0] * dir[k][0] + sp.p[1] * dir[k][1] + sp.p[2] * dir[k][2];
+        }
+      }
       for (const f of this.listeners) f(t, L);
     }
 
