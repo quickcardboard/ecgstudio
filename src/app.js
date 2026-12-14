@@ -764,24 +764,74 @@
   }
   function buildDevice3D() {
     if (g3.devLeads) { disposeGroup(g3.devLeads); g3.devLeads = null; }
-    g3.devTips = {}; genIcon();
-    const d = ui.device; if (!d || !g3.inner) return;
+    if (g3.devGen) { disposeGroup(g3.devGen); g3.devGen = null; }
+    g3.devTips = {};
+    const d = ui.device, b = $('genIcon'); if (b) { b.hidden = !d; $('genPop').hidden = true; }
+    if (!d || !g3.inner) return;
+    if (b) { b.setAttribute('aria-label', DEV_TYPES[d.type].name + ' pacemaker: programmer'); b.title = DEV_TYPES[d.type].name + ' pacemaker'; }
     g3.devLeads = new THREE.Group(); g3.inner.add(g3.devLeads);
     for (const ch of Object.keys(d.leads)) buildLead(ch);
+    buildGen(Object.keys(d.leads));
   }
-  // the generator: a small fixed icon at the top right of the heart's view (it stays put as the heart turns), one lead
-  // stub per lead; a tap opens the programmer (the author, 2026-12-14: the leads in the heart need not reach it)
-  function genIcon() {
-    const b = $('genIcon'), d = ui.device; if (!b) return;
-    b.hidden = !d; $('genPop').hidden = true; if (!d) return;
-    const chs = Object.keys(d.leads), hex = (n) => '#' + n.toString(16).padStart(6, '0');
-    const stubs = chs.map((ch, i) => { const x = 24 + (i - (chs.length - 1) / 2) * 7; return `<path d="M${x} 20 C${x} 10 ${x - 6} 4 ${x - 16} -2" fill="none" stroke="url(#gl${ch})" stroke-width="3.2" stroke-linecap="round"/><linearGradient id="gl${ch}" x1="${x}" y1="20" x2="${x - 16}" y2="-2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#eef1f4"/><stop offset=".55" stop-color="${hex(LEAD_COL[ch])}"/><stop offset="1" stop-color="${hex(LEAD_COL[ch])}" stop-opacity="0"/></linearGradient>`; }).join('');
-    b.innerHTML = `<svg viewBox="0 0 58 66" aria-hidden="true"><defs><linearGradient id="gcan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".55" stop-color="#c3cbd2"/><stop offset="1" stop-color="#8d98a2"/></linearGradient></defs>${stubs}
-      <rect x="13" y="17" width="27" height="11" rx="3" fill="rgba(214,236,244,.75)" stroke="#9fb3bd" stroke-width="1"/>${chs.map((ch, i) => `<circle cx="${24 + (i - (chs.length - 1) / 2) * 7}" cy="22.5" r="2" fill="${hex(LEAD_COL[ch])}"/>`).join('')}
-      <path d="M5 31 Q5 26 10 26 H48 Q53 26 53 31 V40 C53 55 42 63 29 63 C16 63 5 55 5 40 Z" fill="url(#gcan)" stroke="#6f7b86" stroke-width="1"/>
-      <path d="M10 31 H48" stroke="rgba(255,255,255,.7)" stroke-width="1"/></svg>`;
-    b.setAttribute('aria-label', (DEV_TYPES[d.type].name) + ' pacemaker: programmer');
-    b.title = DEV_TYPES[d.type].name + ' pacemaker';
+  // the generator (the author, 2026-12-14): a 3D model fixed at the top right of the heart's view (it rides with the camera,
+  // so it stays put as the heart turns and zooms), drawn under the same lights as the heart. A rounded can (a flat top, a
+  // round bottom), a clear header on top, the leads leaving the header's side and fading out. Not joined to the leads in
+  // the heart; the button #genIcon over it opens the programmer. Model units: mm, about 50 × 46 × 7.
+  // a matcap (a lit sphere painted on a canvas): the generator keeps one look whichever way the camera faces the scene's lights
+  function matcap(base, hi, lo) {
+    if (!g3.matcaps) g3.matcaps = {}; const key = base + hi + lo; if (g3.matcaps[key]) return g3.matcaps[key];
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+    let g = x.createRadialGradient(50, 46, 2, 70, 72, 70); g.addColorStop(0, hi); g.addColorStop(0.3, base); g.addColorStop(0.75, lo); g.addColorStop(1, lo);
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    g = x.createRadialGradient(42, 34, 0, 42, 34, 22); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);   // (the highlight)
+    g = x.createLinearGradient(0, 96, 0, 128); g.addColorStop(0, 'rgba(160,190,220,0)'); g.addColorStop(1, 'rgba(160,190,220,.35)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);   // (a cool rim from below)
+    const t = new THREE.CanvasTexture(cv); return (g3.matcaps[key] = t);
+  }
+  function buildGen(chs) {
+    const gen = g3.devGen = new THREE.Group(), body = new THREE.Group(); gen.add(body);
+    const sh = new THREE.Shape(), W = 25, top = 12, rC = 8;   // (half-width, top edge height, top corner radius; the bottom a half-ellipse)
+    sh.moveTo(-W + rC, top); sh.lineTo(W - rC, top); sh.quadraticCurveTo(W, top, W, top - rC); sh.lineTo(W, -2);
+    sh.absellipse(0, -2, W, 22, 0, -Math.PI, true); sh.lineTo(-W, top - rC); sh.quadraticCurveTo(-W, top, -W + rC, top);
+    const canG = new THREE.ExtrudeGeometry(sh, { depth: 3.6, bevelEnabled: true, bevelThickness: 1.8, bevelSize: 1.8, bevelSegments: 5, curveSegments: 28 }); canG.translate(0, 0, -1.8);
+    { // (the faces shaded as a shallow dome, as a real can is a little convex: their normals lean out toward the rim)
+      const P = canG.attributes.position, N = canG.attributes.normal;
+      for (let i = 0; i < P.count; i++) { const nz = N.getZ(i); if (Math.abs(nz) < 0.99) continue; const v = new THREE.Vector3(P.getX(i) / W * 0.55, (P.getY(i) + 6) / 24 * 0.55, Math.sign(nz)).normalize(); N.setXYZ(i, v.x, v.y, v.z); }
+      N.needsUpdate = true;
+    }
+    body.add(new THREE.Mesh(canG, new THREE.MeshMatcapMaterial({ matcap: matcap('#b9c1c8', '#f4f6f8', '#5d6770') })));
+    const hs = new THREE.Shape(), hw = 17, hh = 10, hr = 3; hs.moveTo(-hw + hr, 0); hs.lineTo(hw - hr, 0); hs.quadraticCurveTo(hw, 0, hw, hr); hs.lineTo(hw, hh - hr); hs.quadraticCurveTo(hw, hh, hw - hr, hh); hs.lineTo(-hw + hr, hh); hs.quadraticCurveTo(-hw, hh, -hw, hh - hr); hs.lineTo(-hw, hr); hs.quadraticCurveTo(-hw, 0, -hw + hr, 0);
+    const hG = new THREE.ExtrudeGeometry(hs, { depth: 4.4, bevelEnabled: true, bevelThickness: 1.4, bevelSize: 1.2, bevelSegments: 3, curveSegments: 8 }); hG.translate(-3, top + 0.4, -2.2);
+    const header = new THREE.Mesh(hG, new THREE.MeshMatcapMaterial({ matcap: matcap('#cfe4ec', '#ffffff', '#7f98a4'), transparent: true, opacity: 0.6, depthWrite: false }));
+    header.renderOrder = 2; body.add(header);
+    // lead bores along the header (from its left side), a coloured seal at each bore, the leads leaving to the left
+    const n = chs.length;
+    chs.forEach((ch, i) => {
+      const y = top + 0.4 + hh / 2 + (n > 1 ? (i - (n - 1) / 2) * 4.2 : 0), z = 0, col = LEAD_COL[ch], r = 1.15;
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 22, 10), new THREE.MeshMatcapMaterial({ matcap: matcap('#9aa4ad', '#eef2f5', '#4d5861') }));
+      pin.rotation.z = Math.PI / 2; pin.position.set(-5, y, z); body.add(pin);
+      const seal = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.45, r * 1.45, 3, 14), new THREE.MeshMatcapMaterial({ color: col, matcap: matcap('#c8c8c8', '#ffffff', '#6a6a6a') }));
+      seal.rotation.z = Math.PI / 2; seal.position.set(-hw - 3.5, y, z); body.add(seal);
+      // the lead out of the side: a little way left, then curving down and away, fading
+      const k = i - (n - 1) / 2, curve = new THREE.CatmullRomCurve3([[-hw - 5, y, z], [-hw - 14, y + 0.5, z + 1], [-hw - 24 - k * 3, y - 4, z + 2], [-hw - 31 - k * 5, y - 14, z + 2], [-hw - 33 - k * 6, y - 26, z + 1]].map((p) => new THREE.Vector3(...p)));
+      const nF = 8; for (let s2 = 0; s2 < nF; s2++) {
+        const a = s2 / nF, b2 = (s2 + 1) / nF, op = s2 < 3 ? 1 : 1 - (s2 - 2) / (nF - 2);
+        const seg = new THREE.CatmullRomCurve3([0, 0.5, 1].map((t) => curve.getPointAt(a + (b2 - a) * t)));
+        const m = new THREE.Mesh(new THREE.TubeGeometry(seg, 4, r, 10, false), new THREE.MeshMatcapMaterial({ matcap: matcap('#dde3e8', '#ffffff', '#7d8892'), transparent: op < 1, opacity: op, depthWrite: op >= 1 }));
+        body.add(m);
+      }
+    });
+    body.position.set(11, -1, 0); body.rotation.set(0.3, -0.62, 0.1);   // (centred on its button with the leads; turned to show its edge and the header)
+    g3.camera.add(gen); if (!g3.camera.parent) g3.scene.add(g3.camera);
+    placeGen();
+  }
+  // keep the generator under its button: the button's centre, 160 mm in front of the camera, its height matching
+  function placeGen() {
+    const gen = g3.devGen, b = $('genIcon'); if (!gen || !b || b.hidden) return;
+    const c = $('c3d').getBoundingClientRect(), r = b.getBoundingClientRect(); if (!c.width || !r.width) return;
+    const D = 160, cam = g3.camera, th = Math.tan(cam.fov * Math.PI / 360), hW = 2 * D * th;   // (the view's height in mm at D)
+    const nx = ((r.left + r.width / 2 - c.left) / c.width) * 2 - 1, ny = 1 - ((r.top + r.height / 2 - c.top) / c.height) * 2;
+    gen.position.set(nx * D * th * cam.aspect, ny * D * th, -D);
+    const s = (r.height / c.height) * hW / 68; gen.scale.setScalar(s);
   }
   // one lead, in the heart only: from above the SVC (fading out as it leaves the heart) to its tip (M.leadPath)
   function buildLead(ch) {
@@ -1560,6 +1610,7 @@
     // paused (a lesson's freeze frame, a question): the colours are sent again only when the time moved, the cut moved,
     // or every 250 ms (a tint or a condition shows within that); the camera still turns every frame
     const now = performance.now();
+    placeGen();
     if (ui.paused && S.t === g3.colT && !g3.planeDirty && now - (g3.colAt || 0) < 250) { g3.controls.update(); rollView(); g3.renderer.render(g3.scene, g3.camera); updateOverlays(); return; }
     g3.colT = S.t; g3.colAt = now;
     const t = S.t, vc = g3.voxCol;

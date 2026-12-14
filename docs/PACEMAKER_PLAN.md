@@ -71,11 +71,12 @@ clinical content in the checklist at the end.
   - Rates: lower rate, max sensor rate (R modes), max tracking rate, mode switch and its rate.
   - Timing: AV delays, refractory periods, blanking periods.
 
-### 3D hardware (claude/pacemaker rounds 12–13)
+### 3D hardware (claude/pacemaker rounds 12–14)
 
-- The generator is a small fixed icon at the top right of the heart's view (the author, 2026-12-14): a rounded can with a
-  clear header, one coloured lead stub per lead; it stays put as the heart turns, and a tap opens the programmer. It is
-  not joined to the leads in the heart.
+- The generator is a small 3D model fixed at the top right of the heart's view (the author, 2026-12-14): a rounded can (flat
+  top, round bottom) with a clear header, the leads leaving the header's side (a coloured seal at each bore) and fading
+  out. It rides with the camera, so it stays put as the heart turns or zooms, and is shaded with its own matcap so it looks
+  the same from every side; a tap opens the programmer. It is not joined to the leads in the heart.
 - The leads are drawn in the heart only: from above the SVC, where they fade out, through the blood of the RA and RV
   (`Model.leadPath`: a shortest path through the cavities kept toward their middle, smoothed). Each has a ring electrode
   10 mm back and a coloured tip (A blue, V red), shown through the heart wall.

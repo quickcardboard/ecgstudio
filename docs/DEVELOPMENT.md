@@ -4979,3 +4979,12 @@ The author's review of round 12: the generator in the chest lay in front of the 
 at the top right of the 3D view (`genIcon`, `#genIcon`; a generic rounded can, no brand), one lead stub per lead, clickable
 (for now a note with the device and lead sites; the programmer later). The leads start 30 mm up the SVC and fade out over
 their first 26 mm; the veins and the 3D generator are gone. The leads seen through the wall at 60% (40% was faint).
+
+## claude/pacemaker round 14: the generator as a 3D model (2026-12-14)
+
+The author: the icon should be 3D, to match the heart, with the leads out of the side as on a real pacemaker. `buildGen`:
+an extruded can (flat top, half-ellipse bottom, bevelled; its faces' normals leaning outward so they shade as a shallow
+dome), a clear header, a connector pin per lead with a coloured seal at the bore, the leads out of the header's left side
+curving down and fading. A child of the camera, placed each frame under the button `#genIcon` (`placeGen`: 160 mm in
+front, scaled to the button's height). Shaded by matcaps drawn on a canvas (`matcap`): under the scene's lights it went
+from white to grey as the camera presets moved round the heart.
