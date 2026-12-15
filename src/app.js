@@ -827,8 +827,9 @@
     header.renderOrder = 2; body.add(header);
     // lead bores along the header (from its left side), a coloured seal at each bore, the leads leaving to the left
     const n = chs.length;
+    // the first lead (atrial, blue) in the top bore, the ventricular lead below it
     chs.forEach((ch, i) => {
-      const y = top + 0.4 + hh / 2 + (n > 1 ? (i - (n - 1) / 2) * 4.2 : 0), z = 0, col = LEAD_COL[ch], r = 1.15;
+      const y = top + 0.4 + hh / 2 + (n > 1 ? ((n - 1) / 2 - i) * 4.2 : 0), z = 0, col = LEAD_COL[ch], r = 1.15;
       const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 22, 10), new THREE.MeshMatcapMaterial({ matcap: matcap('#9aa4ad', '#eef2f5', '#4d5861') }));
       pin.rotation.z = Math.PI / 2; pin.position.set(HX, y, z); body.add(pin);
       const seal = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.45, r * 1.45, 3, 14), new THREE.MeshMatcapMaterial({ color: col, matcap: matcap('#c8c8c8', '#ffffff', '#6a6a6a') }));

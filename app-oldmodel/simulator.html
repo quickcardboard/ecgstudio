@@ -1013,7 +1013,7 @@ body.m .genPop{top:84px;right:10px}
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (7f40f24).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (d96af22).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1058,7 +1058,7 @@ body.m .genPop{top:84px;right:10px}
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-14 (7f40f24).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (d96af22).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -6769,8 +6769,9 @@ THE SOFTWARE.
     header.renderOrder = 2; body.add(header);
     // lead bores along the header (from its left side), a coloured seal at each bore, the leads leaving to the left
     const n = chs.length;
+    // the first lead (atrial, blue) in the top bore, the ventricular lead below it
     chs.forEach((ch, i) => {
-      const y = top + 0.4 + hh / 2 + (n > 1 ? (i - (n - 1) / 2) * 4.2 : 0), z = 0, col = LEAD_COL[ch], r = 1.15;
+      const y = top + 0.4 + hh / 2 + (n > 1 ? ((n - 1) / 2 - i) * 4.2 : 0), z = 0, col = LEAD_COL[ch], r = 1.15;
       const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 22, 10), new THREE.MeshMatcapMaterial({ matcap: matcap('#9aa4ad', '#eef2f5', '#4d5861') }));
       pin.rotation.z = Math.PI / 2; pin.position.set(HX, y, z); body.add(pin);
       const seal = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.45, r * 1.45, 3, 14), new THREE.MeshMatcapMaterial({ color: col, matcap: matcap('#c8c8c8', '#ffffff', '#6a6a6a') }));

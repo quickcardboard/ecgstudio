@@ -5033,3 +5033,8 @@ The author's choice: on touch layouts the header keeps two buttons, a **pacemake
 - Checked: iPhone 13 upright, iPad Mini both ways, desktop 1280×720 and 1440×900; `tools/devicecheck.js` 15/15; built
   scripts parse.
 
+
+## claude/pacemaker round 18: generator ports, atrial on top (2026-12-15)
+
+The author: the atrial port (blue seal) goes in the top bore of the header, the ventricular port (red) below it
+(`buildGen` in `src/app.js`). The leads leaving the header are unchanged.
