@@ -5108,3 +5108,12 @@ The author's review of round 21 (details in docs/PACEMAKER_PLAN.md, "The program
 - Checked: desktop `?prog&dev=dual`, atrial fibrillation: AHR "1 new" goes after its list is opened; pause stops the
   simulation clock and the page's Pause button reads Resume; step 0.1 offers 0.5 … 5 V and moves a 2.75 V start to 3.0 V.
   `tools/devicecheck.js` 15/15.
+## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
+
+The author:
+- The 3D view's **Legend** is off by default on every layout (was on for desktop); the toggle still turns it on.
+- Choosing atrial fibrillation without fibrosis says only "Condition: Atrial fibrosis added".
+- Desktop: the **middle mouse button** pans the heart, as the right button does (`OrbitControls.mouseButtons`); the wheel
+  still zooms.
+- Checked: desktop 1440×900 (legend hidden; middle drag pans; the AF message), iPhone 13 (legend hidden); built scripts
+  parse.
