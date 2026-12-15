@@ -5073,3 +5073,15 @@ The author's list after round 19. Details in docs/PACEMAKER_PLAN.md, "The progra
 - Checked: desktop 1440×900 `?prog&dev=dual` (V threshold test: loss of capture visible, result shown; A sensing 2.1 mV;
   impedance; report PNG); iPhone 13; iPad Mini both ways; AAI-DDD with a complete His block switches to DDD and back
   when the block is removed (Node). `tools/devicecheck.js` 15/15; built scripts parse.
+
+## claude/pacemaker round 21: programmer review fixes (2026-12-15)
+
+The author's review of round 20 (details in docs/PACEMAKER_PLAN.md, "The programmer, round 21").
+- `src/programmer.js`: Pacing moved into the leads table above Sensing; whole rows tappable with the arrow; no "Test now"
+  badges; Export report and End session as two buttons; sensing and impedance test both leads together; threshold test
+  rate 90/min, each pulse's output beside its marker, Capture lost → the last 5 s to pick the first pulse that lost capture
+  (threshold = one step above); battery impedance in Ω; the leads table no longer overflows on phones.
+- `src/device.js`: the programmer's EGM feed is the display-filtered signal without the pacing artifacts.
+- Checked: desktop 1440×900 `?prog&dev=dual` (sensing P 2.1 / R 12.0 mV together; impedance 553 / 647 Ω; V threshold:
+  loss at 0.50 V picked → 0.75 V, the lead's set threshold); iPhone 13, iPad Mini both ways; `tools/devicecheck.js`
+  15/15; built scripts parse.

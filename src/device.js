@@ -196,7 +196,7 @@
     tick(t) {
       this._tick(t);
       const bm = MODES[this.baseMode()], u = bm.pace + bm.sense;
-      this.out.A.push(u.includes('A') ? this.egm.A.shown : 0); this.out.V.push(u.includes('V') ? this.egm.V.shown : 0);
+      this.out.A.push(u.includes('A') ? this.egm.A.d : 0); this.out.V.push(u.includes('V') ? this.egm.V.d : 0);   // (the programmer's EGMs without the pulses' spikes: the author, round 21)
       if (this.out.A.length > 5000) { this.out.A.splice(0, 1000); this.out.V.splice(0, 1000); this.out.t0 += 1000; }   // (nobody reading)
       if (this.switched) this.msMs++;
     }

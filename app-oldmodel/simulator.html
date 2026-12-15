@@ -1014,7 +1014,7 @@ body.m .genPop{top:84px;right:10px}
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (9823107).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (7eaa7dd).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1059,7 +1059,7 @@ body.m .genPop{top:84px;right:10px}
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (9823107).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (7eaa7dd).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -5883,7 +5883,7 @@ THE SOFTWARE.
     tick(t) {
       this._tick(t);
       const bm = MODES[this.baseMode()], u = bm.pace + bm.sense;
-      this.out.A.push(u.includes('A') ? this.egm.A.shown : 0); this.out.V.push(u.includes('V') ? this.egm.V.shown : 0);
+      this.out.A.push(u.includes('A') ? this.egm.A.d : 0); this.out.V.push(u.includes('V') ? this.egm.V.d : 0);   // (the programmer's EGMs without the pulses' spikes: the author, round 21)
       if (this.out.A.length > 5000) { this.out.A.splice(0, 1000); this.out.V.splice(0, 1000); this.out.t0 += 1000; }   // (nobody reading)
       if (this.switched) this.msMs++;
     }
@@ -6061,11 +6061,11 @@ THE SOFTWARE.
 .pg.inpane .phd{padding-top:8px}
 .pg .pmin{width:38px;height:38px;border-radius:19px;border:1px solid var(--line);background:var(--raised);flex:none;display:grid;place-items:center;padding:0}
 .pg .pmin svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
-.pg .tnow{display:inline-block;margin-left:6px;font:700 10.5px/16px var(--font-ui,sans-serif);padding:0 6px;border-radius:8px;background:var(--accent);color:#160a0d;vertical-align:1px;white-space:nowrap}
-.pg td.c{cursor:pointer}
-.pg td.c:active{background:#16222c}
+.pg .endr{margin-top:22px}
+.pg .strip.pick{height:240px;cursor:pointer}
+.pg .pickres{margin-top:10px;color:var(--muted);font-size:13.5px}
+.pg .pickres b{color:var(--fg);font-family:var(--mono)}
 .pg .lng{display:block;color:var(--muted);font-size:12px}
-.pg .endb{display:block;width:100%;height:46px;margin-top:22px;border-radius:12px;border:1px solid var(--line);background:var(--raised);font-weight:600}
 .pg .hist{display:flex;align-items:flex-end;gap:2px;height:84px;margin-top:6px}
 .pg .hist i{flex:1;border-radius:3px 3px 0 0;min-height:0;position:relative}
 .pg .hlab{display:flex;justify-content:space-between;color:var(--muted);font:500 11px var(--mono);margin-top:4px}
@@ -6142,7 +6142,7 @@ THE SOFTWARE.
       mode: { A: ['AAI', 'DDD', 'AOO'], V: ['VVI', 'DDD', 'VOO'] }, rate: range(50, 150, 5), volts: VOLTS.filter((v) => v >= 0.5), pw: PW,
       step: [0.1, 0.25, 0.5], beats: [2, 3, 4, 5, 6], av: [80, 100, 120, 150, 180, 200, 250],
     },
-    sense: { mode: { A: ['AAI', 'DDI'], V: ['VVI', 'DDI', 'DDD'] }, rate: range(30, 60, 5), av: [200, 250, 300, 350] },
+    sense: { mode: { dual: ['DDI', 'DDD'], single: ['VVI'] }, rate: range(30, 60, 5), av: [200, 250, 300, 350] },
   };
   const NAMES = { mode: 'Test mode', rate: 'Test rate', volts: 'Starting amplitude', pw: 'Pulse width', step: 'Step', beats: 'Beats per step', av: 'AV delay', ch: 'Chamber' };
   const UNITS = { rate: '/min', volts: 'V', pw: 'ms', step: 'V', beats: '', av: 'ms', mode: '', ch: '' };
@@ -6213,7 +6213,7 @@ THE SOFTWARE.
       st.open = false; el.hidden = true; $('pgModal').hidden = true; cancelAnimationFrame(raf);
       if (api.onShow) api.onShow(false);
     }
-    // end the session: the report, then the session's state (new episodes seen, tests to do again next time)
+    // end the session (the report is its own button): the session's state (new episodes seen, tests to do again next time)
     function endSession() {
       const n = Object.keys(st.pend).length;
       if (n) {
@@ -6221,10 +6221,8 @@ THE SOFTWARE.
           (box) => { box.querySelector('[data-go]').onclick = () => { closeModal(); st.pend = {}; endSession(); }; });
         return;
       }
-      report().finally(() => {
-        st.epsSeen = st.eps.length; st.tests = {}; st.session = null; st.sub = null; st.tab = 'Summary';
-        hide();
-      });
+      st.epsSeen = st.eps.length; st.tests = {}; st.session = null; st.sub = null; st.tab = 'Summary';
+      hide();
     }
     // a new device (implanted again, a lead moved, the simulation restarted): everything starts over
     function checkRev() {
@@ -6330,6 +6328,8 @@ THE SOFTWARE.
         c.fillStyle = c.strokeStyle = /R$/.test(m.code) && !sw ? '#7d8c99' : sw ? '#f0b429' : ch === 'Am' ? '#8ec0ff' : '#ff9a9a';
         c.beginPath(); c.moveTo(x + 0.5, B.y); c.lineTo(x + 0.5, B.y + 5); c.stroke();
         c.fillText(MARKLAB[m.code] || m.code, x, B.y + B.h - 1);
+        const T = st.test;   // (a threshold test: each tested pulse's output beside its marker)
+        if (T && T.pv && T.pv.has(m.t)) { c.textAlign = 'left'; c.fillStyle = '#e3eaf0'; c.fillText(T.pv.get(m.t).toFixed(2), x + 9, B.y + B.h - 1); c.textAlign = 'center'; }
       }
       c.textAlign = 'left';
       // the rates now, top right
@@ -6375,27 +6375,25 @@ THE SOFTWARE.
         if (k === 'imp') { const v = m.imp !== null ? m.imp : m.lastImp; return `${Math.round(v)} Ω${m.imp === null ? '<br><small>last visit</small>' : '<br><small>today</small>'}`; }
         const v = m.thr !== null ? m.thr : m.lastThr; return `${v.toFixed(2)} V<br><small>${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms · ${m.thr === null ? 'last visit' : 'today'}</small>`;
       };
-      const todo = (k) => chs.some((ch) => !(st.tests[ch] && st.tests[ch][k]));
       const c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 100) : 0;
-      const pace = chs.map((ch) => `${ch} ${ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS)}%`).join(' · ');
       const types = [['vhr', 'High ventricular rate (VHR)'], ['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']].filter(([k]) => k === 'vhr' || d.leads.A);
       B.innerHTML = `<div class="sum2"><span>Battery</span><b>10.5 y</b><span>Mode</span><b>${esc(V.mode)}</b>
           <span>Rates</span><b>${V.lowerRate}${up ? '/' + up : ''} <em>/min</em></b>${d.leads.A ? `<span>AF burden</span><b>${burden < 0.05 ? '0' : burden.toFixed(1)}% <em>mode switch</em></b>` : '<span></span><span></span>'}</div>
         <table class="ltab"><colgroup><col style="width:${chs.length > 1 ? 32 : 50}%">${chs.map(() => '<col>').join('')}</colgroup><thead><tr><th>Leads</th>${chs.map((ch) => `<th class="v">${CHN[ch]}</th>`).join('')}</tr></thead><tbody>
-          ${[['sense', 'Sensing'], ['imp', 'Impedance'], ['thr', 'Threshold']].map(([k, n]) => `<tr><td>${n}${todo(k) ? '<span class="tnow">Test now</span>' : ''}</td>${chs.map((ch) => `<td class="v c" data-t="${k}" data-ch="${ch}">${cell(ch, k)}</td>`).join('')}</tr>`).join('')}
+          <tr class="tap" id="pgPaced"><td>Pacing</td>${chs.map((ch) => `<td class="v">${ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS)}%</td>`).join('')}</tr>
+          ${[['sense', 'Sensing'], ['imp', 'Impedance'], ['thr', 'Threshold']].map(([k, n]) => `<tr class="tap" data-t="${k}"><td>${n}</td>${chs.map((ch) => `<td class="v" data-ch="${ch}">${cell(ch, k)}</td>`).join('')}</tr>`).join('')}
         </tbody></table>
-        <table style="margin-top:8px"><tbody><tr class="tap" id="pgPaced"><td>Pacing</td><td class="v">${pace}</td></tr></tbody></table>
         <div class="sect">Episodes</div>
         <table><tbody>${types.map(([k, n]) => {
           const E = st.eps.filter((e) => e.type === k), nn = E.filter((e) => st.eps.indexOf(e) >= st.epsSeen).length, lg = E.length && k !== 'ms' ? Math.max(...E.map(epLen)) : 0;
           return `<tr class="${E.length ? 'tap' : ''}" data-ep="${k}"><td>${n}${nn ? `<span class="new">${nn} new</span>` : ''}${lg ? `<span class="lng">Longest ${dur(lg)}</span>` : ''}</td><td class="v">${E.length}</td></tr>`;
         }).join('')}</tbody></table>
-        <p class="note">Tap a measurement to test it. Tap an episode type to see its episodes.</p>
-        <button type="button" class="endb" id="pgEnd">Export report and end session</button>`;
-      B.querySelectorAll('td[data-t]').forEach((td) => { td.onclick = () => openTest(td.dataset.t, td.dataset.ch); });
+        <p class="note">Tap a row to test it (sensing and impedance test both leads together). Tap an episode type to see its episodes.</p>
+        <div class="row2 endr"><button type="button" class="btn" id="pgRep">Export report</button><button type="button" class="btn" id="pgEnd">End session</button></div>`;
+      B.querySelectorAll('tr.tap[data-t]').forEach((r) => { r.onclick = (e) => { const td = e.target.closest('td[data-ch]'); openTest(r.dataset.t, td ? td.dataset.ch : (d.leads.V ? 'V' : chs[0])); }; });
       B.querySelectorAll('tr.tap[data-ep]').forEach((r) => { r.onclick = () => { st.sub = { k: 'eps', type: r.dataset.ep }; render(); }; });
       $('pgPaced').onclick = () => { st.tab = 'Diagnostics'; render(); $('pgBody').scrollTop = 0; };
-      $('pgEnd').onclick = endSession;
+      $('pgEnd').onclick = endSession; $('pgRep').onclick = () => { report(); };
     }
     // ----- diagnostics: pacing, rate histograms, trends -----
     function getTrend() {
@@ -6406,7 +6404,7 @@ THE SOFTWARE.
       for (let i = 0; i <= MONTHS; i++) {
         const f = i / MONTHS;
         T.batt.push(3.2 - 0.04 * f - 0.004 * R());
-        T.bimp.push(0.11 + 0.09 * f * f + 0.005 * R());
+        T.bimp.push(110 + 90 * f * f + 5 * R());
         for (const ch of ['A', 'V']) {
           const lead = lv[LEADKEY[ch]];
           // impedance: higher at implant, settling within weeks; threshold: an early rise (weeks 2–6), then chronic
@@ -6454,7 +6452,7 @@ THE SOFTWARE.
         <div class="box"><h3>Mode switch</h3><div class="kv"><span>Episodes</span><span>${st.eps.filter((e) => e.type === 'ms').length}</span><span>Time in mode switch (AF burden)</span><span>${Ld ? (Ld.burden * 100).toFixed(1) : '0.0'}%</span></div></div>
         <div class="sect">Trends since implant</div>
         <div class="box"><h3>Battery voltage</h3>${trendSvg([{ v: T.batt, col: '#3fbf7f' }], 'V', 2, { label: 'Battery voltage' })}</div>
-        <div class="box"><h3>Battery impedance<em>kΩ</em></h3>${trendSvg([{ v: T.bimp, col: '#3fbf7f' }], 'kΩ', 2, { label: 'Battery impedance' })}</div>
+        <div class="box"><h3>Battery impedance<em>Ω</em></h3>${trendSvg([{ v: T.bimp, col: '#3fbf7f' }], 'Ω', 0, { label: 'Battery impedance' })}</div>
         <div class="box"><h3>Lead impedance<em>Ω</em></h3>${trendSvg(chs.map((ch) => ({ name: ch, v: T.imp[ch], col: col[ch], today: today(ch, 'imp') })), 'Ω', 0, { label: 'Lead impedance' })}</div>
         <div class="box"><h3>Capture threshold<em>V @ 0.4 ms</em></h3>${trendSvg(chs.map((ch) => ({ name: ch, v: T.thr[ch], col: col[ch], today: today(ch, 'thr') })), 'V', 2, { label: 'Capture threshold', zero: true })}</div>
         ${chs.map((ch) => `<div class="box"><h3>${ch === 'A' ? 'P wave' : 'R wave'} amplitude<em>mV</em></h3>${trendSvg([{ name: ch === 'A' ? 'P' : 'R', v: T.sense[ch], col: col[ch], today: today(ch, 'sense') }], 'mV', 1, { label: ch === 'A' ? 'P wave amplitude' : 'R wave amplitude', zero: true })}</div>`).join('')}
@@ -6482,15 +6480,13 @@ THE SOFTWARE.
       B.querySelectorAll('[data-sec]').forEach((b) => { b.onclick = () => { st.shut[b.dataset.sec] = !st.shut[b.dataset.sec]; b.parentNode.classList.toggle('shut'); }; });
     }
     // ----- the tests: set up by hand, then Start; the device runs at temporary settings until the test ends -----
+    // sensing and impedance test both leads at once (the author, round 21); the threshold test one chamber
     function openTest(kind, ch) {
-      const d = dev(), Ld = L(), V = view((Ld && Ld.set) || d.cfg), rateA = rateNow('A') || rateNow('V') || 70;
+      const d = dev(), Ld = L(), V = view((Ld && Ld.set) || d.cfg);
       const cfg = { ch };
       if (kind === 'thr') {
-        Object.assign(cfg, { mode: TEST.thr.mode[ch][0], rate: Math.min(150, Math.max(V.lowerRate, Math.ceil((rateA + 10) / 5) * 5)), volts: Math.min(5, (ch === 'A' ? V.aVolts : V.vVolts) + 1), pw: ch === 'A' ? V.aPw : V.vPw, step: 0.25, beats: 3, av: ch === 'V' ? 100 : 200 });
-      } else if (kind === 'sense') {
-        Object.assign(cfg, { mode: d.leads.A && ch === 'A' ? 'DDI' : 'VVI', rate: 30, av: 300 });
-        if (!d.leads.A) cfg.mode = 'VVI';
-      }
+        Object.assign(cfg, { mode: TEST.thr.mode[ch][0], rate: 90, volts: Math.min(5, (ch === 'A' ? V.aVolts : V.vVolts) + 1), pw: ch === 'A' ? V.aPw : V.vPw, step: 0.25, beats: 3, av: ch === 'V' ? 100 : 200 });
+      } else if (kind === 'sense') Object.assign(cfg, { mode: d.leads.A ? 'DDI' : 'VVI', rate: 30, av: 300 });
       st.test = { kind, phase: kind === 'imp' ? 'run' : 'setup', cfg, t0: tDev };
       st.sub = { k: 'test' };
       if (kind === 'imp') startTest(); else render();
@@ -6498,12 +6494,14 @@ THE SOFTWARE.
     function testOpts(kind, k, ch) {
       const d = dev();
       if (k === 'ch') return Object.keys(d.leads);
-      const o = TEST[kind][k]; if (k === 'mode') return o[ch].filter((m) => d.leads.A || !/^(D|A)/.test(m));
+      const o = TEST[kind][k];
+      if (k === 'mode') return kind === 'sense' ? o[d.leads.A ? 'dual' : 'single'] : o[ch].filter((m) => d.leads.A || !/^(D|A)/.test(m));
       return o;
     }
+    const testChs = () => Object.keys(dev().leads);
     function startTest() {
       const T = st.test, c = T.cfg, d = dev(), cur0 = (L() && L().set) || d.cfg;
-      T.phase = 'run'; T.t0 = tDev; T.amps = []; T.n = 0;
+      T.phase = 'run'; T.t0 = tDev; T.amps = { A: [], V: [] }; T.n = 0; T.pulses = []; T.pv = new Map();
       if (T.kind === 'imp') { T.until = tDev + 1500; api.temp(null); render(); return; }
       const t = { mode: c.mode, lowerRate: c.rate, modeSwitch: false };
       if (T.kind === 'thr') {
@@ -6516,58 +6514,93 @@ THE SOFTWARE.
       T.temp = t; api.temp(t); render();
     }
     function testStep(d) {
-      const T = st.test, c = T.cfg;
+      const T = st.test, c = T.cfg, chs = testChs();
       if (T.kind === 'imp') {
-        if (tDev >= T.until) { const lv = d.leads[LEADKEY[c.ch]], R = rng(Math.round(tDev)); finishTest({ v: lv.impedance + Math.round((R() - 0.5) * 24) }); }
+        if (tDev >= T.until) { const R = rng(Math.round(tDev)), per = {}; for (const ch of chs) per[ch] = { v: d.leads[LEADKEY[ch]].impedance + Math.round((R() - 0.5) * 24) }; finishTest(per); }
         return;
       }
       if (T.kind === 'sense') {
-        for (const a of d.amps || []) if (a.ch === c.ch && a.t > T.t0 + 1500) T.amps.push(a.v);
-        if (T.amps.length >= 5) { const s = T.amps.slice().sort((x, y) => x - y); finishTest({ v: s[s.length >> 1] }); }
-        else if (tDev - T.t0 > 12000) finishTest({ v: null, why: `No intrinsic ${c.ch === 'A' ? 'P waves' : 'R waves'} at ${c.mode} ${c.rate}: the ${c.ch === 'A' ? 'atrium' : 'ventricle'} is paced. Try a lower rate or another mode.` });
-        else if ((st._t = (st._t || 0) + 1) % 15 === 0) render();
+        for (const a of d.amps || []) if (a.t > T.t0 + 1500 && T.amps[a.ch]) T.amps[a.ch].push(a.v);
+        const med = (x) => { const s = x.slice().sort((p, q) => p - q); return s[s.length >> 1]; };
+        if (chs.every((ch) => T.amps[ch].length >= 5) || tDev - T.t0 > 12000) {
+          const per = {};
+          for (const ch of chs) per[ch] = T.amps[ch].length >= 3 ? { v: med(T.amps[ch]) } : { v: null, why: `No intrinsic ${ch === 'A' ? 'P waves' : 'R waves'} at ${c.mode} ${c.rate}/min: the ${ch === 'A' ? 'atrium' : 'ventricle'} is paced. Try a lower rate or another mode.` };
+          finishTest(per);
+        } else if ((st._t = (st._t || 0) + 1) % 15 === 0) render();
         return;
       }
-      // threshold: count this chamber's pulses; every few, one step down
+      // threshold: each of this chamber's pulses remembers its output (shown beside its marker); every few, one step down
       const code = c.ch === 'A' ? 'AP' : 'VP';
       for (const m of d.m) if (m.code === code) {
-        T.n++;
+        T.n++; T.pulses.push({ t: m.t, v: T.volts }); T.pv.set(m.t, T.volts);
         if (T.n % c.beats === 0) {
           const nv = Math.round((T.volts - c.step) * 100) / 100;
-          if (nv < 0.1 - 1e-9) { finishTest({ v: null, why: `Capture was kept down to ${T.volts.toFixed(2)} V: the threshold is below that.`, low: T.volts }); return; }
+          if (nv < 0.1 - 1e-9) { finishTest({ [c.ch]: { v: null, why: `Capture was kept down to ${T.volts.toFixed(2)} V: the threshold is below that.`, low: T.volts } }); return; }
           T.volts = nv; T.temp[c.ch === 'A' ? 'aOutput' : 'vOutput'] = { volts: nv, pw: c.pw }; api.temp(T.temp); render();
         }
       }
     }
+    // capture lost: the programmed output comes back at once; the last 5 s of EGM, to tap the first pulse that did not capture
     function captureLost() {
-      const T = st.test, c = T.cfg;
-      finishTest({ v: Math.round((T.volts + c.step) * 100) / 100, pw: c.pw });   // (the last amplitude that captured: one step up)
-    }
-    function finishTest(res) {
       const T = st.test; api.temp(null);
-      T.phase = 'done'; T.res = res;
-      if (res.v !== null) (st.tests[T.cfg.ch] = st.tests[T.cfg.ch] || {})[T.kind] = { v: res.v, pw: res.pw || 0.4, t: tDev };
-      else if (res.low) (st.tests[T.cfg.ch] = st.tests[T.cfg.ch] || {})[T.kind] = { v: res.low, pw: T.cfg.pw, t: tDev, below: true };
+      T.phase = 'pick'; T.strip = grab(Math.max(0, tDev - 5000), 5000); T.sel = null;
+      const code = T.cfg.ch === 'A' ? 'AP' : 'VP', inStrip = T.strip.m.filter((m) => m.code === code && T.pv.has(m.t));
+      T.sel = null; T.cands = inStrip;
+      render();
+    }
+    function finishTest(per) {
+      const T = st.test; if (T.phase === 'run') api.temp(null);
+      T.phase = 'done'; T.res = per;
+      for (const ch in per) {
+        const r = per[ch], o = (st.tests[ch] = st.tests[ch] || {});
+        if (r.v !== null) o[T.kind] = { v: r.v, pw: r.pw || 0.4, t: tDev };
+        else if (r.low) o[T.kind] = { v: r.low, pw: T.cfg.pw, t: tDev, below: true };
+      }
       render();
     }
     function stopTest() { if (st.test && st.test.phase === 'run') api.temp(null); st.test = null; }
+    // the picked strip: the EGMs and markers, each tested pulse with its output; the chosen one ringed
+    function drawPick() {
+      const T = st.test, cvs = $('pgPick'); if (!cvs || !T.strip) return;
+      drawStrip(cvs, T.strip, null, true);
+      const g = cvs.getContext('2d'), w = cvs.clientWidth, h = cvs.clientHeight, n = T.strip.A.length, A = T.cfg.ch === 'A';
+      g.font = '600 10px monospace'; g.textAlign = 'center';
+      for (const m of T.cands) {
+        const x = (m.t - T.strip.t0) / n * w, yy = A ? h * 0.3 - 24 : h * 0.6 - 24, txt = T.pv.get(m.t).toFixed(2) + ' V', on = T.sel === m.t;
+        const tw = g.measureText(txt).width + 8;
+        g.fillStyle = on ? '#f0b429' : '#0d161e'; g.fillRect(x - tw / 2, yy - 10, tw, 14);
+        g.fillStyle = on ? '#1b1504' : '#e3eaf0'; g.fillText(txt, x, yy + 1);
+        if (on) { g.strokeStyle = '#f0b429'; g.lineWidth = 1.5; g.strokeRect(x - 14, 2, 28, h - 4); }
+      }
+      g.textAlign = 'left';
+    }
     function testRender(B, d) {
-      const T = st.test, c = T.cfg, name = { thr: 'Threshold test', sense: 'Sensing test', imp: 'Impedance test' }[T.kind];
-      let h = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0">${name} · ${CHN[c.ch]}</div>`;
+      const T = st.test, c = T.cfg, name = { thr: 'Threshold test', sense: 'Sensing test', imp: 'Impedance test' }[T.kind], chs = testChs();
+      const wave = (ch) => ch === 'A' ? 'P' : 'R';
+      let h = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0">${name}${T.kind === 'thr' ? ' · ' + CHN[c.ch] : ''}</div>`;
       if (T.phase === 'setup') {
-        const keys = T.kind === 'thr' ? ['ch', 'mode', 'rate', 'volts', 'pw', 'step', 'beats'].concat(c.mode === 'DDD' ? ['av'] : []) : ['ch', 'mode', 'rate'].concat(c.mode === 'DDD' ? ['av'] : []);
+        const keys = T.kind === 'thr' ? ['ch', 'mode', 'rate', 'volts', 'pw', 'step', 'beats'].concat(c.mode === 'DDD' ? ['av'] : []) : ['mode', 'rate'].concat(c.mode === 'DDD' ? ['av'] : []);
         h += `<table><tbody>${keys.map((k) => `<tr><td>${NAMES[k]}</td><td class="set" data-tk="${k}"><span>${k === 'ch' ? CHN[c[k]] : esc(fmt(c[k], UNITS[k]))}${UNITS[k] && k !== 'ch' ? ' ' + UNITS[k] : ''}</span></td></tr>`).join('')}</tbody></table>
-          <p class="note">${T.kind === 'thr' ? 'The output steps down every few pulses. Watch the EGM and the ECG, and tap Capture lost when a pulse is not followed by a depolarization.' : 'A low test rate lets the heart\'s own rhythm through; the device measures the next five sensed ' + (c.ch === 'A' ? 'P waves.' : 'R waves.')}</p>
+          <p class="note">${T.kind === 'thr' ? 'The output steps down every few pulses (each pulse\'s output is shown beside its marker). Watch the EGM and the ECG, and tap Capture lost when a pulse is not followed by a depolarization.' : 'A low test rate lets the heart\'s own rhythm through; the device measures the next five sensed ' + (chs.length > 1 ? 'P and R waves.' : 'R waves.')}</p>
           <div class="row2"><button class="btn pri" type="button" id="pgStart">Start</button></div>`;
       } else if (T.phase === 'run') {
         if (T.kind === 'thr') h += `<div class="big">${T.volts.toFixed(2)}<small> V</small></div><div class="cap">${c.pw.toFixed(1)} ms · ${c.mode} ${c.rate}/min · step ${c.step} V every ${c.beats} pulses</div>
           <div class="row2"><button class="btn" type="button" id="pgStop">Stop</button><button class="btn warn" type="button" id="pgLost">Capture lost</button></div>`;
-        else if (T.kind === 'sense') h += `<div class="big">${T.amps.length ? (T.amps[T.amps.length - 1]).toFixed(1) : '--'}<small> mV</small></div><div class="cap">${c.mode} ${c.rate}/min · ${T.amps.length} of 5 ${c.ch === 'A' ? 'P' : 'R'} waves</div><div class="row2"><button class="btn" type="button" id="pgStop">Stop</button></div>`;
-        else h += `<div class="big">…</div><div class="cap">Measuring the pacing impedance</div>`;
+        else if (T.kind === 'sense') h += `<div class="big">${chs.map((ch) => `${wave(ch)} ${T.amps[ch].length ? T.amps[ch][T.amps[ch].length - 1].toFixed(1) : '--'}`).join('<small> mV &nbsp; </small>')}<small> mV</small></div><div class="cap">${c.mode} ${c.rate}/min · ${chs.map((ch) => `${Math.min(5, T.amps[ch].length)} of 5 ${wave(ch)} waves`).join(' · ')}</div><div class="row2"><button class="btn" type="button" id="pgStop">Stop</button></div>`;
+        else h += `<div class="big">…</div><div class="cap">Measuring the pacing impedance${chs.length > 1 ? 's' : ''}</div>`;
+      } else if (T.phase === 'pick') {
+        const s = T.cands.find((m) => m.t === T.sel), v = s ? Math.round((T.pv.get(s.t) + c.step) * 100) / 100 : null;
+        h += `<p class="note" style="margin-top:0">The last 5 s. Tap the first ${c.ch === 'A' ? 'AP' : 'VP'} that did not capture: the threshold is one step above its output. The programmed output is back on.</p>
+          <canvas class="strip pick" id="pgPick"></canvas>
+          <div class="pickres">${s ? `Lost at <b>${T.pv.get(s.t).toFixed(2)} V</b>: threshold <b>${v.toFixed(2)} V @ ${c.pw.toFixed(1)} ms</b>` : (T.cands.length ? 'No pulse chosen yet.' : 'No tested pulses in the last 5 s.')}</div>
+          <div class="row2"><button class="btn" type="button" id="pgAgain">Test again</button><button class="btn pri" type="button" id="pgUse"${s ? '' : ' disabled'}>Save threshold</button></div>`;
       } else {
-        const r = T.res, unit = { thr: 'V', sense: 'mV', imp: 'Ω' }[T.kind];
-        h += r.v !== null ? `<div class="res"><span>${{ thr: 'Capture threshold', sense: c.ch === 'A' ? 'P wave' : 'R wave', imp: 'Pacing impedance' }[T.kind]}</span><br><b>${T.kind === 'imp' ? r.v : r.v.toFixed(T.kind === 'sense' ? 1 : 2)} ${unit}</b>${T.kind === 'thr' ? ` <span class="cap">@ ${r.pw.toFixed(1)} ms</span>` : ''}</div>`
-          : `<div class="res none">${esc(r.why)}</div>`;
+        const unit = { thr: 'V', sense: 'mV', imp: 'Ω' }[T.kind], lab = (ch) => ({ thr: 'Capture threshold', sense: wave(ch) + ' wave', imp: 'Pacing impedance' }[T.kind]);
+        for (const ch in T.res) {
+          const r = T.res[ch];
+          h += r.v !== null ? `<div class="res"><span>${CHN[ch]} · ${lab(ch)}</span><br><b>${T.kind === 'imp' ? r.v : r.v.toFixed(T.kind === 'sense' ? 1 : 2)} ${unit}</b>${T.kind === 'thr' ? ` <span class="cap">@ ${r.pw.toFixed(1)} ms</span>` : ''}</div>`
+            : `<div class="res none">${CHN[ch]}: ${esc(r.why)}</div>`;
+        }
         h += `<div class="row2">${T.kind !== 'imp' ? '<button class="btn" type="button" id="pgAgain">Test again</button>' : ''}<button class="btn pri" type="button" id="pgDone">Done</button></div>`;
       }
       B.innerHTML = h;
@@ -6582,6 +6615,17 @@ THE SOFTWARE.
       on('pgStart', startTest); on('pgStop', () => { stopTest(); st.test = { ...T, phase: 'setup' }; st.test.cfg = c; render(); });
       on('pgLost', captureLost); on('pgAgain', () => { st.test = { kind: T.kind, phase: 'setup', cfg: c }; render(); });
       on('pgDone', () => { st.test = null; st.sub = null; st.tab = 'Summary'; render(); });
+      if (T.phase === 'pick') {
+        const cvs = $('pgPick');
+        requestAnimationFrame(drawPick);
+        cvs.onclick = (e) => {
+          const r = cvs.getBoundingClientRect(), x = e.clientX - r.left, n = T.strip.A.length;
+          let best = null, bd = 30;
+          for (const m of T.cands) { const dx = Math.abs((m.t - T.strip.t0) / n * r.width - x); if (dx < bd) { bd = dx; best = m; } }
+          if (best) { T.sel = best.t; render(); }
+        };
+        on('pgUse', () => { const v = Math.round((T.pv.get(T.sel) + c.step) * 100) / 100; finishTest({ [c.ch]: { v, pw: c.pw } }); });
+      }
     }
     // an episode list, and one episode's EGM (2 s before its onset to 4 s after)
     function subRender(B, d) {
@@ -6599,7 +6643,7 @@ THE SOFTWARE.
       }
       $('pgBack').onclick = () => { st.sub = S.k === 'ep' ? { k: 'eps', type: S.type } : null; render(); };
     }
-    function drawStrip(c, s, g0) {
+    function drawStrip(c, s, g0, noOnset) {
       const r = devicePixelRatio || 1, w = g0 ? g0.w : c.clientWidth, h = g0 ? g0.h : c.clientHeight;
       if (!g0) { c.width = w * r; c.height = h * r; }
       const g = g0 ? g0.g : c.getContext('2d'); if (!g0) g.scale(r, r);
@@ -6617,7 +6661,7 @@ THE SOFTWARE.
       }
       g.font = '600 9.5px monospace'; g.textAlign = 'center';
       for (const m of s.m) { const x = ox + (m.t - s.t0) / n * w, yy = oy + (m.code[0] === 'V' ? h * 0.6 - 3 : h * 0.3 - 3); g.fillStyle = /R$/.test(m.code) && !/^SW/.test(m.code) ? '#7d8c99' : /^(MS|SW)/.test(m.code) ? '#c98a00' : (g0 ? '#333' : '#cfd8df'); g.fillText(MARKLAB[m.code] || m.code, x, yy); }
-      g.textAlign = 'left'; g.setLineDash([4, 4]); g.strokeStyle = '#f0b429'; g.beginPath(); g.moveTo(ox + w / 3, oy); g.lineTo(ox + w / 3, oy + h); g.stroke(); g.setLineDash([]);
+      g.textAlign = 'left'; if (noOnset) return; g.setLineDash([4, 4]); g.strokeStyle = '#f0b429'; g.beginPath(); g.moveTo(ox + w / 3, oy); g.lineTo(ox + w / 3, oy + h); g.stroke(); g.setLineDash([]);
     }
     // ----- the report: one page (PNG) shared or saved; the session's changes, the tests, the episodes, the settings -----
     function report() {

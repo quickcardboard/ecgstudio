@@ -147,6 +147,20 @@ clinical content in the checklist at the end.
   returns to DDD. Markers "→DDD", "→AAI".
 - Not yet: channel gain and removing channels; the reading names the programmed mode during a test's temporary mode.
 
+### The programmer, round 21 (the author's review of round 20)
+
+- Summary: one leads table, Pacing (A %, V %) first, then Sensing, Impedance, Threshold; each whole row is tappable and
+  has the small arrow (Pacing opens Diagnostics, the others their test). No "Test now" badges. Two buttons at the foot:
+  **Export report** and **End session**.
+- Sensing and impedance test both leads at once (sensing: DDI or DDD for a dual chamber device, VVI for a single; the
+  median of 5 sensed P and 5 sensed R waves, or "no intrinsic …" for a chamber with fewer than 3 after 12 s).
+- Threshold: the test rate defaults to 90/min. Each tested pulse's output is written beside its marker on the live EGM.
+  **Capture lost** restores the programmed output at once and shows the last 5 s of EGM with the outputs; the user taps
+  the first pulse that did not capture, and the threshold is one step above its output (**Save threshold**).
+- The programmer's EGMs no longer show pacing spikes (`Device.drain()` sends the display-filtered EGM without the
+  pulses' artifacts).
+- Battery impedance in Ω.
+
 ### 3. The live view: watching it work
 
 - Closing the programmer returns to the heart and the 12-lead, with a small EGM strip under the ECG.
