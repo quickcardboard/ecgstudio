@@ -281,12 +281,12 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
 .pg .mbox .plog li{display:flex;align-items:center;gap:8px}
 .pg .mbox .plog li span{font-family:var(--font-data,monospace);color:var(--muted);min-width:38px}
 .pg .mbox .pmut{color:var(--muted);margin:6px 0 0}
-#clinicBar button[data-lv="1"]{border-color:#f0b429} #clinicBar button[data-lv="2"],#clinicBar button[data-lv="3"]{border-color:#ef4444;background:#2a1418}
+
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const root = document.createElement('div'); root.id = 'clinic'; root.setAttribute('role', 'main'); document.body.appendChild(root);
   const bar = document.createElement('div'); bar.id = 'clinicBar';
-  bar.innerHTML = '<button type="button" id="cbLeave">‹ Leave</button><b id="cbTitle"></b><button type="button" id="cbPatient">Patient</button><button type="button" class="pri" id="cbProg">Programmer</button>';
+  bar.innerHTML = '<button type="button" id="cbLeave">‹ Leave</button><b id="cbTitle"></b>';
   const appEl = $('app'); appEl.insertBefore(bar, appEl.firstChild);
   document.body.classList.add('clinic');
 
@@ -353,15 +353,13 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       if (!M.recUntil) { M.recUntil = t + (M.level === 3 ? 45000 : M.level === 2 ? 25000 : 12000); M.log.push({ t: t - M.t0, lv: 1, text: M.level === 3 ? 'Coming round: heartbeat back' : 'Heartbeat back, recovering' }); M.recovering = true; }
       else if (t >= M.recUntil) { M.level = 0; M.calmAt = t; M.recovering = false; M.recUntil = 0; M.epStart = 0; M.log.push({ t: t - M.t0, lv: 0, text: 'Feels well again' }); }
     }
-    const lab = M.recovering && M.level ? (M.level === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level];
-    const cb = $('cbPatient'); if (cb && cb._l !== lab) { cb._l = lab; cb.textContent = `Patient · ${lab}`; cb.dataset.lv = M.recovering ? 1 : M.level; }
   }
   setInterval(monitor, 200);
   const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   function statusNow() {
     if (!V || screen !== 'visit' || !V.mon) return null;
     const M = V.mon, p = V.spec.patient;
-    return { line: `${p.age}-year-old ${p.sex} · ${p.indication}`, label: M.recovering && M.level ? (M.level === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
+    return { line: `${p.age}-year-old ${p.sex}`, label: M.recovering && M.level ? (M.level === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
   }
 
   function interrogate() {
@@ -373,9 +371,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     $('cbTitle').textContent = `${s.patient.age}-year-old ${s.patient.sex} · ${s.patient.device}`;
     setTimeout(() => { const P = A.clinic.programmer; if (P) P.show(); }, 300);
   }
-  on('cbProg', () => { const P = A && A.clinic.programmer; if (P) P.show(); });
-  on('cbPatient', () => { const P = A && A.clinic.programmer; if (P) { P.show(); setTimeout(() => { const b = document.getElementById('pgPat'); if (b) b.click(); }, 50); } });
-  on('cbLeave', () => { if (confirm('Leave this patient? The visit will not be scored.')) { const P = A.clinic.programmer; if (P && P.open) P.hide(); home(); } });
+  function leaveVisit() { if (confirm('Leave this patient? The visit will not be scored.')) { const P = A.clinic.programmer; if (P && P.open) P.hide(); home(); } }
+  on('cbLeave', leaveVisit);
 
   // End session in the programmer: the visit's results, then the findings and next steps
   function ended(res) {
@@ -427,7 +424,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     window.ECGInApp.listen('back', () => {
       if (screen === 'home') leave();
       else if (screen === 'patient' || screen === 'result') home();
-      else if (screen === 'visit') { const P = A && A.clinic.programmer; if (P && P.open) P.hide(); }
+      else if (screen === 'visit') { if (!document.querySelector('.pg .modal:not([hidden])')) leaveVisit(); else document.querySelector('.pg .modal [data-x]') && document.querySelector('.pg .modal [data-x]').click(); }
       window.ECGInApp.post('back', { handled: true });
     });
     window.ECGInApp.listen('cmd', () => { if (screen !== 'visit' && screen !== 'conclude') home(); });

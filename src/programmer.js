@@ -25,6 +25,7 @@
 .pg .egm canvas{display:block;width:100%;height:100%}
 .pg .pstat{flex:none;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px 6px 16px;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);background:#101b24;color:var(--fg);text-align:left;font:inherit;cursor:pointer}
 .pg .pstat[hidden]{display:none}
+.pg .pmin[hidden]{display:none}
 .pg .pstat .pl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;color:var(--muted)}
 .pg .pstat .ps{display:flex;align-items:center;gap:7px;flex:none;font-weight:600;font-size:14px}
 .pg .pstat .ps em{font-style:normal}
@@ -245,6 +246,7 @@
     // the patient (Device clinic): who, and how they are now; a tap opens the history and the status log
     function syncPat() {
       const b = $('pgPat'), p = api.patientStatus && api.patientStatus();
+      $('pgMin').hidden = !!p;   // (a clinic visit: the programmer stays open)
       if (!p) { if (!b.hidden) { b.hidden = true; sizeEgm(); } return; }
       if (b.hidden) { b.hidden = false; sizeEgm(); }
       const k = p.line + '|' + p.label + '|' + p.level; if (b._k === k) return; b._k = k;

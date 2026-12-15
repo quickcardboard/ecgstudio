@@ -5169,6 +5169,15 @@ The author:
 - Checked: desktop and iPhone 13, a pacing-dependent patient with an RV threshold test left running (6 pulses per 0.1 V
   step): lightheaded at 3 s, about to faint at 6 s, fainted at 10 s, coming round when pacing resumed; score 10–17.
   highOut played through (100). `tools/devicecheck.js` 15/15; built scripts parse.
+## claude/pacemaker round 27: clinic bar trimmed (2026-12-15)
+
+The author:
+- The patient status bar shows only the patient (age, sex) and the status, not the indication.
+- The clinic's top bar loses its Patient and Programmer buttons (the status bar opens the patient; closing returns to the
+  programmer). The programmer's minimize button is hidden during a clinic visit (it stays open); the app's back button
+  during a visit closes an open dialog, else asks to leave the patient.
+- Checked: desktop, iPhone 13 both orientations (the status bar sits above the EGMs in both); devicecheck 15/15; scripts
+  parse. The top bar across Training's modules: a proposal to the author first.
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

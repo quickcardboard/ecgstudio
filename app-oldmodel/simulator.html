@@ -1014,7 +1014,7 @@ body.m .genPop{top:84px;right:10px}
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (af23fdb).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (c2991cb).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1059,7 +1059,7 @@ body.m .genPop{top:84px;right:10px}
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (af23fdb).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (c2991cb).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -5992,6 +5992,7 @@ THE SOFTWARE.
 .pg .egm canvas{display:block;width:100%;height:100%}
 .pg .pstat{flex:none;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px 6px 16px;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);background:#101b24;color:var(--fg);text-align:left;font:inherit;cursor:pointer}
 .pg .pstat[hidden]{display:none}
+.pg .pmin[hidden]{display:none}
 .pg .pstat .pl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;color:var(--muted)}
 .pg .pstat .ps{display:flex;align-items:center;gap:7px;flex:none;font-weight:600;font-size:14px}
 .pg .pstat .ps em{font-style:normal}
@@ -6212,6 +6213,7 @@ THE SOFTWARE.
     // the patient (Device clinic): who, and how they are now; a tap opens the history and the status log
     function syncPat() {
       const b = $('pgPat'), p = api.patientStatus && api.patientStatus();
+      $('pgMin').hidden = !!p;   // (a clinic visit: the programmer stays open)
       if (!p) { if (!b.hidden) { b.hidden = true; sizeEgm(); } return; }
       if (b.hidden) { b.hidden = false; sizeEgm(); }
       const k = p.line + '|' + p.label + '|' + p.level; if (b._k === k) return; b._k = k;
@@ -14077,12 +14079,12 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
 .pg .mbox .plog li{display:flex;align-items:center;gap:8px}
 .pg .mbox .plog li span{font-family:var(--font-data,monospace);color:var(--muted);min-width:38px}
 .pg .mbox .pmut{color:var(--muted);margin:6px 0 0}
-#clinicBar button[data-lv="1"]{border-color:#f0b429} #clinicBar button[data-lv="2"],#clinicBar button[data-lv="3"]{border-color:#ef4444;background:#2a1418}
+
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const root = document.createElement('div'); root.id = 'clinic'; root.setAttribute('role', 'main'); document.body.appendChild(root);
   const bar = document.createElement('div'); bar.id = 'clinicBar';
-  bar.innerHTML = '<button type="button" id="cbLeave">‹ Leave</button><b id="cbTitle"></b><button type="button" id="cbPatient">Patient</button><button type="button" class="pri" id="cbProg">Programmer</button>';
+  bar.innerHTML = '<button type="button" id="cbLeave">‹ Leave</button><b id="cbTitle"></b>';
   const appEl = $('app'); appEl.insertBefore(bar, appEl.firstChild);
   document.body.classList.add('clinic');
 
@@ -14149,15 +14151,13 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       if (!M.recUntil) { M.recUntil = t + (M.level === 3 ? 45000 : M.level === 2 ? 25000 : 12000); M.log.push({ t: t - M.t0, lv: 1, text: M.level === 3 ? 'Coming round: heartbeat back' : 'Heartbeat back, recovering' }); M.recovering = true; }
       else if (t >= M.recUntil) { M.level = 0; M.calmAt = t; M.recovering = false; M.recUntil = 0; M.epStart = 0; M.log.push({ t: t - M.t0, lv: 0, text: 'Feels well again' }); }
     }
-    const lab = M.recovering && M.level ? (M.level === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level];
-    const cb = $('cbPatient'); if (cb && cb._l !== lab) { cb._l = lab; cb.textContent = `Patient · ${lab}`; cb.dataset.lv = M.recovering ? 1 : M.level; }
   }
   setInterval(monitor, 200);
   const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   function statusNow() {
     if (!V || screen !== 'visit' || !V.mon) return null;
     const M = V.mon, p = V.spec.patient;
-    return { line: `${p.age}-year-old ${p.sex} · ${p.indication}`, label: M.recovering && M.level ? (M.level === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
+    return { line: `${p.age}-year-old ${p.sex}`, label: M.recovering && M.level ? (M.level === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
   }
 
   function interrogate() {
@@ -14169,9 +14169,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     $('cbTitle').textContent = `${s.patient.age}-year-old ${s.patient.sex} · ${s.patient.device}`;
     setTimeout(() => { const P = A.clinic.programmer; if (P) P.show(); }, 300);
   }
-  on('cbProg', () => { const P = A && A.clinic.programmer; if (P) P.show(); });
-  on('cbPatient', () => { const P = A && A.clinic.programmer; if (P) { P.show(); setTimeout(() => { const b = document.getElementById('pgPat'); if (b) b.click(); }, 50); } });
-  on('cbLeave', () => { if (confirm('Leave this patient? The visit will not be scored.')) { const P = A.clinic.programmer; if (P && P.open) P.hide(); home(); } });
+  function leaveVisit() { if (confirm('Leave this patient? The visit will not be scored.')) { const P = A.clinic.programmer; if (P && P.open) P.hide(); home(); } }
+  on('cbLeave', leaveVisit);
 
   // End session in the programmer: the visit's results, then the findings and next steps
   function ended(res) {
@@ -14223,7 +14222,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     window.ECGInApp.listen('back', () => {
       if (screen === 'home') leave();
       else if (screen === 'patient' || screen === 'result') home();
-      else if (screen === 'visit') { const P = A && A.clinic.programmer; if (P && P.open) P.hide(); }
+      else if (screen === 'visit') { if (!document.querySelector('.pg .modal:not([hidden])')) leaveVisit(); else document.querySelector('.pg .modal [data-x]') && document.querySelector('.pg .modal [data-x]').click(); }
       window.ECGInApp.post('back', { handled: true });
     });
     window.ECGInApp.listen('cmd', () => { if (screen !== 'visit' && screen !== 'conclude') home(); });
