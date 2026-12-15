@@ -1,13 +1,13 @@
-// "Spot the difference #1": an 18.75 s silent portrait quiz (1080x1920, 60 fps) that loops. Two of the course's hearts
+// "Spot the difference" (#1 LBBB, #2 WPW, … EPISODES below): an 18.75 s silent portrait quiz (1080x1920, 60 fps) that loops. Two of the course's hearts
 // (index.html?learn: the four-chamber cut) stacked and beating in step at 1/5 speed and 80 bpm, five beats: the top one
-// with a left bundle branch block, the bottom one normal. Three beats to spot it (the conduction system hidden, "One of
+// with the episode's problem, the bottom one normal. Three beats to spot it (the conduction system hidden, "One of
 // these hearts has a problem", then a 3-2-1 countdown), then two beats of reveal: each heart shrinks a little to make room
 // for its V1 strip (our standard strip, from the same simulation), the conduction system appears with the blocked left
 // bundle red and circled, the answer card at the top and "Try it yourself at ecgstudio.app". No end screen.
 // Each heart is its own take (the top half of a 432x768 phone page, a lesson step injected at recording time; the course
 // is not changed); the text is laid over both.
-//   node tools/promo_spot.js <outdir> [--skip-take]          (~25 min)
-//   SPOT_PREVIEW=1,6,9,12.5,15,18.6 node tools/promo_spot.js <outdir>   (stills)
+//   node tools/promo_spot.js <outdir> [--ep N] [--skip-take]          (~25 min; N: the episode, 1 by default)
+//   SPOT_PREVIEW=1,6,9,12.5,15,18.6 node tools/promo_spot.js <outdir> --ep 2   (stills)
 const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process'), { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..'), out = path.resolve(process.argv[2] || '.');
 const SKIP = process.argv.includes('--skip-take');
@@ -16,18 +16,26 @@ const FPS = 60, VW = 432, VH = 768, HALF = 384, OUT = 2.5, DSF = 4;
 const RATE = 80, SPEED = 0.2, LEAD_IN = 150, BEATS = 5, GUESS_BEATS = 3;
 const PERIOD = 60000 / RATE, BEAT_S = PERIOD / 1000 / SPEED, TOTAL = BEATS * BEAT_S;   // 3.75 s a beat, 18.75 s
 const REVEAL = GUESS_BEATS * BEAT_S;                                                     // 11.25 s
-const TAKES = [   // top, bottom
-  { name: 'top', heart: { block: { LBB: 'complete' } }, ring: 'LBB' },
+// the episodes: the top heart's lesson-step settings, what is circled at the reveal (a conduction segment, or 'AP': the
+// accessory pathway's marker) with its tag, and the answer card
+const EPISODES = {
+  1: { heart: { block: { LBB: 'complete' } }, ring: 'LBB', ringTag: 'Blocked', name: 'Left bundle branch block', why: 'The left ventricle fires late, so the QRS is wide' },
+  2: { heart: { ap: true }, ring: 'AP', ringTag: 'Shortcut', name: 'WPW (an extra pathway)', why: 'A shortcut fires the ventricles early: short PR, delta wave' },
+};
+const EPN = Number((process.argv.find((a, i) => process.argv[i - 1] === '--ep')) || 1), EP = EPISODES[EPN];
+if (!EP) throw new Error('no episode ' + EPN);
+const TAKES = [   // top (the problem), bottom (normal)
+  { name: 'top', heart: EP.heart, ring: EP.ring, ringTag: EP.ringTag },
   { name: 'bottom', heart: {}, tag: 'Normal heart' },
 ];
 // the text over both (s): [from, to, html, place]
 // (fades in s; the last second turns the answer back into the title, so the loop's end is its start)
 const TEXT = [
-  [0, REVEAL, 'Spot the difference #1', 'top', 0, 0.3],
-  [TOTAL - 0.7, TOTAL, 'Spot the difference #1', 'top', 0.5, 0],
+  [0, REVEAL, `Spot the difference #${EPN}`, 'top', 0, 0.3],
+  [TOTAL - 0.7, TOTAL, `Spot the difference #${EPN}`, 'top', 0.5, 0],
   [0.6, REVEAL - 3, 'One of these hearts has a problem', 'mid', 0.3, 0.2],
   [REVEAL - 3, REVEAL - 2, '3', 'count', 0, 0], [REVEAL - 2, REVEAL - 1, '2', 'count', 0, 0], [REVEAL - 1, REVEAL, '1', 'count', 0, 0.2],
-  [REVEAL, TOTAL - 0.5, 'Left bundle branch block<small>The left ventricle fires late, so the QRS is wide</small>', 'top answer', 0.3, 0.4],
+  [REVEAL, TOTAL - 0.5, `${EP.name}<small>${EP.why}</small>`, 'top answer', 0.3, 0.4],
   [REVEAL + 3.2, TOTAL - 0.9, 'Try it yourself at ecgstudio.app', 'mid cta', 0.3, 0.4],
 ];
 const ZOOM = 1.0;   // the zoom out at the reveal and back in at the end (s)
@@ -58,10 +66,13 @@ const OVERLAY_JS = ([STRIP_MS, take]) => {
     g.globalAlpha = Math.min(1, st.reveal * 4) * st.vis; g.fillStyle = '#5b2430'; g.font = "700 17px 'IBM Plex Sans Condensed'"; g.textAlign = 'left'; g.fillText('V1', X0 + 9, TOP + 20); g.globalAlpha = 1;
     // the blocked branch circled (red), with a small tag
     if (take.ring) {
-      const ids = M.csSegments[take.ring], p = app.screenOf(ids[Math.floor(ids.length * 0.45)]), r = 19 + 2 * Math.sin(st.reveal * 5);
+      let p;
+      if (take.ring === 'AP') { const v = new THREE.Vector3(); window.__g3.apMark.getWorldPosition(v); v.project(window.__g3.camera); const rc = document.getElementById('c3d').getBoundingClientRect(); p = { x: rc.left + (v.x + 1) / 2 * rc.width, y: rc.top + (1 - v.y) / 2 * rc.height }; }
+      else { const ids = M.csSegments[take.ring]; p = app.screenOf(ids[Math.floor(ids.length * 0.45)]); }
+      const r = 19 + 2 * Math.sin(st.reveal * 5);
       g.save(); g.globalAlpha = a; g.strokeStyle = '#ff3b4e'; g.lineWidth = 3; g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 6;
       g.beginPath(); g.arc(p.x, p.y, r * (0.6 + 0.4 * a), 0, Math.PI * 2); g.stroke(); g.shadowColor = 'transparent';
-      g.font = "700 15px 'IBM Plex Sans Condensed'"; const msg = 'Blocked', tw = g.measureText(msg).width + 16, tx = p.x + r + 6, ty = p.y - 12;
+      g.font = "700 15px 'IBM Plex Sans Condensed'"; const msg = take.ringTag, tw = g.measureText(msg).width + 16, tx = p.x + r + 6, ty = p.y - 12;
       g.fillStyle = 'rgba(9,15,22,0.92)'; g.beginPath(); g.roundRect(tx, ty, tw, 24, 7); g.fill(); g.strokeStyle = '#ff3b4e'; g.lineWidth = 1.8; g.stroke();
       g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(msg, tx + tw / 2, ty + 17); g.restore();
     }
@@ -83,14 +94,15 @@ async function recordTake(browser, url, take, file) {
     l.steps[0] = { kind: 'Set-up', layout: 'A', heart: Object.assign({ view: 'cut', speed: 1, rate, leads: { show: [], vector: false } }, heart), text: ' ' }; window.ECGLearn.start('4.1', 0); }, [take.heart, RATE]);
   await pg.addStyleTag({ content: '#learn .l-top, #learn .l-body, #learn .l-btns, #learn .l-speed, #learn .l-sheet, #learn .l-bar, #learn header { visibility: hidden !important; } #c3d { transform-origin: 216px ' + ORIGIN_Y + 'px; }' });
   await pg.waitForTimeout(1200);
-  await pg.evaluate(OVERLAY_JS, [STRIP_MS, { ring: take.ring, tag: take.tag }]);
+  await pg.evaluate(OVERLAY_JS, [STRIP_MS, { ring: take.ring, ringTag: take.ringTag, tag: take.tag }]);
   await pg.evaluate(() => {
     let q = []; window.__t = performance.now(); performance.now = () => window.__t;
     window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
     // (the conduction system faded in or out before each frame is drawn (cs 0–1): the app sets it only when the cut changes)
     window.__step = (dt, cs) => {
-      const G = window.__g3.cs; G.visible = cs > 0.001;
-      G.traverse((o) => { const m = o.material; if (!m || !o.isMesh) return; const u = m.userData; if (u.op0 === undefined) { u.op0 = m.opacity; u.tr0 = m.transparent; u.dw0 = m.depthWrite; }
+      const G = window.__g3.cs, ap = window.__g3.apMark; G.visible = cs > 0.001;
+      if (ap && window.ECGStudioApp.sim.ap) ap.visible = cs > 0.001;   // (the accessory pathway's marker too)
+      for (const grp of [G, ap]) if (grp) grp.traverse((o) => { const m = o.material; if (!m || !o.isMesh) return; const u = m.userData; if (u.op0 === undefined) { u.op0 = m.opacity; u.tr0 = m.transparent; u.dw0 = m.depthWrite; }
         if (u.op0 === 0) return; const full = cs > 0.999; m.transparent = full ? u.tr0 : true; m.opacity = u.op0 * (full ? 1 : cs); m.depthWrite = full ? u.dw0 : false; m.needsUpdate = true; }); window.__t += dt; const cbs = q; q = []; for (const cb of cbs) cb(window.__t); };
   });
   const step = (dt, cs = 0) => pg.evaluate(([dt, cs]) => window.__step(dt, cs), [dt, cs]);
@@ -164,7 +176,7 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
     for (const [, , p] of caps) fs.rmSync(p, { force: true });
     console.log('stills in', out); return;
   }
-  const final = f('ecgstudio-spot-the-difference-1.mp4');
+  const final = f(`ecgstudio-spot-the-difference-${EPN}.mp4`);
   const args = ['-y', '-loglevel', 'error', '-i', f('spot-top.mp4'), '-i', f('spot-bottom.mp4'), ...caps.flatMap(([, , p]) => ['-loop', '1', '-t', String(TOTAL), '-i', p]),
     '-f', 'lavfi', '-t', String(TOTAL), '-i', 'anullsrc=r=48000:cl=stereo'];
   let fc = '[0:v][1:v]vstack[v0]';
