@@ -5038,3 +5038,23 @@ The author's choice: on touch layouts the header keeps two buttons, a **pacemake
 
 The author: the atrial port (blue seal) goes in the top bore of the header, the ventricular port (red) below it
 (`buildGen` in `src/app.js`). The leads leaving the header are unchanged.
+
+## claude/pacemaker round 19: the programmer in the app, first version (2026-12-15)
+
+The author: "Start on the programmer in the app." Built from the approved mock-up (docs/PACEMAKER_PLAN.md, "The programmer,
+first version").
+- `src/programmer.js` (new; `tools/build.py` puts it in the simulator page): a full-screen overlay. EGM panel at the top;
+  Summary, Diagnostics, Parameters at the bottom; Program / Undo.
+- `src/device.js`: `drain()` (the programmer's feed), the sensed P and R amplitudes (the filtered peak over 40 ms after a
+  sense; median of 8), time in mode switch, separate pacing polarity; programming a new mode clears the mode switch state.
+- `src/engine.js`: `Sim.setDeviceProgram(changes)` (forwarded to the worker like the other `set…` commands).
+- `src/simworker.js`: each snapshot carries `dev` (the device's feed).
+- `src/app.js`: the programmer is made at start-up in the app (or with `?prog`); the generator and the Devices sheet open
+  it; programmed settings stay with the device (`ui.device.set`); the reading names the programmed mode and lower rate
+  ("Atrial paced rhythm (DDD 80)"); "Atrial-sensed ventricular paced" only in tracking modes; the 3D view is not drawn
+  under the programmer.
+- Checked: iPhone 13 in the app shell (Devices sheet → Open programmer; the generator), desktop with `?prog`; lower rate
+  60 → 80 paces at 80 and the reading follows; atrial fibrillation with DDD: AR/AS markers, mode switch, AHR and mode
+  switch episodes with their EGMs, AF burden. `tools/devicecheck.js` 15/15; built scripts parse.
+- The page has no doctype (quirks mode): tables do not inherit colour or font, so the programmer's tables set them.
+

@@ -1941,6 +1941,12 @@
     }
     // an implanted pacemaker (src/device.js): cfg { mode, aLead, vLead, ... } (Device settings), or null to remove it
     setDevice(cfg) { this.device = null; this.deviceCfg = cfg ? { ...cfg } : null; }
+    // the programmer's Program button: new settings for the implanted device, kept if the device is rebuilt
+    setDeviceProgram(changes) {
+      if (!this.deviceCfg) return;
+      const c = JSON.parse(JSON.stringify(changes));
+      Object.assign(this.deviceCfg, c); if (this.device) this.device.program(c);
+    }
     _makeDevice() {
       const D = typeof ECGDevice !== 'undefined' ? ECGDevice : (typeof self !== 'undefined' && self.ECGDevice) || (typeof require === 'function' ? require('./device.js') : null);
       if (!D) { this.deviceCfg = null; return; }

@@ -96,6 +96,26 @@ clinical content in the checklist at the end.
   not counted as PACs or PVCs; a mostly paced QRS is not read for bundle branch block; with DDD tracking the PR chip
   becomes the AV delay (measured from the P's onset: the sensed AV delay plus the time for the P to reach the lead).
 
+### The programmer, first version (round 19)
+
+- `src/programmer.js` (built into the simulator page after `src/device.js`): the app's (and `?prog` on the website, for
+  previews only). Opens from the 3D generator or **Open programmer** in the Devices sheet; **End session** closes it. The
+  3D heart is not drawn while it is open.
+- Live EGM panel at the top (A EGM and its markers, V EGM and its markers, lead II; a sweep at 100 px/s, ~4 s on a phone).
+  The device's feed (`Device.drain()`: the displayed EGMs at 1 kHz, the markers, the counters, the sensed P and R, the time
+  in mode switch) comes with each worker snapshot (`dev`), or from the page's own Sim with `?noworker`.
+- Summary: Battery and Mode; Rates (lower/upper) and AF burden (time in mode switch); the leads table (sensing: the median
+  of the last 8 sensed P or R waves; impedance; threshold, set values until the tests exist); episodes (VHR: 8 sensed V
+  intervals faster than 180/min; AHR: 8 atrial intervals faster than 175/min; mode switch: the device's), "N new" until the
+  session ends, each with a 6 s EGM (2 s before the onset).
+- Diagnostics: AP/AS/VP/VS percentages and counts since implant, AR and VR, mode switch episodes and time.
+- Parameters: Pacing, Rates, Timing; folding sections with a line naming their contents and an amber dot for waiting
+  changes; drum pickers; Undo / Program (`Sim.setDeviceProgram`, kept on `ui.device.set`: a lead moved or the simulation
+  restarted keeps the programmed settings). Only what the mode uses is shown. Pace and sense polarity are separate
+  (`aPacePolarity`, `vPacePolarity` in the device). A single chamber device offers VVI, VVIR, VOO.
+- Not yet: the threshold, sensing and impedance tests; channel gain and removing channels; diagnostics histograms; the
+  website's Devices tab still says the programmer is in the app.
+
 ### 3. The live view: watching it work
 
 - Closing the programmer returns to the heart and the 12-lead, with a small EGM strip under the ECG.

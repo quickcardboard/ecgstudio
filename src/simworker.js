@@ -34,6 +34,7 @@
       vent, atrial, fireLog: S.fireLog, stimLog: S.stimLog, apLog: S.apLog || null, retroLog: S.retroLog || null,
       rhythmChangedAt: S.rhythmChangedAt, sinusPauseUntil: S.sinusPauseUntil, adenosine: S.adenosine || null,
       dipole: S.dipole ? Array.from(S.dipole) : null, arr, cls: d && d.cls ? d.cls.slice() : null, vResponse: S.vResponse,
+      dev: S.device ? S.device.drain() : null,   // (the pacemaker's EGMs, markers and measurements: src/device.js, the programmer)
     };
     nS = 0;
     self.postMessage(snap, [ta.buffer, ap.buffer]);

@@ -10,6 +10,8 @@
 // Sensing: the device reads its own electrogram (EGM), the potential between the lead's tip and ring (bipolar) or tip and
 // can (unipolar), computed from the heart's cells (Model.egmWeights); the sense amplifier's band-pass filter, then the
 // programmed sensitivity, blanking and refractory periods. Far-field and T-wave signals are sensed if they are large enough.
+//   dev.drain()                        what the programmer shows, since the last call: the EGMs as displayed (1 kHz), the
+//                                      markers, the counters, the measured P and R waves, the time in mode switch
 //   dev.egm.A / dev.egm.V              the latest sample { raw, d, shown, f } in mV (raw; d: the display's light filter; shown:
 //                                      d with the pulses' artifacts; f: after the sense filter)
 (function (root) {
@@ -23,7 +25,7 @@
     pvab: 150, vBlankAfterAP: 30,                // post-ventricular atrial blanking, ventricular blanking after an atrial pulse
     aOutput: { volts: 2.0, pw: 0.4 }, vOutput: { volts: 2.0, pw: 0.4 },
     aSens: 0.5, vSens: 2.5,                      // sensitivity (mV): an event smaller than this is not sensed
-    aPolarity: 'bipolar', vPolarity: 'bipolar',
+    aPolarity: 'bipolar', vPolarity: 'bipolar',   // sensing polarity (and pacing, unless aPacePolarity / vPacePolarity are set)
     aLead: 'ra', vLead: 'rvApex',                // Model.leadSites() keys
     modeSwitch: true, modeSwitchRate: 175, modeSwitchBeats: 8,
     // (proposed, not yet confirmed by the author) the sense amplifier's own blanking: after a sensed event, after a pulse
@@ -52,6 +54,7 @@
       this.S = sim; this.set = JSON.parse(JSON.stringify(NOMINAL)); this.leads = JSON.parse(JSON.stringify(LEADS));
       Object.assign(this.set, settings);
       this.activity = 0; this.markers = []; this.counters = { AS: 0, AP: 0, VS: 0, VP: 0, AR: 0, VR: 0 };
+      this.out = { t0: sim.t, A: [], V: [], m: [] }; this.amps = { A: [], V: [] }; this.msMs = 0; this.ms0 = sim.t;
       this.reset();
     }
     reset() {
@@ -65,6 +68,7 @@
     }
     program(changes) {
       Object.assign(this.set, changes);
+      if ('mode' in changes) { this.switched = false; this.aSenses = []; this.vDue = null; }
       if ('aLead' in changes || 'vLead' in changes || 'aPolarity' in changes || 'vPolarity' in changes) this.egm = { A: this.channel('A'), V: this.channel('V') };
     }
     // an EGM channel: the lead's weights (cached on the model per lead and polarity) and the filter's state
@@ -82,6 +86,10 @@
       c.raw = x; c.h1 = h1; c.h2 = h2; c.f += b * (h2 - c.f); c.dh = dh; c.d += bd * (dh - c.d);
       // shown: the display with the pulse's artifact, a sharp spike and its small recharge (the display only: sensing is blanked)
       const k = t - c.pulseAt; c.shown = c.d + (k === 1 ? c.art : k === 2 ? -0.25 * c.art : 0);
+      if (c.pkUntil) {
+        if (t <= c.pkUntil) c.pk = Math.max(c.pk, Math.abs(c.f));
+        else { const a = this.amps[ch]; a.push(c.pk); if (a.length > 8) a.shift(); c.pkUntil = 0; }
+      }
       return c;
     }
     setActivity(x) { this.activity = Math.max(0, Math.min(1, x)); }
@@ -97,7 +105,7 @@
       return 60000 / r;
     }
     uri() { return 60000 / this.set.upperTrackRate; }
-    mark(t, code) { this.markers.push({ t, code }); if (this.markers.length > 400) this.markers.shift(); if (this.counters[code] !== undefined) this.counters[code]++; }
+    mark(t, code) { this.out.m.push({ t, code }); this.markers.push({ t, code }); if (this.markers.length > 400) this.markers.shift(); if (this.counters[code] !== undefined) this.counters[code]++; }
     // capture: the output above the lead's threshold at this pulse width (strength–duration: threshold × (1 + c/pw) relative
     // to 0.4 ms)
     captures(ch) {
@@ -105,7 +113,7 @@
       return o.volts >= L.threshold * (1 + L.chronaxie / o.pw) / (1 + L.chronaxie / 0.4);
     }
     pace(ch, t) {
-      const o = ch === 'A' ? this.set.aOutput : this.set.vOutput, polarity = ch === 'A' ? this.set.aPolarity : this.set.vPolarity;
+      const o = ch === 'A' ? this.set.aOutput : this.set.vOutput, s = this.set, polarity = ch === 'A' ? s.aPacePolarity || s.aPolarity : s.vPacePolarity || s.vPolarity;   // (pacing polarity: its own when programmed, else the sensing one)
       this.S.pace(ch === 'A' ? this.set.aLead : this.set.vLead, { time: t, volts: o.volts, unipolar: polarity === 'unipolar', capture: this.captures(ch) });
       this.egm[ch].blankUntil = t + (ch === 'A' ? this.set.aPaceBlank : this.set.vPaceBlank);
       this.egm[ch].pulseAt = t; this.egm[ch].art = (ch === 'A' ? 10 : 30) * o.volts / 2;   // (mV: well above the signals, clipped on screen)
@@ -120,6 +128,7 @@
       if (t < c.blankUntil || t < (ch === 'A' ? this.aBlankUntil : this.vBlankUntil)) return null;
       if (Math.abs(c.f) < (ch === 'A' ? this.set.aSens : this.set.vSens)) return null;
       c.blankUntil = t + (ch === 'A' ? this.set.aSenseBlank : this.set.vSenseBlank);
+      c.pkUntil = t + 40; c.pk = Math.abs(c.f);   // (the sensed P or R wave's amplitude: the filtered peak over 40 ms)
       return t;
     }
     atrialEvent(t, kind) {
@@ -146,7 +155,21 @@
       if (mean < lim && !this.switched) { this.switched = true; this.vDue = null; this.mark(t, 'MS'); }
       else if (mean > lim && this.switched) { this.switched = false; this.mark(t, 'MS-end'); }
     }
+    // the programmer's feed (src/programmer.js): taken by the page each frame (or sent by the simulation worker)
+    drain() {
+      const o = this.out, med = (a) => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+      this.out = { t0: this.S.t, A: [], V: [], m: [] };
+      return { t0: o.t0, A: Float32Array.from(o.A), V: Float32Array.from(o.V), m: o.m, counters: { ...this.counters }, switched: this.switched,
+        mode: this.mode(), amp: { A: med(this.amps.A), V: med(this.amps.V) }, burden: this.msMs / Math.max(1, this.S.t - this.ms0), set: this.set, leads: this.leads };
+    }
     tick(t) {
+      this._tick(t);
+      const bm = MODES[this.baseMode()], u = bm.pace + bm.sense;
+      this.out.A.push(u.includes('A') ? this.egm.A.shown : 0); this.out.V.push(u.includes('V') ? this.egm.V.shown : 0);
+      if (this.out.A.length > 5000) { this.out.A.splice(0, 1000); this.out.V.splice(0, 1000); this.out.t0 += 1000; }   // (nobody reading)
+      if (this.switched) this.msMs++;
+    }
+    _tick(t) {
       const mode = this.mode(), m = MODES[mode], lri = this.lri();
       // 1. sensing
       // (each implanted lead's EGM is read every ms, sensed or not, for its display and the filter)

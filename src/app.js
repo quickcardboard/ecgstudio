@@ -6,6 +6,8 @@
   const LH = window.ECGStudio;
   const $ = (id) => document.getElementById(id);
   const INAPP = !!(window.ECGInApp && window.ECGInApp.active);   // (a module inside the app shell: src/inapp.js)
+  // the pacemaker programmer (src/programmer.js): the app's (also ?prog, for previews on the website); made at start-up
+  let PG = null;
 
   const PAGE = 10000;        // ms of ECG on one sheet (10 s)
   const ERASE = 140;         // ms blank gap ahead of the sweep cursor
@@ -64,7 +66,7 @@
         segmentName: (id) => segmentName(id),
       },
       interpret: () => interpret(),
-      device: (d) => setDevice(d), get deviceState() { return ui.device; }, deviceTip: (ch) => g3.devTips && g3.devTips[ch] && screenPt(g3.devTips[ch]), leadSiteScreen: (k) => screenPt(new THREE.Vector3(...M.egmPoint(M.leadSites()[k].tip, 0.5))),
+      device: (d) => setDevice(d), get deviceState() { return ui.device; }, get programmer() { return PG; }, deviceTip: (ch) => g3.devTips && g3.devTips[ch] && screenPt(g3.devTips[ch]), leadSiteScreen: (k) => screenPt(new THREE.Vector3(...M.egmPoint(M.leadSites()[k].tip, 0.5))),
       screenOf(id) {
         const p = new THREE.Vector3(M.x[id], M.y[id], M.z[id]).applyMatrix4(g3.inner.matrixWorld).project(g3.camera);
         const r = $('c3d').getBoundingClientRect();
@@ -148,13 +150,13 @@
     if (!ui.esc) ui.esc = { ...ESC_DEF };
     if (ui.esc.j !== ESC_DEF.j || ui.esc.v !== ESC_DEF.v) S.setEscapeRates({ junctional: ui.esc.j, ventricular: ui.esc.v });
     for (const c of CONDITIONS) if (c.apply && ui.struct[c.id]) c.apply(ui.struct[c.id]);
-    if (ui.device) S.setDevice(devCfg(ui.device));
+    if (ui.device) { S.setDevice(devCfg(ui.device)); ui.devRev = (ui.devRev || 0) + 1; }
     if (!keepEcg) for (const b of ecg.buf) b.fill(NaN);
     ecg.full = true;
     if (g3.apMark) placeAPMarker();
     if (g3.slowPath) g3.slowPath.visible = !!ui.struct.dual;   // (Reset: conditions off are not applied)
     const t0 = ecg.t0;
-    S.onSample((t, L) => { const i = (t + t0) % PAGE; for (let k = 0; k < 12; k++) ecg.buf[k][i] = L[k]; });
+    S.onSample((t, L) => { const i = (t + t0) % PAGE; for (let k = 0; k < 12; k++) ecg.buf[k][i] = L[k]; if (PG && ui.device) PG.sample(t, L[1]); });
     ui.acc = 0; ui.ischPending = null; ui.rhythmFrom = 0; ui.rhythmShown = null;
     ui.acqUntil = ACQ_MS; showAcquiring();
     if (g3.cor) { recolorIschemia(); renderIschList(); }
@@ -237,6 +239,7 @@
     else if (!S.arrhythmia || S.arrhythmia.type !== s.arr.type) S.arrhythmia = { ...s.arr };
     else Object.assign(S.arrhythmia, s.arr);
     if (s.cls) { if (!S.drivers[0]) S.drivers[0] = {}; S.drivers[0].cls = s.cls; }
+    if (s.dev && PG) PG.feed(s.dev);
     perf.tMain += performance.now() - tm0;
   }
 
@@ -302,6 +305,7 @@
         if ((i & 3) === 3 && performance.now() - t0 > 60) { ui.acc = Math.min(ui.acc + n - i - 1, 150); behind = true; break; }
       }
       stopCheck();
+      if (S.device) { const dv = S.device.drain(); if (PG) PG.feed(dv); }   // (the pacemaker's feed: the programmer's EGMs)
       if (ui.acc > 60) behind = true;
       perf.tSim += performance.now() - t0; perf.tMain += performance.now() - t0; perf.steps += n;
       checkAvnrt();
@@ -314,7 +318,7 @@
     // (the course's screens without the heart, the lesson list, text, paper on top: the hidden heart is not drawn; a Pixel 8
     // lost the 3D view on the lesson list, 2026-12-05)
     const hidden3D = LEARN && document.body.matches('.lay-home, .lay-E, .lay-S, .lay-K');
-    if (!hidden3D && (++Q.frame % Q.every === 0 || ui.paused) && now - (g3.lastDraw || 0) >= DRAW_GAP) { g3.lastDraw = now; update3D(); }
+    if (!hidden3D && !(PG && PG.open) && (++Q.frame % Q.every === 0 || ui.paused) && now - (g3.lastDraw || 0) >= DRAW_GAP) { g3.lastDraw = now; update3D(); }
     const t2 = performance.now();
     const fullNow = ecg.full; drawECG(); popFrame(fullNow); drawPhone();
     perf.t3d += t2 - t1; perf.tEcg += performance.now() - t2; perf.frames++;
@@ -760,12 +764,19 @@
   const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b };
   function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
   function setDevice(d) {
+    ui.devRev = (ui.devRev || 0) + 1;
     ui.device = d ? { type: d.type, leads: { ...DEV_TYPES[d.type].leads, ...(d.leads || {}) } } : null;
     buildDevice3D(); applyDevice(); renderDevices();
   }
   // the device in the simulation (nominal settings; src/device.js steps with the engine)
-  const devCfg = (d) => ({ mode: d.type === 'dual' ? 'DDD' : 'VVI', aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex' });
-  function applyDevice() { if (S) S.setDevice(ui.device ? devCfg(ui.device) : null); }
+  const devCfg = (d) => ({ mode: d.type === 'dual' ? 'DDD' : 'VVI', ...(d.set || {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex' });   // (d.set: the programmer's settings)
+  // the programmer's Program button: the settings kept with the device (a lead moved or the simulation restarted keeps them)
+  function programDevice(changes) {
+    if (!ui.device) return;
+    ui.device.set = { ...(ui.device.set || {}), ...JSON.parse(JSON.stringify(changes)) };
+    S.setDeviceProgram(changes); renderDevices(); interpret(true);
+  }
+  function applyDevice() { ui.devRev = (ui.devRev || 0) + 1; if (S) S.setDevice(ui.device ? devCfg(ui.device) : null); }
   // the Devices tab (desktop): the device cards, the leads, the nominal settings; the programmer is the app's
   const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Later'], ['icd', 'ICD', 'Later'], ['crtd', 'CRT-D', 'Later'], ['sicd', 'S-ICD', 'Later']];
   function renderDevices() {
@@ -773,14 +784,15 @@
     const mb = $('mDev'); if (mb) { mb.classList.toggle('on', !!d); $('mDevMode').textContent = d ? devCfg(d).mode : ''; mb.setAttribute('aria-label', d ? `Pacemaker: ${DEV_TYPES[d.type].name.toLowerCase()}, ${devCfg(d).mode}. Devices` : 'Pacemaker: none. Add a device'); }
     box.innerHTML = DEV_CARDS.map(([id, n, sub]) => `<button type="button" data-dev="${id}" aria-pressed="${!!d && d.type === id}"${DEV_TYPES[id] ? '' : ' disabled'}>${n}<small>${sub}</small></button>`).join('');
     box.querySelectorAll('button[data-dev]').forEach((b) => b.addEventListener('click', () => setDevice(ui.device && ui.device.type === b.dataset.dev ? null : { type: b.dataset.dev })));
-    const L = $('devLeads'); L.hidden = !d; $('devApp').hidden = !d;
+    const L = $('devLeads'); L.hidden = !d; $('devApp').hidden = !d || !!PG;
     $('devNote').textContent = d ? 'Drag a lead tip on the heart to move it, or choose its site here. Click the selected device again to remove it.' : 'Adds a pacemaker at nominal settings.';
     if (!d) { L.innerHTML = ''; return; }
     const S0 = M.leadSites(), lab = { A: 'Atrial lead', V: 'RV lead' };
     L.innerHTML = Object.keys(d.leads).map((ch) => `<div class="devlead"><span>${lab[ch]}</span><select data-ch="${ch}" aria-label="${lab[ch]} site">${DEV_SITES[ch].map((k) => `<option value="${k}"${d.leads[ch] === k ? ' selected' : ''}>${S0[k].name}</option>`).join('')}</select></div>`).join('')
-      + `<div class="devlead"><span>Settings</span><span>${devCfg(d).mode} 60, nominal</span></div><button type="button" id="devRemove">Remove device</button>`;
+      + `<div class="devlead"><span>Settings</span><span>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal'}</span></div>${PG ? '<button type="button" id="devProg" class="devprog">Open programmer</button>' : ''}<button type="button" id="devRemove">Remove device</button>`;
     L.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => { ui.device.leads[sel.dataset.ch] = sel.value; buildLead(sel.dataset.ch); applyDevice(); }));
     $('devRemove').addEventListener('click', () => setDevice(null));
+    if (PG) $('devProg').addEventListener('click', () => { if (document.body.classList.contains('m')) closeLayer('sheet'); PG.show(); });
   }
   function buildDevice3D() {
     if (g3.devLeads) { disposeGroup(g3.devLeads); g3.devLeads = null; }
@@ -938,9 +950,10 @@
     const b = $('genIcon'), pop = $('genPop'); if (!b) return;
     b.addEventListener('click', () => {
       if (ui.onGenerator) return ui.onGenerator(ui.device);
+      if (PG && ui.device) { PG.show(); return; }
       const d = ui.device; if (!d) return;
       const names = Object.values(d.leads).map((k) => M.leadSites()[k].name).join(', ');
-      pop.innerHTML = `<b>${DEV_TYPES[d.type].name} pacemaker</b>${devCfg(d).mode} 60, nominal settings<br>Leads: ${names}<br><span style="opacity:.7">The programmer opens here (in development).</span>`;
+      pop.innerHTML = `<b>${DEV_TYPES[d.type].name} pacemaker</b>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal settings'}<br>Leads: ${names}<br><span style="opacity:.7">The programmer is in the app.</span>`;
       pop.hidden = !pop.hidden;
     });
     document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !b.contains(e.target)) pop.hidden = true; }, true);
@@ -2651,8 +2664,8 @@
         if (pl.some((x) => x.kind === 'ventricular' && x.t > v.on - 60 && x.t <= v.on + 5)) pacedV++;
         if (pl.some((x) => x.kind === 'atrial' && x.t > v.on - 450 && x.t < v.on - 40)) pacedA++;
       }
-      const n = recent.length, fV = pacedV / n, fA = pacedA / n, mode = devCfg(ui.device).mode + ' ' + 60;
-      const pr = fV >= 0.5 && fA >= 0.5 ? 'AV sequential paced rhythm' : fV >= 0.5 ? (ui.device.type === 'dual' && !arr ? 'Atrial-sensed ventricular paced rhythm' : 'Ventricular paced rhythm') : fA >= 0.5 ? 'Atrial paced rhythm' : null;
+      const cf = devCfg(ui.device), n = recent.length, fV = pacedV / n, fA = pacedA / n, mode = cf.mode + ' ' + (cf.lowerRate || 60);
+      const pr = fV >= 0.5 && fA >= 0.5 ? 'AV sequential paced rhythm' : fV >= 0.5 ? (/^(DDD|VDD)/.test(cf.mode) && !arr ? 'Atrial-sensed ventricular paced rhythm' : 'Ventricular paced rhythm') : fA >= 0.5 ? 'Atrial paced rhythm' : null;
       if (pr) rhythm = `${pr} (${mode})`;
       else if (pacedV || pacedA) rhythm += ` with intermittent ${pacedV ? 'ventricular' : 'atrial'} pacing (${mode})`;
       if (fV >= 0.5) pacedV = -1;   // (mostly paced: no bundle branch reading)
@@ -4676,6 +4689,12 @@ body.only .chips { margin-top: 0; }
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
+    if (window.ECGProgrammer && (INAPP || /(^|[?&])prog\b/.test(location.search.slice(1)))) {
+      PG = window.ECGProgrammer({
+        device: () => ui.device && { type: ui.device.type, name: DEV_TYPES[ui.device.type].name, leads: ui.device.leads, cfg: { ...JSON.parse(JSON.stringify(window.ECGDevice.NOMINAL)), ...devCfg(ui.device) } },
+        program: programDevice, rev: () => ui.devRev,
+      });
+    }
     initPicking(); initLeadDrag(); initGenIcon(); renderDevices(); initTrackball(); initTwist(); updateActionNote();
     { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
     for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => cameraPreset(b.dataset.cam));
