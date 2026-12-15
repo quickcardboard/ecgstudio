@@ -27,7 +27,8 @@
     aSens: 0.5, vSens: 2.5,                      // sensitivity (mV): an event smaller than this is not sensed
     aPolarity: 'bipolar', vPolarity: 'bipolar',   // sensing polarity (and pacing, unless aPacePolarity / vPacePolarity are set)
     aLead: 'ra', vLead: 'rvApex',                // Model.leadSites() keys
-    modeSwitch: true, modeSwitchRate: 175, modeSwitchBeats: 8,
+    modeSwitch: true, modeSwitchRate: 170, modeSwitchBeats: 8,
+    vhrRate: 160, ahrRate: 170,                  // (episode detection, the programmer's diagnostics only: the author, round 22)
     // (proposed, not yet confirmed by the author) the sense amplifier's own blanking: after a sensed event, after a pulse
     aSenseBlank: 100, vSenseBlank: 120, aPaceBlank: 120, vPaceBlank: 200,
   };
@@ -87,7 +88,7 @@
     }
     // one EGM sample through the sense filter (1 kHz)
     sample(ch, t) {
-      const c = this.egm[ch], x = this.S.egmSample(c.w, t), a = 1 / (1 + 2 * Math.PI * FILTER.hp / 1000), b = 1 - Math.exp(-2 * Math.PI * FILTER.lp / 1000);
+      const c = this.egm[ch]; c.ts = t; const x = this.S.egmSample(c.w, t), a = 1 / (1 + 2 * Math.PI * FILTER.hp / 1000), b = 1 - Math.exp(-2 * Math.PI * FILTER.lp / 1000);
       const h1 = a * (c.h1 + x - c.raw), h2 = a * (c.h2 + h1 - c.h1);
       const ad = 1 / (1 + 2 * Math.PI * DISPLAY.hp / 1000), bd = 1 - Math.exp(-2 * Math.PI * DISPLAY.lp / 1000), dh = ad * (c.dh + x - c.raw);
       c.raw = x; c.h1 = h1; c.h2 = h2; c.f += b * (h2 - c.f); c.dh = dh; c.d += bd * (dh - c.d);
@@ -195,8 +196,10 @@
     }
     tick(t) {
       this._tick(t);
-      const bm = MODES[this.baseMode()], u = bm.pace + bm.sense;
-      this.out.A.push(u.includes('A') ? this.egm.A.d : 0); this.out.V.push(u.includes('V') ? this.egm.V.d : 0);   // (the programmer's EGMs without the pulses' spikes: the author, round 21)
+      // the programmer's EGMs: every channel, whatever the mode senses (a channel the mode does not sense is sampled for the
+      // display only), without the pulses' spikes (the author, round 21–22)
+      for (const ch of ['A', 'V']) if (this.egm[ch].ts !== t) this.sample(ch, t);
+      this.out.A.push(this.egm.A.d); this.out.V.push(this.egm.V.d);
       if (this.out.A.length > 5000) { this.out.A.splice(0, 1000); this.out.V.splice(0, 1000); this.out.t0 += 1000; }   // (nobody reading)
       if (this.switched) this.msMs++;
     }

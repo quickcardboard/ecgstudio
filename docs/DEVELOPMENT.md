@@ -5085,3 +5085,16 @@ The author's review of round 20 (details in docs/PACEMAKER_PLAN.md, "The program
 - Checked: desktop 1440×900 `?prog&dev=dual` (sensing P 2.1 / R 12.0 mV together; impedance 553 / 647 Ω; V threshold:
   loss at 0.50 V picked → 0.75 V, the lead's set threshold); iPhone 13, iPad Mini both ways; `tools/devicecheck.js`
   15/15; built scripts parse.
+
+## claude/pacemaker round 22: programmer review, Detection settings (2026-12-15)
+
+The author's review of round 21 (details in docs/PACEMAKER_PLAN.md, "The programmer, round 22").
+- `src/programmer.js`: "RV" labels; all EGM channels shown during tests; threshold test without Stop, the "Select where
+  capture is lost" strip with markers below each EGM, "Back"; sensing test modes DDD/DDI/VVI/AAI, 3 waves or 5 s per
+  chamber; Detection section (AHR 170, VHR 160, mode switch 170); red End session; no "Programmed" pop-up.
+- `src/device.js`: the EGM feed samples every channel (display only for one the mode does not sense); nominal
+  `modeSwitchRate` 170, `ahrRate` 170, `vhrRate` 160 (the last two used by the programmer only).
+- `src/template.html`: the controls' drop-down lists readable (light options on dark).
+- Checked: sinus arrest, no escape, normal conduction: sensing in VVI, DDD, AAI in the browser and VVI/DDD/DDI/AAI in Node
+  (as listed in the plan); the programmed DDD 60 is restored after each test; threshold pick strip; Detection section;
+  `tools/devicecheck.js` 15/15; built scripts parse.

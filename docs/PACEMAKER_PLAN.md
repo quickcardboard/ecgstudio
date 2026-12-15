@@ -137,9 +137,9 @@ clinical content in the checklist at the end.
   median of 5 sensed waves); impedance (1.5 s). Test settings are temporary (`Sim.setDeviceTemp`) and restored when the
   test ends or is left.
 - Episode definitions: AHR is a diagnostic record made in any mode with an atrial lead, mode switch on or off: 5 atrial
-  intervals faster than 175/min (the mean). VHR: 8 ventricular intervals faster than 180/min. Mode switch is a behaviour of
-  the tracking modes (8 intervals, 175/min); short atrial runs count as AHR without a mode switch. To confirm with the
-  author.
+  intervals faster than 170/min (the mean). VHR: 8 ventricular intervals faster than 160/min. Mode switch is a behaviour of
+  the tracking modes (8 intervals, 170/min); short atrial runs count as AHR without a mode switch. Rates set by the author
+  in round 22 (VHR 160, AHR and mode switch 170), adjustable under Parameters, Detection.
 - **AAI-DDD** (and AAIR-DDDR): AAI timing with ventricular sensing. One atrial cycle with no ventricular event (an
   unconducted P) switches to DDD at the next atrial event, with a backup ventricular pulse 80 ms after it. Conduction
   checks: the first 1 min after the switch, then doubling after each failure up to 16 h; a check is one atrial cycle in
@@ -160,6 +160,25 @@ clinical content in the checklist at the end.
 - The programmer's EGMs no longer show pacing spikes (`Device.drain()` sends the display-filtered EGM without the
   pulses' artifacts).
 - Battery impedance in Ω.
+
+### The programmer, round 22 (the author's review of round 21)
+
+- Labels: the ventricular lead is "RV" everywhere (table columns, EGM "RV EGM", settings "RV amplitude" …, trends, the
+  report), since an LV lead comes later. Marker codes (VS, VP) are unchanged.
+- Every EGM channel the device has is shown whatever the mode or test (`Device.drain()` samples a channel the mode does not
+  sense for the display only).
+- Threshold test: no Stop (Capture lost does the same); "Select where capture is lost" screen with no subheading; the
+  strip's markers and outputs sit below each EGM as on the live EGM, the chosen pulse ringed in amber without covering its
+  value; "Back" instead of "Test again".
+- Sensing test: modes DDD (default), DDI, VVI, AAI (single chamber: VVI); each chamber the mode senses ends at 3 sensed
+  waves or 5 s without one; a chamber the mode does not sense is "not sensed in …"; a chamber paced throughout says so
+  (pacing dependent at this rate). Checked on sinus arrest with no escape and normal AV conduction at 30/min: VVI gives
+  neither (RV paced; atrium not sensed); DDD and DDI give R 12.0 mV, no P (atrium paced); AAI no P, RV not sensed.
+- Parameters: a **Detection** section (AHR 170/min, VHR 160/min, mode switch on/off and rate 170/min); Rates keeps lower,
+  tracking and sensor rates. Nominal mode switch rate 175 → 170.
+- End session is red; no "Programmed" pop-up.
+- The Devices panel's lead-site drop-down: its list was dark text on the dark list (the page's `color-scheme: dark`);
+  options now light on dark (`#controls select option`, all the panel's drop-downs).
 
 ### 3. The live view: watching it work
 
