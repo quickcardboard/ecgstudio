@@ -47,7 +47,7 @@ const OVERLAY_JS = ([STRIP_MS, take, lead]) => {
   document.body.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const LI = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'].indexOf(lead);
   const buf = []; S.onSample((t, v) => { buf.push([t, v[LI]]); if (buf.length > 20000) buf.splice(0, 5000); });   // (V1)
-  const X0 = 14, X1 = 418, TOP = 288, H = 92, PX = (X1 - X0) / STRIP_MS, MM = PX * 40, BASE = TOP + H * 0.42, MV = 10 * MM;
+  const X0 = 14, X1 = 418, TOP = 288, H = 92, PX = (X1 - X0) / STRIP_MS, MM = PX * 40, BASE = TOP + H * (lead === 'V1' ? 0.42 : 0.74), MV = 10 * MM;
   const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   window.__overlay = (st) => {
     const now = S.t; g.clearRect(0, 0, 432, 768);
@@ -64,7 +64,7 @@ const OVERLAY_JS = ([STRIP_MS, take, lead]) => {
     g.strokeStyle = '#141414'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.beginPath(); let first = true;
     for (const [t, v] of buf) { if (t < ws || t > edge) continue; const x = xOf(t), y = Math.max(TOP + 2, Math.min(TOP + H - 2, yOf(v))); if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y); }
     g.stroke(); g.restore();
-    g.globalAlpha = Math.min(1, st.reveal * 4) * st.vis; g.fillStyle = '#5b2430'; g.font = "700 17px 'IBM Plex Sans Condensed'"; g.textAlign = 'left'; g.fillText(lead, X0 + 9, TOP + 20); g.globalAlpha = 1;
+    g.globalAlpha = Math.min(1, st.reveal * 4) * st.vis; g.fillStyle = '#5b2430'; g.font = "700 17px 'IBM Plex Sans Condensed'"; g.textAlign = 'left'; g.fillStyle = 'rgba(255,244,245,0.85)'; g.fillRect(X0 + 4, TOP + 4, 26, 22); g.fillStyle = '#5b2430'; g.fillText(lead, X0 + 9, TOP + 20); g.globalAlpha = 1;
     // the blocked branch circled (red), with a small tag
     if (take.ring) {
       let p;
