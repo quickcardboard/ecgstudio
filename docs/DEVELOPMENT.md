@@ -5146,6 +5146,29 @@ The author:
 - The rising-threshold case is the first check, 2 months after implant (the author: the usual first check); the previous
   values are labelled "at implant" (`set.history.label`) in the leads table and the report.
 - Checked: iPhone 13, the rising-threshold case played through (100); `tools/devicecheck.js` 15/15; built scripts parse.
+## claude/pacemaker round 26: patient status, varied outputs and battery, the high-output case (2026-12-15)
+
+The author:
+- Safety margin: 2× in voltage at the programmed pulse width (as before; a pulse-width margin is not accepted).
+- Programmed outputs vary: atrial 1.5–3.5 V, RV 2.0–3.5 V at 0.4 ms (implant values). Outside the new case they sit 2–4×
+  the threshold; above 4× is "more than needed".
+- New level-1 case **highOut** ("Outputs higher than needed"): the first check at 2 months, thresholds 0.5–0.75 V,
+  outputs still at implant values (A 3.0–3.5, RV 3.5 V); the goal is every paced chamber at 2–4×. Finding "Outputs higher
+  than needed".
+- Battery: each case has its own years left and voltage (`set.battery`), and the voltage at the last visit
+  (`set.history.batt`): Summary, the report and the battery voltage trend (implant → last visit, today as a dot). A normal,
+  small fall for now; a large drop is the ERI case to come.
+- **Patient status** (`src/clinic.js` `monitor`): from the heart itself, the time since the last ventricular activation
+  (`sim.log.vent`): 3 s lightheaded, 6 s about to faint, 10 s fainted; a rate under 35/min for 15 s lightheaded. After an
+  episode: "Recovering" / "Coming round" for 12–45 s. Each change is logged with the visit time and the test running.
+- The programmer's Patient button is now a full-width bar under its header: the patient and the status now (coloured dot;
+  red background when about to faint or fainted). A tap shows the card, the status now and the log ("During this visit").
+  The clinic's top bar shows the status too.
+- Grading: a "Patient symptoms" item: lightheaded −5, about to faint −15, fainted −40, with the cause (e.g. "Fainted after
+  15 s without a heartbeat, during the RV threshold test").
+- Checked: desktop and iPhone 13, a pacing-dependent patient with an RV threshold test left running (6 pulses per 0.1 V
+  step): lightheaded at 3 s, about to faint at 6 s, fainted at 10 s, coming round when pacing resumed; score 10–17.
+  highOut played through (100). `tools/devicecheck.js` 15/15; built scripts parse.
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

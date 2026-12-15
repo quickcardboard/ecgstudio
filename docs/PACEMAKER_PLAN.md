@@ -239,6 +239,7 @@ implant date, indication, today's reason) → Interrogate → a free check and r
 steps (multi-select) → score with reasons. Rating: average of the last 10 visits. Paid with the programmer (not yet locked).
 - Step 1 (done, round 24): the clinic page, the card, clinic mode, grading; cases routine, rising RV threshold, avoidable RV
   pacing. Preview a case with `index.html?clinic&case=<id>`.
+- Round 26: patient status (symptoms from pauses, logged, graded), varied outputs and battery, case highOut.
 - Step 2: diagnostics history seeded from the case (episodes, histograms, trends); atrial high-rate episodes, battery at ERI.
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).

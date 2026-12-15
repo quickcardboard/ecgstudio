@@ -33,6 +33,7 @@
     rvThr: 'Raised RV capture threshold',
     raThr: 'Raised atrial capture threshold',
     rvPace: 'Unnecessary RV pacing (intact AV conduction)',
+    highOut: 'Outputs higher than needed',
     aUnder: 'Atrial undersensing',
     vOver: 'Ventricular oversensing',
     ahre: 'Atrial high-rate episodes',
@@ -57,18 +58,27 @@
   // leads, history: the values at the last visit); findings/steps: { ok: [ids], neutral: [ids] }; goal(final): the case's
   // own programming check; truth: what was going on, for the reasons
   const AV_SYNC = ['DDD', 'DDDR', 'VDD'];
+  // programmed outputs at 0.4 ms (the author: atrial 1.5–3.5 V, RV 2.0–3.5 V, as left at implant). Outside the high-output
+  // case they sit 2–4× the threshold (a normal margin, nothing to change); above 4× is more than needed and costs battery.
+  const OUT = { A: [1.5, 3.5], V: [2, 3.5] }, HIGH = 4;
+  const outFor = (r, ch, thr) => step(r, Math.max(OUT[ch][0], Math.ceil(2 * thr / 0.25) * 0.25), Math.max(Math.max(OUT[ch][0], Math.ceil(2 * thr / 0.25) * 0.25), Math.min(OUT[ch][1], Math.floor(HIGH * thr / 0.25) * 0.25)), 0.25);
+  // the battery: years left and voltage now, the voltage at the last visit (a normal, small fall)
+  function battery(r, months) {
+    const volts = Math.round((3.12 - 0.012 * months / 12 - 0.02 * r()) * 100) / 100;
+    return { set: { years: Math.max(4, Math.round((12.5 - months / 12 + (r() - 0.5)) * 2) / 2), volts }, last: Math.round((volts + step(r, 0, 0.02, 0.01)) * 100) / 100 };
+  }
   const CASES = [
     {
       id: 'routine', level: 1, name: 'Routine follow-up',
       make(r) {
-        const dep = r() < 0.35, j = dep ? 0 : step(r, 36, 48, 2);
-        const thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), impA = step(r, 420, 640, 10), impV = step(r, 480, 820, 10);
+        const dep = r() < 0.35, j = dep ? 0 : step(r, 36, 48, 2), months = step(r, 14, 84, 1), bat = battery(r, months);
+        const thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 820, 10);
         return {
-          patient: { indication: 'Complete heart block', months: step(r, 14, 84, 1), reason: 'Routine yearly check. Feels well.' },
+          patient: { indication: 'Complete heart block', months, reason: 'Routine yearly check. Feels well.' },
           heart: { rate: step(r, 64, 82, 2), blocks: { AVN: 'complete' }, esc: { j, v: dep ? 0 : 30 } },
-          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: 2.0, pw: 0.4 }, vOutput: { volts: 2.5, pw: 0.4 },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
-            history: { thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) } } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) } } },
           findings: { ok: ['normal'].concat(dep ? ['depend'] : []) }, steps: { ok: ['fu12'], neutral: ['remote'] },
           truth: `Complete heart block, ${dep ? 'with no escape rhythm: pacing dependent' : `with a junctional escape at ${j}/min`}. Leads normal (thresholds A ${thrA.toFixed(2)} V, RV ${thrV.toFixed(2)} V at 0.4 ms). Nothing needed changing.`,
           goal: (f) => goalAvBlock(f),
@@ -78,15 +88,17 @@
     {
       id: 'rvThr', level: 1, name: 'Rising RV threshold',
       make(r) {
-        const thrA = step(r, 0.5, 1, 0.25), last = step(r, 0.5, 1, 0.25), thrV = step(r, 1.5, 2.25, 0.25), impA = step(r, 420, 640, 10), impV = step(r, 500, 800, 10);
+        const bat = battery(r, 2), thrA = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: step(r, 2, 3.5, 0.25) }, last = step(r, 0.5, 1, 0.25), impA = step(r, 420, 640, 10), impV = step(r, 500, 800, 10);
+        // the RV threshold: above half the programmed output (under a 2× margin) but still capturing
+        const thrV = step(r, Math.max(1.25, Math.floor(out.v / 2 / 0.25) * 0.25 + 0.25), Math.min(2.25, out.v - 0.25), 0.25);
         return {
           patient: { indication: 'Complete heart block', months: 2, reason: 'First check, 2 months after implant. Feels well.' },
           heart: { rate: step(r, 64, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 48, 2), v: 30 } },
-          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: 2.0, pw: 0.4 }, vOutput: { volts: 2.5, pw: 0.4 },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
-            history: { label: 'at implant', thr: { A: thrA, V: last }, imp: { A: impA + 40, V: impV + 60 } } },
+            history: { label: 'at implant', batt: bat.last, thr: { A: thrA, V: last }, imp: { A: impA + 40, V: impV + 60 } } },
           findings: { ok: ['rvThr'] }, steps: { ok: ['fu3'], neutral: ['cxr', 'remote'] },
-          truth: `The RV threshold rose from ${last.toFixed(2)} V at implant to ${thrV.toFixed(2)} V at 0.4 ms, so the programmed 2.5 V left less than a 2× safety margin. Raise the RV output (or the pulse width) to at least twice the threshold, and recheck soon: a rise in the first weeks can be lead maturation or a micro-dislodgement.`,
+          truth: `The RV threshold rose from ${last.toFixed(2)} V at implant to ${thrV.toFixed(2)} V at 0.4 ms, so the programmed ${out.v} V left less than a 2× safety margin. Raise the RV output (or the pulse width) to at least twice the threshold, and recheck soon: a rise in the first weeks can be lead maturation or a micro-dislodgement.`,
           goal: (f) => {
             const g = goalAvBlock(f); if (!g.ok) return g;
             const m = margin(f, 'V'); return m >= 2 ? { ok: true, why: `RV output now ${m.toFixed(1)}× the threshold.` } : { ok: false, why: `RV output only ${m.toFixed(1)}× the threshold: it should be at least 2×.` };
@@ -97,14 +109,14 @@
     {
       id: 'rvPace', level: 1, name: 'Avoidable RV pacing',
       make(r) {
-        const first = r() < 0.4, thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
+        const first = r() < 0.4, months = step(r, 14, 60, 1), bat = battery(r, months), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
         const ef0 = step(r, 55, 62, 1), ef = ef0 - step(r, 8, 12, 1);
         return {
-          patient: { indication: 'Sick sinus syndrome (symptomatic sinus bradycardia)', months: step(r, 14, 60, 1), reason: `Routine check. Mild breathlessness; an echo last month showed LVEF ${ef}% (${ef0}% before implant).` },
+          patient: { indication: 'Sick sinus syndrome (symptomatic sinus bradycardia)', months, reason: `Routine check. Mild breathlessness; an echo last month showed LVEF ${ef}% (${ef0}% before implant).` },
           heart: { rate: step(r, 40, 52, 2), blocks: first ? { AVN: 'first' } : {}, esc: null },
-          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, pav: 180, sav: 150, aOutput: { volts: 2.0, pw: 0.4 }, vOutput: { volts: 2.5, pw: 0.4 },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, pav: 180, sav: 150, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
-            history: { thr: { A: thrA, V: thrV }, imp: { A: impA + 20, V: impV + 20 } } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + 20, V: impV + 20 } } },
           findings: { ok: ['rvPace'] }, steps: { ok: ['fu12'], neutral: ['remote', 'echo'] },
           truth: `Sinus bradycardia with intact AV conduction${first ? ' (first-degree AV block, but conducting)' : ''}. DDD with AV delays of 180/150 ms paced the RV on almost every beat, ahead of the patient's own conduction; long-term RV pacing can lower the ejection fraction. A mode that favours conduction (AAI-DDD) or AV delays long enough for the own QRS removes it.`,
           goal: (f, res) => {
@@ -114,6 +126,28 @@
             if (m === 'AAI-DDD') return { ok: true, why: 'AAI-DDD lets the own conduction through and switches to DDD if it fails.' };
             if (m === 'AAI') return { ok: true, why: 'AAI stops RV pacing; AAI-DDD would also protect against AV block.' };
             return { ok: false, why: 'The device was left pacing the RV ahead of the patient\'s own conduction.' };
+          },
+        };
+      },
+    },
+    {
+      id: 'highOut', level: 1, name: 'Outputs higher than needed',
+      make(r) {
+        const bat = battery(r, 2), thrA = step(r, 0.5, 0.75, 0.25), thrV = step(r, 0.5, 0.75, 0.25), impA = step(r, 420, 640, 10), impV = step(r, 500, 800, 10);
+        const out = { a: thrA > 0.5 ? 3.5 : step(r, 3, 3.5, 0.25), v: 3.5 }, j = step(r, 38, 48, 2);
+        return {
+          patient: { indication: 'Complete heart block', months: 2, reason: 'First check, 2 months after implant. Feels well.' },
+          heart: { rate: step(r, 64, 80, 2), blocks: { AVN: 'complete' }, esc: { j, v: 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { label: 'at implant', batt: bat.last, thr: { A: thrA + 0.25, V: thrV + 0.25 }, imp: { A: impA + 80, V: impV + 90 } } },
+          findings: { ok: ['highOut'] }, steps: { ok: ['fu12'], neutral: ['remote'] },
+          truth: `The leads have matured (thresholds A ${thrA.toFixed(2)} V, RV ${thrV.toFixed(2)} V at 0.4 ms) but the outputs were still the implant values (A ${out.a} V, RV ${out.v} V), ${(out.a / thrA).toFixed(1)}× and ${(out.v / thrV).toFixed(1)}× the thresholds. At the first check the outputs come down to about 2–3× the threshold: the same safety, a longer battery life.`,
+          goal: (f) => {
+            const g = goalAvBlock(f); if (!g.ok) return g;
+            const ms = ['A', 'V'].map((ch) => margin(f, ch)), hi = ms.some((m) => m > HIGH), lo = ms.some((m) => m < 2);
+            const t = `A ${ms[0].toFixed(1)}×, RV ${ms[1].toFixed(1)}× the threshold`;
+            return lo ? { ok: false, why: `Outputs now ${t}: below a 2× margin.` } : hi ? { ok: false, why: `Outputs left at ${t}: more than needed, the battery runs down sooner.` } : { ok: true, why: `Outputs now ${t}.` };
           },
         };
       },
@@ -167,6 +201,12 @@
       const hits = ok.filter((x) => sel.includes(x)), wrong = sel.filter((x) => !ok.includes(x) && !neu.includes(x)), miss = ok.filter((x) => !sel.includes(x));
       const pts = Math.max(0, (hits.length - wrong.length) / ok.length) * 15;
       add(name, pts, 15, !wrong.length && !miss.length, [hits.length ? `Right: ${hits.map((x) => POOL[x]).join('; ')}.` : '', miss.length ? `Missed: ${miss.map((x) => POOL[x]).join('; ')}.` : '', wrong.length ? `Not right here: ${wrong.map((x) => POOL[x]).join('; ')}.` : ''].filter(Boolean).join(' '));
+    }
+    // the patient's symptoms during the visit (a pause or a slow rate the learner caused or left)
+    const M = V.mon;
+    if (M && M.worst) {
+      const pen = [0, 5, 15, 40][M.worst], ev = M.worstEv || {};
+      items.push({ name: 'Patient symptoms', pts: -pen, max: 0, ok: false, why: `${STATUS[M.worst]}${M.worst >= 2 ? ` after ${(M.gap / 1000).toFixed(0)} s without a heartbeat` : ''}${ev.during ? `, during the ${ev.during}` : ''}.${M.worst >= 2 && /threshold/.test(ev.during || '') ? ' When capture is lost in a patient with no escape rhythm, stop the test at once.' : ''}` });
     }
     if (res.discarded) items.push({ name: 'Changes left unprogrammed', pts: -5, max: 0, ok: false, why: `${res.discarded} change${res.discarded > 1 ? 's were' : ' was'} set up but never programmed.` });
     if (harm) items.push({ name: 'Patient safety', pts: -Math.min(harm, 30), max: 0, ok: false, why: 'Points taken off for leaving the patient at risk (above).' });
@@ -226,10 +266,22 @@ body.clinic-visit #clinicBar{display:flex;align-items:center;gap:8px;padding:cal
 #clinicBar button{height:34px;padding:0 12px;border-radius:17px;border:1px solid #24323f;background:#1b2834;color:#e3eaf0;font:600 13.5px var(--font-ui,inherit);cursor:pointer}
 #clinicBar button.pri{background:#ef5b7a;border-color:#ef5b7a;color:#160a0d}
 body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mTabs, body.clinic-visit #mMenu, body.clinic-visit .genPop{display:none !important}
-.pg .mbox .ptc{margin:0 0 6px}
+.pg .mbox .ptc{margin:0 16px 6px}
+.pg .mbox .ptc h3{margin:0}
 .pg .mbox .ptc dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0 0}
 .pg .mbox .ptc dt{color:var(--muted)}
-.pg .mbox .ptc dd{margin:0}
+.pg .mbox .ptc dd{margin:0;padding:0}
+.pg .mbox .ptc dt{margin:0;padding:0}
+.pg .mbox .pst{display:inline-flex;align-items:center;gap:7px}
+.pg .mbox .pst i,.pg .mbox .plog li::before{content:"";width:10px;height:10px;border-radius:5px;background:#3fbf7f;flex:none}
+.pg .mbox [data-lv="1"] i,.pg .mbox .plog li[data-lv="1"]::before{background:#f0b429}
+.pg .mbox [data-lv="2"] i,.pg .mbox .plog li[data-lv="2"]::before{background:#f08a29}
+.pg .mbox [data-lv="3"] i,.pg .mbox .plog li[data-lv="3"]::before{background:#ef4444}
+.pg .mbox .plog{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pg .mbox .plog li{display:flex;align-items:center;gap:8px}
+.pg .mbox .plog li span{font-family:var(--font-data,monospace);color:var(--muted);min-width:38px}
+.pg .mbox .pmut{color:var(--muted);margin:6px 0 0}
+#clinicBar button[data-lv="1"]{border-color:#f0b429} #clinicBar button[data-lv="2"],#clinicBar button[data-lv="3"]{border-color:#ef4444;background:#2a1418}
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const root = document.createElement('div'); root.id = 'clinic'; root.setAttribute('role', 'main'); document.body.appendChild(root);
@@ -277,10 +329,46 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     return `<dl class="pt"><dt>Patient</dt><dd>${p.age}-year-old ${p.sex}</dd><dt>Device</dt><dd>${esc(p.device)}, implanted ${p.implanted}</dd><dt>Indication</dt><dd>${esc(p.indication)}</dd><dt>Today</dt><dd>${esc(p.reason)}</dd></dl>`;
   }
 
+  // ------------------------------------------------------------------ the patient's status during the visit
+  // From the heart itself: the time since the last ventricular activation (any beat: own, escape or captured) and the
+  // ventricular rate over the last 15 s. Seated, an asystolic pause of 3 s is felt, 6 s greys out, 10 s or more is syncope;
+  // a rate under 35/min for 15 s makes them lightheaded. After an episode they recover for a while (longer after fainting).
+  const STATUS = ['Feels well', 'Lightheaded', 'About to faint', 'Fainted'];
+  const PAUSE = [0, 3000, 6000, 10000];
+  function monitor() {
+    const S = A && A.sim; if (!V || screen !== 'visit' || !S || !V.mon) return;
+    const M = V.mon, t = S.t; if (t < M.t0) { M.t0 = t; return; }
+    const vs = (S.log && S.log.vent) || [], last = vs.length ? Math.max(vs[vs.length - 1].on, M.t0) : M.t0, gap = t - last;
+    let lv = 0; for (let i = 3; i > 0; i--) if (gap >= PAUSE[i]) { lv = i; break; }
+    if (!lv && !M.level && t - (M.calmAt || M.t0) > 15000 && vs.filter((v) => v.on > t - 15000).length < 9) lv = 1;   // (under 35/min, outside an episode)
+    if (lv) { M.gap = Math.max(M.gap || 0, gap); if (!M.epStart) M.epStart = t; }
+    const P = A.clinic.programmer, T0 = P && P._st && P._st.test, test = T0 && T0.phase === 'run' ? { kind: T0.kind, ch: T0.cfg && T0.cfg.ch } : null;
+    const during = test ? ({ thr: 'threshold', sense: 'sensing', imp: 'impedance' }[test.kind] || '') + ' test' : '';
+    if (lv > M.level) {
+      M.level = lv; M.worst = Math.max(M.worst, lv);
+      M.log.push({ t: t - M.t0, lv, text: `${STATUS[lv]}${gap >= 2000 ? ` (no heartbeat for ${(gap / 1000).toFixed(0)} s)` : ' (slow heart rate)'}${during ? `, during the ${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` : ''}` });
+      if (lv > (M.worstEv ? M.worstEv.lv : 0)) M.worstEv = { lv, during: during && `${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` };
+      M.recUntil = 0;
+    } else if (!lv && M.level) {
+      if (!M.recUntil) { M.recUntil = t + (M.level === 3 ? 45000 : M.level === 2 ? 25000 : 12000); M.log.push({ t: t - M.t0, lv: 1, text: M.level === 3 ? 'Coming round: heartbeat back' : 'Heartbeat back, recovering' }); M.recovering = true; }
+      else if (t >= M.recUntil) { M.level = 0; M.calmAt = t; M.recovering = false; M.recUntil = 0; M.epStart = 0; M.log.push({ t: t - M.t0, lv: 0, text: 'Feels well again' }); }
+    }
+    const lab = M.recovering && M.level ? (M.level === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level];
+    const cb = $('cbPatient'); if (cb && cb._l !== lab) { cb._l = lab; cb.textContent = `Patient · ${lab}`; cb.dataset.lv = M.recovering ? 1 : M.level; }
+  }
+  setInterval(monitor, 200);
+  const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  function statusNow() {
+    if (!V || screen !== 'visit' || !V.mon) return null;
+    const M = V.mon, p = V.spec.patient;
+    return { line: `${p.age}-year-old ${p.sex} · ${p.indication}`, label: M.recovering && M.level ? (M.level === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
+  }
+
   function interrogate() {
     const L = A.learn, s = V.spec;
     L.fresh(s.heart.rate); L.block(s.heart.blocks || null); L.escape(s.heart.esc || null);
     A.clinic.device({ type: s.type, set: s.set });
+    V.mon = { t0: A.sim.t + 1500, level: 0, worst: 0, log: [], gap: 0 };   // (from 1.5 s in: the new heart's first beat)
     screen = 'visit'; root.hidden = true; document.body.classList.add('clinic-visit');
     $('cbTitle').textContent = `${s.patient.age}-year-old ${s.patient.sex} · ${s.patient.device}`;
     setTimeout(() => { const P = A.clinic.programmer; if (P) P.show(); }, 300);
@@ -324,7 +412,13 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   }
 
   window.ECGClinic = {
-    patientHtml: () => V && screen === 'visit' ? `<div class="ptc"><h3>Patient</h3><dl>${patientDl().replace(/^<dl class="pt">|<\/dl>$/g, '')}</dl></div>` : null,
+    patientHtml: () => {
+      const n = statusNow(); if (!n) return null;
+      const log = V.mon.log;
+      return `<div class="ptc"><h3>Patient</h3><dl>${patientDl().replace(/^<dl class="pt">|<\/dl>$/g, '')}<dt>Now</dt><dd><b class="pst" data-lv="${n.level}"><i></i>${esc(n.label)}</b></dd></dl>
+        <h3 style="margin-top:14px">During this visit</h3>${log.length ? `<ul class="plog">${log.map((e) => `<li data-lv="${e.lv}"><span>${mmss(e.t)}</span>${esc(e.text)}</li>`).join('')}</ul>` : '<p class="pmut">No symptoms so far.</p>'}</div>`;
+    },
+    status: statusNow,
     ended,
     get visit() { return V; }, grade: () => grade(), CASES, store,
   };

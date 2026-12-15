@@ -23,7 +23,15 @@
 .pg .px{height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--line);background:var(--raised);font-weight:600;font-size:13px;flex:none}
 .pg .egm{position:relative;flex:none;background:#0d161e;border-bottom:1px solid var(--line)}
 .pg .egm canvas{display:block;width:100%;height:100%}
-.pg .ppat{margin-left:auto;margin-right:8px;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--line);background:var(--raised);font-weight:600;flex:none}
+.pg .pstat{flex:none;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px 6px 16px;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);background:#101b24;color:var(--fg);text-align:left;font:inherit;cursor:pointer}
+.pg .pstat[hidden]{display:none}
+.pg .pstat .pl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;color:var(--muted)}
+.pg .pstat .ps{display:flex;align-items:center;gap:7px;flex:none;font-weight:600;font-size:14px}
+.pg .pstat .ps em{font-style:normal}
+.pg .pstat .ps i{width:10px;height:10px;border-radius:5px;background:#3fbf7f}
+.pg .pstat[data-lv="1"] .ps i{background:#f0b429} .pg .pstat[data-lv="2"] .ps i{background:#f08a29} .pg .pstat[data-lv="3"] .ps i{background:#ef4444}
+.pg .pstat[data-lv="2"],.pg .pstat[data-lv="3"]{background:#2a1418}
+.pg .pstat svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pg .ppause{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:18px;border:1px solid var(--line);background:rgba(18,29,39,.92);color:var(--fg);display:grid;place-items:center;padding:0}
 .pg .ppause svg{width:18px;height:18px;fill:currentColor}
 .pg .ppause .ir,.pg .ppause.paused .ip{display:none}
@@ -209,7 +217,8 @@
     function build() {
       const s = document.createElement('style'); s.textContent = CSS + CSS2; document.head.appendChild(s);
       el = document.createElement('div'); el.className = 'pg'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Programmer');
-      el.innerHTML = `<div class="phd"><div><b id="pgName">Pacemaker</b><small id="pgSub"></small></div><button type="button" class="ppat" id="pgPat" hidden>Patient</button><button type="button" class="pmin" id="pgMin" aria-label="Minimize the session (changes not yet programmed are kept)" title="Minimize"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      el.innerHTML = `<div class="phd"><div><b id="pgName">Pacemaker</b><small id="pgSub"></small></div><button type="button" class="pmin" id="pgMin" aria-label="Minimize the session (changes not yet programmed are kept)" title="Minimize"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+        <button type="button" class="pstat" id="pgPat" hidden><span class="pl" id="pgPatL"></span><span class="ps" id="pgPatS"><i></i><em></em></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="egm" id="pgEgm"><canvas id="pgCv"></canvas><button type="button" class="ppause" id="pgPause" aria-label="Pause the simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ir" d="M8 5l11 7-11 7z"/></svg></button></div>
         <div class="pbody" id="pgBody"><div class="pin" id="pgIn"></div></div>
         <div class="pbar" id="pgBar" hidden><span id="pgCount"></span><button type="button" id="pgUndo">Undo</button><button type="button" class="go" id="pgProg">Program</button></div>
@@ -233,6 +242,15 @@
       const b = $('pgPause'), p = !!(api.paused && api.paused()); if (!api.pause) { b.hidden = true; return; }
       if (b.classList.contains('paused') !== p) { b.classList.toggle('paused', p); b.setAttribute('aria-label', p ? 'Resume the simulation' : 'Pause the simulation'); }
     }
+    // the patient (Device clinic): who, and how they are now; a tap opens the history and the status log
+    function syncPat() {
+      const b = $('pgPat'), p = api.patientStatus && api.patientStatus();
+      if (!p) { if (!b.hidden) { b.hidden = true; sizeEgm(); } return; }
+      if (b.hidden) { b.hidden = false; sizeEgm(); }
+      const k = p.line + '|' + p.label + '|' + p.level; if (b._k === k) return; b._k = k;
+      $('pgPatL').textContent = p.line; b.querySelector('#pgPatS em').textContent = p.label; b.dataset.lv = p.level;
+      b.setAttribute('aria-label', `Patient: ${p.line}. ${p.label}. Show the history`);
+    }
     function toast(t) { const e = $('pgToast'); e.textContent = t; e.hidden = false; clearTimeout(e._h); e._h = setTimeout(() => { e.hidden = true; }, 1400); }
     // where it sits: over the heart's pane when the 12-lead shows beside or under it (desktop, tablets), else the whole screen
     function place() {
@@ -253,7 +271,7 @@
       if (!el) build();
       checkRev();
       if (!st.session) st.session = { start: view(L() ? L().set : d.cfg), t: tDev };   // (a new session: the settings it began with, for the report)
-      st.open = true; el.hidden = false; st.sub = st.test ? st.sub : null; $('pgPat').hidden = !(api.patient && api.patient());
+      st.open = true; el.hidden = false; st.sub = st.test ? st.sub : null; $('pgPat').hidden = !(api.patientStatus && api.patientStatus());
       place(); render();
       cancelAnimationFrame(raf); const tick = () => { if (!st.open) return; drawEgm(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick);
       if (api.onShow) api.onShow(true);
@@ -347,7 +365,7 @@
     function drawEgm() {
       const r = devicePixelRatio || 1;
       if (Math.abs(Math.round(cv.clientWidth * r) - cv.width) > 1) sizeEgm();   // (the panel moved or resized since)
-      syncPause();
+      syncPause(); syncPat();
       const c = cv.getContext('2d'), W = cv.width, H = cv.height;
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.scale(r, r);
       const w = W / r, h = H / r, pxs = Math.max(100, w / 16) / 1000, span = Math.floor(w / pxs), now = Math.min(tDev, tII >= 0 ? tII : tDev);
@@ -401,6 +419,7 @@
     // ----- screens -----
     function cur(k) { const v = view((L() && L().set) || dev().cfg); return k in st.pend ? st.pend[k] : v[k]; }
     function chambers(d) { const u = uses(view((L() && L().set) || d.cfg).mode); return Object.keys(d.leads).filter((ch) => ch === 'A' ? true : u.V || true); }
+    const batt = () => (L() && L().set && L().set.battery) || { years: 10.5, volts: 3.08 };   // (a clinic case sets its own)
     const lastLbl = () => { const h = L() && L().set && L().set.history; return (h && h.label) || 'last visit'; };   // (a first check: 'at implant')
     function measured(ch) {
       const T = st.tests[ch] || {}, trend = getTrend();
@@ -440,7 +459,7 @@
       };
       const c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 100) : 0;
       const types = [['vhr', 'High ventricular rate (VHR)'], ['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']].filter(([k]) => k === 'vhr' || d.leads.A);
-      B.innerHTML = `<div class="sum2"><span>Battery</span><b>10.5 y</b><span>Mode</span><b>${esc(V.mode)}</b>
+      B.innerHTML = `<div class="sum2"><span>Battery</span><b>${batt().years} y</b><span>Mode</span><b>${esc(V.mode)}</b>
           <span>Rates</span><b>${V.lowerRate}${up ? '/' + up : ''} <em>/min</em></b>${d.leads.A ? `<span>AF burden</span><b>${burden < 0.05 ? '0' : burden.toFixed(1)}% <em>mode switch</em></b>` : '<span></span><span></span>'}</div>
         <table class="ltab"><colgroup><col style="width:${chs.length > 1 ? 32 : 50}%">${chs.map(() => '<col>').join('')}</colgroup><thead><tr><th>Leads</th>${chs.map((ch) => `<th class="v">${CHN[ch]}</th>`).join('')}</tr></thead><tbody>
           <tr class="tap" id="pgPaced"><td>Pacing</td>${chs.map((ch) => `<td class="v">${ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS)}%</td>`).join('')}</tr>
@@ -484,6 +503,10 @@
         T.thr[ch][MONTHS] = hist && hist.thr && hist.thr[ch] != null ? hist.thr[ch] : lv[LEADKEY[ch]].threshold;
         T.imp[ch][MONTHS] = hist && hist.imp && hist.imp[ch] != null ? hist.imp[ch] : lv[LEADKEY[ch]].impedance;
       }
+      if (hist && hist.batt != null) {   // (a clinic case: the battery's voltage at the last visit, falling from implant)
+        const b0 = Math.max(3.18, hist.batt + 0.02);
+        T.batt = T.batt.map((_, i) => i === MONTHS ? hist.batt : Math.round((b0 - (b0 - hist.batt) * i / MONTHS + (i ? 0.004 * (R() - 0.5) : 0)) * 1000) / 1000);
+      }
       return (st.trend = T);
     }
     function trendSvg(series, unit, dec, opt = {}) {
@@ -520,7 +543,7 @@
         ${chs.map((ch) => `<div class="box"><h3>${CHN[ch]} rate histogram<em>this simulation</em></h3>${histSvg(st.hist[ch], col[ch], CHN[ch])}</div>`).join('')}
         <div class="box"><h3>Mode switch</h3><div class="kv"><span>Episodes</span><span>${st.eps.filter((e) => e.type === 'ms').length}</span><span>Time in mode switch (AF burden)</span><span>${Ld ? (Ld.burden * 100).toFixed(1) : '0.0'}%</span></div></div>
         <div class="sect">Trends since implant</div>
-        <div class="box"><h3>Battery voltage</h3>${trendSvg([{ v: T.batt, col: '#3fbf7f' }], 'V', 2, { label: 'Battery voltage' })}</div>
+        <div class="box"><h3>Battery voltage</h3>${trendSvg([{ v: T.batt, col: '#3fbf7f', today: batt().volts }], 'V', 2, { label: 'Battery voltage' })}</div>
         <div class="box"><h3>Battery impedance<em>Ω</em></h3>${trendSvg([{ v: T.bimp, col: '#3fbf7f' }], 'Ω', 0, { label: 'Battery impedance' })}</div>
         <div class="box"><h3>Lead impedance<em>Ω</em></h3>${trendSvg(chs.map((ch) => ({ name: ch === 'A' ? 'A' : 'RV', v: T.imp[ch], col: col[ch], today: today(ch, 'imp') })), 'Ω', 0, { label: 'Lead impedance' })}</div>
         <div class="box"><h3>Capture threshold<em>V @ 0.4 ms</em></h3>${trendSvg(chs.map((ch) => ({ name: ch === 'A' ? 'A' : 'RV', v: T.thr[ch], col: col[ch], today: today(ch, 'thr') })), 'V', 2, { label: 'Capture threshold', zero: true })}</div>
@@ -763,7 +786,7 @@
       line('ECG Studio · pacemaker follow-up (simulated)', '700 36px sans-serif', '#1d2a36', 48);
       line(`${d.name} pacemaker · ${new Date().toLocaleString()}`, '400 22px sans-serif', '#56636f', 50);
       line('Device', '700 26px sans-serif', '#c2304f', 38);
-      kv('Mode', V.mode + (Ld && Ld.adm ? ` (in ${Ld.adm.sub})` : '')); kv('Rates', `${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min`); kv('Battery', '10.5 years');
+      kv('Mode', V.mode + (Ld && Ld.adm ? ` (in ${Ld.adm.sub})` : '')); kv('Rates', `${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min`); kv('Battery', `${batt().years} years, ${batt().volts.toFixed(2)} V`);
       kv('Pacing', chs.map((ch) => `${ch === 'A' ? 'A' : 'RV'} ${ch === 'A' ? Math.round(c.AP / Math.max(1, c.AP + c.AS) * 100) : Math.round(c.VP / Math.max(1, c.VP + c.VS) * 100)}%`).join('   '));
       if (d.leads.A) kv('AF burden (mode switch)', `${Ld ? (Ld.burden * 100).toFixed(1) : '0.0'}%`);
       y += 10; line('Leads', '700 26px sans-serif', '#c2304f', 38);

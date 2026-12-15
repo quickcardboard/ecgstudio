@@ -4703,7 +4703,8 @@ body.only .chips { margin-top: 0; }
         temp: (t) => { if (S) S.setDeviceTemp(t); },
         pause: (p) => setPaused(p), paused: () => ui.paused,   // (the EGM's pause button: the whole simulation, as the page's own)
         // (the Device clinic, src/clinic.js: the patient's card in the programmer, and End session grades the visit)
-        patient: () => window.ECGClinic && window.ECGClinic.patientHtml(), onEnd: (r) => { if (window.ECGClinic) window.ECGClinic.ended(r); },
+        patient: () => window.ECGClinic && window.ECGClinic.patientHtml(),
+      patientStatus: () => window.ECGClinic && window.ECGClinic.status(), onEnd: (r) => { if (window.ECGClinic) window.ECGClinic.ended(r); },
         // (over the heart's pane when the 12-lead shows beside or under it: the desktop and tablets; phones: the whole screen)
         paneHost: () => { const b = document.body; return !b.classList.contains('m') || b.classList.contains('t') ? $('pane3d') : null; },
       });
