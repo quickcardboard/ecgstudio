@@ -60,6 +60,8 @@
     constructor(sim, settings = {}) {
       this.S = sim; this.set = JSON.parse(JSON.stringify(NOMINAL)); this.leads = JSON.parse(JSON.stringify(LEADS));
       Object.assign(this.set, settings);
+      // (a case's leads, the Device clinic: threshold, chronaxie, impedance per lead, set in place of the typical values)
+      if (settings.leadProps) for (const k of Object.keys(settings.leadProps)) if (this.leads[k]) Object.assign(this.leads[k], settings.leadProps[k]);
       this.activity = 0; this.markers = []; this.counters = { AS: 0, AP: 0, VS: 0, VP: 0, AR: 0, VR: 0 };
       this.out = { t0: sim.t, A: [], V: [], m: [], amp: [] }; this.amps = { A: [], V: [] }; this.msMs = 0; this.ms0 = sim.t;
       this.reset();

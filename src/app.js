@@ -80,6 +80,11 @@
       // (cut view), 'RA', 'LA', 'V', or null for empty space
       tour: tourApi(),
       learn: learnApi(),
+      // the Device clinic (src/clinic.js): a case's heart and device, and the programmer
+      clinic: {
+        device(d) { setDevice(d); },
+        get programmer() { return PG; },
+      },
       touchTarget(x, y) {
         const r = $('c3d').getBoundingClientRect(), lx = x - r.left, ly = y - r.top, ray = rayAt(lx, ly);
         if (pathwayAt(lx, ly)) return 'AP';
@@ -766,7 +771,7 @@
   function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
   function setDevice(d) {
     ui.devRev = (ui.devRev || 0) + 1;
-    ui.device = d ? { type: d.type, leads: { ...DEV_TYPES[d.type].leads, ...(d.leads || {}) } } : null;
+    ui.device = d ? { type: d.type, leads: { ...DEV_TYPES[d.type].leads, ...(d.leads || {}) }, ...(d.set ? { set: JSON.parse(JSON.stringify(d.set)) } : {}) } : null;   // (d.set: a Device clinic case's programmed settings, leads and history)
     buildDevice3D(); applyDevice(); renderDevices();
   }
   // the device in the simulation (nominal settings; src/device.js steps with the engine)
@@ -4691,12 +4696,14 @@ body.only .chips { margin-top: 0; }
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
-    if (window.ECGProgrammer && (INAPP || /(^|[?&])prog\b/.test(location.search.slice(1)))) {
+    if (window.ECGProgrammer && (INAPP || /(^|[?&])(prog|clinic)\b/.test(location.search.slice(1)))) {
       PG = window.ECGProgrammer({
         device: () => ui.device && { type: ui.device.type, name: DEV_TYPES[ui.device.type].name, leads: ui.device.leads, cfg: { ...JSON.parse(JSON.stringify(window.ECGDevice.NOMINAL)), ...devCfg(ui.device) } },
         program: programDevice, rev: () => ui.devRev,
         temp: (t) => { if (S) S.setDeviceTemp(t); },
         pause: (p) => setPaused(p), paused: () => ui.paused,   // (the EGM's pause button: the whole simulation, as the page's own)
+        // (the Device clinic, src/clinic.js: the patient's card in the programmer, and End session grades the visit)
+        patient: () => window.ECGClinic && window.ECGClinic.patientHtml(), onEnd: (r) => { if (window.ECGClinic) window.ECGClinic.ended(r); },
         // (over the heart's pane when the 12-lead shows beside or under it: the desktop and tablets; phones: the whole screen)
         paneHost: () => { const b = document.body; return !b.classList.contains('m') || b.classList.contains('t') ? $('pane3d') : null; },
       });
@@ -4722,7 +4729,7 @@ body.only .chips { margin-top: 0; }
       window.ECGInApp.listen('hide', () => { ui.offstage = true; });
       window.ECGInApp.listen('show', () => { ui.offstage = false; });
       // Android back: close the open layer (menu, sheet, full-screen view, help), as the browser's back does here
-      if (!LEARN) window.ECGInApp.listen('back', () => {   // (the course answers its own: src/learn.js)
+      if (!LEARN && !/(^|[?&])clinic\b/.test(location.search.slice(1))) window.ECGInApp.listen('back', () => {   // (the course and the Device clinic answer their own: src/learn.js, src/clinic.js)
         let handled = true;
         if (layers.length) history.back(); else if (!$('guide').hidden) hideGuide(); else handled = false;
         window.ECGInApp.post('back', { handled });

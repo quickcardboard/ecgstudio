@@ -66,7 +66,7 @@ html = html.replace('/*__TOUR__*/', tour, 1)
 # the course, a prototype (src/learn.js, index.html?learn): the player, the lessons (src/learn/lessons.json) and the engine's
 # strips for them (src/learn/strips.json, tools/learn_strips.js), the final test's 12-leads from Training's generator
 # (src/learn/final.json, tools/learn_final.js + tools/learn_final_pick.js), and Training's vocabulary (the tests' typed answers)
-for key, f in (('/*__LEARN__*/', 'learn.js'), ('/*__LEARNDATA__*/', 'learn/lessons.json'), ('/*__LEARNSTRIPS__*/', 'learn/strips.json'), ('/*__LEARNFINAL__*/', 'learn/final.json'), ('/*__LEARNVOCAB__*/', 'training_vocab.txt')):
+for key, f in (('/*__CLINIC__*/', 'clinic.js'), ('/*__LEARN__*/', 'learn.js'), ('/*__LEARNDATA__*/', 'learn/lessons.json'), ('/*__LEARNSTRIPS__*/', 'learn/strips.json'), ('/*__LEARNFINAL__*/', 'learn/final.json'), ('/*__LEARNVOCAB__*/', 'training_vocab.txt')):
     txt = (src / f).read_text()
     if f == 'learn.js': txt = txt.replace('/*__PREMIUM__*/false', 'true' if site.get('premium') else 'false', 1)   # (the course's units 5 on: the same purchase as Training)
     if f.endswith('.json'): txt = json.dumps(json.loads(txt), ensure_ascii=False, separators=(',', ':'))
@@ -139,12 +139,12 @@ def shell(urls):
     return h.replace('/*__URLS__*/', json.dumps(urls), 1)
 if not APP_ONLY:
     (root / 'app').mkdir(exist_ok=True)
-    (root / 'app' / 'index.html').write_text(shell({'simulator': '../index.html?app', 'course': '../index.html?learn&app', 'training': 'training.html?app'}))
+    (root / 'app' / 'index.html').write_text(shell({'simulator': '../index.html?app', 'course': '../index.html?learn&app', 'clinic': '../index.html?clinic&app', 'training': 'training.html?app'}))
     print('app/index.html (preview)')
 if APP:
     www = root / 'app' / 'www'
     www.mkdir(parents=True, exist_ok=True)
-    (www / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'course': 'simulator.html?learn&app', 'training': 'training.html?app'}))
+    (www / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'course': 'simulator.html?learn&app', 'clinic': 'simulator.html?clinic&app', 'training': 'training.html?app'}))
     # offline: the fonts come with the app (app/node_modules/@fontsource, `npm install` in app/) instead of Google Fonts
     fonts = www / 'fonts'
     fonts.mkdir(exist_ok=True)
@@ -186,5 +186,5 @@ for vf in sorted((src / 'variants').glob('*.json')) if (src / 'variants').is_dir
     vd.mkdir(exist_ok=True)
     (vd / 'simulator.html').write_text(variant(html))
     (vd / 'training.html').write_text(variant(t))
-    (vd / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'course': 'simulator.html?learn&app', 'training': 'training.html?app'}))
+    (vd / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'course': 'simulator.html?learn&app', 'clinic': 'simulator.html?clinic&app', 'training': 'training.html?app'}))
     print(v['dir'] + '/ (variant: ' + vf.name + ')')

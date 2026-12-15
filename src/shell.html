@@ -81,6 +81,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
   const MODULES = [
     { id: 'simulator', name: 'Simulator' },
     { id: 'course', name: 'Course', tab: false },   // (no tab: opened from Training's home, the author 2026-12-08; it covers the tabs)
+    { id: 'clinic', name: 'Device clinic', tab: false },   // (no tab: opened from Training's home, src/clinic.js; it covers the tabs)
     { id: 'training', name: 'Training' },
   ].filter((m) => URLS[m.id]).map((m) => Object.assign(m, { url: URLS[m.id] }));
   const BY = Object.fromEntries(MODULES.map((m) => [m.id, m]));

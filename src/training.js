@@ -1036,6 +1036,11 @@
     $('btnTrain').addEventListener('click', () => startMode('train'));
     $('btnDaily').addEventListener('click', () => startMode('daily'));
     $('btnCourse').addEventListener('click', openCourse);
+    // the Device clinic (src/clinic.js, the simulator page with ?clinic): with the pacemaker programmer, the app's (and ?prog previews)
+    if (INAPP || /[?&]prog\b/.test(location.search)) {
+      $('btnClinic').hidden = false;
+      $('btnClinic').addEventListener('click', () => { if (INAPP) window.ECGInApp.go('clinic', '', 'home'); else location.href = '../index.html?clinic'; });
+    }
     $('btnReviews').addEventListener('click', () => startMode('review'));
     $('hSkills').addEventListener('click', (e) => { const b = e.target.closest('[data-skill]'); if (b) startMode('skill', b.dataset.skill); });
     $('btnStats').addEventListener('click', () => { if (!ownsTraining()) { showPaywall(); return; } renderStats(); $('stats').hidden = false; });

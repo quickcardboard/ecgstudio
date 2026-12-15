@@ -232,6 +232,18 @@ the device:
 - ICD: VT below the detection rate, an inappropriate shock for fast AF;
 - battery at the replacement indicator, phrenic stimulation.
 
+## Device clinic (Training; started 2026-12-15)
+
+For device technologists, clinical specialists and new fellows: technical steps first. New patient → card (age, device,
+implant date, indication, today's reason) → Interrogate → a free check and reprogramming → End session → Findings and Next
+steps (multi-select) → score with reasons. Rating: average of the last 10 visits. Paid with the programmer (not yet locked).
+- Step 1 (done, round 24): the clinic page, the card, clinic mode, grading; cases routine, rising RV threshold, avoidable RV
+  pacing. Preview a case with `index.html?clinic&case=<id>`.
+- Step 2: diagnostics history seeded from the case (episodes, histograms, trends); atrial high-rate episodes, battery at ERI.
+- Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
+- Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
+- Then random patients across levels.
+
 ## Phases (release when all are done; a preview after each)
 
 1. **Core:** single and dual chamber, AAI to DDD(R); RA, RV apex and RV septum leads; 3D generator and leads; EGM and

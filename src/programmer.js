@@ -23,6 +23,7 @@
 .pg .px{height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--line);background:var(--raised);font-weight:600;font-size:13px;flex:none}
 .pg .egm{position:relative;flex:none;background:#0d161e;border-bottom:1px solid var(--line)}
 .pg .egm canvas{display:block;width:100%;height:100%}
+.pg .ppat{margin-left:auto;margin-right:8px;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--line);background:var(--raised);font-weight:600;flex:none}
 .pg .ppause{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:18px;border:1px solid var(--line);background:rgba(18,29,39,.92);color:var(--fg);display:grid;place-items:center;padding:0}
 .pg .ppause svg{width:18px;height:18px;fill:currentColor}
 .pg .ppause .ir,.pg .ppause.paused .ip{display:none}
@@ -197,7 +198,7 @@
 
   window.ECGProgrammer = function (api) {
     const st = { open: false, tab: 'Summary', shut: {}, pend: {}, sub: null, rev: null, last: null, eps: [], ahr: [], vhr: [], inAhr: null, inVhr: null, msOn: null,
-      session: null, tests: {}, test: null, hist: null, trend: null, lastEv: { A: null, V: null } };
+      session: null, tests: {}, done: {}, test: null, progAt: null, since: null, progLog: [], hist: null, trend: null, lastEv: { A: null, V: null } };
     // ----- the live buffers (32 s at 1 kHz): the EGMs, lead II, the markers -----
     const N = 32768, buf = { A: new Float32Array(N).fill(NaN), V: new Float32Array(N).fill(NaN), II: new Float32Array(N).fill(NaN) };
     let tDev = -1, tII = -1, marks = [];
@@ -208,7 +209,7 @@
     function build() {
       const s = document.createElement('style'); s.textContent = CSS + CSS2; document.head.appendChild(s);
       el = document.createElement('div'); el.className = 'pg'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Programmer');
-      el.innerHTML = `<div class="phd"><div><b id="pgName">Pacemaker</b><small id="pgSub"></small></div><button type="button" class="pmin" id="pgMin" aria-label="Minimize the session (changes not yet programmed are kept)" title="Minimize"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      el.innerHTML = `<div class="phd"><div><b id="pgName">Pacemaker</b><small id="pgSub"></small></div><button type="button" class="ppat" id="pgPat" hidden>Patient</button><button type="button" class="pmin" id="pgMin" aria-label="Minimize the session (changes not yet programmed are kept)" title="Minimize"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
         <div class="egm" id="pgEgm"><canvas id="pgCv"></canvas><button type="button" class="ppause" id="pgPause" aria-label="Pause the simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ir" d="M8 5l11 7-11 7z"/></svg></button></div>
         <div class="pbody" id="pgBody"><div class="pin" id="pgIn"></div></div>
         <div class="pbar" id="pgBar" hidden><span id="pgCount"></span><button type="button" id="pgUndo">Undo</button><button type="button" class="go" id="pgProg">Program</button></div>
@@ -217,11 +218,13 @@
         <div class="modal" id="pgModal" hidden></div>`;
       cv = el.querySelector('#pgCv');
       el.querySelector('#pgMin').onclick = hide;
+      el.querySelector('#pgPat').onclick = () => { const h = api.patient && api.patient(); if (h) modal(`${h}<div class="mrow"><button class="btn pri" type="button" data-x>Close</button></div>`); };
       el.querySelector('#pgPause').onclick = () => { if (api.pause) { api.pause(!api.paused()); syncPause(); } };
       el.querySelector('#pgUndo').onclick = () => { st.pend = {}; render(); };
       el.querySelector('#pgProg').onclick = () => {
         const d = dev(); if (!d) return;
-        const ch = toDevice(st.pend, L() ? L().set : d.cfg); api.program(ch); if (L()) L().set = { ...L().set, ...ch }; st.pend = {};
+        const ch = toDevice(st.pend, L() ? L().set : d.cfg); api.program(ch); if (L()) L().set = { ...L().set, ...ch };
+        st.progLog.push({ t: tDev, changes: { ...st.pend } }); st.progAt = tDev; st.since = { AS: 0, AP: 0, VS: 0, VP: 0 }; st.pend = {};
         render();
       };
       addEventListener('resize', () => { if (st.open) { place(); render(); } });
@@ -250,7 +253,7 @@
       if (!el) build();
       checkRev();
       if (!st.session) st.session = { start: view(L() ? L().set : d.cfg), t: tDev };   // (a new session: the settings it began with, for the report)
-      st.open = true; el.hidden = false; st.sub = st.test ? st.sub : null;
+      st.open = true; el.hidden = false; st.sub = st.test ? st.sub : null; $('pgPat').hidden = !(api.patient && api.patient());
       place(); render();
       cancelAnimationFrame(raf); const tick = () => { if (!st.open) return; drawEgm(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick);
       if (api.onShow) api.onShow(true);
@@ -267,17 +270,25 @@
       const n = Object.keys(st.pend).length;
       if (n) {
         modal(`<h3>End session</h3><p class="now">${n} ${n === 1 ? 'change is' : 'changes are'} not programmed and will be discarded.</p><div class="mrow"><button class="btn" type="button" data-x>Cancel</button><button class="btn pri" type="button" data-go>Discard and end</button></div>`,
-          (box) => { box.querySelector('[data-go]').onclick = () => { closeModal(); st.pend = {}; endSession(); }; });
+          (box) => { box.querySelector('[data-go]').onclick = () => { closeModal(); st.discarded = n; st.pend = {}; endSession(); }; });
         return;
       }
-      for (const e of st.eps) e.seen = true; st.tests = {}; st.session = null; st.sub = null; st.tab = 'Summary';
+      if (api.onEnd) { api.onEnd(results(st.discarded || 0)); st.discarded = 0; }   // (the Device clinic: the visit is graded on what was done and left programmed)
+      for (const e of st.eps) e.seen = true; st.tests = {}; st.done = {}; st.progLog = []; st.progAt = null; st.since = null; st.session = null; st.sub = null; st.tab = 'Summary';
       hide();
+    }
+    // what the Device clinic grades: the tests done and measured, the settings left programmed, the rhythm since the last Program
+    function results(discarded) {
+      const d = dev(), Ld = L();
+      return { done: { ...st.done }, tests: JSON.parse(JSON.stringify(st.tests)), set: JSON.parse(JSON.stringify((Ld && Ld.set) || (d && d.cfg) || {})),
+        leads: Ld ? JSON.parse(JSON.stringify(Ld.leads)) : null, since: st.since ? { ...st.since } : null, progLog: st.progLog.slice(), discarded: discarded || 0,
+        counters: Ld ? { ...Ld.counters } : null };
     }
     // a new device (implanted again, a lead moved, the simulation restarted): everything starts over
     function checkRev() {
       const r = api.rev(); if (r === st.rev) return;
       st.rev = r; st.pend = {}; st.eps = []; st.ahr = []; st.vhr = []; st.inAhr = st.inVhr = null; st.msOn = null; st.last = null;
-      st.tests = {}; st.test = null; st.session = null; st.hist = { A: new Array(18).fill(0), V: new Array(18).fill(0) }; st.lastEv = { A: null, V: null }; st.trend = null;
+      st.tests = {}; st.done = {}; st.progAt = null; st.since = null; st.progLog = []; st.test = null; st.session = null; st.hist = { A: new Array(18).fill(0), V: new Array(18).fill(0) }; st.lastEv = { A: null, V: null }; st.trend = null;
       if (st.sub && st.sub.k === 'test') st.sub = null;
       for (const k in buf) buf[k].fill(NaN); tDev = -1; tII = -1; marks = [];
     }
@@ -287,7 +298,7 @@
       st.last = d;
       for (let i = 0; i < d.A.length; i++) { const j = (d.t0 + i) % N; buf.A[j] = d.A[i]; buf.V[j] = d.V[i]; }
       if (d.A.length) tDev = d.t0 + d.A.length - 1;
-      for (const m of d.m) { marks.push(m); episodes(m); histo(m); }
+      for (const m of d.m) { marks.push(m); episodes(m); histo(m); if (st.since && !st.test && m.t > st.progAt + 300 && m.code in st.since) st.since[m.code]++; }   // (since the last Program, outside tests: what the clinic grades)
       const cut = tDev - N; while (marks.length && marks[0].t < cut) marks.shift();
       for (const e of st.eps) if (!e.strip && tDev >= e.t + 4000) e.strip = grab(e.t - 2000, 6000);
       if (st.test && st.test.phase === 'run') testStep(d);
@@ -424,7 +435,7 @@
         const m = measured(ch);
         if (k === 'sense') { const v = m.sense !== null ? m.sense : m.lastSense; return `${ch === 'A' ? 'P' : 'R'} ${v.toFixed(1)} mV${m.sense === null ? '<br><small>last visit</small>' : '<br><small>today</small>'}`; }
         if (k === 'imp') { const v = m.imp !== null ? m.imp : m.lastImp; return `${Math.round(v)} Ω${m.imp === null ? '<br><small>last visit</small>' : '<br><small>today</small>'}`; }
-        const v = m.thr !== null ? m.thr : m.lastThr; return `${v.toFixed(2)} V<br><small>${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms · ${m.thr === null ? 'last visit' : 'today'}</small>`;
+        const v = m.thr !== null ? m.thr : m.lastThr; return `${v.toFixed(2)} V<br><small>${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms<br>${m.thr === null ? 'last visit' : 'today'}</small>`;
       };
       const c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 100) : 0;
       const types = [['vhr', 'High ventricular rate (VHR)'], ['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']].filter(([k]) => k === 'vhr' || d.leads.A);
@@ -451,13 +462,16 @@
       if (st.trend) return st.trend;
       const d = dev(), lv = (L() && L().leads) || { atrium: { threshold: 0.75, impedance: 550 }, ventricle: { threshold: 0.75, impedance: 650 } }, R = rng(1000 + (st.rev || 0) * 7919);
       const T = { batt: [], bimp: [], imp: { A: [], V: [] }, thr: { A: [], V: [] }, sense: { A: [], V: [] } };
+      const hist = (L() && L().set && L().set.history) || null;   // (a Device clinic case: the values at the last visit)
       const ampNow = { A: (L() && L().amp.A) || 2.5, V: (L() && L().amp.V) || 11 };
       for (let i = 0; i <= MONTHS; i++) {
         const f = i / MONTHS;
         T.batt.push(3.2 - 0.04 * f - 0.004 * R());
         T.bimp.push(110 + 90 * f * f + 5 * R());
         for (const ch of ['A', 'V']) {
-          const lead = lv[LEADKEY[ch]];
+          const lead = { ...lv[LEADKEY[ch]] };
+          if (hist && hist.thr && hist.thr[ch] != null) lead.threshold = hist.thr[ch];
+          if (hist && hist.imp && hist.imp[ch] != null) lead.impedance = hist.imp[ch];
           // impedance: higher at implant, settling within weeks; threshold: an early rise (weeks 2–6), then chronic
           T.imp[ch].push(lead.impedance * (1 + 0.35 * Math.exp(-i * 1.6)) + (R() - 0.5) * 30);
           const bump = ch === 'A' ? [0, 0.35, 0.15] : [0, 0.55, 0.25];
@@ -465,7 +479,10 @@
           T.sense[ch].push(ampNow[ch] * (0.9 + 0.2 * R()));
         }
       }
-      for (const ch of ['A', 'V']) { T.thr[ch][MONTHS] = lv[LEADKEY[ch]].threshold; T.imp[ch][MONTHS] = lv[LEADKEY[ch]].impedance; }
+      for (const ch of ['A', 'V']) {
+        T.thr[ch][MONTHS] = hist && hist.thr && hist.thr[ch] != null ? hist.thr[ch] : lv[LEADKEY[ch]].threshold;
+        T.imp[ch][MONTHS] = hist && hist.imp && hist.imp[ch] != null ? hist.imp[ch] : lv[LEADKEY[ch]].impedance;
+      }
       return (st.trend = T);
     }
     function trendSvg(series, unit, dec, opt = {}) {
@@ -579,7 +596,7 @@
         const t1 = T.t0 + 1500, sensed = (ch) => c.mode[0] === 'D' || c.mode[0] === ch;
         T.last = T.last || {}; T.paced = T.paced || { A: 0, V: 0 };
         for (const a of d.amps || []) if (a.t > t1 && T.amps[a.ch]) { T.amps[a.ch].push(a.v); T.last[a.ch] = a.t; }
-        for (const m of d.m) if (m.t > t1 && (m.code === 'AP' || m.code === 'VP')) T.paced[m.code[0]]++;
+        for (const m of d.m) if (m.t > t1) { if (m.code === 'AP' || m.code === 'VP') T.paced[m.code[0]]++; if (m.code === 'AS') T.aSensed = (T.aSensed || 0) + 1; }
         const done = (ch) => !sensed(ch) || T.amps[ch].length >= 3 || tDev - Math.max(t1, T.last[ch] || 0) > 5000;
         if (chs.every(done)) {
           const med = (x) => { const s = x.slice(0, 3).sort((p, q) => p - q); return s[s.length >> 1]; }, per = {};
@@ -587,6 +604,7 @@
             const w = ch === 'A' ? 'P waves' : 'R waves', ch2 = ch === 'A' ? 'atrium' : 'ventricle';
             per[ch] = !sensed(ch) ? { v: null, why: `not sensed in ${c.mode}.` }
               : T.amps[ch].length ? { v: med(T.amps[ch]) }
+              : ch === 'V' && c.mode === 'DDD' && T.aSensed ? { v: null, why: `no R waves sensed in 5 s at DDD ${c.rate}/min, AV delay ${c.av} ms: the ventricle was paced after each sensed P wave (no AV conduction within the AV delay). An escape rhythm shows only without tracking: test in VVI or DDI.` }
               : { v: null, why: `no ${w} sensed in 5 s at ${c.mode} ${c.rate}/min${T.paced[ch] ? `: the ${ch2} was paced (pacing dependent at this rate)` : ''}.` };
           }
           finishTest(per);
@@ -614,7 +632,7 @@
     }
     function finishTest(per) {
       const T = st.test; if (T.phase === 'run') api.temp(null);
-      T.phase = 'done'; T.res = per;
+      T.phase = 'done'; T.res = per; st.done[T.kind === 'thr' ? 'thr' + T.cfg.ch : T.kind] = true;
       for (const ch in per) {
         const r = per[ch], o = (st.tests[ch] = st.tests[ch] || {});
         if (r.v !== null) o[T.kind] = { v: r.v, pw: r.pw || 0.4, t: tDev };
@@ -806,6 +824,6 @@
       const programmed = view((L() && L().set) || d.cfg)[k];
       drum(name, unit, vals, cur(k), programmed, (sel) => { if (String(sel) === String(programmed)) delete st.pend[k]; else st.pend[k] = sel; render(); });
     }
-    return { show, hide, feed, sample, render, get open() { return st.open; }, get active() { return !!st.session; }, _st: st };
+    return { results, endSession, show, hide, feed, sample, render, get open() { return st.open; }, get active() { return !!st.session; }, _st: st };
   };
 })();

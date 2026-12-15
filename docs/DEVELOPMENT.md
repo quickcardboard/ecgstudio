@@ -5108,6 +5108,35 @@ The author's review of round 21 (details in docs/PACEMAKER_PLAN.md, "The program
 - Checked: desktop `?prog&dev=dual`, atrial fibrillation: AHR "1 new" goes after its list is opened; pause stops the
   simulation clock and the page's Pause button reads Resume; step 0.1 offers 0.5 … 5 V and moves a 2.75 V start to 3.0 V.
   `tools/devicecheck.js` 15/15.
+## claude/pacemaker round 24: Device clinic, step 1 (2026-12-15)
+
+The author's flow: Training → Device clinic → New patient (history, device, implant date, today's complaint) → Interrogate →
+a full check with free programming → End session → choose Findings and Next steps (multi-select, built for each case) →
+End visit → score with the reasons → Next patient or back.
+- `src/clinic.js` (new; built into `index.html`, active on `?clinic`, like the course on `?learn`): the clinic home (rating =
+  average of the last 10 visits, patients seen, recent visits; kept in `localStorage` `ecgstudio.clinic`), the patient
+  card, the visit and the end screens. During a visit the simulator's controls are hidden (`body.clinic-visit`) and a bar
+  shows Leave, Patient and Programmer; the programmer's header has a **Patient** button that reopens the card.
+- Three level-1 cases, each with fresh variations (seeded; `?clinic&case=routine|rvThr|rvPace` forces one):
+  - **routine**: complete heart block, normal leads; a third of variations pacing dependent (no escape).
+  - **rvThr**: complete heart block 2–5 months after implant, RV threshold up from 0.5–1.0 V to 1.5–2.25 V, so the 2.5 V
+    output is under a 2× margin.
+  - **rvPace**: sinus node disease at 40–52/min with intact (sometimes first-degree) conduction, DDD with short AV delays:
+    nearly 100% avoidable RV pacing; AAI-DDD or long AV delays fix it.
+- Grading on the final device state (out of 100): tests done 25; thresholds found within one step 10; output margin ≥ 2× in
+  each paced chamber 20; the case's goal 15; findings 15; next steps 15 (wrong picks subtract); −5 for changes left
+  unprogrammed; a patient-safety deduction (up to 30) for outputs below threshold or a mode that loses ventricular pacing in
+  heart block.
+- `src/device.js`: `settings.leadProps` sets a case's lead thresholds and impedances; `src/programmer.js`: `results()` (tests
+  done, measured values, the programmed settings, event counts since the last Program), `api.patient`, `api.onEnd`; last-visit
+  values from `set.history`; a sensing test in DDD with no R waves explains that the ventricle was paced after each P wave.
+  Threshold sublabels wrap as "0.4 ms / last visit".
+- Training: a "Device clinic" card (shown in the app and on the website with `?prog`); the app shell opens it as a hidden
+  module (`index.html?clinic&app`).
+- Checked: desktop 1440×900 and iPhone 13, each case played through by a script (tests, threshold picks, reprogramming,
+  answers): a correct visit scores 100; the rising-threshold case left unchanged with "normal" answers scores 45. Training
+  card → clinic on the website and inside the app shell. `tools/devicecheck.js` 15/15; built scripts parse.
+- Not yet: paid lock; seeded diagnostics history (episodes, trends); the sensing, rate-response and battery cases.
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

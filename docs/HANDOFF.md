@@ -61,6 +61,8 @@ author; this file is the current state. Other documents, only when the task need
 - **Pacemaker and ICD module** (2026-12-14): built on its own branch, **`claude/pacemaker`** (the plan:
   `docs/PACEMAKER_PLAN.md` there). Not merged into `milestone-1` until the module is finished (the author); Training and
   engine fixes go on as usual meanwhile. Keep the branch current by merging `origin/milestone-1` into it.
+  The branch also has the **Device clinic** (Training → Device clinic, `index.html?clinic`; `src/clinic.js`): simulated
+  patients graded on a full device check (step 1 of 4, round 24).
 - **Escapes with partial AV blocks** (2026-12-12): in the simulator (and the course, which drives it) the junctional and
   ventricular escapes also fire with a partial AV node or His block (`setEscapeArming(true)`), with overdrive suppression
   (a focus slower than the sinus node first waits 1.5 × its cycle, `escapeSuppression`): single dropped beats (Mobitz I/II,
