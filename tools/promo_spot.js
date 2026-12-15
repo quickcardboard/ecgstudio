@@ -19,8 +19,8 @@ const REVEAL = GUESS_BEATS * BEAT_S;                                            
 // the episodes: the top heart's lesson-step settings, what is circled at the reveal (a conduction segment, or 'AP': the
 // accessory pathway's marker) with its tag, and the answer card
 const EPISODES = {
-  1: { heart: { block: { LBB: 'complete' } }, ring: 'LBB', ringTag: 'Blocked', name: 'Left bundle branch block', why: 'The left ventricle fires late, so the QRS is wide' },
-  2: { heart: { ap: true }, ring: 'AP', ringTag: 'Shortcut', name: 'WPW (an extra pathway)', why: 'A shortcut fires the ventricles early: short PR, delta wave' },
+  1: { heart: { block: { LBB: 'complete' } }, ring: 'LBB', ringTag: 'Blocked', lead: 'V1', name: 'Left bundle branch block', why: 'The left ventricle fires late, so the QRS is wide' },
+  2: { heart: { ap: true }, ring: 'AP', ringTag: 'Shortcut', lead: 'II', name: 'WPW (an extra pathway)', why: 'A shortcut fires the ventricles early: short PR, delta wave' },
 };
 const EPN = Number((process.argv.find((a, i) => process.argv[i - 1] === '--ep')) || 1), EP = EPISODES[EPN];
 if (!EP) throw new Error('no episode ' + EPN);
@@ -41,11 +41,12 @@ const TEXT = [
 const ZOOM = 1.0;   // the zoom out at the reveal and back in at the end (s)
 const SHRINK = 0.74, ORIGIN_Y = 96, STRIP_MS = 4000;   // the heart in the reveal; the strip's 4 s (25 mm/s)
 
-const OVERLAY_JS = ([STRIP_MS, take]) => {
+const OVERLAY_JS = ([STRIP_MS, take, lead]) => {
   const S = window.ECGStudioApp.sim, app = window.ECGStudioApp, M = app.model, dpr = 4, cv = document.createElement('canvas');
   cv.width = 432 * dpr; cv.height = 768 * dpr; cv.style.cssText = 'position:fixed;left:0;top:0;width:432px;height:768px;z-index:2147483646;pointer-events:none';
   document.body.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const buf = []; S.onSample((t, v) => { buf.push([t, v[6]]); if (buf.length > 20000) buf.splice(0, 5000); });   // (V1)
+  const LI = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'].indexOf(lead);
+  const buf = []; S.onSample((t, v) => { buf.push([t, v[LI]]); if (buf.length > 20000) buf.splice(0, 5000); });   // (V1)
   const X0 = 14, X1 = 418, TOP = 288, H = 92, PX = (X1 - X0) / STRIP_MS, MM = PX * 40, BASE = TOP + H * 0.42, MV = 10 * MM;
   const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   window.__overlay = (st) => {
@@ -63,7 +64,7 @@ const OVERLAY_JS = ([STRIP_MS, take]) => {
     g.strokeStyle = '#141414'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.beginPath(); let first = true;
     for (const [t, v] of buf) { if (t < ws || t > edge) continue; const x = xOf(t), y = Math.max(TOP + 2, Math.min(TOP + H - 2, yOf(v))); if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y); }
     g.stroke(); g.restore();
-    g.globalAlpha = Math.min(1, st.reveal * 4) * st.vis; g.fillStyle = '#5b2430'; g.font = "700 17px 'IBM Plex Sans Condensed'"; g.textAlign = 'left'; g.fillText('V1', X0 + 9, TOP + 20); g.globalAlpha = 1;
+    g.globalAlpha = Math.min(1, st.reveal * 4) * st.vis; g.fillStyle = '#5b2430'; g.font = "700 17px 'IBM Plex Sans Condensed'"; g.textAlign = 'left'; g.fillText(lead, X0 + 9, TOP + 20); g.globalAlpha = 1;
     // the blocked branch circled (red), with a small tag
     if (take.ring) {
       let p;
@@ -94,7 +95,7 @@ async function recordTake(browser, url, take, file) {
     l.steps[0] = { kind: 'Set-up', layout: 'A', heart: Object.assign({ view: 'cut', speed: 1, rate, leads: { show: [], vector: false } }, heart), text: ' ' }; window.ECGLearn.start('4.1', 0); }, [take.heart, RATE]);
   await pg.addStyleTag({ content: '#learn .l-top, #learn .l-body, #learn .l-btns, #learn .l-speed, #learn .l-sheet, #learn .l-bar, #learn header { visibility: hidden !important; } #c3d { transform-origin: 216px ' + ORIGIN_Y + 'px; }' });
   await pg.waitForTimeout(1200);
-  await pg.evaluate(OVERLAY_JS, [STRIP_MS, { ring: take.ring, ringTag: take.ringTag, tag: take.tag }]);
+  await pg.evaluate(OVERLAY_JS, [STRIP_MS, { ring: take.ring, ringTag: take.ringTag, tag: take.tag }, EP.lead]);
   await pg.evaluate(() => {
     let q = []; window.__t = performance.now(); performance.now = () => window.__t;
     window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
