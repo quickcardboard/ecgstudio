@@ -5119,7 +5119,7 @@ End visit → score with the reasons → Next patient or back.
   shows Leave, Patient and Programmer; the programmer's header has a **Patient** button that reopens the card.
 - Three level-1 cases, each with fresh variations (seeded; `?clinic&case=routine|rvThr|rvPace` forces one):
   - **routine**: complete heart block, normal leads; a third of variations pacing dependent (no escape).
-  - **rvThr**: complete heart block 2–5 months after implant, RV threshold up from 0.5–1.0 V to 1.5–2.25 V, so the 2.5 V
+  - **rvThr**: complete heart block 2–5 months after implant (2 months from round 25), RV threshold up from 0.5–1.0 V to 1.5–2.25 V, so the 2.5 V
     output is under a 2× margin.
   - **rvPace**: sinus node disease at 40–52/min with intact (sometimes first-degree) conduction, DDD with short AV delays:
     nearly 100% avoidable RV pacing; AAI-DDD or long AV delays fix it.
@@ -5137,6 +5137,15 @@ End visit → score with the reasons → Next patient or back.
   answers): a correct visit scores 100; the rising-threshold case left unchanged with "normal" answers scores 45. Training
   card → clinic on the website and inside the app shell. `tools/devicecheck.js` 15/15; built scripts parse.
 - Not yet: paid lock; seeded diagnostics history (episodes, trends); the sensing, rate-response and battery cases.
+## claude/pacemaker round 25: clinic review (2026-12-15)
+
+The author:
+- The sensing test gives no hints: with no R waves it says only "no R waves sensed in 5 s at DDD 30/min, AV delay 300 ms"
+  (no "test in VVI or DDI", no "pacing dependent"); finding the escape rhythm is the learner's job.
+- The clinic home's instruction paragraph removed.
+- The rising-threshold case is the first check, 2 months after implant (the author: the usual first check); the previous
+  values are labelled "at implant" (`set.history.label`) in the leads table and the report.
+- Checked: iPhone 13, the rising-threshold case played through (100); `tools/devicecheck.js` 15/15; built scripts parse.
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

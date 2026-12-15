@@ -1014,7 +1014,7 @@ body.m .genPop{top:84px;right:10px}
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (22f8cb4).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (041e99b).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1059,7 +1059,7 @@ body.m .genPop{top:84px;right:10px}
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (22f8cb4).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (041e99b).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -6366,6 +6366,7 @@ THE SOFTWARE.
     // ----- screens -----
     function cur(k) { const v = view((L() && L().set) || dev().cfg); return k in st.pend ? st.pend[k] : v[k]; }
     function chambers(d) { const u = uses(view((L() && L().set) || d.cfg).mode); return Object.keys(d.leads).filter((ch) => ch === 'A' ? true : u.V || true); }
+    const lastLbl = () => { const h = L() && L().set && L().set.history; return (h && h.label) || 'last visit'; };   // (a first check: 'at implant')
     function measured(ch) {
       const T = st.tests[ch] || {}, trend = getTrend();
       return {
@@ -6398,9 +6399,9 @@ THE SOFTWARE.
       const Ld = L(), up = u.track ? V.upperTrackRate : u.rr ? V.upperSensorRate : null, burden = Ld ? Ld.burden * 100 : 0, chs = Object.keys(d.leads);
       const cell = (ch, k) => {
         const m = measured(ch);
-        if (k === 'sense') { const v = m.sense !== null ? m.sense : m.lastSense; return `${ch === 'A' ? 'P' : 'R'} ${v.toFixed(1)} mV${m.sense === null ? '<br><small>last visit</small>' : '<br><small>today</small>'}`; }
-        if (k === 'imp') { const v = m.imp !== null ? m.imp : m.lastImp; return `${Math.round(v)} Ω${m.imp === null ? '<br><small>last visit</small>' : '<br><small>today</small>'}`; }
-        const v = m.thr !== null ? m.thr : m.lastThr; return `${v.toFixed(2)} V<br><small>${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms<br>${m.thr === null ? 'last visit' : 'today'}</small>`;
+        if (k === 'sense') { const v = m.sense !== null ? m.sense : m.lastSense; return `${ch === 'A' ? 'P' : 'R'} ${v.toFixed(1)} mV${m.sense === null ? `<br><small>${lastLbl()}</small>` : '<br><small>today</small>'}`; }
+        if (k === 'imp') { const v = m.imp !== null ? m.imp : m.lastImp; return `${Math.round(v)} Ω${m.imp === null ? `<br><small>${lastLbl()}</small>` : '<br><small>today</small>'}`; }
+        const v = m.thr !== null ? m.thr : m.lastThr; return `${v.toFixed(2)} V<br><small>${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms<br>${m.thr === null ? lastLbl() : 'today'}</small>`;
       };
       const c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 100) : 0;
       const types = [['vhr', 'High ventricular rate (VHR)'], ['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']].filter(([k]) => k === 'vhr' || d.leads.A);
@@ -6561,16 +6562,15 @@ THE SOFTWARE.
         const t1 = T.t0 + 1500, sensed = (ch) => c.mode[0] === 'D' || c.mode[0] === ch;
         T.last = T.last || {}; T.paced = T.paced || { A: 0, V: 0 };
         for (const a of d.amps || []) if (a.t > t1 && T.amps[a.ch]) { T.amps[a.ch].push(a.v); T.last[a.ch] = a.t; }
-        for (const m of d.m) if (m.t > t1) { if (m.code === 'AP' || m.code === 'VP') T.paced[m.code[0]]++; if (m.code === 'AS') T.aSensed = (T.aSensed || 0) + 1; }
+        for (const m of d.m) if (m.t > t1) { if (m.code === 'AP' || m.code === 'VP') T.paced[m.code[0]]++; }
         const done = (ch) => !sensed(ch) || T.amps[ch].length >= 3 || tDev - Math.max(t1, T.last[ch] || 0) > 5000;
         if (chs.every(done)) {
           const med = (x) => { const s = x.slice(0, 3).sort((p, q) => p - q); return s[s.length >> 1]; }, per = {};
           for (const ch of chs) {
-            const w = ch === 'A' ? 'P waves' : 'R waves', ch2 = ch === 'A' ? 'atrium' : 'ventricle';
+            const w = ch === 'A' ? 'P waves' : 'R waves';
             per[ch] = !sensed(ch) ? { v: null, why: `not sensed in ${c.mode}.` }
               : T.amps[ch].length ? { v: med(T.amps[ch]) }
-              : ch === 'V' && c.mode === 'DDD' && T.aSensed ? { v: null, why: `no R waves sensed in 5 s at DDD ${c.rate}/min, AV delay ${c.av} ms: the ventricle was paced after each sensed P wave (no AV conduction within the AV delay). An escape rhythm shows only without tracking: test in VVI or DDI.` }
-              : { v: null, why: `no ${w} sensed in 5 s at ${c.mode} ${c.rate}/min${T.paced[ch] ? `: the ${ch2} was paced (pacing dependent at this rate)` : ''}.` };
+              : { v: null, why: `no ${w} sensed in 5 s at ${c.mode} ${c.rate}/min${c.mode === 'DDD' ? `, AV delay ${c.av} ms` : ''}.` };
           }
           finishTest(per);
         } else if ((st._t = (st._t || 0) + 1) % 15 === 0) render();
@@ -6733,7 +6733,7 @@ THE SOFTWARE.
       if (d.leads.A) kv('AF burden (mode switch)', `${Ld ? (Ld.burden * 100).toFixed(1) : '0.0'}%`);
       y += 10; line('Leads', '700 26px sans-serif', '#c2304f', 38);
       for (const ch of chs) {
-        const m = measured(ch), t = (v, today) => today ? v : v + ' (last visit)';
+        const m = measured(ch), t = (v, today) => today ? v : v + ` (${lastLbl()})`;
         kv(`${CHN[ch]}: sensing`, t(`${ch === 'A' ? 'P' : 'R'} ${(m.sense !== null ? m.sense : m.lastSense).toFixed(1)} mV`, m.sense !== null));
         kv(`${CHN[ch]}: impedance`, t(`${Math.round(m.imp !== null ? m.imp : m.lastImp)} Ω`, m.imp !== null));
         kv(`${CHN[ch]}: threshold`, t(`${(m.thr !== null ? m.thr : m.lastThr).toFixed(2)} V @ ${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms`, m.thr !== null));
@@ -13849,15 +13849,14 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       id: 'rvThr', level: 1, name: 'Rising RV threshold',
       make(r) {
         const thrA = step(r, 0.5, 1, 0.25), last = step(r, 0.5, 1, 0.25), thrV = step(r, 1.5, 2.25, 0.25), impA = step(r, 420, 640, 10), impV = step(r, 500, 800, 10);
-        const months = step(r, 2, 5, 1);
         return {
-          patient: { indication: 'Complete heart block', months, reason: `Check ${months} months after implant. Feels well.` },
+          patient: { indication: 'Complete heart block', months: 2, reason: 'First check, 2 months after implant. Feels well.' },
           heart: { rate: step(r, 64, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 48, 2), v: 30 } },
           set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: 2.0, pw: 0.4 }, vOutput: { volts: 2.5, pw: 0.4 },
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
-            history: { thr: { A: thrA, V: last }, imp: { A: impA + 40, V: impV + 60 } } },
+            history: { label: 'at implant', thr: { A: thrA, V: last }, imp: { A: impA + 40, V: impV + 60 } } },
           findings: { ok: ['rvThr'] }, steps: { ok: ['fu3'], neutral: ['cxr', 'remote'] },
-          truth: `The RV threshold rose from ${last.toFixed(2)} V at the last visit to ${thrV.toFixed(2)} V at 0.4 ms, so the programmed 2.5 V left less than a 2× safety margin. Raise the RV output (or the pulse width) to at least twice the threshold, and recheck soon: a rise in the first months can be lead maturation or a micro-dislodgement.`,
+          truth: `The RV threshold rose from ${last.toFixed(2)} V at implant to ${thrV.toFixed(2)} V at 0.4 ms, so the programmed 2.5 V left less than a 2× safety margin. Raise the RV output (or the pulse width) to at least twice the threshold, and recheck soon: a rise in the first weeks can be lead maturation or a micro-dislodgement.`,
           goal: (f) => {
             const g = goalAvBlock(f); if (!g.ok) return g;
             const m = margin(f, 'V'); return m >= 2 ? { ok: true, why: `RV output now ${m.toFixed(1)}× the threshold.` } : { ok: false, why: `RV output only ${m.toFixed(1)}× the threshold: it should be at least 2×.` };
@@ -14022,7 +14021,6 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     show(`<div class="ch"><button type="button" class="back" id="cHomeBack">‹ Training</button><h2>Device clinic</h2></div>
       <div class="stats"><div><b>${r === null ? '–' : r}</b><span>Rating (your last 10 visits, out of 100)</span></div><div><b>${store.visits.length}</b><span>Patients seen</span></div></div>
       <button type="button" class="big" id="cNew"${A ? '' : ' disabled'}>${A ? 'New patient' : 'Loading the heart…'}</button>
-      <p class="muted">Each patient has a pacemaker and a reason to be seen. Interrogate the device, test it, reprogram what needs it, then end the session and choose your findings and next steps.</p>
       <h3>Recent visits</h3>
       ${last.length ? `<div class="list">${last.map((v) => `<div><span>${esc(v.title)}<br><small>${new Date(v.t).toLocaleDateString()}</small></span><b>${v.score}</b></div>`).join('')}</div>` : '<p class="muted">No visits yet.</p>'}`);
     on('cHomeBack', leave); on('cNew', newPatient);

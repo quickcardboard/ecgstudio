@@ -401,6 +401,7 @@
     // ----- screens -----
     function cur(k) { const v = view((L() && L().set) || dev().cfg); return k in st.pend ? st.pend[k] : v[k]; }
     function chambers(d) { const u = uses(view((L() && L().set) || d.cfg).mode); return Object.keys(d.leads).filter((ch) => ch === 'A' ? true : u.V || true); }
+    const lastLbl = () => { const h = L() && L().set && L().set.history; return (h && h.label) || 'last visit'; };   // (a first check: 'at implant')
     function measured(ch) {
       const T = st.tests[ch] || {}, trend = getTrend();
       return {
@@ -433,9 +434,9 @@
       const Ld = L(), up = u.track ? V.upperTrackRate : u.rr ? V.upperSensorRate : null, burden = Ld ? Ld.burden * 100 : 0, chs = Object.keys(d.leads);
       const cell = (ch, k) => {
         const m = measured(ch);
-        if (k === 'sense') { const v = m.sense !== null ? m.sense : m.lastSense; return `${ch === 'A' ? 'P' : 'R'} ${v.toFixed(1)} mV${m.sense === null ? '<br><small>last visit</small>' : '<br><small>today</small>'}`; }
-        if (k === 'imp') { const v = m.imp !== null ? m.imp : m.lastImp; return `${Math.round(v)} Ω${m.imp === null ? '<br><small>last visit</small>' : '<br><small>today</small>'}`; }
-        const v = m.thr !== null ? m.thr : m.lastThr; return `${v.toFixed(2)} V<br><small>${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms<br>${m.thr === null ? 'last visit' : 'today'}</small>`;
+        if (k === 'sense') { const v = m.sense !== null ? m.sense : m.lastSense; return `${ch === 'A' ? 'P' : 'R'} ${v.toFixed(1)} mV${m.sense === null ? `<br><small>${lastLbl()}</small>` : '<br><small>today</small>'}`; }
+        if (k === 'imp') { const v = m.imp !== null ? m.imp : m.lastImp; return `${Math.round(v)} Ω${m.imp === null ? `<br><small>${lastLbl()}</small>` : '<br><small>today</small>'}`; }
+        const v = m.thr !== null ? m.thr : m.lastThr; return `${v.toFixed(2)} V<br><small>${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms<br>${m.thr === null ? lastLbl() : 'today'}</small>`;
       };
       const c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 100) : 0;
       const types = [['vhr', 'High ventricular rate (VHR)'], ['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']].filter(([k]) => k === 'vhr' || d.leads.A);
@@ -596,16 +597,15 @@
         const t1 = T.t0 + 1500, sensed = (ch) => c.mode[0] === 'D' || c.mode[0] === ch;
         T.last = T.last || {}; T.paced = T.paced || { A: 0, V: 0 };
         for (const a of d.amps || []) if (a.t > t1 && T.amps[a.ch]) { T.amps[a.ch].push(a.v); T.last[a.ch] = a.t; }
-        for (const m of d.m) if (m.t > t1) { if (m.code === 'AP' || m.code === 'VP') T.paced[m.code[0]]++; if (m.code === 'AS') T.aSensed = (T.aSensed || 0) + 1; }
+        for (const m of d.m) if (m.t > t1) { if (m.code === 'AP' || m.code === 'VP') T.paced[m.code[0]]++; }
         const done = (ch) => !sensed(ch) || T.amps[ch].length >= 3 || tDev - Math.max(t1, T.last[ch] || 0) > 5000;
         if (chs.every(done)) {
           const med = (x) => { const s = x.slice(0, 3).sort((p, q) => p - q); return s[s.length >> 1]; }, per = {};
           for (const ch of chs) {
-            const w = ch === 'A' ? 'P waves' : 'R waves', ch2 = ch === 'A' ? 'atrium' : 'ventricle';
+            const w = ch === 'A' ? 'P waves' : 'R waves';
             per[ch] = !sensed(ch) ? { v: null, why: `not sensed in ${c.mode}.` }
               : T.amps[ch].length ? { v: med(T.amps[ch]) }
-              : ch === 'V' && c.mode === 'DDD' && T.aSensed ? { v: null, why: `no R waves sensed in 5 s at DDD ${c.rate}/min, AV delay ${c.av} ms: the ventricle was paced after each sensed P wave (no AV conduction within the AV delay). An escape rhythm shows only without tracking: test in VVI or DDI.` }
-              : { v: null, why: `no ${w} sensed in 5 s at ${c.mode} ${c.rate}/min${T.paced[ch] ? `: the ${ch2} was paced (pacing dependent at this rate)` : ''}.` };
+              : { v: null, why: `no ${w} sensed in 5 s at ${c.mode} ${c.rate}/min${c.mode === 'DDD' ? `, AV delay ${c.av} ms` : ''}.` };
           }
           finishTest(per);
         } else if ((st._t = (st._t || 0) + 1) % 15 === 0) render();
@@ -768,7 +768,7 @@
       if (d.leads.A) kv('AF burden (mode switch)', `${Ld ? (Ld.burden * 100).toFixed(1) : '0.0'}%`);
       y += 10; line('Leads', '700 26px sans-serif', '#c2304f', 38);
       for (const ch of chs) {
-        const m = measured(ch), t = (v, today) => today ? v : v + ' (last visit)';
+        const m = measured(ch), t = (v, today) => today ? v : v + ` (${lastLbl()})`;
         kv(`${CHN[ch]}: sensing`, t(`${ch === 'A' ? 'P' : 'R'} ${(m.sense !== null ? m.sense : m.lastSense).toFixed(1)} mV`, m.sense !== null));
         kv(`${CHN[ch]}: impedance`, t(`${Math.round(m.imp !== null ? m.imp : m.lastImp)} Ω`, m.imp !== null));
         kv(`${CHN[ch]}: threshold`, t(`${(m.thr !== null ? m.thr : m.lastThr).toFixed(2)} V @ ${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms`, m.thr !== null));

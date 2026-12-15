@@ -79,15 +79,14 @@
       id: 'rvThr', level: 1, name: 'Rising RV threshold',
       make(r) {
         const thrA = step(r, 0.5, 1, 0.25), last = step(r, 0.5, 1, 0.25), thrV = step(r, 1.5, 2.25, 0.25), impA = step(r, 420, 640, 10), impV = step(r, 500, 800, 10);
-        const months = step(r, 2, 5, 1);
         return {
-          patient: { indication: 'Complete heart block', months, reason: `Check ${months} months after implant. Feels well.` },
+          patient: { indication: 'Complete heart block', months: 2, reason: 'First check, 2 months after implant. Feels well.' },
           heart: { rate: step(r, 64, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 48, 2), v: 30 } },
           set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: 2.0, pw: 0.4 }, vOutput: { volts: 2.5, pw: 0.4 },
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
-            history: { thr: { A: thrA, V: last }, imp: { A: impA + 40, V: impV + 60 } } },
+            history: { label: 'at implant', thr: { A: thrA, V: last }, imp: { A: impA + 40, V: impV + 60 } } },
           findings: { ok: ['rvThr'] }, steps: { ok: ['fu3'], neutral: ['cxr', 'remote'] },
-          truth: `The RV threshold rose from ${last.toFixed(2)} V at the last visit to ${thrV.toFixed(2)} V at 0.4 ms, so the programmed 2.5 V left less than a 2× safety margin. Raise the RV output (or the pulse width) to at least twice the threshold, and recheck soon: a rise in the first months can be lead maturation or a micro-dislodgement.`,
+          truth: `The RV threshold rose from ${last.toFixed(2)} V at implant to ${thrV.toFixed(2)} V at 0.4 ms, so the programmed 2.5 V left less than a 2× safety margin. Raise the RV output (or the pulse width) to at least twice the threshold, and recheck soon: a rise in the first weeks can be lead maturation or a micro-dislodgement.`,
           goal: (f) => {
             const g = goalAvBlock(f); if (!g.ok) return g;
             const m = margin(f, 'V'); return m >= 2 ? { ok: true, why: `RV output now ${m.toFixed(1)}× the threshold.` } : { ok: false, why: `RV output only ${m.toFixed(1)}× the threshold: it should be at least 2×.` };
@@ -252,7 +251,6 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     show(`<div class="ch"><button type="button" class="back" id="cHomeBack">‹ Training</button><h2>Device clinic</h2></div>
       <div class="stats"><div><b>${r === null ? '–' : r}</b><span>Rating (your last 10 visits, out of 100)</span></div><div><b>${store.visits.length}</b><span>Patients seen</span></div></div>
       <button type="button" class="big" id="cNew"${A ? '' : ' disabled'}>${A ? 'New patient' : 'Loading the heart…'}</button>
-      <p class="muted">Each patient has a pacemaker and a reason to be seen. Interrogate the device, test it, reprogram what needs it, then end the session and choose your findings and next steps.</p>
       <h3>Recent visits</h3>
       ${last.length ? `<div class="list">${last.map((v) => `<div><span>${esc(v.title)}<br><small>${new Date(v.t).toLocaleDateString()}</small></span><b>${v.score}</b></div>`).join('')}</div>` : '<p class="muted">No visits yet.</p>'}`);
     on('cHomeBack', leave); on('cNew', newPatient);
