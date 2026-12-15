@@ -391,6 +391,7 @@
     const ctl = g3.controls = new THREE.OrbitControls(cam, canvas);
     ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.enablePan = true; ctl.screenSpacePanning = true;   // (two fingers: pinch, pan and, below, twist)
     ctl.minDistance = 140; ctl.maxDistance = 900;
+    ctl.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };   // (the author: the middle button pans too; the wheel still zooms)
     ctl.enableRotate = false;   // (turning is the trackball's, initTrackball: about the screen's axes, no lock at the poles)
     setView('external'); setCut(0); cameraPreset('front');
     new ResizeObserver(resize3D).observe($('pane3d'));
@@ -2149,7 +2150,7 @@
       else inductionTrial('avrt', 270);
       return;
     }
-    if (type === 'af' && !ui.struct.fib) { setCondition('fib', true); toast('AF needs a substrate: atrial fibrosis added. It stays after a shock and goes when you choose another rhythm.', 4200); }
+    if (type === 'af' && !ui.struct.fib) { setCondition('fib', true); toast('Condition: Atrial fibrosis added'); }
     if (type === 'vt') { let best = -1; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.epi[c] && A.zuvc[c] > 0.35 && A.zuvc[c] < 0.45 && A.phi[c] < -2.2) { best = c; break; } S.startArrhythmia('vt', { cell: best }); return; }
     if (type === 'mat') { ui.preAtrRate = ui.preAtrRate || ui.rate; ui.rateMode = ''; }   // WAP/MAT starts at the current rate (below 100: wandering atrial pacemaker); the slider sets it
     S.startArrhythmia(type);
@@ -4160,7 +4161,7 @@ body.only .chips { margin-top: 0; }
     const canvas = $('c3d'), live = new Set(); let drag = null;
     canvas.addEventListener('pointerdown', (e) => {
       live.add(e.pointerId);
-      if (live.size > 1 || (e.pointerType === 'mouse' && e.button !== 0) || e.ctrlKey || e.metaKey || e.shiftKey) { drag = null; return; }   // (two fingers, right button, modifier keys: pan and zoom)
+      if (live.size > 1 || (e.pointerType === 'mouse' && e.button !== 0) || e.ctrlKey || e.metaKey || e.shiftKey) { drag = null; return; }   // (two fingers, the right or middle button, modifier keys: pan and zoom)
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
     canvas.addEventListener('pointermove', (e) => {
@@ -4413,7 +4414,7 @@ body.only .chips { margin-top: 0; }
     const ts = $('timescale');
     ts.addEventListener('input', () => { ui.scaleIdx = +ts.value; $('tsVal').textContent = SCALE_LABEL[ui.scaleIdx]; });
     $('ovLabels').addEventListener('change', (e) => { ui.labels = e.target.checked; });
-    $('ovLegend').checked = !isM(); $('legend').hidden = !$('ovLegend').checked;
+    $('ovLegend').checked = false;   // (the author: the legend is off until asked for) $('legend').hidden = !$('ovLegend').checked;
     $('ovLegend').addEventListener('change', (e) => { $('legend').hidden = !e.target.checked; });
     $('ovLeads').addEventListener('change', (e) => {
       ui.leads = e.target.checked;

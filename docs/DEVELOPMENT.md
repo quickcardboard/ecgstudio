@@ -4797,3 +4797,13 @@ ventricular 32 bpm" (a run with more 3:1 gives ~24/min). An escape pacemaker fir
 The author: the pacemaker module is built on a branch of its own, `claude/pacemaker` (cut from `milestone-1`, with the plan
 `docs/PACEMAKER_PLAN.md` from `claude/gracious-knuth-iadqwl`), and is merged only when finished; usual Training and engine
 fixes continue on `milestone-1` meanwhile. Handoff updated.
+
+## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
+
+The author:
+- The 3D view's **Legend** is off by default on every layout (was on for desktop); the toggle still turns it on.
+- Choosing atrial fibrillation without fibrosis says only "Condition: Atrial fibrosis added".
+- Desktop: the **middle mouse button** pans the heart, as the right button does (`OrbitControls.mouseButtons`); the wheel
+  still zooms.
+- Checked: desktop 1440×900 (legend hidden; middle drag pans; the AF message), iPhone 13 (legend hidden); built scripts
+  parse.
