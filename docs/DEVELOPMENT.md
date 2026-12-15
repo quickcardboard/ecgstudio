@@ -5098,3 +5098,13 @@ The author's review of round 21 (details in docs/PACEMAKER_PLAN.md, "The program
 - Checked: sinus arrest, no escape, normal conduction: sensing in VVI, DDD, AAI in the browser and VVI/DDD/DDI/AAI in Node
   (as listed in the plan); the programmed DDD 60 is restored after each test; threshold pick strip; Detection section;
   `tools/devicecheck.js` 15/15; built scripts parse.
+
+## claude/pacemaker round 23: EGM pause button, reviewed episodes, threshold start values (2026-12-15)
+
+- `src/programmer.js`: a pause/resume button at the lower right of the EGMs (`api.pause`, `api.paused` from `src/app.js`:
+  the page's `setPaused`); episodes carry `seen` (set when their type's list is opened, or at the end of the session)
+  instead of a count; with a 0.1 V step the threshold test's starting amplitudes are whole half volts; the threshold
+  set-up note removed.
+- Checked: desktop `?prog&dev=dual`, atrial fibrillation: AHR "1 new" goes after its list is opened; pause stops the
+  simulation clock and the page's Pause button reads Resume; step 0.1 offers 0.5 … 5 V and moves a 2.75 V start to 3.0 V.
+  `tools/devicecheck.js` 15/15.

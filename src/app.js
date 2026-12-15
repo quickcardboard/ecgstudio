@@ -4695,6 +4695,7 @@ body.only .chips { margin-top: 0; }
         device: () => ui.device && { type: ui.device.type, name: DEV_TYPES[ui.device.type].name, leads: ui.device.leads, cfg: { ...JSON.parse(JSON.stringify(window.ECGDevice.NOMINAL)), ...devCfg(ui.device) } },
         program: programDevice, rev: () => ui.devRev,
         temp: (t) => { if (S) S.setDeviceTemp(t); },
+        pause: (p) => setPaused(p), paused: () => ui.paused,   // (the EGM's pause button: the whole simulation, as the page's own)
         // (over the heart's pane when the 12-lead shows beside or under it: the desktop and tablets; phones: the whole screen)
         paneHost: () => { const b = document.body; return !b.classList.contains('m') || b.classList.contains('t') ? $('pane3d') : null; },
       });

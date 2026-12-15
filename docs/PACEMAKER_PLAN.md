@@ -180,6 +180,14 @@ clinical content in the checklist at the end.
 - The Devices panel's lead-site drop-down: its list was dark text on the dark list (the page's `color-scheme: dark`);
   options now light on dark (`#controls select option`, all the panel's drop-downs).
 
+### The programmer, round 23
+
+- A pause button at the lower right of the EGM panel pauses and resumes the whole simulation (the page's own pause).
+- Episodes: opening an episode type's list marks its episodes reviewed; the Summary's "N new" goes (the list shows the
+  "new" tags on that visit). Ending the session marks all reviewed.
+- Threshold test: with a 0.1 V step the starting amplitude is offered in whole half volts (0.5, 1, 1.5 …; a 0.25 start is
+  rounded up). The set-up screen's explanatory line is gone.
+
 ### 3. The live view: watching it work
 
 - Closing the programmer returns to the heart and the 12-lead, with a small EGM strip under the ECG.

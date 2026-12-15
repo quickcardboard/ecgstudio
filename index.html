@@ -1014,7 +1014,7 @@ body.m .genPop{top:84px;right:10px}
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (e8c3414).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (f138484).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1059,7 +1059,7 @@ body.m .genPop{top:84px;right:10px}
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (e8c3414).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-15 (f138484).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -5986,6 +5986,10 @@ THE SOFTWARE.
 .pg .px{height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--line);background:var(--raised);font-weight:600;font-size:13px;flex:none}
 .pg .egm{position:relative;flex:none;background:#0d161e;border-bottom:1px solid var(--line)}
 .pg .egm canvas{display:block;width:100%;height:100%}
+.pg .ppause{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:18px;border:1px solid var(--line);background:rgba(18,29,39,.92);color:var(--fg);display:grid;place-items:center;padding:0}
+.pg .ppause svg{width:18px;height:18px;fill:currentColor}
+.pg .ppause .ir,.pg .ppause.paused .ip{display:none}
+.pg .ppause.paused .ir{display:inline}
 .pg .pbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .pg .pin{max-width:720px;margin:0 auto;padding:14px 14px 96px;box-sizing:border-box}
 .pg .ptabs{display:flex;flex:none;background:var(--surface);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right,0px) max(env(safe-area-inset-bottom,0px),6px) env(safe-area-inset-left,0px)}
@@ -6155,7 +6159,7 @@ THE SOFTWARE.
   function rng(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
 
   window.ECGProgrammer = function (api) {
-    const st = { open: false, tab: 'Summary', shut: {}, pend: {}, sub: null, rev: null, last: null, eps: [], epsSeen: 0, ahr: [], vhr: [], inAhr: null, inVhr: null, msOn: null,
+    const st = { open: false, tab: 'Summary', shut: {}, pend: {}, sub: null, rev: null, last: null, eps: [], ahr: [], vhr: [], inAhr: null, inVhr: null, msOn: null,
       session: null, tests: {}, test: null, hist: null, trend: null, lastEv: { A: null, V: null } };
     // ----- the live buffers (32 s at 1 kHz): the EGMs, lead II, the markers -----
     const N = 32768, buf = { A: new Float32Array(N).fill(NaN), V: new Float32Array(N).fill(NaN), II: new Float32Array(N).fill(NaN) };
@@ -6168,7 +6172,7 @@ THE SOFTWARE.
       const s = document.createElement('style'); s.textContent = CSS + CSS2; document.head.appendChild(s);
       el = document.createElement('div'); el.className = 'pg'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Programmer');
       el.innerHTML = `<div class="phd"><div><b id="pgName">Pacemaker</b><small id="pgSub"></small></div><button type="button" class="pmin" id="pgMin" aria-label="Minimize the session (changes not yet programmed are kept)" title="Minimize"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
-        <div class="egm" id="pgEgm"><canvas id="pgCv"></canvas></div>
+        <div class="egm" id="pgEgm"><canvas id="pgCv"></canvas><button type="button" class="ppause" id="pgPause" aria-label="Pause the simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ir" d="M8 5l11 7-11 7z"/></svg></button></div>
         <div class="pbody" id="pgBody"><div class="pin" id="pgIn"></div></div>
         <div class="pbar" id="pgBar" hidden><span id="pgCount"></span><button type="button" id="pgUndo">Undo</button><button type="button" class="go" id="pgProg">Program</button></div>
         <div class="toast" id="pgToast" hidden>Programmed</div>
@@ -6176,6 +6180,7 @@ THE SOFTWARE.
         <div class="modal" id="pgModal" hidden></div>`;
       cv = el.querySelector('#pgCv');
       el.querySelector('#pgMin').onclick = hide;
+      el.querySelector('#pgPause').onclick = () => { if (api.pause) { api.pause(!api.paused()); syncPause(); } };
       el.querySelector('#pgUndo').onclick = () => { st.pend = {}; render(); };
       el.querySelector('#pgProg').onclick = () => {
         const d = dev(); if (!d) return;
@@ -6183,6 +6188,10 @@ THE SOFTWARE.
         render();
       };
       addEventListener('resize', () => { if (st.open) { place(); render(); } });
+    }
+    function syncPause() {
+      const b = $('pgPause'), p = !!(api.paused && api.paused()); if (!api.pause) { b.hidden = true; return; }
+      if (b.classList.contains('paused') !== p) { b.classList.toggle('paused', p); b.setAttribute('aria-label', p ? 'Resume the simulation' : 'Pause the simulation'); }
     }
     function toast(t) { const e = $('pgToast'); e.textContent = t; e.hidden = false; clearTimeout(e._h); e._h = setTimeout(() => { e.hidden = true; }, 1400); }
     // where it sits: over the heart's pane when the 12-lead shows beside or under it (desktop, tablets), else the whole screen
@@ -6224,13 +6233,13 @@ THE SOFTWARE.
           (box) => { box.querySelector('[data-go]').onclick = () => { closeModal(); st.pend = {}; endSession(); }; });
         return;
       }
-      st.epsSeen = st.eps.length; st.tests = {}; st.session = null; st.sub = null; st.tab = 'Summary';
+      for (const e of st.eps) e.seen = true; st.tests = {}; st.session = null; st.sub = null; st.tab = 'Summary';
       hide();
     }
     // a new device (implanted again, a lead moved, the simulation restarted): everything starts over
     function checkRev() {
       const r = api.rev(); if (r === st.rev) return;
-      st.rev = r; st.pend = {}; st.eps = []; st.epsSeen = 0; st.ahr = []; st.vhr = []; st.inAhr = st.inVhr = null; st.msOn = null; st.last = null;
+      st.rev = r; st.pend = {}; st.eps = []; st.ahr = []; st.vhr = []; st.inAhr = st.inVhr = null; st.msOn = null; st.last = null;
       st.tests = {}; st.test = null; st.session = null; st.hist = { A: new Array(18).fill(0), V: new Array(18).fill(0) }; st.lastEv = { A: null, V: null }; st.trend = null;
       if (st.sub && st.sub.k === 'test') st.sub = null;
       for (const k in buf) buf[k].fill(NaN); tDev = -1; tII = -1; marks = [];
@@ -6290,6 +6299,7 @@ THE SOFTWARE.
     function drawEgm() {
       const r = devicePixelRatio || 1;
       if (Math.abs(Math.round(cv.clientWidth * r) - cv.width) > 1) sizeEgm();   // (the panel moved or resized since)
+      syncPause();
       const c = cv.getContext('2d'), W = cv.width, H = cv.height;
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.scale(r, r);
       const w = W / r, h = H / r, pxs = Math.max(100, w / 16) / 1000, span = Math.floor(w / pxs), now = Math.min(tDev, tII >= 0 ? tII : tDev);
@@ -6389,7 +6399,7 @@ THE SOFTWARE.
         </tbody></table>
         <div class="sect">Episodes</div>
         <table><tbody>${types.map(([k, n]) => {
-          const E = st.eps.filter((e) => e.type === k), nn = E.filter((e) => st.eps.indexOf(e) >= st.epsSeen).length, lg = E.length && k !== 'ms' ? Math.max(...E.map(epLen)) : 0;
+          const E = st.eps.filter((e) => e.type === k), nn = E.filter((e) => !e.seen).length, lg = E.length && k !== 'ms' ? Math.max(...E.map(epLen)) : 0;
           return `<tr class="${E.length ? 'tap' : ''}" data-ep="${k}"><td>${n}${nn ? `<span class="new">${nn} new</span>` : ''}${lg ? `<span class="lng">Longest ${dur(lg)}</span>` : ''}</td><td class="v">${E.length}</td></tr>`;
         }).join('')}</tbody></table>
         <p class="note">Tap a row to test it (sensing and impedance test both leads together). Tap an episode type to see its episodes.</p>
@@ -6497,8 +6507,9 @@ THE SOFTWARE.
       st.sub = { k: 'test' };
       if (kind === 'imp') startTest(); else render();
     }
-    function testOpts(kind, k, ch) {
+    function testOpts(kind, k, ch, c) {
       const d = dev();
+      if (kind === 'thr' && k === 'volts' && c && c.step === 0.1) return TEST.thr.volts.filter((v) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9);   // (a 0.1 V step starts from a whole half volt)
       if (k === 'ch') return Object.keys(d.leads);
       const o = TEST[kind][k];
       if (k === 'mode') return kind === 'sense' ? o[d.leads.A ? 'dual' : 'single'] : o[ch].filter((m) => d.leads.A || !/^(D|A)/.test(m));
@@ -6587,7 +6598,7 @@ THE SOFTWARE.
       if (T.phase === 'setup') {
         const keys = T.kind === 'thr' ? ['ch', 'mode', 'rate', 'volts', 'pw', 'step', 'beats'].concat(c.mode === 'DDD' ? ['av'] : []) : ['mode', 'rate'].concat(c.mode === 'DDD' ? ['av'] : []);
         h += `<table><tbody>${keys.map((k) => `<tr><td>${NAMES[k]}</td><td class="set" data-tk="${k}"><span>${k === 'ch' ? CHN[c[k]] : esc(fmt(c[k], UNITS[k]))}${UNITS[k] && k !== 'ch' ? ' ' + UNITS[k] : ''}</span></td></tr>`).join('')}</tbody></table>
-          <p class="note">${T.kind === 'thr' ? 'The output steps down every few pulses (each pulse\'s output is shown beside its marker). Watch the EGM and the ECG, and tap Capture lost when a pulse is not followed by a depolarization.' : 'A low test rate lets the heart\'s own rhythm through. Each chamber the mode senses is measured over 3 sensed waves; a chamber with none in 5 s has no result (it is paced or not sensed).'}</p>
+          ${T.kind === 'thr' ? '' : '<p class="note">' + 'A low test rate lets the heart\'s own rhythm through. Each chamber the mode senses is measured over 3 sensed waves; a chamber with none in 5 s has no result (it is paced or not sensed).' + '</p>'}
           <div class="row2"><button class="btn pri" type="button" id="pgStart">Start</button></div>`;
       } else if (T.phase === 'run') {
         if (T.kind === 'thr') h += `<div class="big">${T.volts.toFixed(2)}<small> V</small></div><div class="cap">${c.pw.toFixed(1)} ms · ${c.mode} ${c.rate}/min · step ${c.step} V every ${c.beats} pulses</div>
@@ -6612,8 +6623,8 @@ THE SOFTWARE.
       $('pgBack').onclick = () => { stopTest(); st.sub = null; st.tab = 'Summary'; render(); };
       B.querySelectorAll('[data-tk]').forEach((td) => {
         td.onclick = () => {
-          const k = td.dataset.tk, vals = testOpts(T.kind, k, c.ch);
-          drum(NAMES[k], UNITS[k], vals, c[k], null, (v) => { c[k] = v; if (k === 'ch') { const m = testOpts(T.kind, 'mode', v); if (!m.includes(c.mode)) c.mode = m[0]; } render(); }, k === 'ch' ? (v) => CHN[v] : null);
+          const k = td.dataset.tk, vals = testOpts(T.kind, k, c.ch, c);
+          drum(NAMES[k], UNITS[k], vals, c[k], null, (v) => { c[k] = v; if (k === 'step' && v === 0.1) c.volts = Math.min(5, Math.ceil(c.volts * 2 - 1e-9) / 2); if (k === 'ch') { const m = testOpts(T.kind, 'mode', v); if (!m.includes(c.mode)) c.mode = m[0]; } render(); }, k === 'ch' ? (v) => CHN[v] : null);
         };
       });
       const on = (id, f) => { const b = el.querySelector('#' + id); if (b) b.onclick = f; };
@@ -6639,7 +6650,8 @@ THE SOFTWARE.
       if (S.k === 'eps') {
         const E = st.eps.filter((e) => e.type === S.type);
         B.innerHTML = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0">${names[S.type]}</div>
-          <table><tbody>${E.slice().reverse().map((e) => `<tr class="${e.strip ? 'tap' : ''}" data-i="${st.eps.indexOf(e)}"><td>${dur(tDev - e.t)} ago${st.eps.indexOf(e) >= st.epsSeen ? '<span class="new">new</span>' : ''}<br><small>${e.end ? dur(e.end - e.t) : 'ongoing'}${e.max ? ' · max ' + Math.round(e.max) + '/min' : ''}</small></td><td class="v">${e.strip ? 'EGM' : '<small>recording</small>'}</td></tr>`).join('')}</tbody></table>`;
+          <table><tbody>${E.slice().reverse().map((e) => `<tr class="${e.strip ? 'tap' : ''}" data-i="${st.eps.indexOf(e)}"><td>${dur(tDev - e.t)} ago${!e.seen ? '<span class="new">new</span>' : ''}<br><small>${e.end ? dur(e.end - e.t) : 'ongoing'}${e.max ? ' · max ' + Math.round(e.max) + '/min' : ''}</small></td><td class="v">${e.strip ? 'EGM' : '<small>recording</small>'}</td></tr>`).join('')}</tbody></table>`;
+        for (const e of E) e.seen = true;   // (reviewed: the Summary's "new" goes; this visit's list keeps its tags)
         B.querySelectorAll('tr.tap').forEach((r) => { r.onclick = () => { st.sub = { k: 'ep', i: +r.dataset.i, type: S.type }; render(); }; });
       } else {
         const e = st.eps[S.i];
@@ -11542,6 +11554,7 @@ body.only .chips { margin-top: 0; }
         device: () => ui.device && { type: ui.device.type, name: DEV_TYPES[ui.device.type].name, leads: ui.device.leads, cfg: { ...JSON.parse(JSON.stringify(window.ECGDevice.NOMINAL)), ...devCfg(ui.device) } },
         program: programDevice, rev: () => ui.devRev,
         temp: (t) => { if (S) S.setDeviceTemp(t); },
+        pause: (p) => setPaused(p), paused: () => ui.paused,   // (the EGM's pause button: the whole simulation, as the page's own)
         // (over the heart's pane when the 12-lead shows beside or under it: the desktop and tablets; phones: the whole screen)
         paneHost: () => { const b = document.body; return !b.classList.contains('m') || b.classList.contains('t') ? $('pane3d') : null; },
       });
