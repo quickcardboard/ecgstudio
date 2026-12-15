@@ -1,12 +1,14 @@
-// ECG Studio: the pacemaker programmer (app only; docs/PACEMAKER_PLAN.md, the author's mock-up decisions of 2026-12-14).
-// A full-screen overlay over the simulator, opened by tapping the generator or from the Devices sheet. The live EGM panel at
-// the top (atrial EGM with its markers, ventricular EGM with its markers, lead II); tabs at the bottom: Summary (battery,
-// mode, rates, AF burden, the lead measurements, the episodes), Diagnostics (pacing and sensing percentages), Parameters
-// (sections that fold, each value set on a drum picker, changes waiting in amber until Program or Undo). The device runs in
-// the simulation (src/device.js); the page passes its feed here each frame (feed) with lead II (sample).
-//   const P = ECGProgrammer({ device, program, rev });   P.show(), P.hide(), P.open, P.feed(d), P.sample(t, mV)
-//     device(): { type, name, leads: { A, V }, cfg } or null; program(changes): the Program button; rev(): changes whenever the
-//     device is rebuilt (implanted again, a lead moved, the simulation restarted)
+// ECG Studio: the pacemaker programmer (app only; docs/PACEMAKER_PLAN.md, the author's decisions of 2026-12-14 and 12-15).
+// Opened by tapping the generator or from the Devices sheet; over the heart's pane when the 12-lead shows beside or under it
+// (desktop, tablets), else the whole screen. The live EGM panel at the top (atrial EGM and markers, ventricular EGM and
+// markers, lead II, the rates); tabs at the bottom: Summary (battery, mode, rates, AF burden, the leads with their manual
+// tests, pacing, episodes; Export report and end session), Diagnostics (pacing, rate histograms, trends since implant),
+// Parameters (sections that fold, drum pickers, changes waiting in amber until Program or Undo). Minimize keeps the session.
+// The device runs in the simulation (src/device.js); the page passes its feed here each frame (feed) with lead II (sample).
+//   const P = ECGProgrammer({ device, program, temp, rev, paneHost });   P.show(), P.hide(), P.open, P.feed(d), P.sample(t, mV)
+//     device(): { type, name, leads: { A, V }, cfg } or null; program(changes): the Program button; temp(changes or null): a
+//     test's temporary settings; rev(): changes whenever the device is rebuilt; paneHost(): the heart's pane, or null for the
+//     whole screen
 (function () {
   'use strict';
   const CSS = `
@@ -38,6 +40,7 @@
 .pg thead th{color:var(--muted);font-weight:500;font-size:12.5px;background:var(--raised)}
 .pg td.v,.pg th.v{text-align:right;font-family:var(--mono);font-size:13.5px;white-space:nowrap}
 .pg td small{color:var(--muted);font-size:11.5px}
+.pg table.ltab{table-layout:fixed}.pg table.ltab td.v{white-space:normal}
 .pg tr.tap{cursor:pointer}
 .pg tr.tap td:first-child::after{content:" \\203A";color:var(--muted)}
 .pg tr.tap:active td{background:#16222c}
@@ -91,6 +94,32 @@
 .pg .btn{flex:1;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--raised);font-weight:600}
 .pg .btn.pri{background:var(--accent);border-color:var(--accent);color:#160a0d}
 `;
+  const CSS2 = `
+.pg.inpane{position:absolute;z-index:40;border-radius:inherit;overflow:hidden}
+.pg.inpane .phd{padding-top:8px}
+.pg .pmin{width:38px;height:38px;border-radius:19px;border:1px solid var(--line);background:var(--raised);flex:none;display:grid;place-items:center;padding:0}
+.pg .pmin svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.pg .tnow{display:inline-block;margin-left:6px;font:700 10.5px/16px var(--font-ui,sans-serif);padding:0 6px;border-radius:8px;background:var(--accent);color:#160a0d;vertical-align:1px;white-space:nowrap}
+.pg td.c{cursor:pointer}
+.pg td.c:active{background:#16222c}
+.pg .lng{display:block;color:var(--muted);font-size:12px}
+.pg .endb{display:block;width:100%;height:46px;margin-top:22px;border-radius:12px;border:1px solid var(--line);background:var(--raised);font-weight:600}
+.pg .hist{display:flex;align-items:flex-end;gap:2px;height:84px;margin-top:6px}
+.pg .hist i{flex:1;border-radius:3px 3px 0 0;min-height:0;position:relative}
+.pg .hlab{display:flex;justify-content:space-between;color:var(--muted);font:500 11px var(--mono);margin-top:4px}
+.pg .trend{display:block;max-width:100%;overflow:visible}
+.pg .trend text{font:500 10.5px var(--mono);fill:var(--muted)}
+.pg .trend .lab{font-weight:600}
+.pg .sim{color:var(--muted);font-size:11.5px;margin:2px 0 0}
+.pg .big{text-align:center;font:600 40px/1.1 var(--mono);margin:10px 0 2px}
+.pg .big small{font-size:16px;color:var(--muted);font-weight:500}
+.pg .cap{text-align:center;color:var(--muted);font-size:13px;margin-bottom:12px}
+.pg .row2{display:flex;gap:8px;margin-top:12px}
+.pg .btn.warn{background:var(--pend);border-color:var(--pend);color:#1b1504}
+.pg .res{background:var(--surface);border:1px solid var(--ok);border-radius:12px;padding:12px;margin-top:4px}
+.pg .res b{font:600 22px var(--mono)}
+.pg .res.none{border-color:var(--line)}
+`;
   // ----- settings: name, unit, values (the drum's choices) -----
   const range = (a, b, d) => { const r = []; for (let x = a; x <= b + 1e-9; x += d) r.push(Math.round(x * 100) / 100); return r; };
   const VOLTS = range(0.25, 5, 0.25).concat([5.5, 6, 7.5]);
@@ -114,7 +143,7 @@
     arp: ['Atrial refractory', 'ms', range(150, 500, 10)],
     pvab: ['PVAB', 'ms', range(50, 300, 10)], vBlankAfterAP: ['V blanking after A pace', 'ms', [12, 16, 20, 24, 28, 30, 32, 36, 40, 44, 48, 52]],
   };
-  const MODES = { dual: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'] };
+  const MODES = { dual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'] };
   // the device's settings as the programmer shows them (and back)
   function view(s) {
     const cap = (p) => p ? p[0].toUpperCase() + p.slice(1) : p;
@@ -136,63 +165,111 @@
   }
   // what a mode uses
   function uses(mode) {
-    const m = mode.replace(/R$/, ''), A = m !== 'VVI' && m !== 'VOO', V = m !== 'AAI' && m !== 'AOO';
-    return { A, V, aSense: /^(AAI|DDD|DDI|VDD)$/.test(m), vSense: /^(VVI|DDD|DDI|VDD)$/.test(m), aPace: /^(AAI|AOO|DDD|DDI|DOO)$/.test(m), vPace: V,
-      track: m === 'DDD' || m === 'VDD', rr: /R$/.test(mode), dual: /^(DDD|DDI|DOO|VDD)$/.test(m), aai: m === 'AAI', m };
+    const m = mode.replace(/R$/, '').replace(/R-/, '-'), adm = m === 'AAI-DDD', A = m !== 'VVI' && m !== 'VOO', V = m !== 'AAI' && m !== 'AOO';
+    return { A, V, aSense: /^(AAI|DDD|DDI|VDD|AAI-DDD)$/.test(m), vSense: /^(VVI|DDD|DDI|VDD|AAI-DDD)$/.test(m), aPace: /^(AAI|AOO|DDD|DDI|DOO|AAI-DDD)$/.test(m), vPace: V,
+      track: m === 'DDD' || m === 'VDD' || adm, rr: /R$/.test(mode), dual: /^(DDD|DDI|DOO|VDD|AAI-DDD)$/.test(m), aai: m === 'AAI' || adm, adm, m };
   }
   const fmt = (v, unit) => typeof v !== 'number' ? v : unit === 'V' || unit === 'mV' ? (v < 1 && unit === 'mV' && String(v).length > 3 ? String(v) : v.toFixed(v * 100 % 10 ? 2 : 1)) : unit === 'ms' && v < 2 ? v.toFixed(1) : String(v);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const dur = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.floor(s / 60) % 60} min`; };
+  const CHN = { A: 'Atrial', V: 'Ventricular' };
+  const LEADKEY = { A: 'atrium', V: 'ventricle' };
+  // the manual tests' settings (the author, 2026-12-14: set up by hand, then Start)
+  const TEST = {
+    thr: {
+      mode: { A: ['AAI', 'DDD', 'AOO'], V: ['VVI', 'DDD', 'VOO'] }, rate: range(50, 150, 5), volts: VOLTS.filter((v) => v >= 0.5), pw: PW,
+      step: [0.1, 0.25, 0.5], beats: [2, 3, 4, 5, 6], av: [80, 100, 120, 150, 180, 200, 250],
+    },
+    sense: { mode: { A: ['AAI', 'DDI'], V: ['VVI', 'DDI', 'DDD'] }, rate: range(30, 60, 5), av: [200, 250, 300, 350] },
+  };
+  const NAMES = { mode: 'Test mode', rate: 'Test rate', volts: 'Starting amplitude', pw: 'Pulse width', step: 'Step', beats: 'Beats per step', av: 'AV delay', ch: 'Chamber' };
+  const UNITS = { rate: '/min', volts: 'V', pw: 'ms', step: 'V', beats: '', av: 'ms', mode: '', ch: '' };
+  // the simulated history since implant (one point a month, 12 months, then today): the device's own trends are not
+  // simulated over months, so these are made up around the leads' set values and today's measurements, and say so
+  const MONTHS = 12;
+  function rng(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
 
   window.ECGProgrammer = function (api) {
-    const st = { open: false, tab: 'Summary', shut: {}, pend: {}, sub: null, rev: null, last: null, eps: [], epsSeen: 0, ahr: [], vhr: [], inAhr: null, inVhr: null, msOn: null, t0: 0 };
-    // ----- the live buffers (8 s at 1 kHz): the EGMs, lead II, the markers -----
-    const N = 8192, buf = { A: new Float32Array(N).fill(NaN), V: new Float32Array(N).fill(NaN), II: new Float32Array(N).fill(NaN) };
+    const st = { open: false, tab: 'Summary', shut: {}, pend: {}, sub: null, rev: null, last: null, eps: [], epsSeen: 0, ahr: [], vhr: [], inAhr: null, inVhr: null, msOn: null,
+      session: null, tests: {}, test: null, hist: null, trend: null, lastEv: { A: null, V: null } };
+    // ----- the live buffers (32 s at 1 kHz): the EGMs, lead II, the markers -----
+    const N = 32768, buf = { A: new Float32Array(N).fill(NaN), V: new Float32Array(N).fill(NaN), II: new Float32Array(N).fill(NaN) };
     let tDev = -1, tII = -1, marks = [];
     let el = null, cv = null, raf = 0;
     const $ = (id) => el.querySelector('#' + id);
+    const dev = () => api.device();
+    const L = () => st.last;
     function build() {
-      const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
+      const s = document.createElement('style'); s.textContent = CSS + CSS2; document.head.appendChild(s);
       el = document.createElement('div'); el.className = 'pg'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Programmer');
-      el.innerHTML = `<div class="phd"><div><b id="pgName">Pacemaker</b><small id="pgSub"></small></div><button type="button" class="px" id="pgEnd">End session</button></div>
+      el.innerHTML = `<div class="phd"><div><b id="pgName">Pacemaker</b><small id="pgSub"></small></div><button type="button" class="pmin" id="pgMin" aria-label="Minimize the session (changes not yet programmed are kept)" title="Minimize"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
         <div class="egm" id="pgEgm"><canvas id="pgCv"></canvas></div>
         <div class="pbody" id="pgBody"><div class="pin" id="pgIn"></div></div>
         <div class="pbar" id="pgBar" hidden><span id="pgCount"></span><button type="button" id="pgUndo">Undo</button><button type="button" class="go" id="pgProg">Program</button></div>
         <div class="toast" id="pgToast" hidden>Programmed</div>
         <nav class="ptabs" id="pgTabs"></nav>
         <div class="modal" id="pgModal" hidden></div>`;
-      document.body.appendChild(el);
-      cv = $('pgCv');
-      $('pgEnd').onclick = hide;
-      $('pgUndo').onclick = () => { st.pend = {}; render(); };
-      $('pgProg').onclick = () => {
-        const d = api.device(); if (!d) return;
-        const ch = toDevice(st.pend, st.last ? st.last.set : d.cfg); api.program(ch); if (st.last) st.last.set = { ...st.last.set, ...ch }; st.pend = {};
-        render(); const t = $('pgToast'); t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 1400);
+      cv = el.querySelector('#pgCv');
+      el.querySelector('#pgMin').onclick = hide;
+      el.querySelector('#pgUndo').onclick = () => { st.pend = {}; render(); };
+      el.querySelector('#pgProg').onclick = () => {
+        const d = dev(); if (!d) return;
+        const ch = toDevice(st.pend, L() ? L().set : d.cfg); api.program(ch); if (L()) L().set = { ...L().set, ...ch }; st.pend = {};
+        render(); toast('Programmed');
       };
-      addEventListener('resize', () => { if (st.open) sizeEgm(); });
+      addEventListener('resize', () => { if (st.open) { place(); render(); } });
+    }
+    function toast(t) { const e = $('pgToast'); e.textContent = t; e.hidden = false; clearTimeout(e._h); e._h = setTimeout(() => { e.hidden = true; }, 1400); }
+    // where it sits: over the heart's pane when the 12-lead shows beside or under it (desktop, tablets), else the whole screen
+    function place() {
+      const host = api.paneHost && api.paneHost();
+      const want = host || document.body;
+      if (el.parentNode !== want) want.appendChild(el);
+      el.classList.toggle('inpane', !!host);
+      sizeEgm();
     }
     function sizeEgm() {
-      const h = Math.round(Math.min(240, Math.max(170, innerHeight * 0.27)));
+      const H = el.classList.contains('inpane') ? el.parentNode.clientHeight : innerHeight;
+      const h = Math.round(Math.min(240, Math.max(150, H * 0.27)));
       $('pgEgm').style.height = h + 'px';
       const r = devicePixelRatio || 1; cv.width = Math.round(cv.clientWidth * r); cv.height = Math.round(h * r);
     }
     function show() {
-      if (!api.device()) return;
+      const d = dev(); if (!d) return;
       if (!el) build();
-      st.open = true; el.hidden = false; st.sub = null; st.tab = 'Summary';
-      sizeEgm(); render();
+      checkRev();
+      if (!st.session) st.session = { start: view(L() ? L().set : d.cfg), t: tDev };   // (a new session: the settings it began with, for the report)
+      st.open = true; el.hidden = false; st.sub = st.test ? st.sub : null;
+      place(); render();
       cancelAnimationFrame(raf); const tick = () => { if (!st.open) return; drawEgm(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick);
       if (api.onShow) api.onShow(true);
     }
+    // minimize: the session stays (changes not yet programmed are kept; a running test stops)
     function hide() {
-      if (!el) return; st.open = false; el.hidden = true; $('pgModal').hidden = true; cancelAnimationFrame(raf);
-      st.epsSeen = st.eps.length;   // (an episode is "new" until the session that showed it ends)
+      if (!el) return;
+      if (st.test && st.test.phase === 'run') stopTest();
+      st.open = false; el.hidden = true; $('pgModal').hidden = true; cancelAnimationFrame(raf);
       if (api.onShow) api.onShow(false);
     }
-    // a new device (implanted again, a lead moved, the simulation restarted): the buffers, episodes and pending changes start over
+    // end the session: the report, then the session's state (new episodes seen, tests to do again next time)
+    function endSession() {
+      const n = Object.keys(st.pend).length;
+      if (n) {
+        modal(`<h3>End session</h3><p class="now">${n} ${n === 1 ? 'change is' : 'changes are'} not programmed and will be discarded.</p><div class="mrow"><button class="btn" type="button" data-x>Cancel</button><button class="btn pri" type="button" data-go>Discard and end</button></div>`,
+          (box) => { box.querySelector('[data-go]').onclick = () => { closeModal(); st.pend = {}; endSession(); }; });
+        return;
+      }
+      report().finally(() => {
+        st.epsSeen = st.eps.length; st.tests = {}; st.session = null; st.sub = null; st.tab = 'Summary';
+        hide();
+      });
+    }
+    // a new device (implanted again, a lead moved, the simulation restarted): everything starts over
     function checkRev() {
       const r = api.rev(); if (r === st.rev) return;
       st.rev = r; st.pend = {}; st.eps = []; st.epsSeen = 0; st.ahr = []; st.vhr = []; st.inAhr = st.inVhr = null; st.msOn = null; st.last = null;
+      st.tests = {}; st.test = null; st.session = null; st.hist = { A: new Array(18).fill(0), V: new Array(18).fill(0) }; st.lastEv = { A: null, V: null }; st.trend = null;
+      if (st.sub && st.sub.k === 'test') st.sub = null;
       for (const k in buf) buf[k].fill(NaN); tDev = -1; tII = -1; marks = [];
     }
     // ----- the feed -----
@@ -201,144 +278,357 @@
       st.last = d;
       for (let i = 0; i < d.A.length; i++) { const j = (d.t0 + i) % N; buf.A[j] = d.A[i]; buf.V[j] = d.V[i]; }
       if (d.A.length) tDev = d.t0 + d.A.length - 1;
-      for (const m of d.m) { marks.push(m); episodes(m); }
+      for (const m of d.m) { marks.push(m); episodes(m); histo(m); }
       const cut = tDev - N; while (marks.length && marks[0].t < cut) marks.shift();
-      if (st.open && st.tab === 'Summary' && !st.sub && (st._r = (st._r || 0) + 1) % 30 === 0) render();   // (the measurements refresh about twice a second)
-      if (st.open && st.tab === 'Diagnostics' && !st.sub && (st._r = (st._r || 0) + 1) % 30 === 0) render();
       for (const e of st.eps) if (!e.strip && tDev >= e.t + 4000) e.strip = grab(e.t - 2000, 6000);
+      if (st.test && st.test.phase === 'run') testStep(d);
+      if (st.open && (st._r = (st._r || 0) + 1) % 30 === 0) { if (!st.sub && st.tab !== 'Parameters') render(); else header(); }   // (about twice a second)
     }
     function sample(t, v) { checkRev(); buf.II[t % N] = v; tII = t; }
     function grab(t0, n) { const o = { t0, A: new Float32Array(n), V: new Float32Array(n), II: new Float32Array(n), m: marks.filter((m) => m.t >= t0 && m.t < t0 + n) }; for (let i = 0; i < n; i++) { const j = (((t0 + i) % N) + N) % N; o.A[i] = buf.A[j]; o.V[i] = buf.V[j]; o.II[i] = buf.II[j]; } return o; }
-    // episodes, from the markers: mode switch (the device's own), high atrial rate (the mean of 8 atrial intervals faster than
-    // 175/min, refractory senses included), high ventricular rate (8 ventricular intervals faster than 180/min, sensed)
+    // episodes, from the markers. High atrial rate: the mean of 5 atrial intervals faster than 175/min (refractory senses
+    // included), recorded in any mode with an atrial lead; mode switch: the device's own (8 intervals, tracking modes only),
+    // so a short atrial run counts as AHR without a mode switch. High ventricular rate: 8 ventricular intervals faster than
+    // 180/min (sensed)
     function episodes(m) {
-      const run = (arr, t, lim, key, type) => {
-        arr.push(t); if (arr.length > 9) arr.shift();
-        if (arr.length < 9) return;
-        const mean = (arr[8] - arr[0]) / 8, rate = 60000 / mean;
+      const run = (arr, n, t, lim, key, type) => {
+        arr.push(t); if (arr.length > n + 1) arr.shift();
+        if (arr.length < n + 1) return;
+        const mean = (arr[n] - arr[0]) / n, rate = 60000 / mean;
         if (mean < lim && !st[key]) { st[key] = { type, t: arr[0], max: rate }; st.eps.push(st[key]); }
         else if (st[key] && mean < lim) st[key].max = Math.max(st[key].max, rate);
         else if (st[key] && mean > lim) { st[key].end = t; st[key] = null; }
       };
-      if (m.code === 'AS' || m.code === 'AR') run(st.ahr, m.t, 60000 / 175, 'inAhr', 'ahr');
-      if (m.code === 'VS' || m.code === 'VR') run(st.vhr, m.t, 60000 / 180, 'inVhr', 'vhr');
+      if (m.code === 'AS' || m.code === 'AR') run(st.ahr, 5, m.t, 60000 / 175, 'inAhr', 'ahr');
+      if (m.code === 'VS' || m.code === 'VR') run(st.vhr, 8, m.t, 60000 / 180, 'inVhr', 'vhr');
       if (m.code === 'MS') { st.msOn = { type: 'ms', t: m.t }; st.eps.push(st.msOn); }
       if (m.code === 'MS-end' && st.msOn) { st.msOn.end = m.t; st.msOn = null; }
     }
-    // ----- the EGM panel: A EGM and A markers, V EGM and V markers, lead II; a sweep at 100 px/s -----
+    const epLen = (e) => (e.end || tDev) - e.t;
+    // rate histograms (this simulation): each atrial event (paced, sensed, refractory) and each ventricular one (paced,
+    // sensed), by the rate of its interval; bins of 10/min from below 40 to 200 and above
+    function histo(m) {
+      const ch = /^A[SPR]$/.test(m.code) ? 'A' : /^V[SP]$/.test(m.code) ? 'V' : null; if (!ch) return;
+      const p = st.lastEv[ch]; st.lastEv[ch] = m.t; if (p === null || m.t <= p) return;
+      const r = 60000 / (m.t - p), i = Math.max(0, Math.min(17, Math.floor((r - 30) / 10)));
+      st.hist[ch][i]++;
+    }
+    // the rates now: the mean of the last 4 intervals of each chamber's events
+    function rateNow(ch) {
+      const re = ch === 'A' ? /^A[SPR]$/ : /^V[SP]$/, ts = [];
+      for (let i = marks.length - 1; i >= 0 && ts.length < 5; i--) if (re.test(marks[i].code)) ts.push(marks[i].t);
+      if (ts.length < 3 || tDev - ts[0] > 2500 || (ts[0] - ts[ts.length - 1]) / (ts.length - 1) > 2500) return null;
+      return Math.round(60000 / ((ts[0] - ts[ts.length - 1]) / (ts.length - 1)));
+    }
+    // ----- the EGM panel: A EGM and A markers, V EGM and V markers, lead II; a sweep at 100 px/s (at most 16 s) -----
     const ROWS = [{ k: 'A', name: 'A EGM', mv: 2.5, col: '#5aa2ff', h: 0.22 }, { k: 'Am', h: 0.085 }, { k: 'V', name: 'V EGM', mv: 8, col: '#ff6b6b', h: 0.22 }, { k: 'Vm', h: 0.085 }, { k: 'II', name: 'II', mv: 1.6, col: '#cfd8df', h: 0.39 }];
+    const MARKLAB = { 'MS-end': 'MS end', 'SW>DDD': '→DDD', 'SW>AAI': '→AAI' };
     function drawEgm() {
-      const c = cv.getContext('2d'), r = devicePixelRatio || 1, W = cv.width, H = cv.height;
+      const r = devicePixelRatio || 1;
+      if (Math.abs(Math.round(cv.clientWidth * r) - cv.width) > 1) sizeEgm();   // (the panel moved or resized since)
+      const c = cv.getContext('2d'), W = cv.width, H = cv.height;
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.scale(r, r);
-      const w = W / r, h = H / r, pxs = 100 / 1000, span = Math.floor(w / pxs), now = Math.min(tDev, tII >= 0 ? tII : tDev);
-      const d = api.device(); const u = uses((st.last && st.last.mode) || (d && d.cfg.mode) || 'DDD');
+      const w = W / r, h = H / r, pxs = Math.max(100, w / 16) / 1000, span = Math.floor(w / pxs), now = Math.min(tDev, tII >= 0 ? tII : tDev);
+      const d = dev(); if (!d) return; const u = uses((L() && L().mode) || d.cfg.mode);
       let y = 0; const rows = {};
       for (const R of ROWS) { rows[R.k] = { y, h: R.h * h }; y += R.h * h; }
-      // grid lines between channels
       c.strokeStyle = '#16222c'; c.lineWidth = 1;
       for (const k of ['Am', 'Vm']) { const R = rows[k]; c.beginPath(); c.moveTo(0, R.y + R.h + 0.5); c.lineTo(w, R.y + R.h + 0.5); c.stroke(); }
       if (now < 0) return;
       const x0 = now - (now % span);                                  // (the sweep: time x0 at the left edge; the newest sample at now)
       const xOf = (t) => ((t % span) + span) % span * pxs;
       const gap = 24 / pxs, mono = st.mono || (st.mono = getComputedStyle(el).getPropertyValue('--mono') || 'monospace');
+      const tag = (x, yy, txt, col, right) => { c.font = '600 10.5px ' + mono; const tw = c.measureText(txt).width; const xx = right ? x - tw - 8 : x; c.fillStyle = '#0d161e'; c.fillRect(xx, yy, tw + 8, 15); c.fillStyle = col; c.fillText(txt, xx + 4, yy + 11); };
       for (const R of ROWS) {
         if (!R.name) continue;
         const B = rows[R.k], mid = B.y + B.h / 2, k = (B.h / 2 - 2) / R.mv, show = R.k === 'II' || (R.k === 'A' ? u.A && !!d.leads.A : u.V);
-        const label = () => { c.font = '600 10.5px ' + mono; const tw = c.measureText(R.name + (show ? '' : '  off')).width; c.fillStyle = 'rgba(13,22,30,0.85)'; c.fillRect(2, B.y + 2, tw + 8, 14); c.fillStyle = '#7d8c99'; c.fillText(R.name + (show ? '' : '  off'), 6, B.y + 13); };
-        if (!show) { label(); continue; }
-        const cl = (v) => Math.max(B.y + 1, Math.min(B.y + B.h - 1, mid - v * k));
-        c.strokeStyle = R.col; c.lineWidth = 1.3; c.beginPath();
-        const src = buf[R.k]; let up = true;
-        for (let px = 0; px < w; px++) {
-          // each pixel column shows the newest time it can: this sweep left of now, the previous sweep right of the gap
-          let t = x0 + px / pxs;
-          if (t > now) { if (t <= now + gap) { up = true; continue; } t -= span; }
-          let lo = Infinity, hi = -Infinity;
-          for (let q = 0; q < 10; q++) { const v = src[((Math.floor(t + q) % N) + N) % N]; if (v === v) { if (v < lo) lo = v; if (v > hi) hi = v; } }
-          if (lo === Infinity) { up = true; continue; }
-          if (up) { c.moveTo(px, cl(hi)); up = false; } else c.lineTo(px, cl(hi));
-          c.lineTo(px, cl(lo));
+        if (show) {
+          const cl = (v) => Math.max(B.y + 1, Math.min(B.y + B.h - 1, mid - v * k));
+          c.strokeStyle = R.col; c.lineWidth = 1.3; c.beginPath();
+          const src = buf[R.k], per = Math.max(1, Math.round(1 / pxs)); let up = true;
+          for (let px = 0; px < w; px++) {
+            // each pixel column shows the newest time it can: this sweep left of now, the previous sweep right of the gap
+            let t = x0 + px / pxs;
+            if (t > now) { if (t <= now + gap) { up = true; continue; } t -= span; }
+            let lo = Infinity, hi = -Infinity;
+            for (let q = 0; q < per; q++) { const v = src[((Math.floor(t + q) % N) + N) % N]; if (v === v) { if (v < lo) lo = v; if (v > hi) hi = v; } }
+            if (lo === Infinity) { up = true; continue; }
+            if (up) { c.moveTo(px, cl(hi)); up = false; } else c.lineTo(px, cl(hi));
+            c.lineTo(px, cl(lo));
+          }
+          c.stroke();
         }
-        c.stroke(); label();
+        tag(2, B.y + 2, R.name + (show ? '' : '  off'), '#7d8c99');
       }
-      // markers under their EGM: a short line, the label below (sensed and paced; refractory senses grey, mode switch amber)
+      // markers under their EGM: a short line, the label below (refractory senses grey; mode switch and AAI-DDD switches amber)
       c.textAlign = 'center'; c.font = '600 9.5px ' + mono;
       for (const m of marks) {
-        if (m.t > now || m.t < now - span + gap) continue;
-        const ch = m.code[0] === 'A' ? 'Am' : m.code[0] === 'V' ? 'Vm' : 'Am', B = rows[ch], x = xOf(m.t);
-        c.fillStyle = c.strokeStyle = /R$/.test(m.code) ? '#7d8c99' : m.code.startsWith('MS') ? '#f0b429' : ch === 'Am' ? '#8ec0ff' : '#ff9a9a';
+        if (m.t > now || m.t <= now + gap - span) continue;
+        const ch = m.code[0] === 'V' ? 'Vm' : 'Am', B = rows[ch], x = xOf(m.t), sw = /^(MS|SW)/.test(m.code);
+        c.fillStyle = c.strokeStyle = /R$/.test(m.code) && !sw ? '#7d8c99' : sw ? '#f0b429' : ch === 'Am' ? '#8ec0ff' : '#ff9a9a';
         c.beginPath(); c.moveTo(x + 0.5, B.y); c.lineTo(x + 0.5, B.y + 5); c.stroke();
-        c.fillText(m.code === 'MS-end' ? 'MS end' : m.code, x, B.y + B.h - 1);
+        c.fillText(MARKLAB[m.code] || m.code, x, B.y + B.h - 1);
       }
       c.textAlign = 'left';
+      // the rates now, top right
+      const ra = d.leads.A && u.A ? rateNow('A') : null, rv = rateNow('V');
+      tag(w - 4, 3, `${ra !== null ? 'A ' + ra + '  ' : ''}V ${rv !== null ? rv : '--'} /min`, '#e3eaf0', true);
     }
     // ----- screens -----
-    function cur(k) { const v = view((st.last && st.last.set) || api.device().cfg); return k in st.pend ? st.pend[k] : v[k]; }
+    function cur(k) { const v = view((L() && L().set) || dev().cfg); return k in st.pend ? st.pend[k] : v[k]; }
+    function chambers(d) { const u = uses(view((L() && L().set) || d.cfg).mode); return Object.keys(d.leads).filter((ch) => ch === 'A' ? true : u.V || true); }
+    function measured(ch) {
+      const T = st.tests[ch] || {}, trend = getTrend();
+      return {
+        sense: T.sense ? T.sense.v : null, thr: T.thr ? T.thr.v : null, thrPw: T.thr ? T.thr.pw : 0.4, imp: T.imp ? T.imp.v : null,
+        lastSense: trend.sense[ch][MONTHS], lastThr: trend.thr[ch][MONTHS], lastImp: trend.imp[ch][MONTHS],
+      };
+    }
     function render() {
       if (!el || !st.open) return;
-      const d = api.device(); if (!d) { hide(); return; }
-      const set = (st.last && st.last.set) || d.cfg, V = view(set);
+      const d = dev(); if (!d) { st.session = null; hide(); return; }
+      const V = view((L() && L().set) || d.cfg), u = uses(V.mode);
+      header();
+      $('pgTabs').innerHTML = ['Summary', 'Diagnostics', 'Parameters'].map((x) => `<button type="button" class="${x === st.tab && !(st.sub && st.sub.k === 'test') ? 'on' : ''}">${x}</button>`).join('');
+      $('pgTabs').querySelectorAll('button').forEach((b) => { b.onclick = () => { if (st.test && st.test.phase === 'run') stopTest(); st.tab = b.textContent; st.sub = null; render(); $('pgBody').scrollTop = 0; }; });
+      const B = $('pgIn');
+      if (st.sub) subRender(B, d);
+      else if (st.tab === 'Summary') summary(B, d, V, u);
+      else if (st.tab === 'Diagnostics') diagnostics(B, d, u);
+      else parameters(B, d);
+      const n = Object.keys(st.pend).length; $('pgBar').hidden = !n || !!st.sub; $('pgCount').textContent = `${n} ${n === 1 ? 'change' : 'changes'} waiting`;
+    }
+    function header() {
+      const d = dev(); if (!d || !el) return;
+      const V = view((L() && L().set) || d.cfg), u = uses(V.mode), Ld = L();
       $('pgName').textContent = d.name + ' pacemaker';
-      $('pgSub').textContent = `${V.mode} · ${V.lowerRate}${uses(V.mode).track ? '/' + V.upperTrackRate : ''} /min${st.last && st.last.switched ? ' · mode switched' : ''}`;
-      $('pgTabs').innerHTML = ['Summary', 'Diagnostics', 'Parameters'].map((x) => `<button type="button" class="${x === st.tab ? 'on' : ''}">${x}</button>`).join('');
-      $('pgTabs').querySelectorAll('button').forEach((b) => { b.onclick = () => { st.tab = b.textContent; st.sub = null; render(); $('pgBody').scrollTop = 0; }; });
-      const B = $('pgIn'), u = uses(V.mode), L = st.last;
-      if (st.sub) subRender(B);
-      else if (st.tab === 'Summary') {
-        const up = u.track ? V.upperTrackRate : u.rr ? V.upperSensorRate : null;
-        const burden = L ? L.burden * 100 : 0;
-        const chs = Object.keys(d.leads);
-        const leadsOf = d.cfg && L ? L.leads : null;
-        const sense = (ch) => { const a = L && L.amp[ch]; return a == null ? '<small>no intrinsic</small>' : `${ch === 'A' ? 'P' : 'R'} ${a.toFixed(1)} mV`; };
-        const imp = (ch) => leadsOf ? `${leadsOf[ch === 'A' ? 'atrium' : 'ventricle'].impedance} Ω` : '—';
-        const thr = (ch) => leadsOf ? `${leadsOf[ch === 'A' ? 'atrium' : 'ventricle'].threshold.toFixed(2)} V<br><small>@ 0.4 ms</small>` : '—';
-        const types = [['vhr', 'High ventricular rate (VHR)'], ['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']];
-        B.innerHTML = `<div class="sum2"><span>Battery</span><b class="ok">OK · 10.5 y</b><span>Mode</span><b>${esc(V.mode)}</b>
-            <span>Rates</span><b>${V.lowerRate}${up ? '/' + up : ''} <em>/min</em></b><span>AF burden</span><b>${burden < 0.05 ? '0' : burden.toFixed(1)}% <em>mode switch</em></b></div>
-          <table><thead><tr><th>Leads</th>${chs.map((ch) => `<th class="v">${ch === 'A' ? 'Atrial' : 'Ventricular'}</th>`).join('')}</tr></thead><tbody>
-            <tr><td>Sensing</td>${chs.map((ch) => `<td class="v">${sense(ch)}</td>`).join('')}</tr>
-            <tr><td>Impedance</td>${chs.map((ch) => `<td class="v">${imp(ch)}</td>`).join('')}</tr>
-            <tr><td>Threshold</td>${chs.map((ch) => `<td class="v">${thr(ch)}</td>`).join('')}</tr></tbody></table>
-          <div class="sect">Episodes</div>
-          <table><tbody>${types.map(([k, n]) => { const E = st.eps.filter((e) => e.type === k), nn = E.filter((e) => st.eps.indexOf(e) >= st.epsSeen).length; return `<tr class="${E.length ? 'tap' : ''}" data-ep="${k}"><td>${n}${nn ? `<span class="new">${nn} new</span>` : ''}</td><td class="v">${E.length}</td></tr>`; }).join('')}</tbody></table>
-          <p class="note">Sensing: the median of the last 8 sensed P or R waves. The threshold and sensing tests come next.</p>`;
-        B.querySelectorAll('tr.tap[data-ep]').forEach((r) => { r.onclick = () => { st.sub = { k: 'eps', type: r.dataset.ep }; render(); }; });
-      } else if (st.tab === 'Diagnostics') {
-        const c = L ? L.counters : { AS: 0, AP: 0, AR: 0, VS: 0, VP: 0, VR: 0 }, nA = c.AS + c.AP, nV = c.VS + c.VP, pc = (x, n) => n ? Math.round(x / n * 1000) / 10 : 0;
-        const rows = [['AP', c.AP, nA, '#5aa2ff'], ['AS', c.AS, nA, '#8ec0ff'], ['VP', c.VP, nV, '#ff6b6b'], ['VS', c.VS, nV, '#ff9a9a']].filter(([k]) => d.leads[k[0]] && (k[0] === 'A' ? u.A : u.V));
-        B.innerHTML = `<div class="box"><h3>Pacing and sensing<em>since implant</em></h3><div class="bars">${rows.map(([k, x, n, col]) => `<div><span>${k}</span><i style="width:${pc(x, n)}%;background:${col}"></i><span>${pc(x, n)}%</span></div>`).join('')}</div></div>
-          <div class="box"><h3>Event counts<em>since implant</em></h3><div class="kv">${rows.map(([k, x]) => `<span>${k}</span><span>${x}</span>`).join('')}${d.leads.A && u.aSense ? `<span>AR (refractory)</span><span>${c.AR}</span>` : ''}${u.vSense ? `<span>VR (refractory)</span><span>${c.VR}</span>` : ''}</div></div>
-          <div class="box"><h3>Mode switch</h3><div class="kv"><span>Episodes</span><span>${st.eps.filter((e) => e.type === 'ms').length}</span><span>Time in mode switch (AF burden)</span><span>${L ? (L.burden * 100).toFixed(1) : '0.0'}%</span></div></div>`;
-      } else {
-        const pu = uses(cur('mode')), A = !!d.leads.A && pu.A, Vv = pu.V;
-        const cell = (k, on = true) => on ? `<td class="set" data-k="${k}"><span class="${k in st.pend ? 'pend' : ''}">${esc(fmt(cur(k), DEF[k][1]))}${DEF[k][1] && DEF[k][1] !== '/min' ? ' ' + DEF[k][1] : ''}</span></td>` : '<td></td>';
-        const two = (n, ka, kv, on = [A, Vv]) => (on[0] || on[1]) ? `<tr><td>${n}</td>${A ? cell(ka, on[0]) : ''}${Vv ? cell(kv, on[1]) : ''}</tr>` : '';
-        const one = (k, on = true) => on ? `<tr><td>${DEF[k][0]}${DEF[k][1] === '/min' ? ' <small>/min</small>' : ''}</td>${cell(k)}</tr>` : '';
-        const sec = (id, name, what, keys, body) => { const p = keys.some((k) => k in st.pend); return `<div class="psec ${st.shut[id] ? 'shut' : ''}"><button type="button" class="psh" data-sec="${id}"><i>▾</i><b>${name}</b><small>${what}</small>${p ? '<span class="pdot"></span>' : ''}</button><div class="pbd">${body}</div></div>`; };
-        const dualAV = pu.dual && pu.m !== 'VDD';
-        B.innerHTML = sec('pace', 'Pacing', 'Mode, output, sensitivity, polarity', ['mode', 'aVolts', 'vVolts', 'aPw', 'vPw', 'aSens', 'vSens', 'aPacePolarity', 'vPacePolarity', 'aPolarity', 'vPolarity'],
-            `<table><tbody>${one('mode')}</tbody></table>
-            <table><thead><tr><th></th>${A ? '<th class="v">Atrial</th>' : ''}${Vv ? '<th class="v">Ventricular</th>' : ''}</tr></thead><tbody>
-            ${two('Amplitude', 'aVolts', 'vVolts', [pu.aPace, pu.vPace])}${two('Pulse width', 'aPw', 'vPw', [pu.aPace, pu.vPace])}${two('Sensitivity', 'aSens', 'vSens', [pu.aSense, pu.vSense])}
-            ${two('Pace polarity', 'aPacePolarity', 'vPacePolarity', [pu.aPace, pu.vPace])}${two('Sense polarity', 'aPolarity', 'vPolarity', [pu.aSense, pu.vSense])}</tbody></table>`)
-          + sec('rates', 'Rates', 'Lower, tracking, sensor, mode switch', ['lowerRate', 'upperTrackRate', 'upperSensorRate', 'modeSwitch', 'modeSwitchRate'],
-            `<table><tbody>${one('lowerRate')}${one('upperTrackRate', pu.track)}${one('upperSensorRate', pu.rr)}${one('modeSwitch', pu.track)}${one('modeSwitchRate', pu.track && cur('modeSwitch') === 'On')}</tbody></table>`)
-          + sec('timing', 'Timing', 'AV delays, refractory, blanking', ['pav', 'sav', 'pvarp', 'pvab', 'vrp', 'arp', 'vBlankAfterAP'],
-            `<table><tbody>${one('pav', dualAV)}${one('sav', pu.track)}${one('pvarp', pu.dual && pu.aSense)}${one('pvab', pu.dual && pu.aSense)}${one('vrp', pu.vSense)}${one('arp', pu.aai)}${one('vBlankAfterAP', dualAV)}</tbody></table>`)
-          + '<p class="note">Only the settings the mode uses are shown. Changes wait (amber) until Program.</p>';
-        B.querySelectorAll('[data-k]').forEach((td) => { td.onclick = () => picker(td.dataset.k); });
-        B.querySelectorAll('[data-sec]').forEach((b) => { b.onclick = () => { st.shut[b.dataset.sec] = !st.shut[b.dataset.sec]; b.parentNode.classList.toggle('shut'); }; });
+      const sub = u.adm && Ld && Ld.adm ? ` · in ${Ld.adm.sub}` : '';
+      $('pgSub').textContent = `${V.mode}${sub} · ${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min${Ld && Ld.switched ? ' · mode switched' : ''}${st.test && st.test.phase === 'run' ? ' · test running' : ''}`;
+    }
+    function summary(B, d, V, u) {
+      const Ld = L(), up = u.track ? V.upperTrackRate : u.rr ? V.upperSensorRate : null, burden = Ld ? Ld.burden * 100 : 0, chs = Object.keys(d.leads);
+      const cell = (ch, k) => {
+        const m = measured(ch);
+        if (k === 'sense') { const v = m.sense !== null ? m.sense : m.lastSense; return `${ch === 'A' ? 'P' : 'R'} ${v.toFixed(1)} mV${m.sense === null ? '<br><small>last visit</small>' : '<br><small>today</small>'}`; }
+        if (k === 'imp') { const v = m.imp !== null ? m.imp : m.lastImp; return `${Math.round(v)} Ω${m.imp === null ? '<br><small>last visit</small>' : '<br><small>today</small>'}`; }
+        const v = m.thr !== null ? m.thr : m.lastThr; return `${v.toFixed(2)} V<br><small>${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms · ${m.thr === null ? 'last visit' : 'today'}</small>`;
+      };
+      const todo = (k) => chs.some((ch) => !(st.tests[ch] && st.tests[ch][k]));
+      const c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 100) : 0;
+      const pace = chs.map((ch) => `${ch} ${ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS)}%`).join(' · ');
+      const types = [['vhr', 'High ventricular rate (VHR)'], ['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']].filter(([k]) => k === 'vhr' || d.leads.A);
+      B.innerHTML = `<div class="sum2"><span>Battery</span><b>10.5 y</b><span>Mode</span><b>${esc(V.mode)}</b>
+          <span>Rates</span><b>${V.lowerRate}${up ? '/' + up : ''} <em>/min</em></b>${d.leads.A ? `<span>AF burden</span><b>${burden < 0.05 ? '0' : burden.toFixed(1)}% <em>mode switch</em></b>` : '<span></span><span></span>'}</div>
+        <table class="ltab"><colgroup><col style="width:${chs.length > 1 ? 32 : 50}%">${chs.map(() => '<col>').join('')}</colgroup><thead><tr><th>Leads</th>${chs.map((ch) => `<th class="v">${CHN[ch]}</th>`).join('')}</tr></thead><tbody>
+          ${[['sense', 'Sensing'], ['imp', 'Impedance'], ['thr', 'Threshold']].map(([k, n]) => `<tr><td>${n}${todo(k) ? '<span class="tnow">Test now</span>' : ''}</td>${chs.map((ch) => `<td class="v c" data-t="${k}" data-ch="${ch}">${cell(ch, k)}</td>`).join('')}</tr>`).join('')}
+        </tbody></table>
+        <table style="margin-top:8px"><tbody><tr class="tap" id="pgPaced"><td>Pacing</td><td class="v">${pace}</td></tr></tbody></table>
+        <div class="sect">Episodes</div>
+        <table><tbody>${types.map(([k, n]) => {
+          const E = st.eps.filter((e) => e.type === k), nn = E.filter((e) => st.eps.indexOf(e) >= st.epsSeen).length, lg = E.length && k !== 'ms' ? Math.max(...E.map(epLen)) : 0;
+          return `<tr class="${E.length ? 'tap' : ''}" data-ep="${k}"><td>${n}${nn ? `<span class="new">${nn} new</span>` : ''}${lg ? `<span class="lng">Longest ${dur(lg)}</span>` : ''}</td><td class="v">${E.length}</td></tr>`;
+        }).join('')}</tbody></table>
+        <p class="note">Tap a measurement to test it. Tap an episode type to see its episodes.</p>
+        <button type="button" class="endb" id="pgEnd">Export report and end session</button>`;
+      B.querySelectorAll('td[data-t]').forEach((td) => { td.onclick = () => openTest(td.dataset.t, td.dataset.ch); });
+      B.querySelectorAll('tr.tap[data-ep]').forEach((r) => { r.onclick = () => { st.sub = { k: 'eps', type: r.dataset.ep }; render(); }; });
+      $('pgPaced').onclick = () => { st.tab = 'Diagnostics'; render(); $('pgBody').scrollTop = 0; };
+      $('pgEnd').onclick = endSession;
+    }
+    // ----- diagnostics: pacing, rate histograms, trends -----
+    function getTrend() {
+      if (st.trend) return st.trend;
+      const d = dev(), lv = (L() && L().leads) || { atrium: { threshold: 0.75, impedance: 550 }, ventricle: { threshold: 0.75, impedance: 650 } }, R = rng(1000 + (st.rev || 0) * 7919);
+      const T = { batt: [], bimp: [], imp: { A: [], V: [] }, thr: { A: [], V: [] }, sense: { A: [], V: [] } };
+      const ampNow = { A: (L() && L().amp.A) || 2.5, V: (L() && L().amp.V) || 11 };
+      for (let i = 0; i <= MONTHS; i++) {
+        const f = i / MONTHS;
+        T.batt.push(3.2 - 0.04 * f - 0.004 * R());
+        T.bimp.push(0.11 + 0.09 * f * f + 0.005 * R());
+        for (const ch of ['A', 'V']) {
+          const lead = lv[LEADKEY[ch]];
+          // impedance: higher at implant, settling within weeks; threshold: an early rise (weeks 2–6), then chronic
+          T.imp[ch].push(lead.impedance * (1 + 0.35 * Math.exp(-i * 1.6)) + (R() - 0.5) * 30);
+          const bump = ch === 'A' ? [0, 0.35, 0.15] : [0, 0.55, 0.25];
+          T.thr[ch].push(Math.max(0.25, Math.round((lead.threshold * (i === 0 ? 0.7 : 1) + (bump[i] || 0) + (R() - 0.5) * 0.15) * 20) / 20));
+          T.sense[ch].push(ampNow[ch] * (0.9 + 0.2 * R()));
+        }
       }
-      const n = Object.keys(st.pend).length; $('pgBar').hidden = !n; $('pgCount').textContent = `${n} ${n === 1 ? 'change' : 'changes'} waiting`;
+      for (const ch of ['A', 'V']) { T.thr[ch][MONTHS] = lv[LEADKEY[ch]].threshold; T.imp[ch][MONTHS] = lv[LEADKEY[ch]].impedance; }
+      return (st.trend = T);
+    }
+    function trendSvg(series, unit, dec, opt = {}) {
+      // one axis; months on x (implant … today); a direct label at each line's end; today's tests as filled dots
+      const W = Math.max(260, Math.round(($('pgIn').clientWidth || 360) - 26)), H = 96, pl = 40, pr = 60, pt = 8, pb = 16, all = series.flatMap((s) => s.v.concat(s.today !== undefined && s.today !== null ? [s.today] : []));
+      let lo = Math.min(...all), hi = Math.max(...all); if (opt.zero) lo = 0; if (hi - lo < 1e-6) { hi += 1; lo -= 1; } const padv = (hi - lo) * 0.12; lo -= opt.zero ? 0 : padv; hi += padv;
+      const X = (i) => pl + (W - pl - pr) * i / (MONTHS + 1), Y = (v) => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+      let g = `<line x1="${pl}" y1="${H - pb}" x2="${W - pr}" y2="${H - pb}" stroke="#24323f"/><text x="${pl - 4}" y="${Y(hi - padv) + 4}" text-anchor="end">${fmtN(hi - padv, dec)}</text><text x="${pl - 4}" y="${Y(lo + (opt.zero ? 0 : padv)) + 4}" text-anchor="end">${fmtN(lo + (opt.zero ? 0 : padv), dec)}</text><text x="${pl}" y="${H - 3}">Implant</text><text x="${W - pr}" y="${H - 3}" text-anchor="end">Today</text>`;
+      const ys = [];
+      for (const s of series) {
+        const pts = s.v.map((v, i) => [X(i), Y(v)]);
+        g += `<polyline points="${pts.map((p) => p.map((x) => x.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${s.col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+        s.v.forEach((v, i) => { g += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="6" fill="transparent"><title>${i === 0 ? 'Implant' : i + ' mo'}: ${fmtN(v, dec)} ${unit}</title></circle>`; });
+        const endV = s.today !== undefined && s.today !== null ? s.today : s.v[s.v.length - 1];
+        if (s.today !== undefined && s.today !== null) g += `<circle cx="${X(MONTHS + 1).toFixed(1)}" cy="${Y(s.today).toFixed(1)}" r="4" fill="${s.col}" stroke="#121d27" stroke-width="2"><title>Today: ${fmtN(s.today, dec)} ${unit}</title></circle>`;
+        let yy = Y(endV) + 4; for (const p of ys) if (Math.abs(p - yy) < 12) yy = p + (yy >= p ? 12 : -12); ys.push(yy);
+        g += `<text class="lab" x="${W - pr + 6}" y="${yy.toFixed(1)}" style="fill:#e3eaf0">${s.name ? s.name + ' ' : ''}${fmtN(endV, dec)}</text>`;
+      }
+      return `<svg class="trend" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(opt.label || '')}">${g}</svg>`;
+    }
+    const fmtN = (v, dec) => dec ? v.toFixed(dec) : String(Math.round(v));
+    function histSvg(h, col, label) {
+      const mx = Math.max(1, ...h), n = h.reduce((a, b) => a + b, 0);
+      if (!n) return `<p class="sim">No ${label.toLowerCase()} events yet.</p>`;
+      return `<div class="hist" role="img" aria-label="${label} rate histogram">${h.map((v, i) => `<i style="height:${(v / mx * 100).toFixed(1)}%;background:${col}" title="${i === 0 ? '<40' : i === 17 ? '≥200' : (30 + i * 10) + '–' + (39 + i * 10)}/min: ${Math.round(v / n * 100)}%"></i>`).join('')}</div><div class="hlab"><span>&lt;40</span><span>80</span><span>120</span><span>160</span><span>200+ /min</span></div>`;
+    }
+    function diagnostics(B, d, u) {
+      const Ld = L(), c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 1000) / 10 : 0, T = getTrend(), chs = Object.keys(d.leads);
+      const bars = chs.map((ch) => { const v = ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS); return `<div><span>${ch}P</span><i style="width:${v}%;background:${ch === 'A' ? '#5aa2ff' : '#ff6b6b'}"></i><span>${v}%</span></div>`; }).join('');
+      const col = { A: '#5aa2ff', V: '#ff6b6b' }, today = (ch, k) => st.tests[ch] && st.tests[ch][k] ? st.tests[ch][k].v : null;
+      let adm = '';
+      if (Ld && Ld.adm) adm = `<div class="box"><h3>AAI-DDD</h3><div class="kv"><span>Now in</span><span>${Ld.adm.sub}</span><span>Switches to DDD</span><span>${Ld.adm.toDDD}</span><span>Time in DDD</span><span>${pc(Ld.adm.inDDD, Math.max(1, Ld.t - (st.session ? 0 : 0)))}%</span>${Ld.adm.nextCheck !== null ? `<span>Next conduction check</span><span>in ${dur(Ld.adm.nextCheck - Ld.t)}</span>` : ''}</div></div>`;
+      B.innerHTML = `<div class="box"><h3>Pacing<em>this simulation</em></h3><div class="bars">${bars}</div></div>${adm}
+        ${chs.map((ch) => `<div class="box"><h3>${CHN[ch]} rate histogram<em>this simulation</em></h3>${histSvg(st.hist[ch], col[ch], CHN[ch])}</div>`).join('')}
+        <div class="box"><h3>Mode switch</h3><div class="kv"><span>Episodes</span><span>${st.eps.filter((e) => e.type === 'ms').length}</span><span>Time in mode switch (AF burden)</span><span>${Ld ? (Ld.burden * 100).toFixed(1) : '0.0'}%</span></div></div>
+        <div class="sect">Trends since implant</div>
+        <div class="box"><h3>Battery voltage</h3>${trendSvg([{ v: T.batt, col: '#3fbf7f' }], 'V', 2, { label: 'Battery voltage' })}</div>
+        <div class="box"><h3>Battery impedance<em>kΩ</em></h3>${trendSvg([{ v: T.bimp, col: '#3fbf7f' }], 'kΩ', 2, { label: 'Battery impedance' })}</div>
+        <div class="box"><h3>Lead impedance<em>Ω</em></h3>${trendSvg(chs.map((ch) => ({ name: ch, v: T.imp[ch], col: col[ch], today: today(ch, 'imp') })), 'Ω', 0, { label: 'Lead impedance' })}</div>
+        <div class="box"><h3>Capture threshold<em>V @ 0.4 ms</em></h3>${trendSvg(chs.map((ch) => ({ name: ch, v: T.thr[ch], col: col[ch], today: today(ch, 'thr') })), 'V', 2, { label: 'Capture threshold', zero: true })}</div>
+        ${chs.map((ch) => `<div class="box"><h3>${ch === 'A' ? 'P wave' : 'R wave'} amplitude<em>mV</em></h3>${trendSvg([{ name: ch === 'A' ? 'P' : 'R', v: T.sense[ch], col: col[ch], today: today(ch, 'sense') }], 'mV', 1, { label: ch === 'A' ? 'P wave amplitude' : 'R wave amplitude', zero: true })}</div>`).join('')}
+        <p class="sim">Trends before today are simulated (a year of follow-up made up around this patient's leads); dots at the right are today's tests.</p>`;
+    }
+    // ----- parameters -----
+    function parameters(B, d) {
+      const pu = uses(cur('mode')), A = !!d.leads.A && pu.A, Vv = pu.V;
+      const cell = (k, on = true) => on ? `<td class="set" data-k="${k}"><span class="${k in st.pend ? 'pend' : ''}">${esc(fmt(cur(k), DEF[k][1]))}${DEF[k][1] && DEF[k][1] !== '/min' ? ' ' + DEF[k][1] : ''}</span></td>` : '<td></td>';
+      const two = (n, ka, kv, on = [A, Vv]) => (on[0] && A) || (on[1] && Vv) ? `<tr><td>${n}</td>${A ? cell(ka, on[0]) : ''}${Vv ? cell(kv, on[1]) : ''}</tr>` : '';
+      const one = (k, on = true) => on ? `<tr><td>${DEF[k][0]}${DEF[k][1] === '/min' ? ' <small>/min</small>' : ''}</td>${cell(k)}</tr>` : '';
+      const sec = (id, name, what, keys, body) => { const p = keys.some((k) => k in st.pend); return `<div class="psec ${st.shut[id] ? 'shut' : ''}"><button type="button" class="psh" data-sec="${id}"><i>▾</i><b>${name}</b><small>${what}</small>${p ? '<span class="pdot"></span>' : ''}</button><div class="pbd">${body}</div></div>`; };
+      const dualAV = pu.dual && pu.m !== 'VDD';
+      B.innerHTML = sec('pace', 'Pacing', 'Mode, output, sensitivity, polarity', ['mode', 'aVolts', 'vVolts', 'aPw', 'vPw', 'aSens', 'vSens', 'aPacePolarity', 'vPacePolarity', 'aPolarity', 'vPolarity'],
+          `<table><tbody>${one('mode')}</tbody></table>
+          <table><thead><tr><th></th>${A ? '<th class="v">Atrial</th>' : ''}${Vv ? '<th class="v">Ventricular</th>' : ''}</tr></thead><tbody>
+          ${two('Amplitude', 'aVolts', 'vVolts', [pu.aPace, pu.vPace])}${two('Pulse width', 'aPw', 'vPw', [pu.aPace, pu.vPace])}${two('Sensitivity', 'aSens', 'vSens', [pu.aSense, pu.vSense])}
+          ${two('Pace polarity', 'aPacePolarity', 'vPacePolarity', [pu.aPace, pu.vPace])}${two('Sense polarity', 'aPolarity', 'vPolarity', [pu.aSense, pu.vSense])}</tbody></table>`)
+        + sec('rates', 'Rates', 'Lower, tracking, sensor, mode switch', ['lowerRate', 'upperTrackRate', 'upperSensorRate', 'modeSwitch', 'modeSwitchRate'],
+          `<table><tbody>${one('lowerRate')}${one('upperTrackRate', pu.track)}${one('upperSensorRate', pu.rr)}${one('modeSwitch', pu.track)}${one('modeSwitchRate', pu.track && cur('modeSwitch') === 'On')}</tbody></table>`)
+        + sec('timing', 'Timing', 'AV delays, refractory, blanking', ['pav', 'sav', 'pvarp', 'pvab', 'vrp', 'arp', 'vBlankAfterAP'],
+          `<table><tbody>${one('pav', dualAV)}${one('sav', pu.track)}${one('pvarp', pu.dual && pu.aSense)}${one('pvab', pu.dual && pu.aSense)}${one('vrp', pu.vSense)}${one('arp', pu.aai)}${one('vBlankAfterAP', dualAV)}</tbody></table>`)
+        + `<p class="note">Only the settings the mode uses are shown. Changes wait (amber) until Program.${pu.adm ? ' AAI-DDD runs AAI and switches to DDD when a P wave is not conducted (a backup ventricular pulse 80 ms after the next atrial event); conduction is checked after 1 min, then 2, 4, 8 … up to 16 h while it stays absent.' : ''}</p>`;
+      B.querySelectorAll('[data-k]').forEach((td) => { td.onclick = () => picker(td.dataset.k); });
+      B.querySelectorAll('[data-sec]').forEach((b) => { b.onclick = () => { st.shut[b.dataset.sec] = !st.shut[b.dataset.sec]; b.parentNode.classList.toggle('shut'); }; });
+    }
+    // ----- the tests: set up by hand, then Start; the device runs at temporary settings until the test ends -----
+    function openTest(kind, ch) {
+      const d = dev(), Ld = L(), V = view((Ld && Ld.set) || d.cfg), rateA = rateNow('A') || rateNow('V') || 70;
+      const cfg = { ch };
+      if (kind === 'thr') {
+        Object.assign(cfg, { mode: TEST.thr.mode[ch][0], rate: Math.min(150, Math.max(V.lowerRate, Math.ceil((rateA + 10) / 5) * 5)), volts: Math.min(5, (ch === 'A' ? V.aVolts : V.vVolts) + 1), pw: ch === 'A' ? V.aPw : V.vPw, step: 0.25, beats: 3, av: ch === 'V' ? 100 : 200 });
+      } else if (kind === 'sense') {
+        Object.assign(cfg, { mode: d.leads.A && ch === 'A' ? 'DDI' : 'VVI', rate: 30, av: 300 });
+        if (!d.leads.A) cfg.mode = 'VVI';
+      }
+      st.test = { kind, phase: kind === 'imp' ? 'run' : 'setup', cfg, t0: tDev };
+      st.sub = { k: 'test' };
+      if (kind === 'imp') startTest(); else render();
+    }
+    function testOpts(kind, k, ch) {
+      const d = dev();
+      if (k === 'ch') return Object.keys(d.leads);
+      const o = TEST[kind][k]; if (k === 'mode') return o[ch].filter((m) => d.leads.A || !/^(D|A)/.test(m));
+      return o;
+    }
+    function startTest() {
+      const T = st.test, c = T.cfg, d = dev(), cur0 = (L() && L().set) || d.cfg;
+      T.phase = 'run'; T.t0 = tDev; T.amps = []; T.n = 0;
+      if (T.kind === 'imp') { T.until = tDev + 1500; api.temp(null); render(); return; }
+      const t = { mode: c.mode, lowerRate: c.rate, modeSwitch: false };
+      if (T.kind === 'thr') {
+        T.volts = c.volts;
+        t[c.ch === 'A' ? 'aOutput' : 'vOutput'] = { volts: c.volts, pw: c.pw };
+        if (c.mode === 'DDD') { t.pav = c.av; t.sav = c.av; }
+        // (the other chamber's output kept; its polarity and the rest programmed)
+        if (c.ch === 'A') t.vOutput = { ...cur0.vOutput }; else t.aOutput = { ...cur0.aOutput };
+      } else if (c.mode === 'DDD') { t.pav = c.av; t.sav = c.av; }
+      T.temp = t; api.temp(t); render();
+    }
+    function testStep(d) {
+      const T = st.test, c = T.cfg;
+      if (T.kind === 'imp') {
+        if (tDev >= T.until) { const lv = d.leads[LEADKEY[c.ch]], R = rng(Math.round(tDev)); finishTest({ v: lv.impedance + Math.round((R() - 0.5) * 24) }); }
+        return;
+      }
+      if (T.kind === 'sense') {
+        for (const a of d.amps || []) if (a.ch === c.ch && a.t > T.t0 + 1500) T.amps.push(a.v);
+        if (T.amps.length >= 5) { const s = T.amps.slice().sort((x, y) => x - y); finishTest({ v: s[s.length >> 1] }); }
+        else if (tDev - T.t0 > 12000) finishTest({ v: null, why: `No intrinsic ${c.ch === 'A' ? 'P waves' : 'R waves'} at ${c.mode} ${c.rate}: the ${c.ch === 'A' ? 'atrium' : 'ventricle'} is paced. Try a lower rate or another mode.` });
+        else if ((st._t = (st._t || 0) + 1) % 15 === 0) render();
+        return;
+      }
+      // threshold: count this chamber's pulses; every few, one step down
+      const code = c.ch === 'A' ? 'AP' : 'VP';
+      for (const m of d.m) if (m.code === code) {
+        T.n++;
+        if (T.n % c.beats === 0) {
+          const nv = Math.round((T.volts - c.step) * 100) / 100;
+          if (nv < 0.1 - 1e-9) { finishTest({ v: null, why: `Capture was kept down to ${T.volts.toFixed(2)} V: the threshold is below that.`, low: T.volts }); return; }
+          T.volts = nv; T.temp[c.ch === 'A' ? 'aOutput' : 'vOutput'] = { volts: nv, pw: c.pw }; api.temp(T.temp); render();
+        }
+      }
+    }
+    function captureLost() {
+      const T = st.test, c = T.cfg;
+      finishTest({ v: Math.round((T.volts + c.step) * 100) / 100, pw: c.pw });   // (the last amplitude that captured: one step up)
+    }
+    function finishTest(res) {
+      const T = st.test; api.temp(null);
+      T.phase = 'done'; T.res = res;
+      if (res.v !== null) (st.tests[T.cfg.ch] = st.tests[T.cfg.ch] || {})[T.kind] = { v: res.v, pw: res.pw || 0.4, t: tDev };
+      else if (res.low) (st.tests[T.cfg.ch] = st.tests[T.cfg.ch] || {})[T.kind] = { v: res.low, pw: T.cfg.pw, t: tDev, below: true };
+      render();
+    }
+    function stopTest() { if (st.test && st.test.phase === 'run') api.temp(null); st.test = null; }
+    function testRender(B, d) {
+      const T = st.test, c = T.cfg, name = { thr: 'Threshold test', sense: 'Sensing test', imp: 'Impedance test' }[T.kind];
+      let h = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0">${name} · ${CHN[c.ch]}</div>`;
+      if (T.phase === 'setup') {
+        const keys = T.kind === 'thr' ? ['ch', 'mode', 'rate', 'volts', 'pw', 'step', 'beats'].concat(c.mode === 'DDD' ? ['av'] : []) : ['ch', 'mode', 'rate'].concat(c.mode === 'DDD' ? ['av'] : []);
+        h += `<table><tbody>${keys.map((k) => `<tr><td>${NAMES[k]}</td><td class="set" data-tk="${k}"><span>${k === 'ch' ? CHN[c[k]] : esc(fmt(c[k], UNITS[k]))}${UNITS[k] && k !== 'ch' ? ' ' + UNITS[k] : ''}</span></td></tr>`).join('')}</tbody></table>
+          <p class="note">${T.kind === 'thr' ? 'The output steps down every few pulses. Watch the EGM and the ECG, and tap Capture lost when a pulse is not followed by a depolarization.' : 'A low test rate lets the heart\'s own rhythm through; the device measures the next five sensed ' + (c.ch === 'A' ? 'P waves.' : 'R waves.')}</p>
+          <div class="row2"><button class="btn pri" type="button" id="pgStart">Start</button></div>`;
+      } else if (T.phase === 'run') {
+        if (T.kind === 'thr') h += `<div class="big">${T.volts.toFixed(2)}<small> V</small></div><div class="cap">${c.pw.toFixed(1)} ms · ${c.mode} ${c.rate}/min · step ${c.step} V every ${c.beats} pulses</div>
+          <div class="row2"><button class="btn" type="button" id="pgStop">Stop</button><button class="btn warn" type="button" id="pgLost">Capture lost</button></div>`;
+        else if (T.kind === 'sense') h += `<div class="big">${T.amps.length ? (T.amps[T.amps.length - 1]).toFixed(1) : '--'}<small> mV</small></div><div class="cap">${c.mode} ${c.rate}/min · ${T.amps.length} of 5 ${c.ch === 'A' ? 'P' : 'R'} waves</div><div class="row2"><button class="btn" type="button" id="pgStop">Stop</button></div>`;
+        else h += `<div class="big">…</div><div class="cap">Measuring the pacing impedance</div>`;
+      } else {
+        const r = T.res, unit = { thr: 'V', sense: 'mV', imp: 'Ω' }[T.kind];
+        h += r.v !== null ? `<div class="res"><span>${{ thr: 'Capture threshold', sense: c.ch === 'A' ? 'P wave' : 'R wave', imp: 'Pacing impedance' }[T.kind]}</span><br><b>${T.kind === 'imp' ? r.v : r.v.toFixed(T.kind === 'sense' ? 1 : 2)} ${unit}</b>${T.kind === 'thr' ? ` <span class="cap">@ ${r.pw.toFixed(1)} ms</span>` : ''}</div>`
+          : `<div class="res none">${esc(r.why)}</div>`;
+        h += `<div class="row2">${T.kind !== 'imp' ? '<button class="btn" type="button" id="pgAgain">Test again</button>' : ''}<button class="btn pri" type="button" id="pgDone">Done</button></div>`;
+      }
+      B.innerHTML = h;
+      $('pgBack').onclick = () => { stopTest(); st.sub = null; st.tab = 'Summary'; render(); };
+      B.querySelectorAll('[data-tk]').forEach((td) => {
+        td.onclick = () => {
+          const k = td.dataset.tk, vals = testOpts(T.kind, k, c.ch);
+          drum(NAMES[k], UNITS[k], vals, c[k], null, (v) => { c[k] = v; if (k === 'ch') { const m = testOpts(T.kind, 'mode', v); if (!m.includes(c.mode)) c.mode = m[0]; } render(); }, k === 'ch' ? (v) => CHN[v] : null);
+        };
+      });
+      const on = (id, f) => { const b = el.querySelector('#' + id); if (b) b.onclick = f; };
+      on('pgStart', startTest); on('pgStop', () => { stopTest(); st.test = { ...T, phase: 'setup' }; st.test.cfg = c; render(); });
+      on('pgLost', captureLost); on('pgAgain', () => { st.test = { kind: T.kind, phase: 'setup', cfg: c }; render(); });
+      on('pgDone', () => { st.test = null; st.sub = null; st.tab = 'Summary'; render(); });
     }
     // an episode list, and one episode's EGM (2 s before its onset to 4 s after)
-    function subRender(B) {
+    function subRender(B, d) {
       const S = st.sub, names = { vhr: 'High ventricular rate', ahr: 'High atrial rate', ms: 'Mode switch' };
+      if (S.k === 'test') return testRender(B, d);
       if (S.k === 'eps') {
-        const E = st.eps.filter((e) => e.type === S.type), now = tDev;
-        const ago = (t) => { const s = Math.max(0, Math.round((now - t) / 1000)); return s < 60 ? `${s} s ago` : `${Math.floor(s / 60)} min ${s % 60} s ago`; };
+        const E = st.eps.filter((e) => e.type === S.type);
         B.innerHTML = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0">${names[S.type]}</div>
-          <table><tbody>${E.slice().reverse().map((e) => `<tr class="${e.strip ? 'tap' : ''}" data-i="${st.eps.indexOf(e)}"><td>${ago(e.t)}${st.eps.indexOf(e) >= st.epsSeen ? '<span class="new">new</span>' : ''}<br><small>${e.end ? Math.round((e.end - e.t) / 1000) + ' s' : 'ongoing'}${e.max ? ' · max ' + Math.round(e.max) + '/min' : ''}</small></td><td class="v">${e.strip ? 'EGM' : '<small>recording</small>'}</td></tr>`).join('')}</tbody></table>`;
+          <table><tbody>${E.slice().reverse().map((e) => `<tr class="${e.strip ? 'tap' : ''}" data-i="${st.eps.indexOf(e)}"><td>${dur(tDev - e.t)} ago${st.eps.indexOf(e) >= st.epsSeen ? '<span class="new">new</span>' : ''}<br><small>${e.end ? dur(e.end - e.t) : 'ongoing'}${e.max ? ' · max ' + Math.round(e.max) + '/min' : ''}</small></td><td class="v">${e.strip ? 'EGM' : '<small>recording</small>'}</td></tr>`).join('')}</tbody></table>`;
         B.querySelectorAll('tr.tap').forEach((r) => { r.onclick = () => { st.sub = { k: 'ep', i: +r.dataset.i, type: S.type }; render(); }; });
       } else {
         const e = st.eps[S.i];
@@ -347,31 +637,76 @@
       }
       $('pgBack').onclick = () => { st.sub = S.k === 'ep' ? { k: 'eps', type: S.type } : null; render(); };
     }
-    function drawStrip(c, s) {
-      const r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; c.width = w * r; c.height = h * r;
-      const g = c.getContext('2d'); g.scale(r, r);
-      const n = s.A.length, rows = [['A', 2.5, '#5aa2ff', 0.3], ['V', 8, '#ff6b6b', 0.3], ['II', 1.6, '#cfd8df', 0.4]];
-      let y = 0;
+    function drawStrip(c, s, g0) {
+      const r = devicePixelRatio || 1, w = g0 ? g0.w : c.clientWidth, h = g0 ? g0.h : c.clientHeight;
+      if (!g0) { c.width = w * r; c.height = h * r; }
+      const g = g0 ? g0.g : c.getContext('2d'); if (!g0) g.scale(r, r);
+      const ox = g0 ? g0.x : 0, oy = g0 ? g0.y : 0;
+      const n = s.A.length, rows = [['A', 2.5, '#5aa2ff', 0.3], ['V', 8, '#ff6b6b', 0.3], ['II', 1.6, g0 ? '#222' : '#cfd8df', 0.4]];
+      let y = oy;
       for (const [k, mv, col, f] of rows) {
         const H = h * f, mid = y + H / 2, kk = (H / 2 - 2) / mv; g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); let up = true;
         for (let px = 0; px < w; px++) {
           let lo = Infinity, hi = -Infinity; for (let q = Math.floor(px / w * n); q < Math.floor((px + 1) / w * n); q++) { const v = s[k][q]; if (v === v) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
           if (lo === Infinity) { up = true; continue; } const cl = (v) => Math.max(y + 1, Math.min(y + H - 1, mid - v * kk));
-          if (up) { g.moveTo(px, cl(hi)); up = false; } else g.lineTo(px, cl(hi)); g.lineTo(px, cl(lo));
+          if (up) { g.moveTo(ox + px, cl(hi)); up = false; } else g.lineTo(ox + px, cl(hi)); g.lineTo(ox + px, cl(lo));
         }
-        g.stroke(); g.fillStyle = '#7d8c99'; g.font = '600 10.5px monospace'; g.fillText(k === 'II' ? 'II' : k + ' EGM', 6, y + 12); y += H;
+        g.stroke(); g.fillStyle = '#7d8c99'; g.font = '600 10.5px monospace'; g.fillText(k === 'II' ? 'II' : k + ' EGM', ox + 6, y + 12); y += H;
       }
       g.font = '600 9.5px monospace'; g.textAlign = 'center';
-      for (const m of s.m) { const x = (m.t - s.t0) / n * w, yy = m.code[0] === 'V' ? h * 0.6 - 3 : h * 0.3 - 3; g.fillStyle = /R$/.test(m.code) ? '#7d8c99' : m.code.startsWith('MS') ? '#f0b429' : '#cfd8df'; g.fillText(m.code === 'MS-end' ? 'MS end' : m.code, x, yy); }
-      g.setLineDash([4, 4]); g.strokeStyle = '#f0b429'; g.beginPath(); g.moveTo(w / 3, 0); g.lineTo(w / 3, h); g.stroke();
+      for (const m of s.m) { const x = ox + (m.t - s.t0) / n * w, yy = oy + (m.code[0] === 'V' ? h * 0.6 - 3 : h * 0.3 - 3); g.fillStyle = /R$/.test(m.code) && !/^SW/.test(m.code) ? '#7d8c99' : /^(MS|SW)/.test(m.code) ? '#c98a00' : (g0 ? '#333' : '#cfd8df'); g.fillText(MARKLAB[m.code] || m.code, x, yy); }
+      g.textAlign = 'left'; g.setLineDash([4, 4]); g.strokeStyle = '#f0b429'; g.beginPath(); g.moveTo(ox + w / 3, oy); g.lineTo(ox + w / 3, oy + h); g.stroke(); g.setLineDash([]);
     }
-    // the drum picker: spin the wheel (a finger scrolls it; a mouse or pen drags or flicks it); the value in the band is chosen
-    function picker(k) {
-      const d = api.device(), [name, unit] = DEF[k], vals = k === 'mode' ? MODES[d.type] : DEF[k][2];
-      const programmed = view((st.last && st.last.set) || d.cfg)[k];
-      let sel = cur(k);
-      const Mo = $('pgModal'); Mo.hidden = false;
-      Mo.innerHTML = `<div class="mbox"><h3>${name}</h3><p class="now">Programmed: ${esc(fmt(programmed, unit))}${unit ? ' ' + unit : ''}</p><div class="drum"><div class="band"></div><div class="wheel" id="pgWheel">${vals.map((v) => `<button type="button" data-v="${v}">${esc(fmt(v, unit))}${unit ? `<small>${unit}</small>` : ''}</button>`).join('')}</div><div class="fade"></div></div><div class="mrow"><button class="btn" type="button" id="pkCancel">Cancel</button><button class="btn pri" type="button" id="pkSet">Set</button></div></div>`;
+    // ----- the report: one page (PNG) shared or saved; the session's changes, the tests, the episodes, the settings -----
+    function report() {
+      const d = dev(); if (!d) return Promise.resolve();
+      const V = view((L() && L().set) || d.cfg), S0 = st.session ? st.session.start : V, u = uses(V.mode), chs = Object.keys(d.leads), Ld = L(), c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 };
+      const W = 1240, pad = 64, cv2 = document.createElement('canvas'); cv2.width = W; cv2.height = 1754;
+      const g = cv2.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, 1754);
+      let y = pad;
+      const line = (txt, font = '400 24px sans-serif', col = '#1d2a36', dy = 36) => { g.font = font; g.fillStyle = col; g.fillText(txt, pad, y); y += dy; };
+      const kv = (k, v) => { g.font = '400 23px sans-serif'; g.fillStyle = '#56636f'; g.fillText(k, pad, y); g.fillStyle = '#1d2a36'; g.font = '600 23px monospace'; g.fillText(v, pad + 430, y); y += 34; };
+      line('ECG Studio · pacemaker follow-up (simulated)', '700 36px sans-serif', '#1d2a36', 48);
+      line(`${d.name} pacemaker · ${new Date().toLocaleString()}`, '400 22px sans-serif', '#56636f', 50);
+      line('Device', '700 26px sans-serif', '#c2304f', 38);
+      kv('Mode', V.mode + (Ld && Ld.adm ? ` (in ${Ld.adm.sub})` : '')); kv('Rates', `${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min`); kv('Battery', '10.5 years');
+      kv('Pacing', chs.map((ch) => `${ch}P ${ch === 'A' ? Math.round(c.AP / Math.max(1, c.AP + c.AS) * 100) : Math.round(c.VP / Math.max(1, c.VP + c.VS) * 100)}%`).join('   '));
+      if (d.leads.A) kv('AF burden (mode switch)', `${Ld ? (Ld.burden * 100).toFixed(1) : '0.0'}%`);
+      y += 10; line('Leads', '700 26px sans-serif', '#c2304f', 38);
+      for (const ch of chs) {
+        const m = measured(ch), t = (v, today) => today ? v : v + ' (last visit)';
+        kv(`${CHN[ch]}: sensing`, t(`${ch === 'A' ? 'P' : 'R'} ${(m.sense !== null ? m.sense : m.lastSense).toFixed(1)} mV`, m.sense !== null));
+        kv(`${CHN[ch]}: impedance`, t(`${Math.round(m.imp !== null ? m.imp : m.lastImp)} Ω`, m.imp !== null));
+        kv(`${CHN[ch]}: threshold`, t(`${(m.thr !== null ? m.thr : m.lastThr).toFixed(2)} V @ ${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms`, m.thr !== null));
+      }
+      y += 10; line('Episodes', '700 26px sans-serif', '#c2304f', 38);
+      for (const [k, n] of [['vhr', 'High ventricular rate'], ['ahr', 'High atrial rate'], ['ms', 'Mode switch']]) { const E = st.eps.filter((e) => e.type === k); kv(n, `${E.length}${E.length && k !== 'ms' ? ', longest ' + dur(Math.max(...E.map(epLen))) : ''}`); }
+      y += 10; line('Changes this session', '700 26px sans-serif', '#c2304f', 38);
+      const ch = Object.keys(V).filter((k) => String(V[k]) !== String(S0[k]) && DEF[k]);
+      if (!ch.length) line('None', '400 23px sans-serif', '#56636f', 34);
+      for (const k of ch) kv(DEF[k][0], `${fmt(S0[k], DEF[k][1])} → ${fmt(V[k], DEF[k][1])} ${DEF[k][1]}`);
+      y += 10; line('Programmed settings', '700 26px sans-serif', '#c2304f', 38);
+      const keys = ['mode', 'lowerRate'].concat(u.track ? ['upperTrackRate'] : [], u.rr ? ['upperSensorRate'] : [], u.aPace && d.leads.A ? ['aVolts', 'aPw'] : [], u.vPace ? ['vVolts', 'vPw'] : [], u.aSense && d.leads.A ? ['aSens'] : [], u.vSense ? ['vSens'] : [], u.dual && u.m !== 'VDD' ? ['pav'] : [], u.track ? ['sav'] : [], u.dual && u.aSense ? ['pvarp'] : [], u.vSense ? ['vrp'] : []);
+      for (const k of keys) { if (y > 1700) break; kv(DEF[k][0], `${fmt(V[k], DEF[k][1])} ${DEF[k][1]}`); }
+      const name = `ECG Studio pacemaker report ${new Date().toISOString().slice(0, 10)}.png`;
+      return new Promise((res) => cv2.toBlob(res, 'image/png')).then(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], name, { type: 'image/png' });
+        try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Pacemaker report' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }).catch(() => {});
+    }
+    // ----- the drum picker: spin the wheel (a finger scrolls it; a mouse or pen drags or flicks it) -----
+    function modal(html, wire) {
+      const Mo = $('pgModal'); Mo.hidden = false; Mo.innerHTML = `<div class="mbox">${html}</div>`;
+      Mo.querySelectorAll('[data-x]').forEach((b) => { b.onclick = closeModal; });
+      Mo.onclick = (e) => { if (e.target === Mo) closeModal(); };
+      if (wire) wire(Mo);
+    }
+    function closeModal() { $('pgModal').hidden = true; }
+    function drum(name, unit, vals, now, programmed, onSet, label) {
+      let sel = now; const lab = label || ((v) => esc(fmt(v, unit)));
+      modal(`<h3>${name}</h3><p class="now">${programmed !== null && programmed !== undefined ? 'Programmed: ' + esc(fmt(programmed, unit)) + (unit ? ' ' + unit : '') : '&nbsp;'}</p><div class="drum"><div class="band"></div><div class="wheel" id="pgWheel">${vals.map((v) => `<button type="button" data-v="${v}">${lab(v)}${unit && !label ? `<small>${unit}</small>` : ''}</button>`).join('')}</div><div class="fade"></div></div><div class="mrow"><button class="btn" type="button" data-x>Cancel</button><button class="btn pri" type="button" id="pkSet">Set</button></div>`);
       const W = $('pgWheel'), items = [...W.children];
       const mark = () => items.forEach((b) => b.classList.toggle('c', String(b.dataset.v) === String(sel)));
       const at = (v) => items.find((b) => String(b.dataset.v) === String(v));
@@ -388,10 +723,13 @@
       W.addEventListener('pointerup', drop); W.addEventListener('pointercancel', drop);
       W.onscroll = () => { const i = Math.max(0, Math.min(items.length - 1, Math.round(W.scrollTop / 40))), v = items[i].dataset.v; sel = isNaN(+v) ? v : +v; mark(); };
       items.forEach((b) => { b.onclick = (e) => { if (e.pointerType && e.pointerType !== 'touch') return; W.scrollTo({ top: b.offsetTop - 80, behavior: 'smooth' }); }; });
-      $('pkCancel').onclick = () => { Mo.hidden = true; };
-      $('pkSet').onclick = () => { Mo.hidden = true; if (String(sel) === String(programmed)) delete st.pend[k]; else st.pend[k] = sel; render(); };
-      Mo.onclick = (e) => { if (e.target === Mo) Mo.hidden = true; };
+      $('pkSet').onclick = () => { closeModal(); onSet(sel); };
     }
-    return { show, hide, feed, sample, render, get open() { return st.open; }, _st: st };
+    function picker(k) {
+      const d = dev(), [name, unit] = DEF[k], vals = k === 'mode' ? MODES[d.type] : DEF[k][2];
+      const programmed = view((L() && L().set) || d.cfg)[k];
+      drum(name, unit, vals, cur(k), programmed, (sel) => { if (String(sel) === String(programmed)) delete st.pend[k]; else st.pend[k] = sel; render(); });
+    }
+    return { show, hide, feed, sample, render, get open() { return st.open; }, get active() { return !!st.session; }, _st: st };
   };
 })();

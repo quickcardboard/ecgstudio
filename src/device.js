@@ -47,14 +47,20 @@
     AOO: { pace: 'A', sense: '', track: false }, VOO: { pace: 'V', sense: '', track: false }, DOO: { pace: 'AV', sense: '', track: false },
     AAI: { pace: 'A', sense: 'A', track: false }, VVI: { pace: 'V', sense: 'V', track: false },
     VDD: { pace: 'V', sense: 'AV', track: true }, DDI: { pace: 'AV', sense: 'AV', track: false }, DDD: { pace: 'AV', sense: 'AV', track: true },
+    // AAI with ventricular sensing that switches to DDD when a P wave is not conducted (the author, 2026-12-15; generic name):
+    // see admAtrial
+    'AAI-DDD': { pace: 'AV', sense: 'AV', track: true },
   };
+  // AAI-DDD: the conduction checks after a switch to DDD: first after 1 min, then each interval doubled up to 16 h while
+  // conduction stays absent; a check runs one atrial cycle in AAI
+  const ADM = { firstCheck: 60000, maxCheck: 16 * 3600000, backupAV: 80 };
 
   class Device {
     constructor(sim, settings = {}) {
       this.S = sim; this.set = JSON.parse(JSON.stringify(NOMINAL)); this.leads = JSON.parse(JSON.stringify(LEADS));
       Object.assign(this.set, settings);
       this.activity = 0; this.markers = []; this.counters = { AS: 0, AP: 0, VS: 0, VP: 0, AR: 0, VR: 0 };
-      this.out = { t0: sim.t, A: [], V: [], m: [] }; this.amps = { A: [], V: [] }; this.msMs = 0; this.ms0 = sim.t;
+      this.out = { t0: sim.t, A: [], V: [], m: [], amp: [] }; this.amps = { A: [], V: [] }; this.msMs = 0; this.ms0 = sim.t;
       this.reset();
     }
     reset() {
@@ -65,10 +71,11 @@
       this.egm = { A: this.channel('A'), V: this.channel('V') };
       this.aRefUntil = -1e9; this.aBlankUntil = -1e9; this.vRefUntil = -1e9; this.vBlankUntil = -1e9;
       this.aSenses = []; this.switched = false; // mode switch: recent atrial sensed intervals
+      this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 };
     }
     program(changes) {
       Object.assign(this.set, changes);
-      if ('mode' in changes) { this.switched = false; this.aSenses = []; this.vDue = null; }
+      if ('mode' in changes) { this.switched = false; this.aSenses = []; this.vDue = null; this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 }; }
       if ('aLead' in changes || 'vLead' in changes || 'aPolarity' in changes || 'vPolarity' in changes) this.egm = { A: this.channel('A'), V: this.channel('V') };
     }
     // an EGM channel: the lead's weights (cached on the model per lead and polarity) and the filter's state
@@ -88,7 +95,7 @@
       const k = t - c.pulseAt; c.shown = c.d + (k === 1 ? c.art : k === 2 ? -0.25 * c.art : 0);
       if (c.pkUntil) {
         if (t <= c.pkUntil) c.pk = Math.max(c.pk, Math.abs(c.f));
-        else { const a = this.amps[ch]; a.push(c.pk); if (a.length > 8) a.shift(); c.pkUntil = 0; }
+        else { const a = this.amps[ch]; a.push(c.pk); if (a.length > 8) a.shift(); c.pkUntil = 0; this.out.amp.push({ ch, v: c.pk, t }); }
       }
       return c;
     }
@@ -96,9 +103,12 @@
     site(ch) { return this.S.M.leadSites()[ch === 'A' ? this.set.aLead : this.set.vLead]; }
     // the operating mode: the programmed one, or after a mode switch its non-tracking form (DDD → DDI, VDD → VVI), with rate
     // response kept
-    baseMode() { return this.set.mode.replace(/R$/, ''); }
+    baseMode() { return this.set.mode.replace(/R$/, '').replace(/R-/, '-'); }   // (AAIR-DDDR → AAI-DDD)
     rateResponsive() { return /R$/.test(this.set.mode); }
-    mode() { const m = this.baseMode(); return this.switched ? (m === 'DDD' ? 'DDI' : m === 'VDD' ? 'VVI' : m) : m; }
+    mode() {
+      let m = this.baseMode(); if (m === 'AAI-DDD') m = this.adm.sub;
+      return this.switched ? (m === 'DDD' ? 'DDI' : m === 'VDD' ? 'VVI' : m) : m;
+    }
     // the lower rate interval: the lower rate, or with rate response the sensor rate (lower → upper sensor rate with activity)
     lri() {
       const s = this.set, r = this.rateResponsive() ? s.lowerRate + this.activity * (s.upperSensorRate - s.lowerRate) : s.lowerRate;
@@ -131,7 +141,27 @@
       c.pkUntil = t + 40; c.pk = Math.abs(c.f);   // (the sensed P or R wave's amplitude: the filtered peak over 40 ms)
       return t;
     }
+    // AAI-DDD in AAI: each atrial event closes the last atrial cycle; a cycle with no sensed ventricular event (a P wave not
+    // conducted) switches to DDD at once, with a backup ventricular pulse 80 ms after this atrial event. A conduction check
+    // that fails doubles the next check's interval
+    admAtrial(t, kind) {
+      const a = this.adm;
+      if (a.prevA !== null && !a.vSeen) {
+        a.sub = 'DDD'; a.toDDD++; a.every = a.checking ? Math.min(a.every * 2, ADM.maxCheck) : ADM.firstCheck; a.checking = false;
+        a.nextCheck = t + a.every; this.mark(t, 'SW>DDD');
+        this.lastA = t; this.aKind = kind; this.vDue = t + ADM.backupAV;
+        if (kind === 'AP') this.vBlankUntil = t + this.set.vBlankAfterAP;
+        return true;
+      }
+      if (a.prevA !== null && a.checking) { a.checking = false; a.every = ADM.firstCheck; }   // (conduction is back: stays in AAI)
+      a.prevA = t; a.vSeen = false;
+      return false;
+    }
     atrialEvent(t, kind) {
+      if (this.baseMode() === 'AAI-DDD' && this.adm.sub === 'AAI') {
+        if (this.admAtrial(t, kind)) return;
+        if (kind === 'AP') this.vBlankUntil = t + this.set.vBlankAfterAP;
+      }
       const m = MODES[this.mode()];
       this.lastA = t; this.aKind = kind;
       if (this.mode() === 'AAI' || this.mode() === 'AOO') { this.aRefUntil = t + this.set.arp; return; }
@@ -157,10 +187,11 @@
     }
     // the programmer's feed (src/programmer.js): taken by the page each frame (or sent by the simulation worker)
     drain() {
+      const adm = this.baseMode() === 'AAI-DDD' ? { sub: this.adm.sub, toDDD: this.adm.toDDD, inDDD: this.adm.inDDD, nextCheck: this.adm.sub === 'DDD' ? this.adm.nextCheck : null } : null;
       const o = this.out, med = (a) => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
-      this.out = { t0: this.S.t, A: [], V: [], m: [] };
+      this.out = { t0: this.S.t, A: [], V: [], m: [], amp: [] };
       return { t0: o.t0, A: Float32Array.from(o.A), V: Float32Array.from(o.V), m: o.m, counters: { ...this.counters }, switched: this.switched,
-        mode: this.mode(), amp: { A: med(this.amps.A), V: med(this.amps.V) }, burden: this.msMs / Math.max(1, this.S.t - this.ms0), set: this.set, leads: this.leads };
+        mode: this.mode(), adm, amps: o.amp, t: this.S.t, amp: { A: med(this.amps.A), V: med(this.amps.V) }, burden: this.msMs / Math.max(1, this.S.t - this.ms0), set: this.set, leads: this.leads };
     }
     tick(t) {
       this._tick(t);
@@ -170,6 +201,33 @@
       if (this.switched) this.msMs++;
     }
     _tick(t) {
+      if (this.baseMode() === 'AAI-DDD') {
+        const a = this.adm;
+        if (a.sub === 'DDD') {
+          a.inDDD++;
+          // a conduction check, right after a ventricular event: one atrial cycle in AAI
+          if (t >= a.nextCheck && t - this.lastV <= 1 && this.vDue === null) { a.sub = 'AAI'; a.checking = true; a.prevA = null; a.vSeen = false; this.mark(t, 'SW>AAI'); }
+        } else return this.tickAAI(t);
+      }
+      return this.tickModes(t);
+    }
+    // the AAI part of AAI-DDD: AAI timing; the ventricle sensed (outside its refractory period) only to see conduction; a backup
+    // ventricular pulse when one is due
+    tickAAI(t) {
+      const ta = this.sense('A', t);
+      if (ta !== null) {
+        this.atrialRate(ta);
+        if (ta < this.aRefUntil) this.mark(ta, 'AR'); else { this.mark(ta, 'AS'); this.atrialEvent(ta, 'AS'); }
+      }
+      if (this.adm.sub !== 'AAI') return;
+      const tv = this.sense('V', t);
+      if (tv !== null && tv >= this.vBlankUntil) {
+        if (tv < this.vRefUntil) this.mark(tv, 'VR');
+        else { this.mark(tv, 'VS'); this.lastV = tv; this.vRefUntil = tv + this.set.vrp; this.adm.vSeen = true; }
+      }
+      if (t - this.lastA >= this.lri()) this.pace('A', t);
+    }
+    tickModes(t) {
       const mode = this.mode(), m = MODES[mode], lri = this.lri();
       // 1. sensing
       // (each implanted lead's EGM is read every ms, sensed or not, for its display and the filter)

@@ -772,6 +772,7 @@
   const devCfg = (d) => ({ mode: d.type === 'dual' ? 'DDD' : 'VVI', ...(d.set || {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex' });   // (d.set: the programmer's settings)
   // the programmer's Program button: the settings kept with the device (a lead moved or the simulation restarted keeps them)
   function programDevice(changes) {
+    if (!changes || !Object.keys(changes).length) return;
     if (!ui.device) return;
     ui.device.set = { ...(ui.device.set || {}), ...JSON.parse(JSON.stringify(changes)) };
     S.setDeviceProgram(changes); renderDevices(); interpret(true);
@@ -2665,7 +2666,7 @@
         if (pl.some((x) => x.kind === 'atrial' && x.t > v.on - 450 && x.t < v.on - 40)) pacedA++;
       }
       const cf = devCfg(ui.device), n = recent.length, fV = pacedV / n, fA = pacedA / n, mode = cf.mode + ' ' + (cf.lowerRate || 60);
-      const pr = fV >= 0.5 && fA >= 0.5 ? 'AV sequential paced rhythm' : fV >= 0.5 ? (/^(DDD|VDD)/.test(cf.mode) && !arr ? 'Atrial-sensed ventricular paced rhythm' : 'Ventricular paced rhythm') : fA >= 0.5 ? 'Atrial paced rhythm' : null;
+      const pr = fV >= 0.5 && fA >= 0.5 ? 'AV sequential paced rhythm' : fV >= 0.5 ? (/^(DDD|VDD|AAI)/.test(cf.mode) && !arr ? 'Atrial-sensed ventricular paced rhythm' : 'Ventricular paced rhythm') : fA >= 0.5 ? 'Atrial paced rhythm' : null;
       if (pr) rhythm = `${pr} (${mode})`;
       else if (pacedV || pacedA) rhythm += ` with intermittent ${pacedV ? 'ventricular' : 'atrial'} pacing (${mode})`;
       if (fV >= 0.5) pacedV = -1;   // (mostly paced: no bundle branch reading)
@@ -4693,6 +4694,9 @@ body.only .chips { margin-top: 0; }
       PG = window.ECGProgrammer({
         device: () => ui.device && { type: ui.device.type, name: DEV_TYPES[ui.device.type].name, leads: ui.device.leads, cfg: { ...JSON.parse(JSON.stringify(window.ECGDevice.NOMINAL)), ...devCfg(ui.device) } },
         program: programDevice, rev: () => ui.devRev,
+        temp: (t) => { if (S) S.setDeviceTemp(t); },
+        // (over the heart's pane when the 12-lead shows beside or under it: the desktop and tablets; phones: the whole screen)
+        paneHost: () => { const b = document.body; return !b.classList.contains('m') || b.classList.contains('t') ? $('pane3d') : null; },
       });
     }
     initPicking(); initLeadDrag(); initGenIcon(); renderDevices(); initTrackball(); initTwist(); updateActionNote();

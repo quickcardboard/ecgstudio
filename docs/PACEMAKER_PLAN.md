@@ -116,6 +116,37 @@ clinical content in the checklist at the end.
 - Not yet: the threshold, sensing and impedance tests; channel gain and removing channels; diagnostics histograms; the
   website's Devices tab still says the programmer is in the app.
 
+### The programmer, second version (round 20)
+
+- Where it sits: over the heart's pane on the desktop and tablets (the 12-lead stays in view); full screen on phones
+  (a sideways phone shows only the 12-lead, so the programmer takes the whole screen there too).
+- Top right: minimise (a chevron). The session stays open and changes not yet programmed are kept. The foot of the
+  Summary: **Export report and end session** (a PNG: device, leads, episodes, what changed this session, the programmed
+  settings; shared or downloaded). Waiting changes must be programmed or discarded first.
+- EGM: a 32 s buffer (the sweep spans up to 16 s on a wide pane; markers were dropping out when the sweep was longer than
+  the old 8 s buffer); the rate ("A 72  V 72 /min", the last 5 intervals) at the top right.
+- Summary: Battery shows the years left only (ERI when that exists; never "OK"); the leads table shows today's test or the
+  last visit, a **Test now** badge on each row until it is tested this session, and each cell opens its test; **Pacing**
+  (A %, V %) under the table opens Diagnostics; the episode rows show the longest episode.
+- Diagnostics: AP and VP percentages only; the AAI-DDD box; atrial and ventricular rate histograms (10/min bins); the
+  mode switch box; trends over 12 months (battery voltage and impedance, lead impedance, capture thresholds, P and R
+  amplitudes). Trends before today are simulated and say so; today's tests are dots.
+- Tests (manual): threshold (chamber, mode A: AAI, DDD, AOO / V: VVI, DDD, VOO, rate, starting volts, pulse width, step,
+  beats per step, AV delay in DDD; the output steps down until the user taps **Capture lost**: the result is that step
+  plus one); sensing (chamber, mode A: AAI, DDI / V: VVI, DDI, DDD, a low rate 30–60 so the heart's own beats show; the
+  median of 5 sensed waves); impedance (1.5 s). Test settings are temporary (`Sim.setDeviceTemp`) and restored when the
+  test ends or is left.
+- Episode definitions: AHR is a diagnostic record made in any mode with an atrial lead, mode switch on or off: 5 atrial
+  intervals faster than 175/min (the mean). VHR: 8 ventricular intervals faster than 180/min. Mode switch is a behaviour of
+  the tracking modes (8 intervals, 175/min); short atrial runs count as AHR without a mode switch. To confirm with the
+  author.
+- **AAI-DDD** (and AAIR-DDDR): AAI timing with ventricular sensing. One atrial cycle with no ventricular event (an
+  unconducted P) switches to DDD at the next atrial event, with a backup ventricular pulse 80 ms after it. Conduction
+  checks: the first 1 min after the switch, then doubling after each failure up to 16 h; a check is one atrial cycle in
+  AAI right after a ventricular event; if it conducts, the device stays in AAI, if not it costs one dropped beat and
+  returns to DDD. Markers "→DDD", "→AAI".
+- Not yet: channel gain and removing channels; the reading names the programmed mode during a test's temporary mode.
+
 ### 3. The live view: watching it work
 
 - Closing the programmer returns to the heart and the 12-lead, with a small EGM strip under the ECG.

@@ -5058,3 +5058,18 @@ first version").
   switch episodes with their EGMs, AF burden. `tools/devicecheck.js` 15/15; built scripts parse.
 - The page has no doctype (quirks mode): tables do not inherit colour or font, so the programmer's tables set them.
 
+
+## claude/pacemaker round 20: the programmer, second version (2026-12-15)
+
+The author's list after round 19. Details in docs/PACEMAKER_PLAN.md, "The programmer, second version".
+- `src/programmer.js`: over the heart's pane on desktop and tablets, full screen on phones; minimise (keeps waiting
+  changes); Export report and end session (PNG); EGM buffer 32 s (markers dropped out on wide screens) and the rate at the
+  top; Summary without counts or AS/VS %, battery without "OK", Test now badges, Pacing row (opens Diagnostics), longest
+  episode; Diagnostics with rate histograms and 12-month trends (simulated before today, labelled); manual threshold,
+  sensing and impedance tests.
+- `src/device.js`: AAI-DDD and AAIR-DDDR (switch to DDD on one unconducted P, backup V pulse 80 ms later; conduction
+  checks at 1 min doubling to 16 h); sensed P/R amplitudes in the feed for the sensing test.
+- `src/engine.js`: `Sim.setDeviceTemp(changes|null)`, temporary test settings, restored with null.
+- Checked: desktop 1440×900 `?prog&dev=dual` (V threshold test: loss of capture visible, result shown; A sensing 2.1 mV;
+  impedance; report PNG); iPhone 13; iPad Mini both ways; AAI-DDD with a complete His block switches to DDD and back
+  when the block is removed (Node). `tools/devicecheck.js` 15/15; built scripts parse.

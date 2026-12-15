@@ -1940,7 +1940,19 @@
       }
     }
     // an implanted pacemaker (src/device.js): cfg { mode, aLead, vLead, ... } (Device settings), or null to remove it
-    setDevice(cfg) { this.device = null; this.deviceCfg = cfg ? { ...cfg } : null; }
+    setDevice(cfg) { this.device = null; this.deviceCfg = cfg ? { ...cfg } : null; this.deviceTemp = null; }
+    // the programmer's tests: temporary settings (test mode, rate, output), or null to return to the programmed ones
+    setDeviceTemp(changes) {
+      if (!this.deviceCfg) return;
+      const prev = this.deviceTemp; this.deviceTemp = changes ? JSON.parse(JSON.stringify(changes)) : null;
+      if (!this.device) return;
+      if (this.deviceTemp) this.device.program(this.deviceTemp);
+      else if (prev) {
+        const base = { ...JSON.parse(JSON.stringify(this.device.constructor.NOMINAL)), ...this.deviceCfg }, back = {};
+        for (const k of Object.keys(prev)) back[k] = base[k];
+        this.device.program(JSON.parse(JSON.stringify(back)));
+      }
+    }
     // the programmer's Program button: new settings for the implanted device, kept if the device is rebuilt
     setDeviceProgram(changes) {
       if (!this.deviceCfg) return;
@@ -1951,6 +1963,7 @@
       const D = typeof ECGDevice !== 'undefined' ? ECGDevice : (typeof self !== 'undefined' && self.ECGDevice) || (typeof require === 'function' ? require('./device.js') : null);
       if (!D) { this.deviceCfg = null; return; }
       this.device = new D(this, this.deviceCfg);
+      if (this.deviceTemp) this.device.program(JSON.parse(JSON.stringify(this.deviceTemp)));
     }
     setRate(bpm) {
       this.sinusBpm = bpm;
