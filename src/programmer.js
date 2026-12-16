@@ -46,6 +46,7 @@
 .pg .sum2 span{color:var(--muted)}
 .pg .sum2 b{font:600 13.5px var(--mono)}
 .pg .sum2 b.ok{color:var(--ok)}
+.pg .sum2 b.warn{color:#f0b429}
 .pg .sum2 em{font:400 12px var(--font-ui,sans-serif);color:var(--muted);font-style:normal}
 .pg .sect{font:600 13px var(--font-ui,sans-serif);color:var(--muted);margin:18px 2px 6px}
 .pg table{color:var(--fg);font:14px/1.4 var(--font-ui,system-ui,sans-serif);width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -314,7 +315,7 @@
     function checkRev() {
       const r = api.rev(); if (r === st.rev) return;
       st.rev = r; st.pend = {}; st.eps = []; st.ahr = []; st.vhr = []; st.inAhr = st.inVhr = null; st.msOn = null; st.last = null;
-      st.tests = {}; st.done = {}; st.progAt = null; st.since = null; st.progLog = []; st.test = null; st.session = null; st.hist = { A: { p: new Array(18).fill(0), s: new Array(18).fill(0) }, V: { p: new Array(18).fill(0), s: new Array(18).fill(0) } }; st.lastEv = { A: null, V: null }; st.trend = null;
+      st.tests = {}; st.done = {}; st.progAt = null; st.since = null; st.progLog = []; st.test = null; st.session = null; st.hist = { A: { p: new Array(18).fill(0), s: new Array(18).fill(0) }, V: { p: new Array(18).fill(0), s: new Array(18).fill(0) } }; st.lastEv = { A: null, V: null }; st.trend = null; st.seeded = false;
       if (st.sub && st.sub.k === 'test') st.sub = null;
       for (const k in buf) buf[k].fill(NaN); tDev = -1; tII = -1; marks = [];
     }
@@ -322,11 +323,12 @@
     function feed(d) {
       checkRev();
       st.last = d;
+      if (!st.seeded) { st.seeded = true; seedPast(); }
       for (let i = 0; i < d.A.length; i++) { const j = (d.t0 + i) % N; buf.A[j] = d.A[i]; buf.V[j] = d.V[i]; }
       if (d.A.length) tDev = d.t0 + d.A.length - 1;
       for (const m of d.m) { marks.push(m); episodes(m); histo(m); if (st.since && !st.test && m.t > st.progAt + 300 && m.code in st.since) st.since[m.code]++; }   // (since the last Program, outside tests: what the clinic grades)
       const cut = tDev - N; while (marks.length && marks[0].t < cut) marks.shift();
-      for (const e of st.eps) if (!e.strip && tDev >= e.t + 4000) e.strip = grab(e.t - 2000, 6000);
+      for (const e of st.eps) if (!e.past && !e.strip && tDev >= e.t + 4000) e.strip = grab(e.t - 2000, 6000);
       if (st.test && st.test.phase === 'run') testStep(d);
       if (st.open && (st._r = (st._r || 0) + 1) % 30 === 0) { if (!st.sub && st.tab !== 'Parameters') render(); else header(); }   // (about twice a second)
     }
@@ -351,7 +353,23 @@
       if (m.code === 'MS') { st.msOn = { type: 'ms', t: m.t }; st.eps.push(st.msOn); }
       if (m.code === 'MS-end' && st.msOn) { st.msOn.end = m.t; st.msOn = null; }
     }
-    const epLen = (e) => (e.end || tDev) - e.t;
+    const epLen = (e) => (e.past ? e.len : (e.end || tDev) - e.t);
+    // the device's memory since the last visit (a Device clinic case: set.history.diag; src/clinic.js diagFor): the stored
+    // episodes join today's, with their EGMs (recorded on the app's heart: src/clinic_episodes.json, tools/clinic_episodes.js)
+    const diag = () => { const h = L() && L().set && L().set.history; return (h && h.diag) || null; };
+    let EPI;
+    function epiStrip(clip, type) {
+      if (EPI === undefined) { try { EPI = JSON.parse(document.getElementById('clinic-episodes').textContent); } catch (e) { EPI = null; } }
+      const L0 = EPI && EPI[clip.kind]; if (!L0 || !L0.length) return null;
+      const c = L0[clip.i % L0.length][type === 'ms' ? 'ms' : 'ahr'];
+      const dec = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return Float32Array.from(new Int16Array(u.buffer), (x) => x / 1000); };
+      return { t0: 0, A: dec(c.A), V: dec(c.V), II: dec(c.II), m: c.m.map(([t, code]) => ({ t, code })) };
+    }
+    function seedPast() {
+      const D = diag(); if (!D) return;
+      for (const e of D.eps) st.eps.push({ type: e.type, past: true, ago: e.ago, len: e.len, max: e.max, t: -e.ago * 86400000, strip: epiStrip(e.clip, e.type) });
+    }
+    const agoTxt = (days) => { const dt = new Date(Date.now() - days * 86400000); return `${dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · ${days} day${days === 1 ? '' : 's'} ago`; };
     // rate histograms (this simulation): each atrial event (paced, sensed, refractory) and each ventricular one (paced,
     // sensed), by the rate of its interval; bins of 10/min from below 40 to 200 and above
     function histo(m) {
@@ -428,6 +446,7 @@
     function cur(k) { const v = view((L() && L().set) || dev().cfg); return k in st.pend ? st.pend[k] : v[k]; }
     function chambers(d) { const u = uses(view((L() && L().set) || d.cfg).mode); return Object.keys(d.leads).filter((ch) => ch === 'A' ? true : u.V || true); }
     const batt = () => (L() && L().set && L().set.battery) || { years: 10.5, volts: 3.08 };   // (a clinic case sets its own)
+    const battTxt = () => (batt().eri ? 'ERI' : `${batt().years} y`);
     const lastLbl = () => { const h = L() && L().set && L().set.history; return (h && h.label) || 'last visit'; };   // (a first check: 'at implant')
     function measured(ch) {
       const T = st.tests[ch] || {}, trend = getTrend();
@@ -458,7 +477,7 @@
       $('pgSub').textContent = `${V.mode}${sub} · ${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min${Ld && Ld.switched ? ' · mode switched' : ''}${st.test && st.test.phase === 'run' ? ' · test running' : ''}`;
     }
     function summary(B, d, V, u) {
-      const Ld = L(), up = u.track ? V.upperTrackRate : u.rr ? V.upperSensorRate : null, burden = Ld ? Ld.burden * 100 : 0, chs = Object.keys(d.leads);
+      const D = diag(), Ld = L(), up = u.track ? V.upperTrackRate : u.rr ? V.upperSensorRate : null, burden = D ? D.burden : Ld ? Ld.burden * 100 : 0, chs = Object.keys(d.leads);
       const cell = (ch, k) => {
         const m = measured(ch);
         if (k === 'sense') { const v = m.sense !== null ? m.sense : m.lastSense; return `${ch === 'A' ? 'P' : 'R'} ${v.toFixed(1)} mV${m.sense === null ? `<br><small>${lastLbl()}</small>` : '<br><small>today</small>'}`; }
@@ -467,10 +486,10 @@
       };
       const c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 100) : 0;
       const types = [['vhr', 'High ventricular rate (VHR)'], ['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']].filter(([k]) => k === 'vhr' || d.leads.A);
-      B.innerHTML = `<div class="sum2"><span>Battery</span><b>${batt().years} y</b><span>Mode</span><b>${esc(V.mode)}</b>
-          <span>Rates</span><b>${V.lowerRate}${up ? '/' + up : ''} <em>/min</em></b>${d.leads.A ? `<span>AF burden</span><b>${burden < 0.05 ? '0' : burden.toFixed(1)}% <em>mode switch</em></b>` : '<span></span><span></span>'}</div>
+      B.innerHTML = `<div class="sum2"><span>Battery</span><b${batt().eri ? ' class="warn"' : ''}>${battTxt()}</b><span>Mode</span><b>${esc(V.mode)}</b>
+          <span>Rates</span><b>${V.lowerRate}${up ? '/' + up : ''} <em>/min</em></b>${d.leads.A ? `<span>AF burden</span><b${D && burden >= 0.05 ? ' class="warn"' : ''}>${burden < 0.05 ? '0' : burden.toFixed(1)}% <em>${D ? 'since last visit' : 'mode switch'}</em></b>` : '<span></span><span></span>'}</div>
         <table class="ltab"><colgroup><col style="width:${chs.length > 1 ? 32 : 50}%">${chs.map(() => '<col>').join('')}</colgroup><thead><tr><th>Leads</th>${chs.map((ch) => `<th class="v">${CHN[ch]}</th>`).join('')}</tr></thead><tbody>
-          <tr class="tap" id="pgPaced"><td>Pacing</td>${chs.map((ch) => `<td class="v">${ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS)}%</td>`).join('')}</tr>
+          <tr class="tap" id="pgPaced"><td>Pacing</td>${chs.map((ch) => `<td class="v">${D ? `${Math.round(D.pct[ch])}%<br><small>since last visit</small>` : `${ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS)}%`}</td>`).join('')}</tr>
           ${[['sense', 'Sensing'], ['imp', 'Impedance'], ['thr', 'Threshold']].map(([k, n]) => `<tr class="tap" data-t="${k}"><td>${n}</td>${chs.map((ch) => `<td class="v" data-ch="${ch}">${cell(ch, k)}</td>`).join('')}</tr>`).join('')}
         </tbody></table><p class="tapnote">Tap a value to begin testing</p>
         <div class="sect">Episodes</div>
@@ -551,9 +570,14 @@
       const col = { A: '#5aa2ff', V: '#ff6b6b' }, today = (ch, k) => st.tests[ch] && st.tests[ch][k] ? st.tests[ch][k].v : null;
       let adm = '';
       if (Ld && Ld.adm) adm = `<div class="box"><h3>AAI-DDD</h3><div class="kv"><span>Now in</span><span>${Ld.adm.sub}</span><span>Switches to DDD</span><span>${Ld.adm.toDDD}</span><span>Time in DDD</span><span>${pc(Ld.adm.inDDD, Math.max(1, Ld.t - (st.session ? 0 : 0)))}%</span>${Ld.adm.nextCheck !== null ? `<span>Next conduction check</span><span>in ${dur(Ld.adm.nextCheck - Ld.t)}</span>` : ''}</div></div>`;
-      B.innerHTML = `<div class="box"><h3>Pacing<em>this simulation</em></h3><div class="bars">${bars}</div></div>${adm}
-        ${chs.map((ch) => `<div class="box"><h3>${CHN[ch]} rate histogram<em>this simulation</em></h3>${histSvg(st.hist[ch], col[ch], CHN[ch])}</div>`).join('')}
-        <div class="box"><h3>Mode switch</h3><div class="kv"><span>Episodes</span><span>${st.eps.filter((e) => e.type === 'ms').length}</span><span>Time in mode switch (AF burden)</span><span>${Ld ? (Ld.burden * 100).toFixed(1) : '0.0'}%</span></div></div>
+      const D = diag(), barsOf = (p) => chs.map((ch) => `<div><span>${ch === 'A' ? 'A' : 'RV'}</span><i style="width:${p[ch]}%;background:${col[ch]}"></i><span>${p[ch]}%</span></div>`).join('');
+      const past = D ? `<div class="sect" style="margin-top:0">Since last visit<em> · ${D.days} days</em></div>
+        <div class="box"><h3>Pacing<em>since last visit</em></h3><div class="bars">${barsOf(D.pct)}</div></div>
+        ${chs.map((ch) => `<div class="box"><h3>${CHN[ch]} rate histogram<em>since last visit</em></h3>${histSvg(D.hist[ch], col[ch], CHN[ch])}</div>`).join('')}
+        <div class="sect">Today</div>` : '';
+      B.innerHTML = `${past}<div class="box"><h3>Pacing<em>${D ? 'today' : 'this simulation'}</em></h3><div class="bars">${bars}</div></div>${adm}
+        ${chs.map((ch) => `<div class="box"><h3>${CHN[ch]} rate histogram<em>${D ? 'today' : 'this simulation'}</em></h3>${histSvg(st.hist[ch], col[ch], CHN[ch])}</div>`).join('')}
+        <div class="box"><h3>Mode switch</h3><div class="kv"><span>Episodes</span><span>${st.eps.filter((e) => e.type === 'ms').length}</span><span>Time in mode switch (AF burden)</span><span>${D ? D.burden.toFixed(1) + '% since last visit' : (Ld ? (Ld.burden * 100).toFixed(1) : '0.0') + '%'}</span></div></div>
         <div class="sect">Trends since implant</div>
         <div class="box"><h3>Battery voltage</h3>${trendSvg([{ v: T.batt, col: '#3fbf7f', today: batt().volts }], 'V', 2, { label: 'Battery voltage' })}</div>
         <div class="box"><h3>Battery impedance<em>Ω</em></h3>${trendSvg([{ v: T.bimp, col: '#3fbf7f' }], 'Ω', 0, { label: 'Battery impedance' })}</div>
@@ -744,7 +768,7 @@
       if (S.k === 'eps') {
         const E = st.eps.filter((e) => e.type === S.type);
         B.innerHTML = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0">${names[S.type]}</div>
-          <table><tbody>${E.slice().reverse().map((e) => `<tr class="${e.strip ? 'tap' : ''}" data-i="${st.eps.indexOf(e)}"><td>${dur(tDev - e.t)} ago${!e.seen ? '<span class="new">new</span>' : ''}<br><small>${e.end ? dur(e.end - e.t) : 'ongoing'}${e.max ? ' · max ' + Math.round(e.max) + '/min' : ''}</small></td><td class="v">${e.strip ? 'EGM' : '<small>recording</small>'}</td></tr>`).join('')}</tbody></table>`;
+          <table><tbody>${E.slice().reverse().map((e) => `<tr class="${e.strip ? 'tap' : ''}" data-i="${st.eps.indexOf(e)}"><td>${e.past ? agoTxt(e.ago) : dur(tDev - e.t) + ' ago'}${!e.seen ? '<span class="new">new</span>' : ''}<br><small>${e.past || e.end ? dur(epLen(e)) : 'ongoing'}${e.max ? ' · max ' + Math.round(e.max) + '/min' : ''}</small></td><td class="v">${e.strip ? 'EGM' : '<small>recording</small>'}</td></tr>`).join('')}</tbody></table>`;
         for (const e of E) e.seen = true;   // (reviewed: the Summary's "new" goes; this visit's list keeps its tags)
         B.querySelectorAll('tr.tap').forEach((r) => { r.onclick = () => { st.sub = { k: 'ep', i: +r.dataset.i, type: S.type }; render(); }; });
       } else {
@@ -802,7 +826,7 @@
       line('ECG Studio · pacemaker follow-up (simulated)', '700 36px sans-serif', '#1d2a36', 48);
       line(`${d.name} pacemaker · ${new Date().toLocaleString()}`, '400 22px sans-serif', '#56636f', 50);
       line('Device', '700 26px sans-serif', '#c2304f', 38);
-      kv('Mode', V.mode + (Ld && Ld.adm ? ` (in ${Ld.adm.sub})` : '')); kv('Rates', `${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min`); kv('Battery', `${batt().years} years, ${batt().volts.toFixed(2)} V`);
+      kv('Mode', V.mode + (Ld && Ld.adm ? ` (in ${Ld.adm.sub})` : '')); kv('Rates', `${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min`); kv('Battery', `${batt().eri ? 'ERI (elective replacement)' : batt().years + ' years'}, ${batt().volts.toFixed(2)} V`);
       kv('Pacing', chs.map((ch) => `${ch === 'A' ? 'A' : 'RV'} ${ch === 'A' ? Math.round(c.AP / Math.max(1, c.AP + c.AS) * 100) : Math.round(c.VP / Math.max(1, c.VP + c.VS) * 100)}%`).join('   '));
       if (d.leads.A) kv('AF burden (mode switch)', `${Ld ? (Ld.burden * 100).toFixed(1) : '0.0'}%`);
       y += 10; line('Leads', '700 26px sans-serif', '#c2304f', 38);

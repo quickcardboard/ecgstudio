@@ -244,7 +244,8 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 29: Training's main menu is three cards (ECG course, ECG training, Device clinic); ECG training has its own screen.
 - Round 30: a threshold test's output steps no longer drop a ventricular pulse; Report a problem in the clinic's ⋯ menu.
 - Round 31: symptoms under 40/min over 10 s; AAI atrial test in CHB penalised; tests start at the programmed output and mode; paced/sensed histograms.
-- Step 2: diagnostics history seeded from the case (episodes, histograms, trends); atrial high-rate episodes, battery at ERI.
+- Step 2 (done, round 32): the device's memory since the last visit (counters, paced/sensed histograms, AF burden, stored
+  episodes with recorded EGMs); cases ahre, eri, battDrop.
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

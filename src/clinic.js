@@ -38,6 +38,7 @@
     vOver: 'Ventricular oversensing',
     ahre: 'Atrial high-rate episodes',
     eri: 'Battery at elective replacement (ERI)',
+    battDrop: 'Battery draining faster than expected',
     fracture: 'RV lead conductor fracture',
     chrono: 'Chronotropic incompetence',
   };
@@ -67,6 +68,36 @@
     const volts = Math.round((3.12 - 0.012 * months / 12 - 0.02 * r()) * 100) / 100;
     return { set: { years: Math.max(4, Math.round((12.5 - months / 12 + (r() - 0.5)) * 2) / 2), volts }, last: Math.round((volts + step(r, 0, 0.02, 0.01)) * 100) / 100 };
   }
+  // the device's memory since the last visit (step 2, the author 2026-12-16): pacing counters, rate histograms (paced and
+  // sensed), AF burden and the stored episodes, as the device would have counted them. o: { days, lower, sinus: [lo, hi]
+  // (the patient's own atrial rates), aPaced, vPaced (fractions outside AF), af: { n, chb, long } (episodes) }
+  const HBIN = (x) => Math.max(0, Math.min(17, Math.floor((x - 30) / 10)));
+  function diagFor(r, o) {
+    const z = () => new Array(18).fill(0), H = { A: { p: z(), s: z() }, V: { p: z(), s: z() } }, lr = o.lower || 60, DAY = 86400000;
+    // AF episodes first (their total time is the burden): one long, the rest short; an atrial rate of 300–420/min
+    const eps = [];
+    if (o.af) {
+      for (let i = 0; i < o.af.n; i++) {
+        const len = i === 0 ? step(r, o.af.long[0], o.af.long[1], 60) * 1000 : step(r, 20, 1800, 10) * 1000, ago = step(r, 1, Math.max(2, o.days - 1), 1), max = step(r, 300, 420, 5);
+        eps.push({ type: 'ahr', ago, len, max, clip: { kind: o.af.chb ? 'af-chb' : 'af-av', i } });
+        if (len >= 8000) eps.push({ type: 'ms', ago, len: Math.max(1000, len - step(r, 3, 6, 1) * 1000), clip: { kind: o.af.chb ? 'af-chb' : 'af-av', i } });
+      }
+      eps.sort((a, b) => b.ago - a.ago);
+    }
+    const afMs = eps.filter((e) => e.type === 'ahr').reduce((a, e) => a + e.len, 0), burden = Math.min(0.5, afMs / (o.days * DAY));
+    const add = (h, x, w) => { h[HBIN(x)] += w; };
+    const tAP = o.aPaced * (1 - burden), tS = (1 - o.aPaced) * (1 - burden), [lo, hi] = o.sinus, k = [];
+    for (let x = lo; x <= hi; x += 2) k.push([x, Math.exp(-Math.pow((x - (lo + (hi - lo) * 0.35)) / ((hi - lo) * 0.35), 2))]);
+    const kn = k.reduce((a, b) => a + b[1], 0);
+    // events = time × rate; the ventricles follow (tracked, conducted or paced at the lower rate)
+    add(H.A.p, lr, tAP * lr); const vAt = (x, w) => { add(H.V.p, x, w * o.vPaced); add(H.V.s, x, w * (1 - o.vPaced)); };
+    vAt(lr, tAP * lr);
+    for (const [x, w] of k) { add(H.A.s, x, tS * w / kn * x); vAt(x, tS * w / kn * x); }
+    if (burden) { add(H.A.s, 400, burden * 400); if (o.af.chb) add(H.V.p, lr, burden * lr); else for (let x = 80; x <= 140; x += 10) add(H.V.s, x, burden * x / 7); }
+    for (const ch of ['A', 'V']) { const n = H[ch].p.concat(H[ch].s).reduce((a, b) => a + b, 0); for (const q of ['p', 's']) H[ch][q] = H[ch][q].map((v) => Math.round(v / n * 1000) / 10); }
+    const pc = (ch) => Math.round(H[ch].p.reduce((a, b) => a + b, 0) * 10) / 10;
+    return { days: o.days, pct: { A: pc('A'), V: pc('V') }, hist: H, burden: Math.round(burden * 1000) / 10, eps };
+  }
   const CASES = [
     {
       id: 'routine', level: 1, name: 'Routine follow-up',
@@ -78,7 +109,8 @@
           heart: { rate: step(r, 64, 82, 2), blocks: { AVN: 'complete' }, esc: { j, v: dep ? 0 : 30 } },
           set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
-            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) } } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [56, 120], aPaced: step(r, 0.02, 0.12, 0.01), vPaced: 0.998 }) } },
           findings: { ok: ['normal'].concat(dep ? ['depend'] : []) }, steps: { ok: ['fu12'], neutral: ['remote'] },
           truth: `Complete heart block, ${dep ? 'with no escape rhythm: pacing dependent' : `with a junctional escape at ${j}/min`}. Leads normal (thresholds A ${thrA.toFixed(2)} V, RV ${thrV.toFixed(2)} V at 0.4 ms). Nothing needed changing.`,
           goal: (f) => goalAvBlock(f),
@@ -96,7 +128,8 @@
           heart: { rate: step(r, 64, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 48, 2), v: 30 } },
           set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
-            history: { label: 'at implant', batt: bat.last, thr: { A: thrA, V: last }, imp: { A: impA + 40, V: impV + 60 } } },
+            history: { label: 'at implant', batt: bat.last, thr: { A: thrA, V: last }, imp: { A: impA + 40, V: impV + 60 },
+              diag: diagFor(r, { days: step(r, 56, 66, 1), sinus: [56, 118], aPaced: step(r, 0.02, 0.1, 0.01), vPaced: 0.998 }) } },
           findings: { ok: ['rvThr'] }, steps: { ok: ['fu3'], neutral: ['cxr', 'remote'] },
           truth: `The RV threshold rose from ${last.toFixed(2)} V at implant to ${thrV.toFixed(2)} V at 0.4 ms, so the programmed ${out.v} V left less than a 2× safety margin. Raise the RV output (or the pulse width) to at least twice the threshold, and recheck soon: a rise in the first weeks can be lead maturation or a micro-dislodgement.`,
           goal: (f) => {
@@ -116,7 +149,8 @@
           heart: { rate: step(r, 40, 52, 2), blocks: first ? { AVN: 'first' } : {}, esc: null },
           set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, pav: 180, sav: 150, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
-            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + 20, V: impV + 20 } } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + 20, V: impV + 20 },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [42, 96], aPaced: step(r, 0.72, 0.88, 0.01), vPaced: step(r, 0.86, 0.96, 0.01) }) } },
           findings: { ok: ['rvPace'] }, steps: { ok: ['fu12'], neutral: ['remote', 'echo'] },
           truth: `Sinus bradycardia with intact AV conduction${first ? ' (first-degree AV block, but conducting)' : ''}. DDD with AV delays of 180/150 ms paced the RV on almost every beat, ahead of the patient's own conduction; long-term RV pacing can lower the ejection fraction. A mode that favours conduction (AAI-DDD) or AV delays long enough for the own QRS removes it.`,
           goal: (f, res) => {
@@ -140,7 +174,8 @@
           heart: { rate: step(r, 64, 80, 2), blocks: { AVN: 'complete' }, esc: { j, v: 30 } },
           set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
-            history: { label: 'at implant', batt: bat.last, thr: { A: thrA + 0.25, V: thrV + 0.25 }, imp: { A: impA + 80, V: impV + 90 } } },
+            history: { label: 'at implant', batt: bat.last, thr: { A: thrA + 0.25, V: thrV + 0.25 }, imp: { A: impA + 80, V: impV + 90 },
+              diag: diagFor(r, { days: step(r, 56, 66, 1), sinus: [56, 118], aPaced: step(r, 0.02, 0.1, 0.01), vPaced: 0.998 }) } },
           findings: { ok: ['highOut'] }, steps: { ok: ['fu12'], neutral: ['remote'] },
           truth: `The leads have matured (thresholds A ${thrA.toFixed(2)} V, RV ${thrV.toFixed(2)} V at 0.4 ms) but the outputs were still the implant values (A ${out.a} V, RV ${out.v} V), ${(out.a / thrA).toFixed(1)}× and ${(out.v / thrV).toFixed(1)}× the thresholds. At the first check the outputs come down to about 2–3× the threshold: the same safety, a longer battery life.`,
           goal: (f) => {
@@ -148,6 +183,68 @@
             const ms = ['A', 'V'].map((ch) => margin(f, ch)), hi = ms.some((m) => m > HIGH), lo = ms.some((m) => m < 2);
             const t = `A ${ms[0].toFixed(1)}×, RV ${ms[1].toFixed(1)}× the threshold`;
             return lo ? { ok: false, why: `Outputs now ${t}: below a 2× margin.` } : hi ? { ok: false, why: `Outputs left at ${t}: more than needed, the battery runs down sooner.` } : { ok: true, why: `Outputs now ${t}.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'ahre', level: 1, name: 'Atrial high-rate episodes',
+      make(r) {
+        const months = step(r, 14, 72, 1), bat = battery(r, months), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
+        const diag = diagFor(r, { days: step(r, 340, 390, 1), sinus: [56, 116], aPaced: step(r, 0.04, 0.15, 0.01), vPaced: 0.998, af: { n: step(r, 4, 9, 1), chb: true, long: [3 * 3600, 16 * 3600] } });
+        const ahr = diag.eps.filter((e) => e.type === 'ahr'), longest = Math.max(...ahr.map((e) => e.len));
+        return {
+          patient: { indication: 'Complete heart block', months, reason: 'Routine yearly check. Some palpitations in the last few months.' },
+          heart: { rate: step(r, 62, 78, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 48, 2), v: 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, modeSwitch: true, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['ahre'] }, steps: { ok: ['anticoag'], neutral: ['fu12', 'fu3', 'remote', 'holter'] },
+          truth: `Device-detected atrial fibrillation: ${ahr.length} atrial high-rate episodes since the last visit, the longest ${Math.round(longest / 3600000 * 10) / 10} h, AF burden ${diag.burden}%. The stored EGMs show AF (fast irregular atrial signals), and mode switch kept the ventricles from tracking it. Episodes lasting hours carry a stroke risk: tell the cardiologist so anticoagulation can be weighed (CHA₂DS₂-VASc). Nothing needed reprogramming.`,
+          goal: (f) => {
+            const g = goalAvBlock(f); if (!g.ok) return g;
+            return f.modeSwitch === false ? { ok: false, harm: true, why: 'Mode switch was turned off: in AF the device would pace the ventricles fast, tracking the atria.' } : { ok: true, why: 'Mode switch left on: in AF the device stops tracking the atria.' };
+          },
+        };
+      },
+    },
+    {
+      id: 'eri', level: 1, name: 'Battery at replacement',
+      make(r) {
+        const months = step(r, 102, 132, 1), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
+        const volts = step(r, 2.58, 2.63, 0.01), last = Math.round((volts + step(r, 0.1, 0.16, 0.01)) * 100) / 100, dep = r() < 0.5;
+        return {
+          patient: { indication: 'Complete heart block', months, reason: 'Routine check. Feels well.' },
+          heart: { rate: step(r, 62, 78, 2), blocks: { AVN: 'complete' }, esc: { j: dep ? 0 : step(r, 38, 46, 2), v: dep ? 0 : 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: { years: 0.25, volts, eri: true },
+            leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 170, 200, 1), sinus: [56, 112], aPaced: step(r, 0.05, 0.2, 0.01), vPaced: 0.998 }) } },
+          findings: { ok: ['eri'].concat(dep ? ['depend'] : []) }, steps: { ok: ['replace'], neutral: ['remote', 'fu3'] },
+          truth: `The battery has reached its elective replacement indicator: ${volts.toFixed(2)} V, down from ${last.toFixed(2)} V at the last visit, about 3 months left${dep ? '; the patient is pacing dependent, so the replacement is booked soon' : ''}. Book a generator replacement; the leads are fine and stay.`,
+          goal: (f) => goalAvBlock(f),
+        };
+      },
+    },
+    {
+      id: 'battDrop', level: 1, name: 'Battery draining fast',
+      make(r) {
+        const months = step(r, 30, 60, 1), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
+        const volts = step(r, 2.78, 2.84, 0.01), last = Math.round((volts + step(r, 0.12, 0.18, 0.01)) * 100) / 100, out = { a: outFor(r, 'A', thrA), v: 5 };
+        const oldThr = step(r, 2, 2.75, 0.25);
+        return {
+          patient: { indication: 'Complete heart block', months, reason: 'Routine yearly check. Feels well.' },
+          heart: { rate: step(r, 62, 78, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 48, 2), v: 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 1 }, battery: { years: 2.5, volts },
+            leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: last, thr: { A: thrA, V: thrV + 0.25 }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [56, 116], aPaced: step(r, 0.03, 0.12, 0.01), vPaced: 0.998 }) } },
+          findings: { ok: ['battDrop', 'highOut'] }, steps: { ok: ['fu3'], neutral: ['remote'] },
+          truth: `The battery fell from ${last.toFixed(2)} to ${volts.toFixed(2)} V in a year, faster than expected: the RV output was still 5.0 V at 1.0 ms, set when the RV threshold was ${oldThr.toFixed(2)} V, though it has since settled to ${thrV.toFixed(2)} V. Bring the RV output down to 2–3× the threshold (a 0.4 ms pulse is the most efficient) and recheck the battery in 3 months.`,
+          goal: (f) => {
+            const g = goalAvBlock(f); if (!g.ok) return g;
+            const m = margin(f, 'V');
+            return m < 2 ? { ok: false, why: `RV output now ${m.toFixed(1)}× the threshold: below a 2× margin.` } : m > HIGH ? { ok: false, why: `RV output left at ${m.toFixed(1)}× the threshold (${f.vOutput.volts} V at ${f.vOutput.pw} ms): it keeps draining the battery.` } : { ok: true, why: `RV output now ${m.toFixed(1)}× the threshold (${f.vOutput.volts} V at ${f.vOutput.pw} ms).` };
           },
         };
       },

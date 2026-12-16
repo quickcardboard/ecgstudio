@@ -5252,6 +5252,30 @@ marked wrong though the atrial output could come down to 1.5 V.
 - Checked: the report's patient replayed (status log empty at 46/min, the AAI test recorded); scripted visits routine,
   rvThr, rvPace, highOut 100/100; devicecheck 15/15; parse check 0.
 
+## claude/pacemaker round 32: Device clinic step 2, the device's memory since the last visit (2026-12-16)
+
+The author: build step 2 (diagnostics history) before the setting scenarios.
+- `src/clinic.js` `diagFor(r, o)`: each case's `set.history.diag`, what the device counted since the last visit: days,
+  pacing % (A, RV), rate histograms (paced and sensed, by events: time × rate; the ventricles tracked, conducted or paced at
+  the lower rate; AF at the top bin, in mode switch paced at the lower rate in complete heart block), AF burden, and the stored
+  episodes (AHR, and a mode switch for each one 8 s or longer: one long, the rest 20 s–30 min). Added to the four cases
+  (routine and highOut/rvThr ~99.8% RV paced; rvPace 72–88% A, 86–96% RV paced).
+- New cases (level 1): **ahre** "Atrial high-rate episodes" (complete heart block, 4–9 AF episodes, the longest 3–16 h; key:
+  the finding, discuss anticoagulation; mode switch must stay on); **eri** "Battery at replacement" (2.58–2.63 V, 0.10–0.16 V
+  down since the last visit, about 3 months left, Summary shows ERI; key: book a replacement, plus pacing dependent when
+  there is no escape); **battDrop** "Battery draining fast" (2.78–2.84 V, 0.12–0.18 V down in a year; RV output left at
+  5.0 V at 1.0 ms from an old high threshold; key: the finding and outputs higher than needed, recheck in 3 months; goal: the
+  RV output at 2–4× the threshold). New finding `battDrop`.
+- Stored episode EGMs: `tools/clinic_episodes.js` records them on the app's heart with `src/device.js` (DDD 60/130, mode
+  switch on; AF onset, with intact AV conduction and in complete heart block, two seeds each; the AHR onset window and the
+  mode switch window, 6 s with the onset at 2 s) → `src/clinic_episodes.json` (378 KB), inlined by the build
+  (`/*__EPISODES__*/`, `#clinic-episodes`). Recording one live would take about 6 s of simulation on a desktop.
+- `src/programmer.js`: the stored episodes join today's (dated, "N days ago", their EGM); the Summary shows pacing % and AF
+  burden since the last visit; Diagnostics opens with "Since last visit · N days" (pacing, histograms) above today's; a
+  battery at ERI shows "ERI" (Summary, report).
+- Checked: scripted visits ahre, eri, battDrop, routine, rvPace 100/100; screenshots (Pixel 7) of the AHR list and EGM,
+  the mode switch EGM, Diagnostics; devicecheck 15/15; parse check 0.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
