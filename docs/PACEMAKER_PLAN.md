@@ -248,6 +248,9 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
   episodes with recorded EGMs); cases ahre, eri, battDrop.
 - Round 33: trends from implant to today (battery impedance follows the voltage); episode review: three EGMs per type
   (longest, fastest, most recent), the rest a list, Report ticks, scored (10 points).
+- Round 34: cases lowRate, raThr, aUnder, msOff, permAF, msRate (13 cases); never the last two cases again; three EGMs
+  per kind; episode list with EGMs opening in place; threshold test fits a phone screen. Later: PMT (retrograde
+  conduction, PVARP), upper rate and rate response (walk test), ventricular oversensing.
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

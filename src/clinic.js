@@ -41,6 +41,10 @@
     battDrop: 'Battery draining faster than expected',
     fracture: 'RV lead conductor fracture',
     chrono: 'Chronotropic incompetence',
+    lowRate: 'Lower rate higher than needed',
+    msOff: 'Mode switch turned off',
+    permAF: 'Permanent atrial fibrillation',
+    atTrack: 'Atrial tachycardia tracked to the upper rate',
   };
   const STEPS = {
     fu12: 'Routine follow-up in 12 months',
@@ -85,7 +89,7 @@
       }
       eps.sort((a, b) => b.ago - a.ago);
     }
-    const afMs = eps.filter((e) => e.type === 'ahr').reduce((a, e) => a + e.len, 0), burden = Math.min(0.5, afMs / (o.days * DAY));
+    const afMs = eps.filter((e) => e.type === 'ahr').reduce((a, e) => a + e.len, 0), burden = o.af && o.af.perm ? 1 : Math.min(0.5, afMs / (o.days * DAY));
     const add = (h, x, w) => { h[HBIN(x)] += w; };
     const tAP = o.aPaced * (1 - burden), tS = (1 - o.aPaced) * (1 - burden), [lo, hi] = o.sinus, k = [];
     for (let x = lo; x <= hi; x += 2) k.push([x, Math.exp(-Math.pow((x - (lo + (hi - lo) * 0.35)) / ((hi - lo) * 0.35), 2))]);
@@ -94,7 +98,11 @@
     add(H.A.p, lr, tAP * lr); const vAt = (x, w) => { add(H.V.p, x, w * o.vPaced); add(H.V.s, x, w * (1 - o.vPaced)); };
     vAt(lr, tAP * lr);
     for (const [x, w] of k) { add(H.A.s, x, tS * w / kn * x); vAt(x, tS * w / kn * x); }
-    if (burden) { add(H.A.s, 400, burden * 400); if (o.af.chb) add(H.V.p, lr, burden * lr); else for (let x = 80; x <= 140; x += 10) add(H.V.s, x, burden * x / 7); }
+    // (AF: in complete heart block the ventricles paced at the lower rate after the mode switch, or at the upper rate
+    // tracking it with mode switch off (o.af.track); with AV conduction, conducted at 80–140)
+    if (burden) { add(H.A.s, 400, burden * 400); if (o.af.track) add(H.V.p, o.af.track, burden * o.af.track); else if (o.af.chb) add(H.V.p, lr, burden * lr); else for (let x = 80; x <= 140; x += 10) add(H.V.s, x, burden * x / 7); }
+    // (an atrial tachycardia below the AHR rate: sensed, tracked to the upper rate, o.at = { rate, frac, upper })
+    if (o.at) { for (const ch of ['A', 'V']) for (const q of ['p', 's']) H[ch][q] = H[ch][q].map((v) => v * (1 - o.at.frac)); add(H.A.s, o.at.rate, o.at.frac * o.at.rate); add(H.V.p, o.at.upper, o.at.frac * o.at.upper); }
     for (const ch of ['A', 'V']) { const n = H[ch].p.concat(H[ch].s).reduce((a, b) => a + b, 0); for (const q of ['p', 's']) H[ch][q] = H[ch][q].map((v) => Math.round(v / n * 1000) / 10); }
     const pc = (ch) => Math.round(H[ch].p.reduce((a, b) => a + b, 0) * 10) / 10;
     return { days: o.days, pct: { A: pc('A'), V: pc('V') }, hist: H, burden: Math.round(burden * 1000) / 10, eps };
@@ -250,6 +258,148 @@
         };
       },
     },
+    // ---- round 33 (the author, 2026-12-16: cases that each need one setting changed). Intact AV conduction conducts a paced
+    // beat back to the atria about 270 ms later on this heart: PVARP 300 keeps that retrograde P from being tracked (a
+    // pacemaker-mediated tachycardia) when an atrial pulse fails to capture
+    {
+      id: 'lowRate', level: 1, name: 'Lower rate set too high',
+      make(r) {
+        const months = step(r, 18, 60, 1), bat = battery(r, months), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
+        const lr = pick(r, [75, 80]), own = step(r, 52, 60, 2);
+        return {
+          patient: { indication: 'Sick sinus syndrome (symptomatic sinus bradycardia)', months, reason: `Routine check. The lower rate was raised to ${lr}/min last year for tiredness, later found to be anaemia (now treated). Now feels the heart beating steadily fast at night and cannot sleep.` },
+          heart: { rate: own, blocks: {}, esc: null },
+          set: { mode: 'DDD', lowerRate: lr, upperTrackRate: 130, pav: 250, sav: 220, pvarp: 300, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), lower: lr, sinus: [lr, 118], aPaced: step(r, 0.9, 0.97, 0.01), vPaced: step(r, 0.02, 0.06, 0.01) }) } },
+          findings: { ok: ['lowRate'] }, steps: { ok: ['fu12'], neutral: ['remote'] },
+          truth: `Sinus node dysfunction with the patient's own rate about ${own}/min at rest and intact AV conduction. The lower rate of ${lr}/min, set for a problem that turned out not to be the heart, paced the atria almost all the time, day and night (the atrial histogram is one tall paced bar at ${lr}/min). Back to 50–60/min: the pacemaker only steps in when the own rate drops.`,
+          goal: (f) => {
+            const m = baseMode(f.mode);
+            if (m === 'VVI' || m === 'VOO') return { ok: false, why: `${f.mode} gives up the atrial pacing this patient's sinus node needs, and AV synchrony.` };
+            return f.lowerRate <= 65 && f.lowerRate >= 50 ? { ok: true, why: `Lower rate now ${f.lowerRate}/min.` } : f.lowerRate < 50 ? { ok: false, why: `Lower rate ${f.lowerRate}/min: too low for a patient paced for symptomatic bradycardia.` } : { ok: false, why: `Lower rate left at ${f.lowerRate}/min: still pacing over the patient's own rhythm.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'raThr', level: 1, name: 'Atrial loss of capture',
+      make(r) {
+        const months = step(r, 6, 30, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
+        const aOut = step(r, 1.5, 2.25, 0.25), thrA = Math.round((aOut + step(r, 0.25, 0.75, 0.25)) * 100) / 100, last = step(r, 0.75, 1.25, 0.25), out = { v: outFor(r, 'V', thrV) };
+        return {
+          patient: { indication: 'Sick sinus syndrome (symptomatic sinus bradycardia)', months, reason: 'Tired for the last two months, short of breath on hills.' },
+          heart: { rate: step(r, 40, 48, 2), blocks: {}, esc: null },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, pav: 250, sav: 220, pvarp: 300, aOutput: { volts: aOut, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { A: last, V: thrV }, imp: { A: impA + step(r, -40, 0, 10), V: impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 150, 200, 1), sinus: [40, 96], aPaced: step(r, 0.82, 0.92, 0.01), vPaced: step(r, 0.55, 0.8, 0.01) }) } },
+          findings: { ok: ['raThr'] }, steps: { ok: ['fu3'], neutral: ['cxr', 'remote', 'revise'] },
+          truth: `The atrial threshold rose from ${last.toFixed(2)} V at the last visit to ${thrA.toFixed(2)} V at 0.4 ms, above the programmed ${aOut} V: the atrial pulses no longer captured (a spike with no P wave), so the ventricles were paced without the atria's kick, and RV pacing rose. Raise the atrial output (or the pulse width) to at least twice the threshold, and recheck in 3 months; a lead that keeps rising needs revision.`,
+          goal: (f) => {
+            const m = baseMode(f.mode);
+            if (!/^(DDD|AAI-DDD|DDI|AAI)$/.test(m)) return { ok: false, why: `${f.mode} does not pace the atria: this patient's own sinus rate is about 40–48/min.` };
+            const g = margin(f, 'A'); return g >= 2 ? { ok: true, why: `Atrial output now ${g.toFixed(1)}× the threshold.` } : g >= 1 ? { ok: false, why: `Atrial output only ${g.toFixed(1)}× the threshold: it should be at least 2×.` } : { ok: false, harm: true, why: `Atrial output still below the threshold (${f.aOutput.volts} V at ${f.aOutput.pw} ms): no atrial capture.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'aUnder', level: 1, name: 'Small P waves',
+      make(r) {
+        const months = step(r, 14, 72, 1), bat = battery(r, months), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
+        // (the P wave as the device measures it on this heart, about 2.1 mV at a gain of 1: src/device.js sample())
+        const p = step(r, 0.5, 0.7, 0.05), aSens = pick(r, [0.75, 1.0]);
+        return {
+          patient: { indication: 'Complete heart block', months, reason: 'Routine check. Feels a thumping in the neck at times.' },
+          heart: { rate: step(r, 66, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 48, 2), v: 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aSens, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: thrA, impedance: impA, gain: p / 2.11 }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) }, amp: { A: p, A0: step(r, 1.4, 2.2, 0.1) },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [60, 110], aPaced: step(r, 0.55, 0.8, 0.01), vPaced: 0.998 }) } },
+          findings: { ok: ['aUnder'] }, steps: { ok: ['fu12'], neutral: ['fu3', 'remote'] },
+          pAmp: p,
+          truth: `The P waves are small (about ${p.toFixed(1)} mV) and the atrial sensitivity was ${aSens} mV, so most were not sensed: the device paced the atria at the lower rate over the patient's own faster rhythm, and the ventricles followed the pacemaker, not the sinus node (AV synchrony lost, felt as a thump in the neck when atria and ventricles contract together). Set the atrial sensitivity to half the P wave or below (here ${p / 2 >= 0.3 ? '0.3' : '0.25'} mV or more sensitive).`,
+          goal: (f) => {
+            const g = goalAvBlock(f); if (!g.ok) return g;
+            if (!/^(DDD|VDD|AAI-DDD|DDI)$/.test(baseMode(f.mode))) return g;
+            return f.aSens <= p / 2 + 0.01 ? { ok: true, why: `Atrial sensitivity ${f.aSens} mV: a P wave of about ${p.toFixed(1)} mV is sensed with a 2× margin.` } : f.aSens < p ? { ok: false, why: `Atrial sensitivity ${f.aSens} mV senses a ${p.toFixed(1)} mV P wave, but with less than a 2× margin.` } : { ok: false, why: `Atrial sensitivity left at ${f.aSens} mV: the ${p.toFixed(1)} mV P waves are still not sensed.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'msOff', level: 1, name: 'Fast pacing in AF',
+      make(r) {
+        const months = step(r, 14, 60, 1), bat = battery(r, months), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
+        const diag = diagFor(r, { days: step(r, 170, 380, 1), sinus: [56, 112], aPaced: step(r, 0.04, 0.15, 0.01), vPaced: 0.998, af: { n: step(r, 3, 7, 1), chb: true, long: [1800, 4 * 3600], noMs: true, kind: 'af-chb-nos', track: 130 } });
+        return {
+          patient: { indication: 'Complete heart block', months, reason: 'Episodes of a racing, regular heartbeat lasting up to a few hours, with breathlessness.' },
+          heart: { rate: step(r, 62, 78, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 48, 2), v: 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, modeSwitch: false, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['ahre', 'msOff'] }, steps: { ok: ['anticoag'], neutral: ['fu12', 'fu3', 'remote', 'holter'] },
+          truth: `Paroxysmal AF with mode switch turned off: in each episode the device tracked the fibrillating atria and paced the ventricles at the upper rate (130/min), the "racing, regular" heartbeat. The stored EGMs show AF in the atrium and VP at the upper rate. Turn mode switch on (the device then paces at the lower rate in AF, without tracking), and tell the cardiologist about the AF for anticoagulation.`,
+          goal: (f) => {
+            const g = goalAvBlock(f); if (!g.ok) return g;
+            const m = baseMode(f.mode);
+            if ((m === 'DDD' || m === 'VDD') && !f.modeSwitch) return { ok: false, why: 'Mode switch left off: the next AF episode is paced at the upper rate again.' };
+            return { ok: true, why: m === 'DDI' ? 'DDI never tracks the atria; DDD with mode switch would also keep AV synchrony in sinus rhythm.' : 'Mode switch on: in AF the device stops tracking the atria.' };
+          },
+        };
+      },
+    },
+    {
+      id: 'permAF', level: 1, name: 'Permanent AF',
+      make(r) {
+        const months = step(r, 36, 96, 1), bat = battery(r, months), thrA = step(r, 0.5, 1.25, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
+        const yrs = step(r, 1, 3, 1);
+        return {
+          patient: { indication: 'Complete heart block', months, reason: `Permanent atrial fibrillation for ${yrs} year${yrs > 1 ? 's' : ''}, on anticoagulation. Tired; breathless on stairs and walking uphill.` },
+          heart: { rhythm: 'af', blocks: { AVN: 'complete' }, esc: { j: step(r, 40, 46, 2), v: 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, modeSwitch: true, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [56, 100], aPaced: 0, vPaced: 0.998, af: { n: 0, chb: true, perm: true } }) } },
+          skip: ['thrA'],
+          findings: { ok: ['permAF'], neutral: ['chrono', 'ahre'] }, steps: { ok: ['fu12'], neutral: ['remote', 'echo'] },
+          truth: `Permanent AF in complete heart block: the device has been in mode switch all the time (AF burden 100%), pacing the ventricles at 60/min whatever the patient does, so the rate never rises with exercise (tired, breathless on stairs). The atria will not be tracked again: program a non-tracking mode with rate response (VVIR, or DDIR) so the rate rises with activity.`,
+          goal: (f) => {
+            const m = baseMode(f.mode), rr = /R$|R-/.test(f.mode);
+            if (/^(AAI|AOO|AAI-DDD)$/.test(m)) return { ok: false, harm: true, why: `${f.mode} does not pace the ventricles reliably in AF with complete heart block.` };
+            if (!rr) return { ok: false, why: `${f.mode} without rate response keeps the rate at ${f.lowerRate}/min on exertion.` };
+            return /^(VVI|DDI)$/.test(m) ? { ok: true, why: `${f.mode}: no tracking of the AF, and the rate rises with activity.` } : { ok: true, why: `${f.mode} with mode switch: it works, but VVIR or DDIR is simpler when AF is permanent.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'msRate', level: 1, name: 'Tracked atrial tachycardia',
+      make(r) {
+        const months = step(r, 14, 60, 1), bat = battery(r, months), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
+        const at = step(r, 145, 160, 5), days = step(r, 60, 120, 1);
+        return {
+          patient: { indication: 'Complete heart block', months, reason: 'Palpitations on and off for a few weeks, a fast pulse now. No episodes were flagged on the remote check.' },
+          heart: { rate: at, rhythm: 'ectopic', blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 46, 2), v: 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, modeSwitch: true, modeSwitchRate: 170, ahrRate: 170, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days, sinus: [56, 112], aPaced: step(r, 0.03, 0.1, 0.01), vPaced: 0.998, at: { rate: at, frac: step(r, 0.15, 0.3, 0.01), upper: 130 } }) } },
+          findings: { ok: ['atTrack'], neutral: ['ahre'] }, steps: { ok: ['fu3'], neutral: ['holter', 'remote', 'anticoag'] },
+          atRate: at, skip: ['thrA'],
+          truth: `An atrial tachycardia at about ${at}/min, below the mode switch rate (170/min): the device tracked it, pacing the ventricles at the upper rate (130/min) with pacemaker Wenckebach. The AHR detection at 170/min missed it too, so nothing was flagged. Lower the mode switch rate (and the AHR rate) below the tachycardia, about ${at - 15}/min or less, so the device stops tracking it; recheck in 3 months and tell the cardiologist.`,
+          goal: (f) => {
+            const g = goalAvBlock(f); if (!g.ok) return g;
+            const m = baseMode(f.mode);
+            if (m === 'DDI') return { ok: true, why: 'DDI does not track the tachycardia; DDD with a lower mode switch rate also keeps AV synchrony in sinus rhythm.' };
+            if (!f.modeSwitch) return { ok: false, why: 'Mode switch off: the tachycardia is tracked to the upper rate.' };
+            return f.modeSwitchRate <= at - 10 ? { ok: true, why: `Mode switch rate ${f.modeSwitchRate}/min, below the tachycardia (${at}/min).` } : { ok: false, why: `Mode switch rate left at ${f.modeSwitchRate}/min: the ${at}/min tachycardia is still tracked.` };
+          },
+        };
+      },
+    },
   ];
   const baseMode = (m) => String(m || '').replace(/R$/, '').replace(/R-/, '-');
   const PACES = { AOO: 'A', AAI: 'A', VOO: 'V', VVI: 'V', VDD: 'V', DOO: 'AV', DDI: 'AV', DDD: 'AV', 'AAI-DDD': 'AV' };
@@ -281,9 +431,11 @@
     const add = (name, pts, max, ok, why) => items.push({ name, pts: Math.round(pts * 10) / 10, max, ok, why });
     // the tests (25)
     const tests = dual ? [['sense', 'Sensing test', 6], ['imp', 'Impedance test', 5], ['thrA', 'Atrial threshold test', 7], ['thrV', 'RV threshold test', 7]] : [['sense', 'Sensing test', 8], ['imp', 'Impedance test', 7], ['thrV', 'RV threshold test', 10]];
-    for (const [k, n, p] of tests) add(n, res.done[k] ? p : 0, p, !!res.done[k], res.done[k] ? 'Done.' : 'Not done: every routine check measures it.');
+    // (an atrium in AF or a tachycardia cannot be paced to test its threshold: spec.skip = ['thrA'] takes it out of the score)
+    const skip = V.spec.skip || [];
+    for (const [k, n, p] of tests.filter(([k]) => !skip.includes(k))) add(n, res.done[k] ? p : 0, p, !!res.done[k], res.done[k] ? 'Done.' : 'Not done: every routine check measures it.');
     // thresholds measured (10): within one step above the true one, at the pulse width tested
-    const chs = dual ? ['A', 'V'] : ['V'];
+    const chs = (dual ? ['A', 'V'] : ['V']).filter((ch) => !skip.includes('thr' + ch));
     for (const ch of chs) {
       const T = res.tests[ch] && res.tests[ch].thr, p = 10 / chs.length, name = `${ch === 'A' ? 'Atrial' : 'RV'} threshold measured`;
       if (!T) { add(name, 0, p, false, 'Not measured.'); continue; }
@@ -291,7 +443,7 @@
       add(name, ok ? p : 0, p, ok, `You found ${T.below ? 'below ' : ''}${T.v.toFixed(2)} V; the true threshold is ${tr.toFixed(2)} V at ${T.pw.toFixed(1)} ms.${ok ? '' : T.v < tr ? ' Too low: the first pulse that did not capture was missed.' : ''}`);
     }
     // safety margin (20) on each chamber the final mode paces; loss of capture costs 10 more
-    const paced = (PACES[baseMode(f.mode)] || 'V').split('').filter((ch) => dual || ch === 'V');
+    const paced = (PACES[baseMode(f.mode)] || 'V').split('').filter((ch) => (dual || ch === 'V') && !skip.includes('thr' + ch));
     let harm = 0;
     for (const ch of paced) {
       const o = ch === 'A' ? f.aOutput : f.vOutput, tr = thrAt(leadOf(ch), o.pw), m = o.volts / tr, p = 20 / paced.length;
@@ -475,7 +627,9 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   function newPatient() {
     // (?clinic&case=rvThr: one case, for previews and checks; &seed=N: the same patient again, as in a problem report)
     const q = new URLSearchParams(location.search), seed = (+q.get('seed') || (Date.now() ^ Math.floor(Math.random() * 1e9))) >>> 0, r = rng(seed);
-    const any = pick(r, CASES.filter((x) => x.level === 1)), c = CASES.find((x) => x.id === q.get('case')) || any, spec = c.make(r);
+    // (variety, the author 2026-12-16: not one of the last two cases seen)
+    const recent = store.visits.slice(-2).map((v) => v.id), pool = CASES.filter((x) => x.level === 1 && !recent.includes(x.id));
+    const any = pick(r, pool.length ? pool : CASES.filter((x) => x.level === 1)), c = CASES.find((x) => x.id === q.get('case')) || any, spec = c.make(r);
     spec.type = 'dual';
     if (spec.set.history) spec.set.history.months = spec.patient.months;   // (the trends' time axis: implant to today)
     const sex = r() < 0.5 ? 'woman' : 'man', age = step(r, 58, 88, 1);
@@ -533,7 +687,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
 
   function interrogate() {
     const L = A.learn, s = V.spec;
-    L.fresh(s.heart.rate); L.block(s.heart.blocks || null); L.escape(s.heart.esc || null);
+    // (a rhythm first: AF rebuilds the atria (fibrosis), so the blocks and escape rates go on after it)
+    L.fresh(s.heart.rate || 72); if (s.heart.rhythm) L.rhythm(s.heart.rhythm, {}); L.block(s.heart.blocks || null); L.escape(s.heart.esc || null);
     A.clinic.device({ type: s.type, set: s.set });
     V.mon = { t0: A.sim.t + 1500, level: 0, worst: 0, log: [], gap: 0 };   // (from 1.5 s in: the new heart's first beat)
     screen = 'visit'; root.hidden = true; document.body.classList.add('clinic-visit');

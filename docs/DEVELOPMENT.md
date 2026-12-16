@@ -5297,6 +5297,40 @@ tech ticks the ones that go in the report.
 - Checks: scripted visits (cl1, phone) 100/100 on ahre (6 of 6 EGMs opened, 4/4 report), eri and routine; devicecheck
   15/15.
 
+## claude/pacemaker round 34: six new clinic cases, new episode EGMs, episode list, threshold test layout (2026-12-16)
+
+The author asked for varied cases that each need one setting changed, new EGMs, an episode list with the EGMs closed at
+first (a small tracing icon; tap to open in place), and a threshold test screen that fits without scrolling.
+
+- New cases (src/clinic.js), all level 1:
+  - lowRate "Lower rate set too high": sinus node dysfunction, own rate 52-60, lower rate left at 75 or 80 -> 50-65.
+  - raThr "Atrial loss of capture": the atrial threshold rose above the programmed output (non-capture) -> atrial
+    output at least 2x. On this heart a paced beat conducts back to the atria about 270 ms later; with the default PVARP
+    250 a non-captured atrial pulse started a pacemaker-mediated tachycardia (~122/min), so the sinus-node cases with
+    intact conduction program PVARP 300 (a possible PMT case later).
+  - aUnder "Small P waves": the atrial lead's signal scaled down (`leadProps.atrium.gain`, src/device.js `sample()`),
+    P 0.5-0.7 mV against an atrial sensitivity of 0.75 or 1.0 -> 0.3 or 0.25 (half the P wave). The P-wave trend falls
+    from implant (`history.amp`). The sensing test now measures at the most sensitive setting (A 0.15 mV), as a
+    programmer measures the wave whatever the programmed sensitivity.
+  - msOff "Fast pacing in AF": paroxysmal AF with mode switch off, tracked at the upper rate; stored EGMs of a new kind
+    'af-chb-nos' -> mode switch on, anticoagulation. Finding "Mode switch turned off".
+  - permAF "Permanent AF": live AF in complete heart block, the device in mode switch all the time (burden 100%), paced
+    at 60 -> VVIR or DDIR. The atrial threshold test is not required (`spec.skip`).
+  - msRate "Tracked atrial tachycardia": a live ectopic atrial rhythm at 145-160/min below the mode switch and AHR rate
+    (170): tracked at 130 with pacemaker Wenckebach (3:2), nothing detected -> mode switch rate below the tachycardia.
+- Variety: a new patient is never one of the last two cases seen (when the case is not fixed by the link).
+- EGMs (tools/clinic_episodes.js): three recordings per kind (af-av, af-chb, af-chb-nos), so the three featured episodes
+  show different strips; lead II kept at 250 Hz. src/clinic_episodes.json 534 KB.
+- Episode list: one list per type, newest first, every EGM closed; the longest, fastest and most recent have a tracing
+  icon (grey once opened) and open their EGM in place, with the Report tick. Only EGMs stored before the first change
+  programmed are graded; a device stores no new episode while a test runs (temporary programming).
+- Threshold test: one header line (back, test name, "Tap where capture is lost" when picking), the settings as a
+  two-column grid of tiles, a shorter pick strip. Setup, run and pick each fit a Pixel 7 without scrolling (an iPhone SE
+  still scrolls: the live EGM takes most of its height).
+- A CSS clash fixed: the episode list's `.egm` label reused the live EGM panel's class name.
+- Checks: scripted visits (cl1) 100/100 on lowRate, raThr, aUnder, msOff, ahre, eri, routine; permAF and msRate 100 on
+  everything but EGM review timing in the script (episodes stored after it looked); devicecheck 15/15; parse check clean.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
