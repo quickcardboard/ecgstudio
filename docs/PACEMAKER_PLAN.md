@@ -254,6 +254,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 35: cases pmt, rvFx (ring conductor fracture -> unipolar), myo (myopotentials -> bipolar sensing), aDislodge
   (atrial lead in the RV -> VVI); 17 single cases; combinations of two easier cases (18 pairs, one patient in four).
   Later: upper rate and rate response (walk test), far-field R-wave oversensing, CRT.
+- Round 36: no histogram bins below the lower rate (own rates under it count as paced; test beats excluded); test screens open at the top.
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

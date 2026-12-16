@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-16 (41b71b2)">
+<meta name="version" content="2026-12-16 (41d10a1)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1033,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-16 (41b71b2).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-16 (41d10a1).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-16 (41b71b2).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-16 (41d10a1).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -6409,6 +6409,7 @@ THE SOFTWARE.
       const ch = /^A[SPR]$/.test(m.code) ? 'A' : /^V[SP]$/.test(m.code) ? 'V' : null; if (!ch) return;
       const p = st.lastEv[ch]; st.lastEv[ch] = m.t; if (p === null || m.t <= p) return;
       const r = 60000 / (m.t - p), i = Math.max(0, Math.min(17, Math.floor((r - 30) / 10)));
+      if (st.test && st.test.phase === 'run') return;   // (a test's temporary rates are not the patient's: kept out, as a device suspends its counters)
       st.hist[ch][/P$/.test(m.code) ? 'p' : 's'][i]++;   // (paced, or sensed: the patient's own rate)
     }
     // the rates now: the mean of the last 4 intervals of each chamber's events
@@ -6501,6 +6502,10 @@ THE SOFTWARE.
       else if (st.tab === 'Diagnostics') diagnostics(B, d, u);
       else parameters(B, d);
       const n = Object.keys(st.pend).length; $('pgBar').hidden = !n || !!st.sub; $('pgCount').textContent = `${n} ${n === 1 ? 'change' : 'changes'} waiting`;
+      // (the author, 2026-12-16: a test screen, and each of its phases, opens at the top)
+      const vk = st.sub && st.sub.k === 'test' && st.test ? `test:${st.test.kind}:${st.test.phase}` : null;
+      if (vk && vk !== st.viewKey) { $('pgBody').scrollTop = 0; requestAnimationFrame(() => { $('pgBody').scrollTop = 0; }); }
+      st.viewKey = vk;
     }
     function header() {
       const d = dev(); if (!d || !el) return;
@@ -14083,7 +14088,9 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     // events = time × rate; the ventricles follow (tracked, conducted or paced at the lower rate)
     add(H.A.p, lr, tAP * lr); const vAt = (x, w) => { add(H.V.p, x, w * o.vPaced); add(H.V.s, x, w * (1 - o.vPaced)); };
     vAt(lr, tAP * lr);
-    for (const [x, w] of k) { add(H.A.s, x, tS * w / kn * x); vAt(x, tS * w / kn * x); }
+    // (the author, 2026-12-16: nothing below the lower rate, which would mean the pacemaker failed: an own rate below it is
+    // paced at the lower rate)
+    for (const [x, w] of k) { const e = tS * w / kn; if (x < lr) { add(H.A.p, lr, e * lr); vAt(lr, e * lr); } else { add(H.A.s, x, e * x); vAt(x, e * x); } }
     // (AF: in complete heart block the ventricles paced at the lower rate after the mode switch, or at the upper rate
     // tracking it with mode switch off (o.af.track); with AV conduction, conducted at 80–140)
     if (burden) { add(H.A.s, 400, burden * 400); if (o.af.track) add(H.V.p, o.af.track, burden * o.af.track); else if (o.af.chb) add(H.V.p, lr, burden * lr); else for (let x = 80; x <= 140; x += 10) add(H.V.s, x, burden * x / 7); }

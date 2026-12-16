@@ -5366,6 +5366,19 @@ fracture, polarity), an atrial lead dislodged into the ventricle, and combinatio
 - Checks: scripted visits (cl1) 100/100 on pmt, rvFx, myo, aDislodge, eri+ahre, battDrop+aUnder, aUnder+myo; msRate+rvFx
   90 (the script reviewed the EGMs before the last ones were stored); routine, ahre, raThr unchanged; devicecheck 15/15.
 
+## claude/pacemaker round 36: no histogram bins below the lower rate, test screens open at the top (2026-12-16)
+
+The author: a histogram showing sensed or paced beats below the lower rate limit would mean pacemaker failure, and the
+test screens should open at the top of the page.
+
+- Histograms (`src/clinic.js` `diagFor`): an own atrial or ventricular rate below the lower rate is counted as paced at
+  the lower rate (the device paces whenever the own rate falls under it). Beats counted while a test runs (a threshold or
+  sensing test changes the programming for seconds) are no longer added to the histogram (`src/programmer.js` `histo()`).
+  Checked across every case, 30 seeds each: no bin below the lower rate.
+- Test screens (`src/programmer.js` `render()`): opening a test, starting it, and its result or pick step now reset the
+  programmer's scroll to the top. Checked on a phone: threshold setup, run and pick, sensing setup, run and result all
+  at the top after scrolling the Summary down.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

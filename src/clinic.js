@@ -100,7 +100,9 @@
     // events = time × rate; the ventricles follow (tracked, conducted or paced at the lower rate)
     add(H.A.p, lr, tAP * lr); const vAt = (x, w) => { add(H.V.p, x, w * o.vPaced); add(H.V.s, x, w * (1 - o.vPaced)); };
     vAt(lr, tAP * lr);
-    for (const [x, w] of k) { add(H.A.s, x, tS * w / kn * x); vAt(x, tS * w / kn * x); }
+    // (the author, 2026-12-16: nothing below the lower rate, which would mean the pacemaker failed: an own rate below it is
+    // paced at the lower rate)
+    for (const [x, w] of k) { const e = tS * w / kn; if (x < lr) { add(H.A.p, lr, e * lr); vAt(lr, e * lr); } else { add(H.A.s, x, e * x); vAt(x, e * x); } }
     // (AF: in complete heart block the ventricles paced at the lower rate after the mode switch, or at the upper rate
     // tracking it with mode switch off (o.af.track); with AV conduction, conducted at 80–140)
     if (burden) { add(H.A.s, 400, burden * 400); if (o.af.track) add(H.V.p, o.af.track, burden * o.af.track); else if (o.af.chb) add(H.V.p, lr, burden * lr); else for (let x = 80; x <= 140; x += 10) add(H.V.s, x, burden * x / 7); }

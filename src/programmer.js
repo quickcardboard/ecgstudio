@@ -407,6 +407,7 @@
       const ch = /^A[SPR]$/.test(m.code) ? 'A' : /^V[SP]$/.test(m.code) ? 'V' : null; if (!ch) return;
       const p = st.lastEv[ch]; st.lastEv[ch] = m.t; if (p === null || m.t <= p) return;
       const r = 60000 / (m.t - p), i = Math.max(0, Math.min(17, Math.floor((r - 30) / 10)));
+      if (st.test && st.test.phase === 'run') return;   // (a test's temporary rates are not the patient's: kept out, as a device suspends its counters)
       st.hist[ch][/P$/.test(m.code) ? 'p' : 's'][i]++;   // (paced, or sensed: the patient's own rate)
     }
     // the rates now: the mean of the last 4 intervals of each chamber's events
@@ -499,6 +500,10 @@
       else if (st.tab === 'Diagnostics') diagnostics(B, d, u);
       else parameters(B, d);
       const n = Object.keys(st.pend).length; $('pgBar').hidden = !n || !!st.sub; $('pgCount').textContent = `${n} ${n === 1 ? 'change' : 'changes'} waiting`;
+      // (the author, 2026-12-16: a test screen, and each of its phases, opens at the top)
+      const vk = st.sub && st.sub.k === 'test' && st.test ? `test:${st.test.kind}:${st.test.phase}` : null;
+      if (vk && vk !== st.viewKey) { $('pgBody').scrollTop = 0; requestAnimationFrame(() => { $('pgBody').scrollTop = 0; }); }
+      st.viewKey = vk;
     }
     function header() {
       const d = dev(); if (!d || !el) return;
