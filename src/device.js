@@ -17,6 +17,7 @@
 (function (root) {
   // the author's nominal values (2026-12-14; docs/PACEMAKER_PLAN.md). arp (AAI) and the mode switch rate: proposed, not yet
   // confirmed by the author
+  const hn = (x) => { const v = Math.sin(x * 12.9898 + 78.233) * 43758.5453; return 2 * (v - Math.floor(v)) - 1; };   // (a hash noise, -1..1)
   const NOMINAL = {
     mode: 'DDD',
     lowerRate: 60, upperTrackRate: 130, upperSensorRate: 120,
@@ -93,7 +94,7 @@
     }
     // one EGM sample through the sense filter (1 kHz)
     sample(ch, t) {
-      const c = this.egm[ch]; c.ts = t; const x = this.S.egmSample(c.w, t) * (this.leads[ch === 'A' ? 'atrium' : 'ventricle'].gain || 1),   // (gain: a case's lead that picks up smaller signals, the Device clinic)
+      const c = this.egm[ch]; c.ts = t; const x = this.S.egmSample(c.w, t) * (this.leads[ch === 'A' ? 'atrium' : 'ventricle'].gain || 1) + this.noise(ch, t),   // (gain: a case's lead that picks up smaller signals, the Device clinic)
         a = 1 / (1 + 2 * Math.PI * FILTER.hp / 1000), b = 1 - Math.exp(-2 * Math.PI * FILTER.lp / 1000);
       const h1 = a * (c.h1 + x - c.raw), h2 = a * (c.h2 + h1 - c.h1);
       const ad = 1 / (1 + 2 * Math.PI * DISPLAY.hp / 1000), bd = 1 - Math.exp(-2 * Math.PI * DISPLAY.lp / 1000), dh = ad * (c.dh + x - c.raw);
@@ -125,8 +126,21 @@
     mark(t, code) { this.out.m.push({ t, code }); this.markers.push({ t, code }); if (this.markers.length > 400) this.markers.shift(); if (this.counters[code] !== undefined) this.counters[code]++; }
     // capture: the output above the lead's threshold at this pulse width (strength–duration: threshold × (1 + c/pw) relative
     // to 0.4 ms)
+    // (the Device clinic's lead problems) noise on a channel: a ring-conductor fracture (lead.ringFx, sensing bipolar:
+    // make-break spikes in short irregular bursts) and myopotentials (lead.myo, sensing unipolar: the pectoral muscle,
+    // longer bursts when the arm is used). Pseudo-random from the time, so a seed replays it.
+    noise(ch, t) {
+      const L = this.leads[ch === 'A' ? 'atrium' : 'ventricle']; if (!L.ringFx && !L.myo) return 0;
+      const uni = (ch === 'A' ? this.set.aPolarity : this.set.vPolarity) === 'unipolar';
+      const burst = (P, len, salt) => { const k = Math.floor(t / P), s0 = k * P + (0.5 + 0.5 * hn(k * 7.13 + salt)) * (P - len); return t >= s0 && t < s0 + len; };
+      if (L.ringFx && !uni && burst(L.ringFx.every || 3500, 140, 1.7)) return (L.ringFx.mv || 7) * hn(t * 1.31);
+      if (L.myo && uni && burst(L.myo.every || 7000, L.myo.len || 800, 3.1)) return (L.myo.mv || 6) * hn(t * 0.73) * (0.6 + 0.4 * Math.sin(t / 37));
+      return 0;
+    }
     captures(ch) {
       const L = this.leads[ch === 'A' ? 'atrium' : 'ventricle'], o = ch === 'A' ? this.set.aOutput : this.set.vOutput;
+      const pol = ch === 'A' ? this.set.aPacePolarity || this.set.aPolarity : this.set.vPacePolarity || this.set.vPolarity;
+      if (L.ringFx && pol !== 'unipolar' && hn(this.S.t * 0.917) > 0.1) return false;   // (a broken ring conductor: about half the bipolar pulses lost)
       return o.volts >= L.threshold * (1 + L.chronaxie / o.pw) / (1 + L.chronaxie / 0.4);
     }
     pace(ch, t) {

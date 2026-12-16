@@ -572,7 +572,7 @@
           if (hist && hist.imp && hist.imp[ch] != null) lead.impedance = hist.imp[ch];
           if (i > iLast) {   // (after the last visit: impedance drifts to today's; sensing around today's)
             const f = (x - tl) / Math.max(1e-6, mo - tl);
-            T.imp[ch].push(Math.round(lead.impedance + (now.impedance - lead.impedance) * f + (R() - 0.5) * 30));
+            T.imp[ch].push(now.ringFx && f > 0.62 ? Math.round((now.ringFx.imp || 3000) * (0.9 + 0.2 * R())) : Math.round(lead.impedance + (now.impedance - lead.impedance) * f + (R() - 0.5) * 30));   // (a fracture: a sudden jump)
             T.sense[ch].push(ampNow[ch] * fallAt(ch, x) * (0.9 + 0.2 * R())); continue;
           }
           if (i === iLast) { T.imp[ch].push(lead.impedance); T.thr[ch].push(lead.threshold); T.sense[ch].push(ampNow[ch] * fallAt(ch, x) * (0.95 + 0.1 * R())); continue; }
@@ -704,10 +704,16 @@
       }
       T.temp = t; api.temp(t); render();
     }
+    // a lead's pacing impedance now: a broken ring conductor (lead.ringFx, the Device clinic) reads very high when pacing
+    // bipolar, normal unipolar (tip to can)
+    function impNow(d, ch) {
+      const Ld = d.leads[LEADKEY[ch]], s = (L() && L().set) || d.cfg || {}, pol = ch === 'A' ? s.aPacePolarity || s.aPolarity : s.vPacePolarity || s.vPolarity;
+      return Ld.ringFx && pol !== 'unipolar' ? Ld.ringFx.imp || 3000 : Ld.impedance;
+    }
     function testStep(d) {
       const T = st.test, c = T.cfg, chs = testChs();
       if (T.kind === 'imp') {
-        if (tDev >= T.until) { const R = rng(Math.round(tDev)), per = {}; for (const ch of chs) per[ch] = { v: d.leads[LEADKEY[ch]].impedance + Math.round((R() - 0.5) * 24) }; finishTest(per); }
+        if (tDev >= T.until) { const R = rng(Math.round(tDev)), per = {}; for (const ch of chs) per[ch] = { v: impNow(d, ch) + Math.round((R() - 0.5) * 24) }; finishTest(per); }
         return;
       }
       if (T.kind === 'sense') {

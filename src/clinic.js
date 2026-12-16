@@ -45,6 +45,9 @@
     msOff: 'Mode switch turned off',
     permAF: 'Permanent atrial fibrillation',
     atTrack: 'Atrial tachycardia tracked to the upper rate',
+    pmt: 'Pacemaker-mediated tachycardia',
+    myo: 'Myopotential oversensing',
+    aDislodge: 'Atrial lead dislodged into the ventricle',
   };
   const STEPS = {
     fu12: 'Routine follow-up in 12 months',
@@ -400,7 +403,149 @@
         };
       },
     },
+    // ---- round 35 (the author, 2026-12-16): PMT, lead problems, polarity
+    {
+      id: 'pmt', level: 1, name: 'Pacemaker-mediated tachycardia',
+      make(r) {
+        const months = step(r, 6, 40, 1), bat = battery(r, months), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
+        const pvarp = pick(r, [200, 225]);
+        return {
+          patient: { indication: 'Sick sinus syndrome (symptomatic sinus bradycardia)', months, reason: 'Sudden runs of a fast, regular heartbeat that stop on their own. Has some extra beats (ectopics).' },
+          // (a premature ventricular beat every 15–25 s: conducted back to the atria about 230–260 ms later, it starts the loop)
+          heart: { rate: step(r, 48, 56, 2), blocks: {}, esc: null, pvcEvery: [15000, 25000] },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, pav: 250, sav: 220, pvarp, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 150, 380, 1), sinus: [48, 100], aPaced: step(r, 0.6, 0.85, 0.01), vPaced: step(r, 0.05, 0.12, 0.01), at: { rate: 125, frac: step(r, 0.02, 0.05, 0.01), upper: 125 } }) } },
+          findings: { ok: ['pmt'] }, steps: { ok: ['fu12'], neutral: ['remote', 'holter'] },
+          truth: `Pacemaker-mediated tachycardia. The AV node conducts backwards: a premature ventricular beat (or a paced one) sends a P wave back up to the atria about 230–260 ms later. With the PVARP at ${pvarp} ms that retrograde P was sensed, tracked, the ventricle paced, and the cycle repeated at about 125/min (an endless-loop tachycardia: AS then VP, over and over, with the AS falling a fixed time after each VP). Lengthen the PVARP beyond the retrograde time (about 300 ms) so the retrograde P falls inside it and is ignored.`,
+          goal: (f) => {
+            const m = baseMode(f.mode);
+            if (m === 'VVI' || m === 'VOO') return { ok: false, why: `${f.mode} gives up atrial pacing and AV synchrony in a patient paced for a slow sinus node.` };
+            if (m === 'DDI' || m === 'AAI') return { ok: true, why: `${f.mode} does not track the atria, so no loop; a longer PVARP in DDD keeps tracking for exercise.` };
+            return f.pvarp >= 280 && f.pvarp <= 400 ? { ok: true, why: `PVARP ${f.pvarp} ms: the retrograde P (about 230–260 ms after the ventricle) falls inside it.` } : f.pvarp > 400 ? { ok: false, why: `PVARP ${f.pvarp} ms stops the loop but limits tracking (2:1 block at a low rate).` } : { ok: false, why: `PVARP left at ${f.pvarp} ms: the retrograde P is still sensed and tracked.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'rvFx', level: 1, name: 'RV lead fracture',
+      make(r) {
+        const months = step(r, 30, 96, 1), bat = battery(r, months), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 760, 10);
+        const fx = step(r, 2400, 3800, 100);
+        return {
+          patient: { indication: 'Complete heart block', months, reason: 'Dizzy spells and a near-faint last week. Started weightlifting at the gym.' },
+          heart: { rate: step(r, 64, 78, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 40, 46, 2), v: 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV, ringFx: { imp: fx, every: step(r, 3000, 4500, 100) } } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [56, 112], aPaced: step(r, 0.03, 0.12, 0.01), vPaced: 0.97 }) } },
+          findings: { ok: ['fracture'] }, steps: { ok: ['revise'], neutral: ['cxr', 'fu3', 'remote'] },
+          truth: `The RV lead's ring conductor is broken: the bipolar pacing impedance jumped to about ${fx} Ω (it was ${impV} Ω), bipolar pulses were lost on and off, and make-break noise on the bipolar sensing channel was oversensed, holding back pacing (pauses until the escape rhythm). Tip to can (unipolar) still works: program the RV pacing and sensing unipolar as a bridge, and refer for lead revision.`,
+          goal: (f) => {
+            const g = goalAvBlock(f); if (!g.ok) return g;
+            const pp = f.vPacePolarity || f.vPolarity, sp = f.vPolarity;
+            if (pp === 'unipolar' && sp === 'unipolar') return { ok: true, why: 'RV pacing and sensing unipolar: they no longer use the broken ring conductor.' };
+            if (pp !== 'unipolar') return { ok: false, harm: true, why: 'RV pacing left bipolar, through the broken conductor: capture is lost on and off.' };
+            return { ok: false, why: 'RV sensing left bipolar: the fracture noise is still oversensed, holding back pacing.' };
+          },
+        };
+      },
+    },
+    {
+      id: 'myo', level: 1, name: 'Oversensing with arm use',
+      make(r) {
+        const months = step(r, 14, 72, 1), bat = battery(r, months), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
+        return {
+          patient: { indication: 'Complete heart block', months, reason: 'Dizzy when carrying shopping or hanging out washing. The RV sensing was changed to unipolar at another clinic last year.' },
+          heart: { rate: step(r, 64, 78, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 40, 46, 2), v: 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, vPolarity: 'unipolar', vPacePolarity: 'bipolar', aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV, myo: { every: step(r, 6000, 9000, 500), len: step(r, 700, 1000, 100) } } },
+            history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [56, 116], aPaced: step(r, 0.03, 0.12, 0.01), vPaced: 0.98 }) } },
+          findings: { ok: ['myo'] }, steps: { ok: ['fu12'], neutral: ['remote', 'fu3'] },
+          truth: 'Myopotential oversensing: with unipolar sensing (tip to can) the RV channel also picks up the pectoral muscle under the pacemaker. Each time the arm was used, bursts of muscle noise were sensed as R waves and held back ventricular pacing (pauses until the escape rhythm). The lead itself is fine: program the RV sensing back to bipolar (tip to ring, which does not see the muscle).',
+          goal: (f) => {
+            const g = goalAvBlock(f); if (!g.ok) return g;
+            return f.vPolarity !== 'unipolar' ? { ok: true, why: 'RV sensing bipolar: the muscle noise is no longer sensed.' } : f.vSens >= 5.6 ? { ok: false, why: `RV sensing left unipolar at ${f.vSens} mV: less noise sensed, but bipolar sensing is the fix.` } : { ok: false, why: 'RV sensing left unipolar: the muscle noise is still sensed.' };
+          },
+        };
+      },
+    },
+    {
+      id: 'aDislodge', level: 1, name: 'Atrial lead dislodged',
+      make(r) {
+        const thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), impA = step(r, 420, 640, 10), impV = step(r, 500, 800, 10), bat = battery(r, 2);
+        const out = { a: step(r, 2.5, 3.5, 0.25), v: step(r, 2.5, 3.5, 0.25) };
+        return {
+          patient: { indication: 'Complete heart block', months: 2, reason: 'First check, 2 months after implant. Tired since the operation; a pulsing in the neck.' },
+          heart: { rate: step(r, 66, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 46, 2), v: 30 } },
+          // (the atrial lead's tip now lies on the RV septum: it senses R waves and paces the ventricles)
+          leads: { A: 'rvSeptum' },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: Math.max(0.5, thrV + step(r, 0, 0.25, 0.25)), impedance: impA - step(r, 40, 90, 10) }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { label: 'at implant', batt: bat.last, thr: { A: thrA, V: thrV + 0.25 }, imp: { A: impA + 60, V: impV + 80 }, amp: { A: step(r, 8, 11, 0.5), A0: step(r, 1.8, 3, 0.1) },
+              diag: diagFor(r, { days: step(r, 56, 66, 1), sinus: [56, 90], aPaced: step(r, 0.85, 0.97, 0.01), vPaced: 0.2 }) } },
+          findings: { ok: ['aDislodge'] }, steps: { ok: ['cxr', 'revise'], neutral: ['remote'] },
+          truth: 'The atrial lead has fallen back into the right ventricle (a dislodgement in the first weeks). Its "P waves" are R waves (8–11 mV), it no longer sees the sinus P waves, and its pulses capture the ventricles, so the heart is paced from the atrial lead without any AV synchrony (a pulsing in the neck: the atria contract against closed valves). Confirm on a chest X-ray and refer for repositioning; until then program VVI, so the misplaced lead is not used.',
+          goal: (f) => {
+            const m = baseMode(f.mode);
+            if (m === 'VVI') return { ok: true, why: `${f.mode} uses only the RV lead until the atrial lead is repositioned.` };
+            return { ok: false, why: `${f.mode} still uses the dislodged atrial lead (it senses and paces the ventricles).` };
+          },
+        };
+      },
+    },
   ];
+  // ---- combinations (the author, 2026-12-16): two simpler problems in one patient. Each combinable case names what it owns
+  // (settings, a lead, the battery, the device's memory, the heart); the second case's owned parts go onto the first's
+  // patient. Only pairs that make clinical sense and own different parts.
+  const OWN = {
+    ahre: { set: ['modeSwitch'], diag: true },
+    eri: { batt: true },
+    battDrop: { batt: true, set: ['vOutput'], lead: ['V'] },
+    aUnder: { set: ['aSens'], lead: ['A'] },
+    msOff: { set: ['modeSwitch'], diag: true },
+    msRate: { set: ['modeSwitch', 'modeSwitchRate', 'ahrRate'], diag: true, heart: true },
+    rvFx: { lead: ['V'] },
+    myo: { set: ['vPolarity', 'vPacePolarity'], lead: ['V'] },
+  };
+  const PAIRS = [['eri', 'ahre'], ['eri', 'aUnder'], ['eri', 'myo'], ['eri', 'rvFx'], ['eri', 'msOff'], ['eri', 'msRate'], ['battDrop', 'ahre'], ['battDrop', 'aUnder'], ['battDrop', 'msOff'],
+    ['ahre', 'myo'], ['ahre', 'rvFx'], ['ahre', 'aUnder'], ['aUnder', 'myo'], ['aUnder', 'rvFx'], ['msOff', 'myo'], ['msOff', 'aUnder'], ['msRate', 'myo'], ['msRate', 'rvFx']];
+  const FU = ['fu12', 'fu3'];   // (the follow-up: the sooner one wins)
+  function combo(ida, idb) {
+    const ca = CASES.find((x) => x.id === ida), cb = CASES.find((x) => x.id === idb); if (!ca || !cb) return null;
+    return {
+      id: `${ida}+${idb}`, level: 2, name: `${ca.name} + ${cb.name}`,
+      make(r) {
+        const a = ca.make(r), b = cb.make(r), o = OWN[idb] || {}, m = JSON.parse(JSON.stringify({ ...a, goal: null }));
+        const LK = { A: 'atrium', V: 'ventricle' }, ha = m.set.history, hb = b.set.history;
+        for (const k of o.set || []) m.set[k] = b.set[k];
+        for (const ch of o.lead || []) {
+          m.set.leadProps[LK[ch]] = b.set.leadProps[LK[ch]];
+          ha.thr[ch] = hb.thr[ch]; ha.imp[ch] = hb.imp[ch]; if (hb.amp) ha.amp = { ...(ha.amp || {}), ...hb.amp };
+        }
+        if (o.batt) { m.set.battery = b.set.battery; ha.batt = hb.batt; }
+        if (o.diag) ha.diag = hb.diag;
+        if (o.heart) m.heart = b.heart;
+        for (const k of ['pAmp', 'atRate']) if (b[k] !== undefined) m[k] = b[k];
+        m.skip = [...new Set([...(a.skip || []), ...(b.skip || [])])];
+        const join = (ka, kb) => { const ok = [...new Set([...ka.ok, ...kb.ok])].filter((x) => x !== 'normal'), neu = [...new Set([...(ka.neutral || []), ...(kb.neutral || [])])].filter((x) => !ok.includes(x)); return { ok, neutral: neu }; };
+        m.findings = join(a.findings, b.findings); m.steps = join(a.steps, b.steps);
+        if (m.steps.ok.includes('fu3') && m.steps.ok.includes('fu12')) { m.steps.ok = m.steps.ok.filter((x) => x !== 'fu12'); m.steps.neutral.push('fu12'); }
+        if (m.steps.ok.includes('replace') || m.steps.ok.includes('revise')) { m.steps.ok = m.steps.ok.filter((x) => !FU.includes(x)); m.steps.neutral.push(...FU); }
+        const calm = (t) => t.replace(/\s*(Routine (yearly )?check\.|Feels well\.)/g, '').trim();
+        const why = [calm(a.patient.reason), calm(b.patient.reason)].filter(Boolean);
+        m.patient = { ...a.patient, months: Math.max(a.patient.months, b.patient.months), reason: why.length ? why.join(' ') : 'Routine check. Feels well.' };
+        m.truth = `Two problems. 1) ${a.truth} 2) ${b.truth}`;
+        m.goal = (f, res) => {
+          const g1 = a.goal(f, res), g2 = b.goal(f, res);
+          return { ok: g1.ok && g2.ok, harm: g1.harm || g2.harm, why: `${g1.ok ? '✓' : '✗'} ${g1.why} ${g2.ok ? '✓' : '✗'} ${g2.why}` };
+        };
+        return m;
+      },
+    };
+  }
   const baseMode = (m) => String(m || '').replace(/R$/, '').replace(/R-/, '-');
   const PACES = { AOO: 'A', AAI: 'A', VOO: 'V', VVI: 'V', VDD: 'V', DOO: 'AV', DDI: 'AV', DDD: 'AV', 'AAI-DDD': 'AV' };
   // the threshold at a pulse width (strength–duration, as the device: src/device.js captures)
@@ -588,7 +733,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const lines = ['ECG Studio Device clinic: problem report', '',
       `Screen: ${screen}`,
       V ? `Patient: ${V.case.name} (${V.case.id}), seed ${V.seed}, ${V.spec.patient.age}-year-old ${V.spec.patient.sex}` : 'Patient: none',
-      V ? `Replay: ${site}?clinic&case=${V.case.id}&seed=${V.seed}` : '',
+      V ? `Replay: ${site}?clinic&case=${encodeURIComponent(V.case.id)}&seed=${V.seed}` : '',
       V && V.mon ? `Status: ${STATUS[V.mon.level]}; log: ${V.mon.log.map((e) => `${Math.round(e.t / 1000)}s ${e.text}`).join('; ') || 'none'}` : '',
       T ? `Test: ${T.kind} ${T.phase} ${cfgTxt(T.cfg)}${T.volts !== undefined ? ` at ${T.volts} V` : ''}` : 'Test: none',
       pst && pst.progLog && pst.progLog.length ? `Programmed this visit: ${cfgTxt(pst.progLog)}` : '',
@@ -605,7 +750,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       if (INAPP) window.ECGInApp.post('open', { url }); else window.open(url, '_blank', 'noopener');
     } else if (navigator.clipboard) navigator.clipboard.writeText(body).then(() => alert('Report copied: paste it into a message to the author'), () => {});
   }
-  function endVisit() { const P = A && A.clinic.programmer; if (P && P.open) P.hide(); }
+  function endVisit() { const P = A && A.clinic.programmer; if (P && P.open) P.hide(); if (V && V.pvcTimer) { clearInterval(V.pvcTimer); V.pvcTimer = null; } }
 
   let A = null, screen = 'home';   // (A: window.ECGStudioApp once the simulator is up)
   const show = (html) => { root.hidden = false; root.innerHTML = `<div class="cw">${html}</div>`; root.scrollTop = 0; document.body.classList.remove('clinic-visit'); };
@@ -629,7 +774,11 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const q = new URLSearchParams(location.search), seed = (+q.get('seed') || (Date.now() ^ Math.floor(Math.random() * 1e9))) >>> 0, r = rng(seed);
     // (variety, the author 2026-12-16: not one of the last two cases seen)
     const recent = store.visits.slice(-2).map((v) => v.id), pool = CASES.filter((x) => x.level === 1 && !recent.includes(x.id));
-    const any = pick(r, pool.length ? pool : CASES.filter((x) => x.level === 1)), c = CASES.find((x) => x.id === q.get('case')) || any, spec = c.make(r);
+    // (one patient in four is a combination of two simpler problems, once three visits are done; ?case=eri+ahre picks one)
+    const qc = (q.get('case') || '').trim(), cp = /[+ ]/.test(qc) ? combo(...qc.split(/[+ ]+/)) : null;   // (a '+' in a link arrives as a space)
+    const pairs = PAIRS.filter((p) => !recent.includes(p.join('+')));
+    const any = store.visits.length >= 3 && r() < 0.25 && pairs.length ? combo(...pick(r, pairs)) : pick(r, pool.length ? pool : CASES.filter((x) => x.level === 1));
+    const c = cp || CASES.find((x) => x.id === qc) || any, spec = c.make(r);
     spec.type = 'dual';
     if (spec.set.history) spec.set.history.months = spec.patient.months;   // (the trends' time axis: implant to today)
     const sex = r() < 0.5 ? 'woman' : 'man', age = step(r, 58, 88, 1);
@@ -689,7 +838,9 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const L = A.learn, s = V.spec;
     // (a rhythm first: AF rebuilds the atria (fibrosis), so the blocks and escape rates go on after it)
     L.fresh(s.heart.rate || 72); if (s.heart.rhythm) L.rhythm(s.heart.rhythm, {}); L.block(s.heart.blocks || null); L.escape(s.heart.esc || null);
-    A.clinic.device({ type: s.type, set: s.set });
+    A.clinic.device({ type: s.type, set: s.set, ...(s.leads ? { leads: s.leads } : {}) });   // (s.leads: a case's lead sites, e.g. a dislodged atrial lead)
+    // (a case's premature ventricular beats, pvcEvery: [min, max] ms apart, from the RV apex)
+    if (s.heart.pvcEvery) { const rr = rng(V.seed ^ 0x5a5a), [lo, hi] = s.heart.pvcEvery; let next = A.sim.t + 4000; const me = V; V.pvcTimer = setInterval(() => { if (V !== me || screen === 'home') { clearInterval(me.pvcTimer); return; } if (screen !== 'visit') return; if (A.sim.t >= next) { L.pvc(L.model.leadSites().rvApex.tip); next = A.sim.t + lo + rr() * (hi - lo); } }, 250); }
     V.mon = { t0: A.sim.t + 1500, level: 0, worst: 0, log: [], gap: 0 };   // (from 1.5 s in: the new heart's first beat)
     screen = 'visit'; root.hidden = true; document.body.classList.add('clinic-visit');
     setTimeout(() => { const P = A.clinic.programmer; if (P) P.show(); }, 300);
@@ -699,7 +850,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   // End session in the programmer: the visit's results, then the findings and next steps
   function ended(res) {
     if (!V || screen !== 'visit') return;
-    V.res = res; screen = 'conclude';
+    V.res = res; screen = 'conclude'; if (V.pvcTimer) { clearInterval(V.pvcTimer); V.pvcTimer = null; }
     const opt = (k, POOL) => `<div class="opts" data-k="${k}">${V.opts[k].map((x) => `<button type="button" aria-pressed="false" data-v="${x}"><i></i><span>${esc(POOL[x])}</span></button>`).join('')}</div>`;
     show(`<div class="ch"><h2>End of the visit</h2></div>
       <p class="muted">Choose all that apply.</p>

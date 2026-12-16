@@ -5331,6 +5331,41 @@ first (a small tracing icon; tap to open in place), and a threshold test screen 
 - Checks: scripted visits (cl1) 100/100 on lowRate, raThr, aUnder, msOff, ahre, eri, routine; permAF and msRate 100 on
   everything but EGM review timing in the script (episodes stored after it looked); devicecheck 15/15; parse check clean.
 
+## claude/pacemaker round 35: PMT, lead fracture, myopotentials, dislodged atrial lead, combination cases (2026-12-16)
+
+The author asked for the pacemaker-mediated tachycardia as its own case, the remaining sensing and capture cases (lead
+fracture, polarity), an atrial lead dislodged into the ventricle, and combinations of the easier cases.
+
+- Measured first (Node, the app's heart): a premature ventricular beat conducts back to the atria 233 ms later, a paced
+  beat about 260-270 ms later. With PVARP 200-225 one premature beat starts an endless loop (AS 256 ms after each VP,
+  SAV 220: ~125/min); PVARP 275 or more stops it. T-wave oversensing does not happen on this heart even at an RV
+  sensitivity of 0.45 mV, so the oversensing cases use lead noise.
+- src/device.js: `noise(ch, t)`, added to the EGM before the sense filter (shown and sensed): a broken ring conductor
+  (`leadProps.ventricle.ringFx = { imp, every }`: 140 ms make-break bursts at irregular times, only with bipolar sensing)
+  and myopotentials (`myo = { every, len, mv }`: longer muscle bursts, only with unipolar sensing). Both are hashed from
+  the time, so a seed replays them. A broken ring conductor also loses about half the bipolar pulses (`captures`).
+- src/programmer.js: the impedance test reads `ringFx.imp` when pacing bipolar (normal unipolar); the impedance trend
+  jumps to it partway since the last visit.
+- New cases (src/clinic.js):
+  - pmt "Pacemaker-mediated tachycardia": sinus node dysfunction, intact AV conduction, PVARP 200 or 225, a premature
+    beat every 15-25 s (`heart.pvcEvery`, injected from the RV apex during the visit) -> PVARP 280-400 (DDI or AAI also
+    accepted). Finding "Pacemaker-mediated tachycardia". A PMT running at 125/min also blocks an atrial threshold test
+    at 90/min (no atrial pulses): fixing the PVARP first is part of the case.
+  - rvFx "RV lead fracture": bipolar impedance 2400-3800 Ohm, pulses lost on and off, noise oversensed (pauses to the
+    escape) -> RV pacing and sensing unipolar, refer for revision.
+  - myo "Oversensing with arm use": RV sensing unipolar, muscle bursts every 6-9 s oversensed -> RV sensing bipolar.
+  - aDislodge "Atrial lead dislodged": 2 months after implant, the atrial lead on the RV septum (`spec.leads`, passed to
+    the app's device so the EGM, pacing and the 3D lead follow it): "P waves" 8-14 mV, atrial pulses capture the
+    ventricles without AV synchrony -> VVI, chest X-ray, revision. The RV threshold test has to run in VVI (in DDD the
+    misplaced lead paces the ventricles first and no RV pulse is given).
+- Combinations (level 2): `OWN` says what each combinable case owns (settings, a lead, the battery, the device's memory,
+  the heart); `combo(a, b)` puts the second case's parts onto the first's patient, joins the findings and steps (the
+  sooner follow-up wins; a replacement or revision replaces the follow-up), the truths and the goals (both must be met).
+  18 pairs (`PAIRS`) among eri, battDrop, ahre, aUnder, msOff, msRate, rvFx, myo. One patient in four is a combination
+  once three visits are done; `?case=eri+ahre` picks one (a '+' in a link arrives as a space: both work).
+- Checks: scripted visits (cl1) 100/100 on pmt, rvFx, myo, aDislodge, eri+ahre, battDrop+aUnder, aUnder+myo; msRate+rvFx
+  90 (the script reviewed the EGMs before the last ones were stored); routine, ahre, raThr unchanged; devicecheck 15/15.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
