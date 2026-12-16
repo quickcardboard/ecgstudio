@@ -402,7 +402,7 @@
     if (['train', 'skill', 'review'].includes(mode) && !ownsTraining() && !(mode === 'train' && freeLeft() > 0)) { showPaywall(); return; }
     st.rateDaily = mode === 'daily' && dailyRated();
     st.mode = mode; st.focus = focus; st.reviewRun = mode === 'review' ? dueReviews().map((r) => r.id) : [];
-    $('home').hidden = true; nextItem(); fill();
+    $('home').hidden = true; $('etrain').hidden = true; nextItem(); fill();
   }
   // the interactive tutorial (src/tutorial.js) answers one fixed ECG, not rated: sinus rhythm with an anterior STEMI
   // (mid LAD, as in the simulator's step), prepared in the background while the simulator's steps run
@@ -415,7 +415,8 @@
     tour.asked = true;
     request({ type: 'build', recipe: TOUR_RECIPE }, (item) => { tour.asked = false; tour.item = item; const w = tour.wait; tour.wait = null; if (w) w(item); });
   }
-  function goHome() { st.mode = null; st.item = null; gen.waiting = false; setLoading(null); renderHome(); $('home').hidden = false; fill(); }
+  function goHome() { st.mode = null; st.item = null; gen.waiting = false; setLoading(null); renderHome(); $('etrain').hidden = true; $('home').hidden = false; fill(); }
+  function openETrain() { renderHome(); $('etrain').hidden = false; }
   function showItem(item) {
     if (!item) { toast('Could not prepare that ECG'); goHome(); return; }
     setLoading(null); st.item = item; st.t0 = performance.now(); setPage(0, false); render();
@@ -531,7 +532,7 @@
   // a past ECG from Statistics: rebuilt from its recipe and shown with the answer given then (not rated again)
   function openPast(hi) {
     const h = st.hist[hi]; if (!h || !h.recipe) return;
-    $('stats').hidden = true; $('home').hidden = true;
+    $('stats').hidden = true; $('home').hidden = true; $('etrain').hidden = true;
     // (phase 'wait': no answer field or keyboard while the ECG is rebuilt; this ECG is only looked at)
     st.mode = 'view'; st.fromStats = true; st.item = null; st.phase = 'wait'; st.picked = []; st.score = null; setLoading('Recording the ECG…'); render();
     request({ type: 'build', recipe: h.recipe }, (item) => {
@@ -880,9 +881,13 @@
     document.body.classList.toggle('freeleft', locked && fl > 0);
     $('hTrainSub').textContent = !locked ? 'ECGs chosen for your level, mixed skills' : fl > 0 ? `${fl} free ECG${fl > 1 ? 's' : ''} left today · unlock for unlimited` : `Free ECGs used today · unlock for unlimited · ${price()}`;
     $('hRatingLabel').textContent = premiumOn() && ratedCount() < PROVISIONAL_N ? 'Rating · provisional' : 'Rating';
-    $('hStatsSub').textContent = locked ? 'Unlock everything for your ratings by skill' : 'Your ratings, statistics, and review recent ECGs';
     $('hReviews').textContent = due ? `${due} due` : st.reviews.length ? 'none due today' : 'none yet';
     $('btnReviews').disabled = !due && ownsTraining();   // (locked: it opens the unlock page)
+    // the main menu's cards: ECG training (rating, title, streak; Train and today's ECG), the Device clinic
+    $('hETLine').textContent = `${Math.round(overall())} · ${ti.name} · ${streak()}-day streak`;
+    $('hubDaily').hidden = daily !== null;
+    $('hETFree').textContent = locked ? (fl > 0 ? `${fl} free ECG${fl > 1 ? 's' : ''} left today` : 'Free ECGs used today') : '';
+    clinicCard();
     $('hSkills').innerHTML = SKILLS.map((k) => `<button type="button" data-skill="${k}"><b>${SKILL_NAME[k]}</b>${locked ? LOCK : `<small>${Math.round(st.skills[k].r)}</small>`}</button>`).join('');   // (locked: no ratings shown)
   }
   // the course (index.html?learn; in the app, the shell's course module): its card on this home, as the course's own
@@ -897,11 +902,18 @@
       ? `<div class="k">${esc(c.k)}</div><div class="tt"><span>${esc(c.title)}</span><b class="go">${go}</b></div><div class="w">${esc(c.w)}</div><div class="bar"><i style="width:${+c.pct || 0}%"></i></div>`
       : `<div class="k">Course</div><div class="tt"><span>Learn the ECG from the heart</span><b class="go">▶</b></div><div class="w">${ownsTraining() ? '14 units, from the heart\'s wiring to the 12-lead' : 'Lesson 0 and Units 1–4 free'}</div>`;
   }
+  // the Device clinic's card: its rating (the last 10 visits, as in the clinic) and the patients seen (src/clinic.js writes them)
+  const CLINIC_KEY = 'ecgstudio.clinic';
+  function clinicCard() {
+    let v = []; try { v = (JSON.parse(localStorage.getItem(CLINIC_KEY)) || {}).visits || []; } catch (e) { v = []; }
+    const last = v.slice(-10), r = last.length ? Math.round(last.reduce((a, b) => a + (+b.score || 0), 0) / last.length) : null;
+    $('hClinicLine').textContent = `Rating ${r === null ? '–' : r} · ${v.length} patient${v.length === 1 ? '' : 's'} seen`;
+  }
   function openCourse() {
     const cont = !!$('btnCourse').dataset.started;
     if (INAPP) window.ECGInApp.go('course', '', cont ? 'continue' : 'home'); else location.href = `../index.html?learn${cont ? '&go=continue' : ''}`;
   }
-  addEventListener('storage', (e) => { if (e.key === COURSE_CARD && !$('home').hidden) courseCard(); });   // (the course moved on, in the app's other frame)
+  addEventListener('storage', (e) => { if (e.key === COURSE_CARD && !$('home').hidden) courseCard(); if (e.key === CLINIC_KEY && !$('home').hidden) clinicCard(); });   // (the course moved on, in the app's other frame)
   // the unlock page. The purchase itself comes with Google Play billing; until then, in the preview, it unlocks this device.
   const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   function payButtons(busy) {
@@ -1036,6 +1048,11 @@
     $('btnTrain').addEventListener('click', () => startMode('train'));
     $('btnDaily').addEventListener('click', () => startMode('daily'));
     $('btnCourse').addEventListener('click', openCourse);
+    $('hubTrain').addEventListener('click', (e) => { e.stopPropagation(); startMode('train'); });
+    $('hubDaily').addEventListener('click', (e) => { e.stopPropagation(); startMode('daily'); });
+    $('btnETrain').addEventListener('click', openETrain);
+    $('btnETrain').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'btnETrain') { e.preventDefault(); openETrain(); } });
+    $('etLogo').addEventListener('click', () => { showMenu(false); goHome(); });
     // the Device clinic (src/clinic.js, the simulator page with ?clinic): with the pacemaker programmer, the app's (and ?prog previews)
     if (INAPP || /[?&]prog\b/.test(location.search)) {
       $('btnClinic').hidden = false;
@@ -1043,7 +1060,6 @@
     }
     $('btnReviews').addEventListener('click', () => startMode('review'));
     $('hSkills').addEventListener('click', (e) => { const b = e.target.closest('[data-skill]'); if (b) startMode('skill', b.dataset.skill); });
-    $('btnStats').addEventListener('click', () => { if (!ownsTraining()) { showPaywall(); return; } renderStats(); $('stats').hidden = false; });
     $('payBuy').addEventListener('click', buyTraining);
     $('payRestore').addEventListener('click', restoreTraining);
     $('payLater').addEventListener('click', () => { $('paywall').hidden = true; });
@@ -1058,16 +1074,16 @@
     // menu (from the ECG's header or the home screen's): statistics, help, restart, the simulator; on the home screen
     // without the items about an ECG
     const menu = $('menu'), showMenu = (on) => {
-      const home = !$('home').hidden;
-      for (const b of menu.querySelectorAll('[data-go="home"], [data-go="report"]')) b.hidden = home;
+      const et = !$('etrain').hidden, home = !$('home').hidden && !et;   // (ECG training's screen: no item about an ECG)
+      for (const b of menu.querySelectorAll('[data-go="home"], [data-go="report"]')) b.hidden = home || (et && b.dataset.go === 'report');
       // (tablets held sideways: the answer panel and keyboard on the left or the right)
       $('menuHand').hidden = !document.body.classList.contains('tabl');
       $('menuHand').textContent = document.body.classList.contains('lefty') ? 'Keyboard on the right' : 'Keyboard on the left';
-      menu.hidden = !on; for (const id of ['menuBtn', 'homeMenuBtn']) $(id).setAttribute('aria-expanded', String(on));
+      menu.hidden = !on; for (const id of ['menuBtn', 'homeMenuBtn', 'etMenuBtn']) $(id).setAttribute('aria-expanded', String(on));
     };
     $('hdrLogo').addEventListener('click', () => { showMenu(false); goHome(); });
-    for (const id of ['menuBtn', 'homeMenuBtn']) $(id).addEventListener('click', (e) => { e.stopPropagation(); showMenu(menu.hidden); });
-    addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#menu, #menuBtn, #homeMenuBtn')) showMenu(false); });
+    for (const id of ['menuBtn', 'homeMenuBtn', 'etMenuBtn']) $(id).addEventListener('click', (e) => { e.stopPropagation(); showMenu(menu.hidden); });
+    addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#menu, #menuBtn, #homeMenuBtn, #etMenuBtn')) showMenu(false); });
     menu.addEventListener('click', (e) => {
       if (e.target.closest('a')) { showMenu(false); return; }   // (Contact, the simulator link: they open by themselves)
       const b = e.target.closest('[data-go]'); if (!b) return;

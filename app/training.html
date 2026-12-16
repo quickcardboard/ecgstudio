@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-15 (734d5de)">
+<meta name="version" content="2026-12-16 (b75957d)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -221,7 +221,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #app { position: fixed; top: 0; bottom: 0; left: 0; right: 0; max-width: 440px; margin: 0 auto; background: var(--bg); display: flex; flex-direction: column;
   padding: var(--sa-t) 0 0; box-sizing: border-box; overflow: hidden; }
 header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; min-height: 36px; }
-#menuBtn, #homeMenuBtn { font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 999px; background: var(--surface); }
+#menuBtn, #homeMenuBtn, #etMenuBtn { font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 999px; background: var(--surface); }
 .menu { position: absolute; z-index: 25; top: calc(var(--sa-t) + 48px); right: 10px; min-width: 210px; background: var(--raised); border: 1px solid #33434f; border-radius: 10px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
 .menu button, .menu a { all: unset; display: block; padding: 12px 12px; border-radius: 6px; font-size: 15px; cursor: pointer; color: var(--fg); }
 .menu button:active, .menu a:active { background: rgba(255,255,255,0.08); }
@@ -253,7 +253,8 @@ header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; m
 .red { color: var(--accent); }
 #home { z-index: 23; }
 #home .phead { justify-content: space-between; }
-#home .pbody { display: flex; flex-direction: column; gap: 10px; }
+#home .pbody, #etrain .pbody { display: flex; flex-direction: column; gap: 10px; }
+#home .pbody.hub { gap: 14px; }
 .hstats { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; }
 .hstats > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .hstats b { font: 600 20px/1.1 var(--font-data); }
@@ -278,12 +279,21 @@ header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; m
 .hcard.course .go svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .hcard.course .w { font: 500 12.5px/1.2 var(--font-data); color: var(--muted); }
 .hcard.course .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); margin-top: 10px; overflow: hidden; }
+.hcard .k { font: 600 11.5px/1 var(--font-data); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.hcard.etcard { cursor: pointer; border: 1px solid rgba(240,180,41,0.5); border-radius: 14px; }
+.hcard.etcard .k { color: #f0b429; }
+.hcard.clinic { border-radius: 14px; }
+.hcard.clinic .k { color: #5aa2ff; }
+.etcard .hrow { display: flex; gap: 8px; align-items: center; align-self: stretch; margin-top: 4px; }
+.etcard .hrow button { padding: 11px 20px; font-size: 15px; border-radius: 10px; }
+.etcard .hrow .go { margin-left: auto; font-size: 24px; line-height: 1; color: var(--muted); }
+.etcard .hfree:empty { display: none; }
 .hcard.course .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 /* premium: locked cards and the unlock page */
 .lock { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: none; align-self: center; }
 body.locked .lock { display: inline-block; }
 body.locked.freeleft #btnTrain .lock { display: none; }   /* (the day's free Train ECGs left: no lock yet) */
-body.locked #btnReviews, body.locked #btnStats, body.locked .hskills button { opacity: 0.6; }
+body.locked #btnReviews, body.locked .hskills button { opacity: 0.6; }
 .hskills button .lock { margin-left: 8px; }
 body.locked .hskills button { justify-content: flex-start; }
 body.locked .hskills button b { margin-right: auto; }
@@ -318,12 +328,12 @@ html.inapp #app { max-width: none; }   /* (tablets: the full width, under the ta
 html.inapp #home .phead h2, html.inapp .tlogo, html.inapp .menu a[href]:not(.contact), html.inapp .menu hr { display: none; }
 /* the practice screen's own bar (the author, 2026-12-15): the logo (back to Training's home), the name, ⋯; in the app the
    shell's tabs stay off over it (src/inapp.js: header.mbar) */
-header.mbar { min-height: 52px; box-sizing: border-box; padding: 0 12px; border-bottom: 1px solid var(--line); }
+header.mbar, .page .phead.mbar { min-height: 52px; box-sizing: border-box; padding: 0 12px; border-bottom: 1px solid var(--line); }
 html.inapp header.mbar { padding-left: 12px; min-height: 52px; }
-header.mbar .mb-logo { all: unset; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-left: -6px; border-radius: 19px; cursor: pointer; flex: none; }
-html.inapp header.mbar .tlogo { display: flex; }
-header.mbar .mb-name { margin: 0; flex: 1; min-width: 0; font: 600 18px/1.1 var(--font-display); letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-header.mbar #menuBtn { width: 42px; height: 34px; padding: 0; border: 0; }
+header.mbar .mb-logo, .phead.mbar .mb-logo { all: unset; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-left: -6px; border-radius: 19px; cursor: pointer; flex: none; }
+html.inapp header.mbar .tlogo, html.inapp .phead.mbar .tlogo { display: flex; }
+header.mbar .mb-name, .page .phead.mbar .mb-name { margin: 0; flex: 1; min-width: 0; font: 600 18px/1.1 var(--font-display); letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.mbar #menuBtn, #etMenuBtn { width: 42px; height: 34px; padding: 0; border: 0; }
 /* website: the logo at the left of the headers, where the app shell puts it (the ⋯ menu links back to the simulator) */
 .tlogo { display: inline-flex; flex: none; } .tlogo .logo { width: 26px; height: 26px; }
 #home .phead h2 { display: flex; align-items: center; gap: 9px; }
@@ -506,23 +516,26 @@ body.tabl #kbd { margin-top: 0; padding: 10px 10px calc(var(--sa-b) + 12px); gap
 body.tabl #kbd .row { gap: 6px; }
 body.tabl #kbd button { height: 54px; font-size: 20px; border-radius: 8px; }
 body.tabl #kbd .wide, body.tabl #kbd .fn, body.tabl #kbd .space { font-size: 15px; }
-/* sideways, Training home: a dashboard in two columns (the day's ECG and Train on the left; reviews, statistics and the
-   skills on the right) */
-body.tabl #home .pbody.hbody { max-width: 1040px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; gap: 14px 18px; align-content: start; padding-top: 22px; }
+/* sideways: Training's main menu, its three cards side by side; ECG training, two columns (Train on the left; the
+   day's ECG, reviews and the skills on the right) */
+body.tabl #home .pbody.hub { max-width: 1040px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-content: start; padding-top: 28px; }
+body.tabl #home .hub > .hcard { min-height: 210px; justify-content: flex-start; }
+body.tabl #home .hub > .hcard.course { display: flex; flex-direction: column; }
+body.tabl #home .hub .hcard.course .bar { margin-top: auto; }
+body.tabl #home .hub .etcard .hrow { margin-top: auto; }
+body.tabl #etrain .pbody.hbody { max-width: 1040px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; gap: 14px 18px; align-content: start; padding-top: 22px; }
 body.tabl .hbody > .hstats { grid-column: 1 / -1; grid-template-columns: 1fr 1fr 2fr; gap: 14px; }
 body.tabl .hstats > div { padding: 14px 16px; border-radius: 12px; }
 body.tabl .hstats b { font-size: 26px; }
 body.tabl .hstats .hlevel b { font-size: 18px; }
 body.tabl .hstats span { font-size: 12.5px; }
-body.tabl .hbody > #btnDaily { grid-column: 1; grid-row: 2; }
-body.tabl .hbody > #btnTrain { grid-column: 1; grid-row: 3 / span 3; justify-content: flex-end; min-height: 200px; padding: 22px; }
-body.tabl .hbody > #btnTrain .ht { font-size: 30px; }
-body.tabl .hbody > #btnTrain .hs { font-size: 15px; max-width: 34ch; }
-body.tabl .hbody > #btnReviews { grid-column: 2; grid-row: 2; }
-body.tabl .hbody > #btnStats { grid-column: 2; grid-row: 3; }
-body.tabl .hbody > h3 { grid-column: 2; grid-row: 4; margin: 6px 0 0; }
-body.tabl .hbody > #hSkills { grid-column: 2; grid-row: 5; }
-body.tabl .hbody > #btnClinic { grid-column: 1 / -1; grid-row: 6; }
+body.tabl #etrain .hbody > #btnTrain { grid-column: 1; grid-row: 2 / span 4; justify-content: flex-end; min-height: 200px; padding: 22px; }
+body.tabl #etrain .hbody > #btnTrain .ht { font-size: 30px; }
+body.tabl #etrain .hbody > #btnTrain .hs { font-size: 15px; max-width: 34ch; }
+body.tabl #etrain .hbody > #btnDaily { grid-column: 2; grid-row: 2; }
+body.tabl #etrain .hbody > #btnReviews { grid-column: 2; grid-row: 3; }
+body.tabl #etrain .hbody > h3 { grid-column: 2; grid-row: 4; margin: 6px 0 0; }
+body.tabl #etrain .hbody > #hSkills { grid-column: 2; grid-row: 5; }
 body.tabl .hcard { padding: 18px 20px; }
 body.tabl .hcard .ht { font-size: 20px; }
 body.tabl .hcard .hs { font-size: 14px; }
@@ -605,22 +618,37 @@ body.fsforced #fsClose { display: none; }
   </div>
   </div>
 
+  <!-- Training's main menu (the author, 2026-12-16): one card per module: the course, ECG training, the Device clinic -->
   <div class="page" id="home">
     <div class="phead app-bar"><h2><span class="tlogo"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="236.3,437.8 275.7,460.5 275.7,506.0 236.3,483.3" fill="#a66f81"/><polygon points="315.0,437.8 275.7,460.5 275.7,506.0 315.0,483.3" fill="#f4a3bd"/><polygon points="354.4,369.6 315.0,392.4 315.0,437.8 354.4,415.1" fill="#f4a3bd"/><polygon points="393.8,301.5 354.4,324.2 354.4,369.6 393.8,346.9" fill="#f4a3bd"/><polygon points="433.1,233.3 393.8,256.0 393.8,301.5 433.1,278.7" fill="#f4a3bd"/><polygon points="472.5,165.1 433.1,187.8 433.1,233.3 472.5,210.5" fill="#f4a3bd"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#a66f81"/><polygon points="315.0,392.4 275.7,415.1 275.7,460.5 315.0,437.8" fill="#f4a3bd"/><polygon points="354.4,324.2 315.0,346.9 315.0,392.4 354.4,369.6" fill="#f4a3bd"/><polygon points="393.8,256.0 354.4,278.7 354.4,324.2 393.8,301.5" fill="#f4a3bd"/><polygon points="433.1,187.8 393.8,210.5 393.8,256.0 433.1,233.3" fill="#f4a3bd"/><polygon points="472.5,119.6 433.1,142.4 433.1,187.8 472.5,165.1" fill="#f4a3bd"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#f4a3bd"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#f4a3bd"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#f4a3bd"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#f4a3bd"/><polygon points="433.1,142.4 393.8,165.1 393.8,210.5 433.1,187.8" fill="#f4a3bd"/><polygon points="433.1,51.5 472.5,74.2 433.1,96.9 393.8,74.2" fill="#f8c0d2"/><polygon points="472.5,74.2 433.1,96.9 433.1,142.4 472.5,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#2049ad"/><polygon points="275.7,369.6 236.3,392.4 236.3,437.8 275.7,415.1" fill="#f4a3bd"/><polygon points="315.0,301.5 275.7,324.2 275.7,369.6 315.0,346.9" fill="#f4a3bd"/><polygon points="354.4,233.3 315.0,256.0 315.0,301.5 354.4,278.7" fill="#f4a3bd"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#f4a3bd"/><polygon points="433.1,96.9 393.8,119.6 393.8,165.1 433.1,142.4" fill="#f4a3bd"/><polygon points="354.4,6.0 393.8,28.7 354.4,51.5 315.0,28.7" fill="#f8c0d2"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#2049ad"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#a5c0ff"/><polygon points="275.7,96.9 315.0,119.6 275.7,142.4 236.3,119.6" fill="#729aff"/><polygon points="236.3,119.6 275.7,142.4 275.7,187.8 236.3,165.1" fill="#2049ad"/><polygon points="393.8,119.6 354.4,142.4 354.4,187.8 393.8,165.1" fill="#f4a3bd"/><polygon points="315.0,28.7 354.4,51.5 315.0,74.2 275.7,51.5" fill="#f8c0d2"/><polygon points="275.7,51.5 315.0,74.2 315.0,119.6 275.7,96.9" fill="#a66f81"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="433.1,51.5 393.8,74.2 393.8,119.6 433.1,96.9" fill="#f4a3bd"/><polygon points="236.3,392.4 275.7,415.1 236.3,437.8 197.0,415.1" fill="#729aff"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#2049ad"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#2f6bff"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#536ead"/><polygon points="236.3,346.9 197.0,369.6 197.0,415.1 236.3,392.4" fill="#7aa2ff"/><polygon points="275.7,324.2 315.0,346.9 275.7,369.6 236.3,346.9" fill="#729aff"/><polygon points="236.3,346.9 275.7,369.6 275.7,415.1 236.3,392.4" fill="#2049ad"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#2f6bff"/><polygon points="275.7,278.7 236.3,301.5 236.3,346.9 275.7,324.2" fill="#7aa2ff"/><polygon points="315.0,256.0 354.4,278.7 315.0,301.5 275.7,278.7" fill="#729aff"/><polygon points="275.7,278.7 315.0,301.5 315.0,346.9 275.7,324.2" fill="#2049ad"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#2f6bff"/><polygon points="275.7,187.8 315.0,210.5 275.7,233.3 236.3,210.5" fill="#a5c0ff"/><polygon points="315.0,210.5 275.7,233.3 275.7,278.7 315.0,256.0" fill="#7aa2ff"/><polygon points="315.0,210.5 354.4,233.3 354.4,278.7 315.0,256.0" fill="#2049ad"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#2f6bff"/><polygon points="315.0,119.6 354.4,142.4 315.0,165.1 275.7,142.4" fill="#729aff"/><polygon points="275.7,142.4 315.0,165.1 315.0,210.5 275.7,187.8" fill="#2049ad"/><polygon points="354.4,51.5 393.8,74.2 354.4,96.9 315.0,74.2" fill="#f8c0d2"/><polygon points="315.0,74.2 354.4,96.9 354.4,142.4 315.0,119.6" fill="#a66f81"/><polygon points="393.8,74.2 354.4,96.9 354.4,142.4 393.8,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#536ead"/><polygon points="197.0,369.6 157.6,392.4 157.6,437.8 197.0,415.1" fill="#7aa2ff"/><polygon points="236.3,301.5 197.0,324.2 197.0,369.6 236.3,346.9" fill="#7aa2ff"/><polygon points="275.7,233.3 236.3,256.0 236.3,301.5 275.7,278.7" fill="#7aa2ff"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#8bcfd8"/><polygon points="354.4,142.4 393.8,165.1 354.4,187.8 315.0,165.1" fill="#729aff"/><polygon points="315.0,165.1 354.4,187.8 354.4,233.3 315.0,210.5" fill="#2049ad"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#2f6bff"/><polygon points="39.5,324.2 78.9,346.9 78.9,392.4 39.5,369.6" fill="#3a7e86"/><polygon points="197.0,324.2 157.6,346.9 157.6,392.4 197.0,369.6" fill="#55b9c5"/><polygon points="236.3,256.0 197.0,278.7 197.0,324.2 236.3,301.5" fill="#55b9c5"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#8bcfd8"/><polygon points="275.7,187.8 236.3,210.5 236.3,256.0 275.7,233.3" fill="#55b9c5"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#3a7e86"/><polygon points="157.6,346.9 118.2,369.6 118.2,415.1 157.6,392.4" fill="#55b9c5"/><polygon points="39.5,278.7 78.9,301.5 78.9,346.9 39.5,324.2" fill="#208d5e"/><polygon points="197.0,278.7 157.6,301.5 157.6,346.9 197.0,324.2" fill="#2fcf8a"/><polygon points="236.3,210.5 197.0,233.3 197.0,278.7 236.3,256.0" fill="#2fcf8a"/><polygon points="157.6,119.6 197.0,142.4 157.6,165.1 118.2,142.4" fill="#72deaf"/><polygon points="78.9,301.5 118.2,324.2 118.2,369.6 78.9,346.9" fill="#208d5e"/><polygon points="157.6,301.5 118.2,324.2 118.2,369.6 157.6,346.9" fill="#2fcf8a"/><polygon points="78.9,210.5 118.2,233.3 78.9,256.0 39.5,233.3" fill="#72deaf"/><polygon points="39.5,233.3 78.9,256.0 78.9,301.5 39.5,278.7" fill="#208d5e"/><polygon points="197.0,233.3 157.6,256.0 157.6,301.5 197.0,278.7" fill="#2fcf8a"/><polygon points="118.2,142.4 157.6,165.1 118.2,187.8 78.9,165.1" fill="#72deaf"/><polygon points="78.9,165.1 118.2,187.8 118.2,233.3 78.9,210.5" fill="#208d5e"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#72deaf"/><polygon points="236.3,165.1 197.0,187.8 197.0,233.3 236.3,210.5" fill="#2fcf8a"/><polygon points="118.2,233.3 157.6,256.0 118.2,278.7 78.9,256.0" fill="#72deaf"/><polygon points="78.9,256.0 118.2,278.7 118.2,324.2 78.9,301.5" fill="#208d5e"/><polygon points="157.6,256.0 118.2,278.7 118.2,324.2 157.6,301.5" fill="#2fcf8a"/><polygon points="157.6,165.1 197.0,187.8 157.6,210.5 118.2,187.8" fill="#72deaf"/><polygon points="118.2,187.8 157.6,210.5 157.6,256.0 118.2,233.3" fill="#208d5e"/><polygon points="197.0,187.8 157.6,210.5 157.6,256.0 197.0,233.3" fill="#2fcf8a"/>
 </svg></span><span>ECG <span class="red">Studio</span> Training</span></h2><button type="button" id="homeMenuBtn" aria-label="Menu" aria-expanded="false">⋯</button></div>
+    <div class="pbody hbody hub">
+      <button type="button" class="hcard course" id="btnCourse"></button>
+      <div class="hcard etcard" id="btnETrain" role="button" tabindex="0">
+        <span class="k">ECG training</span>
+        <span class="ht">Read ECGs, get rated <svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+        <span class="hs" id="hETLine"></span>
+        <span class="hrow"><button type="button" class="primary" id="hubTrain">Train</button><button type="button" id="hubDaily">Daily ECG</button><b class="go">›</b></span>
+        <span class="hs hfree" id="hETFree"></span>
+      </div>
+      <button type="button" class="hcard clinic" id="btnClinic" hidden><span class="k">Device clinic</span><span class="ht">See pacemaker patients</span><span class="hs" id="hClinicLine">Rating – · 0 patients seen</span></button>
+    </div>
+  </div>
+  <!-- ECG training: the rating, Train, the daily ECG, reviews and the skills (Statistics: in ⋯) -->
+  <div class="page" id="etrain" hidden>
+    <div class="phead mbar"><button type="button" class="tlogo mb-logo" id="etLogo" aria-label="Training home"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="236.3,437.8 275.7,460.5 275.7,506.0 236.3,483.3" fill="#a66f81"/><polygon points="315.0,437.8 275.7,460.5 275.7,506.0 315.0,483.3" fill="#f4a3bd"/><polygon points="354.4,369.6 315.0,392.4 315.0,437.8 354.4,415.1" fill="#f4a3bd"/><polygon points="393.8,301.5 354.4,324.2 354.4,369.6 393.8,346.9" fill="#f4a3bd"/><polygon points="433.1,233.3 393.8,256.0 393.8,301.5 433.1,278.7" fill="#f4a3bd"/><polygon points="472.5,165.1 433.1,187.8 433.1,233.3 472.5,210.5" fill="#f4a3bd"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#a66f81"/><polygon points="315.0,392.4 275.7,415.1 275.7,460.5 315.0,437.8" fill="#f4a3bd"/><polygon points="354.4,324.2 315.0,346.9 315.0,392.4 354.4,369.6" fill="#f4a3bd"/><polygon points="393.8,256.0 354.4,278.7 354.4,324.2 393.8,301.5" fill="#f4a3bd"/><polygon points="433.1,187.8 393.8,210.5 393.8,256.0 433.1,233.3" fill="#f4a3bd"/><polygon points="472.5,119.6 433.1,142.4 433.1,187.8 472.5,165.1" fill="#f4a3bd"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#f4a3bd"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#f4a3bd"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#f4a3bd"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#f4a3bd"/><polygon points="433.1,142.4 393.8,165.1 393.8,210.5 433.1,187.8" fill="#f4a3bd"/><polygon points="433.1,51.5 472.5,74.2 433.1,96.9 393.8,74.2" fill="#f8c0d2"/><polygon points="472.5,74.2 433.1,96.9 433.1,142.4 472.5,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#2049ad"/><polygon points="275.7,369.6 236.3,392.4 236.3,437.8 275.7,415.1" fill="#f4a3bd"/><polygon points="315.0,301.5 275.7,324.2 275.7,369.6 315.0,346.9" fill="#f4a3bd"/><polygon points="354.4,233.3 315.0,256.0 315.0,301.5 354.4,278.7" fill="#f4a3bd"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#f4a3bd"/><polygon points="433.1,96.9 393.8,119.6 393.8,165.1 433.1,142.4" fill="#f4a3bd"/><polygon points="354.4,6.0 393.8,28.7 354.4,51.5 315.0,28.7" fill="#f8c0d2"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#2049ad"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#a5c0ff"/><polygon points="275.7,96.9 315.0,119.6 275.7,142.4 236.3,119.6" fill="#729aff"/><polygon points="236.3,119.6 275.7,142.4 275.7,187.8 236.3,165.1" fill="#2049ad"/><polygon points="393.8,119.6 354.4,142.4 354.4,187.8 393.8,165.1" fill="#f4a3bd"/><polygon points="315.0,28.7 354.4,51.5 315.0,74.2 275.7,51.5" fill="#f8c0d2"/><polygon points="275.7,51.5 315.0,74.2 315.0,119.6 275.7,96.9" fill="#a66f81"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="433.1,51.5 393.8,74.2 393.8,119.6 433.1,96.9" fill="#f4a3bd"/><polygon points="236.3,392.4 275.7,415.1 236.3,437.8 197.0,415.1" fill="#729aff"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#2049ad"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#2f6bff"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#536ead"/><polygon points="236.3,346.9 197.0,369.6 197.0,415.1 236.3,392.4" fill="#7aa2ff"/><polygon points="275.7,324.2 315.0,346.9 275.7,369.6 236.3,346.9" fill="#729aff"/><polygon points="236.3,346.9 275.7,369.6 275.7,415.1 236.3,392.4" fill="#2049ad"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#2f6bff"/><polygon points="275.7,278.7 236.3,301.5 236.3,346.9 275.7,324.2" fill="#7aa2ff"/><polygon points="315.0,256.0 354.4,278.7 315.0,301.5 275.7,278.7" fill="#729aff"/><polygon points="275.7,278.7 315.0,301.5 315.0,346.9 275.7,324.2" fill="#2049ad"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#2f6bff"/><polygon points="275.7,187.8 315.0,210.5 275.7,233.3 236.3,210.5" fill="#a5c0ff"/><polygon points="315.0,210.5 275.7,233.3 275.7,278.7 315.0,256.0" fill="#7aa2ff"/><polygon points="315.0,210.5 354.4,233.3 354.4,278.7 315.0,256.0" fill="#2049ad"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#2f6bff"/><polygon points="315.0,119.6 354.4,142.4 315.0,165.1 275.7,142.4" fill="#729aff"/><polygon points="275.7,142.4 315.0,165.1 315.0,210.5 275.7,187.8" fill="#2049ad"/><polygon points="354.4,51.5 393.8,74.2 354.4,96.9 315.0,74.2" fill="#f8c0d2"/><polygon points="315.0,74.2 354.4,96.9 354.4,142.4 315.0,119.6" fill="#a66f81"/><polygon points="393.8,74.2 354.4,96.9 354.4,142.4 393.8,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#536ead"/><polygon points="197.0,369.6 157.6,392.4 157.6,437.8 197.0,415.1" fill="#7aa2ff"/><polygon points="236.3,301.5 197.0,324.2 197.0,369.6 236.3,346.9" fill="#7aa2ff"/><polygon points="275.7,233.3 236.3,256.0 236.3,301.5 275.7,278.7" fill="#7aa2ff"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#8bcfd8"/><polygon points="354.4,142.4 393.8,165.1 354.4,187.8 315.0,165.1" fill="#729aff"/><polygon points="315.0,165.1 354.4,187.8 354.4,233.3 315.0,210.5" fill="#2049ad"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#2f6bff"/><polygon points="39.5,324.2 78.9,346.9 78.9,392.4 39.5,369.6" fill="#3a7e86"/><polygon points="197.0,324.2 157.6,346.9 157.6,392.4 197.0,369.6" fill="#55b9c5"/><polygon points="236.3,256.0 197.0,278.7 197.0,324.2 236.3,301.5" fill="#55b9c5"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#8bcfd8"/><polygon points="275.7,187.8 236.3,210.5 236.3,256.0 275.7,233.3" fill="#55b9c5"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#3a7e86"/><polygon points="157.6,346.9 118.2,369.6 118.2,415.1 157.6,392.4" fill="#55b9c5"/><polygon points="39.5,278.7 78.9,301.5 78.9,346.9 39.5,324.2" fill="#208d5e"/><polygon points="197.0,278.7 157.6,301.5 157.6,346.9 197.0,324.2" fill="#2fcf8a"/><polygon points="236.3,210.5 197.0,233.3 197.0,278.7 236.3,256.0" fill="#2fcf8a"/><polygon points="157.6,119.6 197.0,142.4 157.6,165.1 118.2,142.4" fill="#72deaf"/><polygon points="78.9,301.5 118.2,324.2 118.2,369.6 78.9,346.9" fill="#208d5e"/><polygon points="157.6,301.5 118.2,324.2 118.2,369.6 157.6,346.9" fill="#2fcf8a"/><polygon points="78.9,210.5 118.2,233.3 78.9,256.0 39.5,233.3" fill="#72deaf"/><polygon points="39.5,233.3 78.9,256.0 78.9,301.5 39.5,278.7" fill="#208d5e"/><polygon points="197.0,233.3 157.6,256.0 157.6,301.5 197.0,278.7" fill="#2fcf8a"/><polygon points="118.2,142.4 157.6,165.1 118.2,187.8 78.9,165.1" fill="#72deaf"/><polygon points="78.9,165.1 118.2,187.8 118.2,233.3 78.9,210.5" fill="#208d5e"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#72deaf"/><polygon points="236.3,165.1 197.0,187.8 197.0,233.3 236.3,210.5" fill="#2fcf8a"/><polygon points="118.2,233.3 157.6,256.0 118.2,278.7 78.9,256.0" fill="#72deaf"/><polygon points="78.9,256.0 118.2,278.7 118.2,324.2 78.9,301.5" fill="#208d5e"/><polygon points="157.6,256.0 118.2,278.7 118.2,324.2 157.6,301.5" fill="#2fcf8a"/><polygon points="157.6,165.1 197.0,187.8 157.6,210.5 118.2,187.8" fill="#72deaf"/><polygon points="118.2,187.8 157.6,210.5 157.6,256.0 118.2,233.3" fill="#208d5e"/><polygon points="197.0,187.8 157.6,210.5 157.6,256.0 197.0,233.3" fill="#2fcf8a"/>
+</svg></button><h2 class="mb-name">ECG training</h2><button type="button" id="etMenuBtn" aria-label="Menu" aria-expanded="false">⋯</button></div>
     <div class="pbody hbody">
       <div class="hstats">
         <div><b id="hRating">1500</b><span id="hRatingLabel">Rating</span></div>
         <div><b id="hStreak">0</b><span>Day streak</span></div>
         <div class="hlevel"><b id="hTitle">Medical student</b><span id="hTitleNext"></span></div>
       </div>
-      <button type="button" class="hcard course" id="btnCourse"></button>
-      <button type="button" class="hcard daily" id="btnDaily"><span class="ht">Daily ECG <small id="hDailyDate"></small></span><span class="hs" id="hDailyState"></span></button>
       <button type="button" class="hcard main" id="btnTrain"><span class="ht">Train <svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs" id="hTrainSub">ECGs chosen for your level, mixed skills</span></button>
+      <button type="button" class="hcard daily" id="btnDaily"><span class="ht">Daily ECG <small id="hDailyDate"></small></span><span class="hs" id="hDailyState"></span></button>
       <button type="button" class="hcard" id="btnReviews"><span class="ht">Reviews <small id="hReviews"></small><svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs">ECGs you missed</span></button>
-      <button type="button" class="hcard" id="btnStats"><span class="ht">Statistics <svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs" id="hStatsSub">Your ratings, statistics, and review recent ECGs</span></button>
-      <button type="button" class="hcard clinic" id="btnClinic" hidden><span class="ht">Device clinic</span><span class="hs">Interrogate simulated pacemaker patients, then see your score</span></button>
       <h3>Practice by skill</h3>
       <div class="hskills" id="hSkills"></div>
     </div>
@@ -6597,7 +6625,7 @@ self.onmessage = (e) => {
     if (['train', 'skill', 'review'].includes(mode) && !ownsTraining() && !(mode === 'train' && freeLeft() > 0)) { showPaywall(); return; }
     st.rateDaily = mode === 'daily' && dailyRated();
     st.mode = mode; st.focus = focus; st.reviewRun = mode === 'review' ? dueReviews().map((r) => r.id) : [];
-    $('home').hidden = true; nextItem(); fill();
+    $('home').hidden = true; $('etrain').hidden = true; nextItem(); fill();
   }
   // the interactive tutorial (src/tutorial.js) answers one fixed ECG, not rated: sinus rhythm with an anterior STEMI
   // (mid LAD, as in the simulator's step), prepared in the background while the simulator's steps run
@@ -6610,7 +6638,8 @@ self.onmessage = (e) => {
     tour.asked = true;
     request({ type: 'build', recipe: TOUR_RECIPE }, (item) => { tour.asked = false; tour.item = item; const w = tour.wait; tour.wait = null; if (w) w(item); });
   }
-  function goHome() { st.mode = null; st.item = null; gen.waiting = false; setLoading(null); renderHome(); $('home').hidden = false; fill(); }
+  function goHome() { st.mode = null; st.item = null; gen.waiting = false; setLoading(null); renderHome(); $('etrain').hidden = true; $('home').hidden = false; fill(); }
+  function openETrain() { renderHome(); $('etrain').hidden = false; }
   function showItem(item) {
     if (!item) { toast('Could not prepare that ECG'); goHome(); return; }
     setLoading(null); st.item = item; st.t0 = performance.now(); setPage(0, false); render();
@@ -6726,7 +6755,7 @@ self.onmessage = (e) => {
   // a past ECG from Statistics: rebuilt from its recipe and shown with the answer given then (not rated again)
   function openPast(hi) {
     const h = st.hist[hi]; if (!h || !h.recipe) return;
-    $('stats').hidden = true; $('home').hidden = true;
+    $('stats').hidden = true; $('home').hidden = true; $('etrain').hidden = true;
     // (phase 'wait': no answer field or keyboard while the ECG is rebuilt; this ECG is only looked at)
     st.mode = 'view'; st.fromStats = true; st.item = null; st.phase = 'wait'; st.picked = []; st.score = null; setLoading('Recording the ECG…'); render();
     request({ type: 'build', recipe: h.recipe }, (item) => {
@@ -7075,9 +7104,13 @@ self.onmessage = (e) => {
     document.body.classList.toggle('freeleft', locked && fl > 0);
     $('hTrainSub').textContent = !locked ? 'ECGs chosen for your level, mixed skills' : fl > 0 ? `${fl} free ECG${fl > 1 ? 's' : ''} left today · unlock for unlimited` : `Free ECGs used today · unlock for unlimited · ${price()}`;
     $('hRatingLabel').textContent = premiumOn() && ratedCount() < PROVISIONAL_N ? 'Rating · provisional' : 'Rating';
-    $('hStatsSub').textContent = locked ? 'Unlock everything for your ratings by skill' : 'Your ratings, statistics, and review recent ECGs';
     $('hReviews').textContent = due ? `${due} due` : st.reviews.length ? 'none due today' : 'none yet';
     $('btnReviews').disabled = !due && ownsTraining();   // (locked: it opens the unlock page)
+    // the main menu's cards: ECG training (rating, title, streak; Train and today's ECG), the Device clinic
+    $('hETLine').textContent = `${Math.round(overall())} · ${ti.name} · ${streak()}-day streak`;
+    $('hubDaily').hidden = daily !== null;
+    $('hETFree').textContent = locked ? (fl > 0 ? `${fl} free ECG${fl > 1 ? 's' : ''} left today` : 'Free ECGs used today') : '';
+    clinicCard();
     $('hSkills').innerHTML = SKILLS.map((k) => `<button type="button" data-skill="${k}"><b>${SKILL_NAME[k]}</b>${locked ? LOCK : `<small>${Math.round(st.skills[k].r)}</small>`}</button>`).join('');   // (locked: no ratings shown)
   }
   // the course (index.html?learn; in the app, the shell's course module): its card on this home, as the course's own
@@ -7092,11 +7125,18 @@ self.onmessage = (e) => {
       ? `<div class="k">${esc(c.k)}</div><div class="tt"><span>${esc(c.title)}</span><b class="go">${go}</b></div><div class="w">${esc(c.w)}</div><div class="bar"><i style="width:${+c.pct || 0}%"></i></div>`
       : `<div class="k">Course</div><div class="tt"><span>Learn the ECG from the heart</span><b class="go">▶</b></div><div class="w">${ownsTraining() ? '14 units, from the heart\'s wiring to the 12-lead' : 'Lesson 0 and Units 1–4 free'}</div>`;
   }
+  // the Device clinic's card: its rating (the last 10 visits, as in the clinic) and the patients seen (src/clinic.js writes them)
+  const CLINIC_KEY = 'ecgstudio.clinic';
+  function clinicCard() {
+    let v = []; try { v = (JSON.parse(localStorage.getItem(CLINIC_KEY)) || {}).visits || []; } catch (e) { v = []; }
+    const last = v.slice(-10), r = last.length ? Math.round(last.reduce((a, b) => a + (+b.score || 0), 0) / last.length) : null;
+    $('hClinicLine').textContent = `Rating ${r === null ? '–' : r} · ${v.length} patient${v.length === 1 ? '' : 's'} seen`;
+  }
   function openCourse() {
     const cont = !!$('btnCourse').dataset.started;
     if (INAPP) window.ECGInApp.go('course', '', cont ? 'continue' : 'home'); else location.href = `../index.html?learn${cont ? '&go=continue' : ''}`;
   }
-  addEventListener('storage', (e) => { if (e.key === COURSE_CARD && !$('home').hidden) courseCard(); });   // (the course moved on, in the app's other frame)
+  addEventListener('storage', (e) => { if (e.key === COURSE_CARD && !$('home').hidden) courseCard(); if (e.key === CLINIC_KEY && !$('home').hidden) clinicCard(); });   // (the course moved on, in the app's other frame)
   // the unlock page. The purchase itself comes with Google Play billing; until then, in the preview, it unlocks this device.
   const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   function payButtons(busy) {
@@ -7231,6 +7271,11 @@ self.onmessage = (e) => {
     $('btnTrain').addEventListener('click', () => startMode('train'));
     $('btnDaily').addEventListener('click', () => startMode('daily'));
     $('btnCourse').addEventListener('click', openCourse);
+    $('hubTrain').addEventListener('click', (e) => { e.stopPropagation(); startMode('train'); });
+    $('hubDaily').addEventListener('click', (e) => { e.stopPropagation(); startMode('daily'); });
+    $('btnETrain').addEventListener('click', openETrain);
+    $('btnETrain').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'btnETrain') { e.preventDefault(); openETrain(); } });
+    $('etLogo').addEventListener('click', () => { showMenu(false); goHome(); });
     // the Device clinic (src/clinic.js, the simulator page with ?clinic): with the pacemaker programmer, the app's (and ?prog previews)
     if (INAPP || /[?&]prog\b/.test(location.search)) {
       $('btnClinic').hidden = false;
@@ -7238,7 +7283,6 @@ self.onmessage = (e) => {
     }
     $('btnReviews').addEventListener('click', () => startMode('review'));
     $('hSkills').addEventListener('click', (e) => { const b = e.target.closest('[data-skill]'); if (b) startMode('skill', b.dataset.skill); });
-    $('btnStats').addEventListener('click', () => { if (!ownsTraining()) { showPaywall(); return; } renderStats(); $('stats').hidden = false; });
     $('payBuy').addEventListener('click', buyTraining);
     $('payRestore').addEventListener('click', restoreTraining);
     $('payLater').addEventListener('click', () => { $('paywall').hidden = true; });
@@ -7253,16 +7297,16 @@ self.onmessage = (e) => {
     // menu (from the ECG's header or the home screen's): statistics, help, restart, the simulator; on the home screen
     // without the items about an ECG
     const menu = $('menu'), showMenu = (on) => {
-      const home = !$('home').hidden;
-      for (const b of menu.querySelectorAll('[data-go="home"], [data-go="report"]')) b.hidden = home;
+      const et = !$('etrain').hidden, home = !$('home').hidden && !et;   // (ECG training's screen: no item about an ECG)
+      for (const b of menu.querySelectorAll('[data-go="home"], [data-go="report"]')) b.hidden = home || (et && b.dataset.go === 'report');
       // (tablets held sideways: the answer panel and keyboard on the left or the right)
       $('menuHand').hidden = !document.body.classList.contains('tabl');
       $('menuHand').textContent = document.body.classList.contains('lefty') ? 'Keyboard on the right' : 'Keyboard on the left';
-      menu.hidden = !on; for (const id of ['menuBtn', 'homeMenuBtn']) $(id).setAttribute('aria-expanded', String(on));
+      menu.hidden = !on; for (const id of ['menuBtn', 'homeMenuBtn', 'etMenuBtn']) $(id).setAttribute('aria-expanded', String(on));
     };
     $('hdrLogo').addEventListener('click', () => { showMenu(false); goHome(); });
-    for (const id of ['menuBtn', 'homeMenuBtn']) $(id).addEventListener('click', (e) => { e.stopPropagation(); showMenu(menu.hidden); });
-    addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#menu, #menuBtn, #homeMenuBtn')) showMenu(false); });
+    for (const id of ['menuBtn', 'homeMenuBtn', 'etMenuBtn']) $(id).addEventListener('click', (e) => { e.stopPropagation(); showMenu(menu.hidden); });
+    addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#menu, #menuBtn, #homeMenuBtn, #etMenuBtn')) showMenu(false); });
     menu.addEventListener('click', (e) => {
       if (e.target.closest('a')) { showMenu(false); return; }   // (Contact, the simulator link: they open by themselves)
       const b = e.target.closest('[data-go]'); if (!b) return;

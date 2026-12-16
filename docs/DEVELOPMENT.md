@@ -5198,6 +5198,24 @@ keep the lesson bar. Phones are used upright everywhere, the simulator included.
 - Checked: the app on iPhone 13, iPad Mini upright and sideways (Training home with tabs; practice, course menu, clinic
   home, new patient, visit with their bars and menus; the logo returns to Training home); iPhone 13 sideways: the note;
   website desktop: practice, course and clinic bars. Built scripts parse; devicecheck 15/15.
+## claude/pacemaker round 29: Training's main menu as three cards (2026-12-16)
+
+The author: Training's main menu was crowded with buttons. It is now one card per module, and ECG training has its own screen.
+- Main menu (`#home`, the app's tabs unchanged): **ECG course** (the course's next lesson and progress, as before);
+  **ECG training** (rating · title · streak, with Train and Daily ECG buttons on the card; Daily ECG drops off once
+  today's is done; a lock while Training is not bought, and the free ECGs left today; tapping the card opens ECG training);
+  **Device clinic** ("Rating – · N patients seen", from the clinic's visits, its last 10 as in the clinic; app and `?prog`
+  only, as before).
+- ECG training (`#etrain`, a page with the module bar: logo → main menu · "ECG training" · ⋯): rating, streak and title;
+  Train; Daily ECG; Reviews; Practice by skill. The Statistics card is gone: Statistics stays in ⋯ (which on this screen
+  also has Training home, and not "Report a problem"). Starting an ECG closes it; the practice screen's logo and Android
+  back from practice return to the main menu, as before; back on this screen returns to the main menu.
+- Tablets held sideways: the three cards side by side; ECG training in two columns (Train on the left; the daily ECG,
+  reviews and the skills on the right). Upright and on phones: stacked.
+- `tools/app_shots.js`, `tools/promo_store.js` start Train from the main menu's card (`#hubTrain`).
+- Checked: iPhone 13, iPad Mini upright and sideways (app), the website at 1440×900 (`?prog`); the bars, the menu items,
+  logo and Training home back to the main menu, Train from the card. Parse check 0; devicecheck 15/15.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
