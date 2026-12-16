@@ -549,6 +549,23 @@ body.m [data-tab="devices"]{display:none}
 .genPop b{display:block;font-size:14px}
 body.m .genIcon{top:10px;right:10px;width:78px;height:68px}
 body.m .genPop{top:84px;right:10px}
+/* a module's own bar (Training's course menu, the Device clinic; the author 2026-12-15): the logo (back to Training's
+   home), the module's name, ⋯ (its other functions; Training home is there too) */
+.mbar { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: calc(var(--sa-t, 0px) + 52px); padding: var(--sa-t, 0px) 12px 0;
+  background: var(--bg); color: var(--fg); border-bottom: 1px solid var(--line); font: 15px/1.3 var(--font-ui); position: relative; z-index: 90; }
+.mbar .mb-logo { all: unset; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-left: -6px; border-radius: 19px; cursor: pointer; flex: none; }
+.mbar .mb-logo .logo, .mbar .mb-logo svg { width: 26px; height: 26px; }
+.mbar .mb-name { flex: 1; min-width: 0; margin: 0; font: 600 18px/1.1 var(--font-display); letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mbar .mb-more { flex: none; width: 42px; height: 34px; border-radius: 17px; border: 0; background: var(--surface); color: var(--fg); font-size: 18px; line-height: 1; cursor: pointer; }
+.mbar .mb-menu { position: absolute; right: 10px; top: calc(100% + 4px); min-width: 210px; display: flex; flex-direction: column; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+.mbar .mb-menu[hidden] { display: none; }
+.mbar .mb-menu button { all: unset; padding: 11px 12px; border-radius: 8px; cursor: pointer; font: 500 15px/1.2 var(--font-ui); color: var(--fg); }
+.mbar .mb-menu button:hover, .mbar .mb-menu button:active { background: var(--raised); }
+/* phones are used upright (the author, 2026-12-15): held sideways, a note to turn it, unless the full 12-lead is open */
+.upright-sim { position: fixed; inset: 0; z-index: 10000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: var(--bg); color: var(--fg); text-align: center; padding: 24px; font: 600 17px/1.3 var(--font-ui); }
+.upright-sim small { font: 400 14px/1.4 var(--font-ui); color: var(--muted); max-width: 320px; }
+body.upr .upright-sim { display: flex; }
 </style>
 
 <div id="app">
@@ -795,7 +812,7 @@ body.m .genPop{top:84px;right:10px}
         <li><b>Left:</b> 3D electrophysiologically animated model of the heart.</li>
         <li><b>Right:</b> a standard 12-lead layout with up to three 10-s rhythm strips, written by a sweeping cursor.</li>
         <li>Drag the divider to resize the two sides, or press <b>Expand</b> on either side.</li>
-        <li><b>Mobile</b> (landscape only): the Heart | ECG switch at the top shows one pane at a time.</li>
+        <li><b>Mobile</b> (held upright): the heart above, the ECG below; double-tap the ECG for the full 12-lead.</li>
         <li><b>Simulation controls:</b>
           <ul>
             <li><b>Speed</b> slows the whole simulation down to 1/20 of real time.</li>
@@ -984,11 +1001,32 @@ THE SOFTWARE.
 <script>
 /*__TOUR__*/
 </script>
+<div class="upright-sim"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="3.5"/><path d="M29 39h6"/><path d="M10 40a22 22 0 0 0 16 16"/><path d="M26 50v6h-6"/></svg><div>Turn your phone upright</div><small>ECG Studio is made for a phone held upright. On a tablet or a computer it also works sideways.</small></div>
 <script type="application/json" id="learn-data">/*__LEARNDATA__*/</script>
 <script type="application/json" id="learn-strips">/*__LEARNSTRIPS__*/</script>
 <script type="application/json" id="learn-final">/*__LEARNFINAL__*/</script>
 <script type="application/json" id="learn-vocab">/*__LEARNVOCAB__*/</script>
 <script>
+// a module's own bar: ECGModBar({ name, home(), items: () => [[label, fn], ...] }) → the element (src/learn.js, src/clinic.js)
+window.ECGModBar = function (o) {
+  const bar = document.createElement('div'); bar.className = 'mbar';
+  const logo = document.querySelector('header.top .brand svg');
+  bar.innerHTML = `<button type="button" class="mb-logo" aria-label="Training home"></button><h1 class="mb-name"></h1><button type="button" class="mb-more" aria-label="Menu" aria-expanded="false">⋯</button><div class="mb-menu" hidden></div>`;
+  if (logo) bar.querySelector('.mb-logo').appendChild(logo.cloneNode(true));
+  const menu = bar.querySelector('.mb-menu'), more = bar.querySelector('.mb-more');
+  const close = () => { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); };
+  bar.querySelector('.mb-logo').onclick = () => { close(); o.home(); };
+  more.onclick = (e) => {
+    e.stopPropagation();
+    if (!menu.hidden) { close(); return; }
+    menu.innerHTML = ''; for (const [label, fn] of o.items()) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { close(); fn(); }; menu.appendChild(b); }
+    menu.hidden = false; more.setAttribute('aria-expanded', 'true');
+  };
+  document.addEventListener('click', (e) => { if (!bar.contains(e.target)) close(); });
+  bar.setName = (n) => { bar.querySelector('.mb-name').textContent = n; };
+  bar.setName(o.name || '');
+  return bar;
+};
 /*__LEARN__*/
 </script>
 <script>

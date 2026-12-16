@@ -50,7 +50,7 @@
   function check() {
     queued = false;
     const el = document.elementFromPoint(4, 25);
-    const on = !!(el && el.closest('header, .app-bar'));
+    const on = !!(el && el.closest('header:not(.mbar), .app-bar'));   // (.mbar: a screen's own bar, no tabs over it)
     if (on !== last) { last = on; api.post('chrome', { on }); }
   }
   function soon() { if (!queued) { queued = true; requestAnimationFrame(check); } }

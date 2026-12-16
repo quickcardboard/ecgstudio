@@ -3471,6 +3471,7 @@ body.only .chips { margin-top: 0; }
   function fsClass() {
     const b = document.body, m = isM(), ml = b.classList.contains('ml');
     b.classList.toggle('fs-ecg', m && (ph.fsEcg || ml));
+    b.classList.toggle('upr', ml && !b.classList.contains('learn') && (!ph.fsEcg || b.classList.contains('clinic')));   // (phones are used upright: sideways, only a full 12-lead opened upright stays; src/template.html .upright-sim)
     b.classList.toggle('fs-heart', m && ph.fsHeart && !ml);
     b.classList.toggle('flip', m && ph.flip && !ml);
     sizeSheet(); emit('layout');

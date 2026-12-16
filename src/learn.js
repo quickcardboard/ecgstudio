@@ -133,6 +133,8 @@ body.learn.lay-S #learn .l-choice { padding: 8px 11px; font-size: 14.5px; line-h
 #learn { font: 15px/1.45 var(--font-ui); color: var(--fg); }
 #learn .l-bar { position: fixed; left: 0; right: 0; top: 0; height: var(--lbar); box-sizing: border-box; padding: env(safe-area-inset-top, 0px) 10px 0; display: flex; align-items: center; gap: 10px;
   background: var(--surface); border-bottom: 1px solid var(--line); z-index: 5; }
+#learn .l-mbar { position: fixed; left: 0; right: 0; top: 0; min-height: var(--lbar); z-index: 5; }
+#learn .l-mbar[hidden], #learn .l-bar[hidden] { display: none; }
 #learn .l-x { width: 38px; height: 38px; flex: none; border-radius: 19px; border: 1px solid var(--line); background: var(--raised); color: var(--fg); font-size: 20px; line-height: 1; cursor: pointer; }
 #learn .l-title { flex: 1; min-width: 0; text-align: center; }
 #learn .l-title b { display: block; font: 600 15px/1.2 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -951,6 +953,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   // the lesson's progress: the screen's number alone ("10") and a red progress bar across the whole header, on every
   // screen (the author, 2026-12-05; the dots before it did not fit lessons of more than five screens)
   function bar(title, sub, kind) {
+    const atHome = P.mode === 'home'; homeBar.hidden = !atHome; root.querySelector('.l-bar').hidden = atHome;
     E.title.textContent = title; E.sub.textContent = sub; E.dots.innerHTML = ''; P.dots = null; E.prog.hidden = true;
     if (kind === undefined) return;
     const { lesson } = cur();
@@ -1671,6 +1674,9 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     if (at) { const y = at.getBoundingClientRect().top - E.body.getBoundingClientRect().top; E.body.scrollTop = Math.max(0, y - (E.body.clientHeight - at.offsetHeight) / 2); }
     if (L) { run.hypTok = null; L.hyp(null); run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null }); L.view('outside'); }
   }
+  // the course's menu: its own bar (the author, 2026-12-15): logo (Training home) · ECG course · ⋯; the lessons keep theirs
+  const homeBar = window.ECGModBar({ name: 'ECG course', home: () => leave(), items: () => [['Training home', () => leave()]] });
+  homeBar.classList.add('l-mbar'); homeBar.hidden = true; root.insertBefore(homeBar, root.firstChild);
   E.x.addEventListener('click', () => { clearTimeout(P.auto); if (P.mode === 'home') leave(); else home(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.target.closest('button')) { const b = E.btns.querySelector('.main'); if (b && !b.disabled) b.click(); } });
 

@@ -5178,6 +5178,26 @@ The author:
   during a visit closes an open dialog, else asks to leave the patient.
 - Checked: desktop, iPhone 13 both orientations (the status bar sits above the EGMs in both); devicecheck 15/15; scripts
   parse. The top bar across Training's modules: a proposal to the author first.
+## claude/pacemaker round 28: one bar layout for Training's screens; phones upright (2026-12-15)
+
+The author: Training's main menu and the simulator keep the app's tabs, unchanged. The screens under them have their own bar:
+**logo** (back to Training's main menu) · **name** · **⋯** (their other functions, Training home among them). Lesson slides
+keep the lesson bar. Phones are used upright everywhere, the simulator included.
+- `src/template.html`: `window.ECGModBar({ name, home, items })` builds the bar (`.mbar`), used by the course menu
+  (`src/learn.js`: "ECG course", ⋯ Training home; the lesson bar (×, title, progress) only inside a lesson) and the Device
+  clinic (`src/clinic.js`: "Device clinic" on every clinic screen; ⋯ Clinic home or, during a visit, Leave this patient,
+  and Training home; leaving a visit asks first). The clinic's in-page back links and its Leave bar are gone; on phones the
+  programmer sits under the bar.
+- Training's practice screen (`src/training.html` `header.mbar`): logo (Training home) · "ECG training" · its ⋯ menu.
+  `src/inapp.js`: a `header.mbar` does not count as the shell's header, so the tabs stay off over these bars.
+- Phones held sideways: the simulator (and the clinic) show "Turn your phone upright" (`body.upr`, `.upright-sim`), as
+  Training does; a full 12-lead opened upright may still be read sideways (not in the clinic). The course keeps its own note.
+  The phone's sideways layout (it opened the full 12-lead by itself) is no longer reached.
+- Help (simulator): the sentence "Mobile (landscape only): the Heart | ECG switch at the top shows one pane at a time."
+  became "Mobile (held upright): the heart above, the ECG below; double-tap the ECG for the full 12-lead." (no longer true).
+- Checked: the app on iPhone 13, iPad Mini upright and sideways (Training home with tabs; practice, course menu, clinic
+  home, new patient, visit with their bars and menus; the logo returns to Training home); iPhone 13 sideways: the note;
+  website desktop: practice, course and clinic bars. Built scripts parse; devicecheck 15/15.
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

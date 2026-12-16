@@ -260,11 +260,11 @@
 #clinic .row{display:flex;gap:10px;margin-top:16px}
 #clinic .row button{flex:1;height:48px;border-radius:12px;border:1px solid var(--c-line);background:var(--c-raised);font-weight:600}
 #clinic .row button.pri{background:var(--c-accent);border-color:var(--c-accent);color:#160a0d}
-#clinicBar{display:none}
-body.clinic-visit #clinicBar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:#0b131a;color:#e3eaf0;border-bottom:1px solid #24323f;font:14px/1.3 var(--font-ui,system-ui,sans-serif)}
-#clinicBar b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-#clinicBar button{height:34px;padding:0 12px;border-radius:17px;border:1px solid #24323f;background:#1b2834;color:#e3eaf0;font:600 13.5px var(--font-ui,inherit);cursor:pointer}
-#clinicBar button.pri{background:#ef5b7a;border-color:#ef5b7a;color:#160a0d}
+#clinicBar{--bg:#0b131a;--surface:#1b2834;--raised:#24323f;--fg:#e3eaf0;--line:#24323f;flex:none}
+body.m #clinicBar{padding-top:0;min-height:52px}
+#clinic{top:var(--cbar,52px)}
+body.clinic-visit .pg:not(.inpane){top:var(--cbar,52px)}
+body.clinic header.top,
 body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mTabs, body.clinic-visit #mMenu, body.clinic-visit .genPop{display:none !important}
 .pg .mbox .ptc{margin:0 16px 6px}
 .pg .mbox .ptc h3{margin:0}
@@ -285,10 +285,23 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const root = document.createElement('div'); root.id = 'clinic'; root.setAttribute('role', 'main'); document.body.appendChild(root);
-  const bar = document.createElement('div'); bar.id = 'clinicBar';
-  bar.innerHTML = '<button type="button" id="cbLeave">‹ Leave</button><b id="cbTitle"></b>';
+  // the clinic's own bar on every screen (the author, 2026-12-15): logo (Training home) · Device clinic · ⋯
+  const inVisit = () => screen === 'visit' || screen === 'conclude';
+  const sure = () => !inVisit() || confirm('Leave this patient? The visit will not be scored.');
+  const bar = window.ECGModBar({
+    name: 'Device clinic',
+    home: () => { if (sure()) { endVisit(); if (screen !== 'home') home(); leave(); } },
+    items: () => [
+      ...(inVisit() ? [['Leave this patient', () => { if (sure()) { endVisit(); home(); } }]] : screen !== 'home' ? [['Clinic home', home]] : []),
+      ['Training home', () => { if (sure()) { endVisit(); if (screen !== 'home') home(); leave(); } }],
+    ],
+  });
+  bar.id = 'clinicBar';
   const appEl = $('app'); appEl.insertBefore(bar, appEl.firstChild);
   document.body.classList.add('clinic');
+  const sizeBar = () => document.documentElement.style.setProperty('--cbar', Math.round(bar.getBoundingClientRect().bottom) + 'px');
+  addEventListener('resize', () => requestAnimationFrame(sizeBar)); requestAnimationFrame(sizeBar);
+  function endVisit() { const P = A && A.clinic.programmer; if (P && P.open) P.hide(); }
 
   let A = null, screen = 'home';   // (A: window.ECGStudioApp once the simulator is up)
   const show = (html) => { root.hidden = false; root.innerHTML = `<div class="cw">${html}</div>`; root.scrollTop = 0; document.body.classList.remove('clinic-visit'); };
@@ -300,12 +313,11 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     screen = 'home'; V = null;
     if (A && A.clinic) A.clinic.device(null);
     const r = rating(), last = store.visits.slice(-8).reverse();
-    show(`<div class="ch"><button type="button" class="back" id="cHomeBack">‹ Training</button><h2>Device clinic</h2></div>
-      <div class="stats"><div><b>${r === null ? '–' : r}</b><span>Rating (your last 10 visits, out of 100)</span></div><div><b>${store.visits.length}</b><span>Patients seen</span></div></div>
+    show(`<div class="stats"><div><b>${r === null ? '–' : r}</b><span>Rating (your last 10 visits, out of 100)</span></div><div><b>${store.visits.length}</b><span>Patients seen</span></div></div>
       <button type="button" class="big" id="cNew"${A ? '' : ' disabled'}>${A ? 'New patient' : 'Loading the heart…'}</button>
       <h3>Recent visits</h3>
       ${last.length ? `<div class="list">${last.map((v) => `<div><span>${esc(v.title)}<br><small>${new Date(v.t).toLocaleDateString()}</small></span><b>${v.score}</b></div>`).join('')}</div>` : '<p class="muted">No visits yet.</p>'}`);
-    on('cHomeBack', leave); on('cNew', newPatient);
+    on('cNew', newPatient);
   }
 
   function newPatient() {
@@ -319,10 +331,10 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const offer = (key, POOL) => shuffle(r, [...new Set([...key.ok, ...(key.neutral || []), ...shuffle(r, Object.keys(POOL).filter((x) => !key.ok.includes(x) && !(key.neutral || []).includes(x))).slice(0, 3)])]);
     V = { case: c, spec, seed, opts: { findings: offer(spec.findings, FINDINGS), steps: offer(spec.steps, STEPS) }, picks: { findings: [], steps: [] }, res: null };
     screen = 'patient';
-    show(`<div class="ch"><button type="button" class="back" id="cBack">‹ Clinic</button><h2>New patient</h2></div>
+    show(`<div class="ch"><h2>New patient</h2></div>
       <div class="card">${patientDl()}</div>
       <button type="button" class="big" id="cGo">Interrogate</button>`);
-    on('cBack', home); on('cGo', interrogate);
+    on('cGo', interrogate);
   }
   function patientDl() {
     const p = V.spec.patient;
@@ -368,11 +380,9 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     A.clinic.device({ type: s.type, set: s.set });
     V.mon = { t0: A.sim.t + 1500, level: 0, worst: 0, log: [], gap: 0 };   // (from 1.5 s in: the new heart's first beat)
     screen = 'visit'; root.hidden = true; document.body.classList.add('clinic-visit');
-    $('cbTitle').textContent = `${s.patient.age}-year-old ${s.patient.sex} · ${s.patient.device}`;
     setTimeout(() => { const P = A.clinic.programmer; if (P) P.show(); }, 300);
   }
-  function leaveVisit() { if (confirm('Leave this patient? The visit will not be scored.')) { const P = A.clinic.programmer; if (P && P.open) P.hide(); home(); } }
-  on('cbLeave', leaveVisit);
+  function leaveVisit() { if (sure()) { endVisit(); home(); } }
 
   // End session in the programmer: the visit's results, then the findings and next steps
   function ended(res) {
