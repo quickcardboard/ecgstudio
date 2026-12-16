@@ -5216,6 +5216,25 @@ The author: Training's main menu was crowded with buttons. It is now one card pe
 - Checked: iPhone 13, iPad Mini upright and sideways (app), the website at 1440×900 (`?prog`); the bars, the menu items,
   logo and Training home back to the main menu, Train from the card. Parse check 0; devicecheck 15/15.
 
+## claude/pacemaker round 30: threshold test dropped ventricular pulses; Report a problem in the clinic (2026-12-16)
+
+The author (phone, debug APK): an atrial threshold test at DDD 110/min showed an atrial pulse with no ventricular pulse after
+it, then a pause until the next sinus P.
+- Cause (`src/device.js` `program`): at every output step the programmer re-sends the whole temporary program, mode
+  included, and any `mode` in a program was taken as a new mode: it cancelled the ventricular pulse already scheduled at the
+  end of the AV delay and restarted the timing. A step falling inside an AV delay (every third pulse, with 3 beats per step)
+  lost that VP and gave a pause. Now only a mode that differs from the current one clears the schedule.
+- Measured (engine, sinus 70 with complete heart block, DDD 110/min, PAV 200, a step every 3 AP): before, 13 AP / 14 VP in
+  12 s, each step "AP, no VP, AS 960 ms later"; after, 22 AP / 22 VP, every AP followed by its VP 200 ms later. In the page
+  (iPhone 13, routine case, atrial test at DDD 110): 25 AP / 25 VP, none missing.
+- **Report a problem** in the clinic's ⋯ menu (every screen): opens Training's report form (site.json `reportForm`) filled
+  with the screen, the case and its seed, a replay link (`?clinic&case=<id>&seed=<n>`: the same patient again), the
+  patient's status log, the test running and its settings, changes programmed this visit and those not yet programmed, the
+  last 10 s of markers, the device's settings now, and the version. `?seed=` is new: the case pick now always draws first,
+  so a seed gives the same patient with or without `case=`. `src/template.html` gains the `report-form` and `version` metas
+  (`tools/build.py`).
+- Checked: devicecheck 15/15; scripted visits routine and rvThr 100/100 (phone); parse check 0.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

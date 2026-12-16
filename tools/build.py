@@ -34,6 +34,7 @@ for k, v in (('{{AUTHOR}}', htmlmod.escape(site['author'])), ('{{CONTACT}}', con
     html = html.replace(k, v)   # (the page shell only: done before the scripts and data are inlined)
 cf = site.get('contactForm', '').strip()   # (a contact page exists only with a form: tools/learn_pages.py)
 html = html.replace('{{CONTACT_HIDDEN}}', '' if cf else ' hidden')   # (Contact in the menus, below Help)
+html = html.replace('{{REPORT_FORM}}', htmlmod.escape(site.get('reportForm', '').strip()))   # (the Device clinic's problem reports)
 # search-engine ownership checks (site.json "verify": {"google-site-verification": "<code>", "msvalidate.01": "<code>"})
 html = html.replace('{{VERIFY}}', ''.join(f'\n<meta name="{htmlmod.escape(k)}" content="{htmlmod.escape(v)}">' for k, v in site.get('verify', {}).items() if v), 1)
 anatomy = (src / 'anatomy.json').read_text()

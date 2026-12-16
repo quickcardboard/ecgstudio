@@ -77,8 +77,11 @@
       this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 };
     }
     program(changes) {
+      // (a mode sent again unchanged, e.g. a test's temporary program at each output step, keeps the timing: only a new
+      // mode clears a scheduled ventricular pulse and the mode switch)
+      const newMode = 'mode' in changes && changes.mode !== this.set.mode;
       Object.assign(this.set, changes);
-      if ('mode' in changes) { this.switched = false; this.aSenses = []; this.vDue = null; this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 }; }
+      if (newMode) { this.switched = false; this.aSenses = []; this.vDue = null; this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 }; }
       if ('aLead' in changes || 'vLead' in changes || 'aPolarity' in changes || 'vPolarity' in changes) this.egm = { A: this.channel('A'), V: this.channel('V') };
     }
     // an EGM channel: the lead's weights (cached on the model per lead and polarity) and the filter's state

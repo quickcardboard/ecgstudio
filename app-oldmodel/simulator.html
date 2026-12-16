@@ -1,5 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
+<meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
+<meta name="version" content="2026-12-16 (b06d7b9)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1031,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-16 (b75957d).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-16 (b06d7b9).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1076,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-16 (b75957d).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-16 (b06d7b9).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -5781,8 +5783,11 @@ THE SOFTWARE.
       this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 };
     }
     program(changes) {
+      // (a mode sent again unchanged, e.g. a test's temporary program at each output step, keeps the timing: only a new
+      // mode clears a scheduled ventricular pulse and the mode switch)
+      const newMode = 'mode' in changes && changes.mode !== this.set.mode;
       Object.assign(this.set, changes);
-      if ('mode' in changes) { this.switched = false; this.aSenses = []; this.vDue = null; this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 }; }
+      if (newMode) { this.switched = false; this.aSenses = []; this.vDue = null; this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 }; }
       if ('aLead' in changes || 'vLead' in changes || 'aPolarity' in changes || 'vPolarity' in changes) this.egm = { A: this.channel('A'), V: this.channel('V') };
     }
     // an EGM channel: the lead's weights (cached on the model per lead and polarity) and the filter's state
@@ -6833,7 +6838,7 @@ THE SOFTWARE.
       const programmed = view((L() && L().set) || d.cfg)[k];
       drum(name, unit, vals, cur(k), programmed, (sel) => { if (String(sel) === String(programmed)) delete st.pend[k]; else st.pend[k] = sel; render(); });
     }
-    return { results, endSession, show, hide, feed, sample, render, get open() { return st.open; }, get active() { return !!st.session; }, _st: st };
+    return { results, endSession, show, hide, feed, sample, render, get open() { return st.open; }, get active() { return !!st.session; }, _st: st, get _marks() { return marks; }, get _t() { return tDev; } };
   };
 })();
 
@@ -14137,6 +14142,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     items: () => [
       ...(inVisit() ? [['Leave this patient', () => { if (sure()) { endVisit(); home(); } }]] : screen !== 'home' ? [['Clinic home', home]] : []),
       ['Training home', () => { if (sure()) { endVisit(); if (screen !== 'home') home(); leave(); } }],
+      ['Report a problem', report],
     ],
   });
   bar.id = 'clinicBar';
@@ -14144,6 +14150,35 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   document.body.classList.add('clinic');
   const sizeBar = () => document.documentElement.style.setProperty('--cbar', Math.round(bar.getBoundingClientRect().bottom) + 'px');
   addEventListener('resize', () => requestAnimationFrame(sizeBar)); requestAnimationFrame(sizeBar);
+  // Report a problem (the author's testing, and learners later): the same Google Form as Training's reports (site.json
+  // reportForm), filled in with what is needed to see the problem again: the case and its seed (a link that replays the same
+  // patient), the device as programmed, the test running, the patient's status log and the last 10 s of markers.
+  function report() {
+    const P = A && A.clinic.programmer, pst = P && P._st, d = pst && pst.last, now = P ? P._t : 0;
+    const ver = (document.querySelector('meta[name="version"]') || {}).content || '';
+    const site = INAPP ? window.ECGInApp.site : location.href.split(/[?#]/)[0];
+    const cfgTxt = (o) => o ? JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)) : '';
+    const T = pst && pst.test, mk = P ? P._marks.filter((m) => m.t >= now - 10000).map((m) => `${m.code}${Math.round(m.t - now)}`).join(' ') : '';
+    const lines = ['ECG Studio Device clinic: problem report', '',
+      `Screen: ${screen}`,
+      V ? `Patient: ${V.case.name} (${V.case.id}), seed ${V.seed}, ${V.spec.patient.age}-year-old ${V.spec.patient.sex}` : 'Patient: none',
+      V ? `Replay: ${site}?clinic&case=${V.case.id}&seed=${V.seed}` : '',
+      V && V.mon ? `Status: ${STATUS[V.mon.level]}; log: ${V.mon.log.map((e) => `${Math.round(e.t / 1000)}s ${e.text}`).join('; ') || 'none'}` : '',
+      T ? `Test: ${T.kind} ${T.phase} ${cfgTxt(T.cfg)}${T.volts !== undefined ? ` at ${T.volts} V` : ''}` : 'Test: none',
+      pst && pst.progLog && pst.progLog.length ? `Programmed this visit: ${cfgTxt(pst.progLog)}` : '',
+      `Markers, last 10 s (ms before now): ${mk || 'none'}`,
+      pst && pst.pend && Object.keys(pst.pend).length ? `Changed, not yet programmed: ${cfgTxt(pst.pend)}` : '',
+      d && d.set ? `Device now: ${cfgTxt({ ...d.set, history: undefined })}` : '',
+      `Version ${ver}; ${navigator.userAgent}`].filter(Boolean);
+    const form = ((document.querySelector('meta[name="report-form"]') || {}).content || '').trim();
+    let body = lines.join('\n');
+    if (/^https:\/\//.test(form)) {
+      if (encodeURIComponent(body).length > 6000) body = lines.filter((l) => !/^Device now: /.test(l)).join('\n');
+      if (encodeURIComponent(body).length > 6000) body = body.slice(0, 1800);
+      const url = form + encodeURIComponent(body);
+      if (INAPP) window.ECGInApp.post('open', { url }); else window.open(url, '_blank', 'noopener');
+    } else if (navigator.clipboard) navigator.clipboard.writeText(body).then(() => alert('Report copied: paste it into a message to the author'), () => {});
+  }
   function endVisit() { const P = A && A.clinic.programmer; if (P && P.open) P.hide(); }
 
   let A = null, screen = 'home';   // (A: window.ECGStudioApp once the simulator is up)
@@ -14164,9 +14199,9 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   }
 
   function newPatient() {
-    const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, r = rng(seed);
-    const want = new URLSearchParams(location.search).get('case');   // (?clinic&case=rvThr: one case, for previews and checks)
-    const c = CASES.find((x) => x.id === want) || pick(r, CASES.filter((x) => x.level === 1)), spec = c.make(r);
+    // (?clinic&case=rvThr: one case, for previews and checks; &seed=N: the same patient again, as in a problem report)
+    const q = new URLSearchParams(location.search), seed = (+q.get('seed') || (Date.now() ^ Math.floor(Math.random() * 1e9))) >>> 0, r = rng(seed);
+    const any = pick(r, CASES.filter((x) => x.level === 1)), c = CASES.find((x) => x.id === q.get('case')) || any, spec = c.make(r);
     spec.type = 'dual';
     const sex = r() < 0.5 ? 'woman' : 'man', age = step(r, 58, 88, 1);
     spec.patient = { ...spec.patient, age, sex, device: 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };

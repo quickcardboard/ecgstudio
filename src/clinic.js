@@ -294,6 +294,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     items: () => [
       ...(inVisit() ? [['Leave this patient', () => { if (sure()) { endVisit(); home(); } }]] : screen !== 'home' ? [['Clinic home', home]] : []),
       ['Training home', () => { if (sure()) { endVisit(); if (screen !== 'home') home(); leave(); } }],
+      ['Report a problem', report],
     ],
   });
   bar.id = 'clinicBar';
@@ -301,6 +302,35 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   document.body.classList.add('clinic');
   const sizeBar = () => document.documentElement.style.setProperty('--cbar', Math.round(bar.getBoundingClientRect().bottom) + 'px');
   addEventListener('resize', () => requestAnimationFrame(sizeBar)); requestAnimationFrame(sizeBar);
+  // Report a problem (the author's testing, and learners later): the same Google Form as Training's reports (site.json
+  // reportForm), filled in with what is needed to see the problem again: the case and its seed (a link that replays the same
+  // patient), the device as programmed, the test running, the patient's status log and the last 10 s of markers.
+  function report() {
+    const P = A && A.clinic.programmer, pst = P && P._st, d = pst && pst.last, now = P ? P._t : 0;
+    const ver = (document.querySelector('meta[name="version"]') || {}).content || '';
+    const site = INAPP ? window.ECGInApp.site : location.href.split(/[?#]/)[0];
+    const cfgTxt = (o) => o ? JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)) : '';
+    const T = pst && pst.test, mk = P ? P._marks.filter((m) => m.t >= now - 10000).map((m) => `${m.code}${Math.round(m.t - now)}`).join(' ') : '';
+    const lines = ['ECG Studio Device clinic: problem report', '',
+      `Screen: ${screen}`,
+      V ? `Patient: ${V.case.name} (${V.case.id}), seed ${V.seed}, ${V.spec.patient.age}-year-old ${V.spec.patient.sex}` : 'Patient: none',
+      V ? `Replay: ${site}?clinic&case=${V.case.id}&seed=${V.seed}` : '',
+      V && V.mon ? `Status: ${STATUS[V.mon.level]}; log: ${V.mon.log.map((e) => `${Math.round(e.t / 1000)}s ${e.text}`).join('; ') || 'none'}` : '',
+      T ? `Test: ${T.kind} ${T.phase} ${cfgTxt(T.cfg)}${T.volts !== undefined ? ` at ${T.volts} V` : ''}` : 'Test: none',
+      pst && pst.progLog && pst.progLog.length ? `Programmed this visit: ${cfgTxt(pst.progLog)}` : '',
+      `Markers, last 10 s (ms before now): ${mk || 'none'}`,
+      pst && pst.pend && Object.keys(pst.pend).length ? `Changed, not yet programmed: ${cfgTxt(pst.pend)}` : '',
+      d && d.set ? `Device now: ${cfgTxt({ ...d.set, history: undefined })}` : '',
+      `Version ${ver}; ${navigator.userAgent}`].filter(Boolean);
+    const form = ((document.querySelector('meta[name="report-form"]') || {}).content || '').trim();
+    let body = lines.join('\n');
+    if (/^https:\/\//.test(form)) {
+      if (encodeURIComponent(body).length > 6000) body = lines.filter((l) => !/^Device now: /.test(l)).join('\n');
+      if (encodeURIComponent(body).length > 6000) body = body.slice(0, 1800);
+      const url = form + encodeURIComponent(body);
+      if (INAPP) window.ECGInApp.post('open', { url }); else window.open(url, '_blank', 'noopener');
+    } else if (navigator.clipboard) navigator.clipboard.writeText(body).then(() => alert('Report copied: paste it into a message to the author'), () => {});
+  }
   function endVisit() { const P = A && A.clinic.programmer; if (P && P.open) P.hide(); }
 
   let A = null, screen = 'home';   // (A: window.ECGStudioApp once the simulator is up)
@@ -321,9 +351,9 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   }
 
   function newPatient() {
-    const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, r = rng(seed);
-    const want = new URLSearchParams(location.search).get('case');   // (?clinic&case=rvThr: one case, for previews and checks)
-    const c = CASES.find((x) => x.id === want) || pick(r, CASES.filter((x) => x.level === 1)), spec = c.make(r);
+    // (?clinic&case=rvThr: one case, for previews and checks; &seed=N: the same patient again, as in a problem report)
+    const q = new URLSearchParams(location.search), seed = (+q.get('seed') || (Date.now() ^ Math.floor(Math.random() * 1e9))) >>> 0, r = rng(seed);
+    const any = pick(r, CASES.filter((x) => x.level === 1)), c = CASES.find((x) => x.id === q.get('case')) || any, spec = c.make(r);
     spec.type = 'dual';
     const sex = r() < 0.5 ? 'woman' : 'man', age = step(r, 58, 88, 1);
     spec.patient = { ...spec.patient, age, sex, device: 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };

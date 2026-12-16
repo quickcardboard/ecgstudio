@@ -849,6 +849,6 @@
       const programmed = view((L() && L().set) || d.cfg)[k];
       drum(name, unit, vals, cur(k), programmed, (sel) => { if (String(sel) === String(programmed)) delete st.pend[k]; else st.pend[k] = sel; render(); });
     }
-    return { results, endSession, show, hide, feed, sample, render, get open() { return st.open; }, get active() { return !!st.session; }, _st: st };
+    return { results, endSession, show, hide, feed, sample, render, get open() { return st.open; }, get active() { return !!st.session; }, _st: st, get _marks() { return marks; }, get _t() { return tDev; } };
   };
 })();
