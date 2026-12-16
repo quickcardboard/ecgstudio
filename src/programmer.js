@@ -54,6 +54,7 @@
 .pg thead th{color:var(--muted);font-weight:500;font-size:12.5px;background:var(--raised)}
 .pg td.v,.pg th.v{text-align:right;font-family:var(--mono);font-size:13.5px;white-space:nowrap}
 .pg td small{color:var(--muted);font-size:11.5px}
+.pg .tapnote{margin:6px 2px 0;color:var(--muted);font-size:12.5px}
 .pg table.ltab{table-layout:fixed}.pg table.ltab td.v{white-space:normal}
 .pg tr.tap{cursor:pointer}
 .pg tr.tap td:first-child::after{content:" \\203A";color:var(--muted)}
@@ -120,7 +121,11 @@
 .pg .pickres b{color:var(--fg);font-family:var(--mono)}
 .pg .lng{display:block;color:var(--muted);font-size:12px}
 .pg .hist{display:flex;align-items:flex-end;gap:2px;height:84px;margin-top:6px}
-.pg .hist i{flex:1;border-radius:3px 3px 0 0;min-height:0;position:relative}
+.pg .hist i{flex:1;border-radius:3px 3px 0 0;min-height:0;position:relative;display:flex;flex-direction:column;overflow:hidden}
+.pg .hist i b{display:block;min-height:0}
+.pg .hleg{display:flex;gap:16px;margin-top:6px;color:var(--muted);font-size:12.5px}
+.pg .hleg span{display:inline-flex;align-items:center;gap:6px}
+.pg .hleg b{width:10px;height:10px;border-radius:2px;display:inline-block}
 .pg .hlab{display:flex;justify-content:space-between;color:var(--muted);font:500 11px var(--mono);margin-top:4px}
 .pg .trend{display:block;max-width:100%;overflow:visible}
 .pg .trend text{font:500 10.5px var(--mono);fill:var(--muted)}
@@ -272,9 +277,10 @@
       const d = dev(); if (!d) return;
       if (!el) build();
       checkRev();
-      if (!st.session) st.session = { start: view(L() ? L().set : d.cfg), t: tDev };   // (a new session: the settings it began with, for the report)
+      const fresh = !st.session;
+      if (!st.session) { st.session = { start: view(L() ? L().set : d.cfg), t: tDev }; st.tab = 'Summary'; }   // (a new session: the settings it began with, for the report; it opens at the Summary's top)
       st.open = true; el.hidden = false; st.sub = st.test ? st.sub : null; $('pgPat').hidden = !(api.patientStatus && api.patientStatus());
-      place(); render();
+      place(); render(); if (fresh) { $('pgBody').scrollTop = 0; requestAnimationFrame(() => { $('pgBody').scrollTop = 0; }); }
       cancelAnimationFrame(raf); const tick = () => { if (!st.open) return; drawEgm(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick);
       if (api.onShow) api.onShow(true);
     }
@@ -308,7 +314,7 @@
     function checkRev() {
       const r = api.rev(); if (r === st.rev) return;
       st.rev = r; st.pend = {}; st.eps = []; st.ahr = []; st.vhr = []; st.inAhr = st.inVhr = null; st.msOn = null; st.last = null;
-      st.tests = {}; st.done = {}; st.progAt = null; st.since = null; st.progLog = []; st.test = null; st.session = null; st.hist = { A: new Array(18).fill(0), V: new Array(18).fill(0) }; st.lastEv = { A: null, V: null }; st.trend = null;
+      st.tests = {}; st.done = {}; st.progAt = null; st.since = null; st.progLog = []; st.test = null; st.session = null; st.hist = { A: { p: new Array(18).fill(0), s: new Array(18).fill(0) }, V: { p: new Array(18).fill(0), s: new Array(18).fill(0) } }; st.lastEv = { A: null, V: null }; st.trend = null;
       if (st.sub && st.sub.k === 'test') st.sub = null;
       for (const k in buf) buf[k].fill(NaN); tDev = -1; tII = -1; marks = [];
     }
@@ -352,7 +358,7 @@
       const ch = /^A[SPR]$/.test(m.code) ? 'A' : /^V[SP]$/.test(m.code) ? 'V' : null; if (!ch) return;
       const p = st.lastEv[ch]; st.lastEv[ch] = m.t; if (p === null || m.t <= p) return;
       const r = 60000 / (m.t - p), i = Math.max(0, Math.min(17, Math.floor((r - 30) / 10)));
-      st.hist[ch][i]++;
+      st.hist[ch][/P$/.test(m.code) ? 'p' : 's'][i]++;   // (paced, or sensed: the patient's own rate)
     }
     // the rates now: the mean of the last 4 intervals of each chamber's events
     function rateNow(ch) {
@@ -466,7 +472,7 @@
         <table class="ltab"><colgroup><col style="width:${chs.length > 1 ? 32 : 50}%">${chs.map(() => '<col>').join('')}</colgroup><thead><tr><th>Leads</th>${chs.map((ch) => `<th class="v">${CHN[ch]}</th>`).join('')}</tr></thead><tbody>
           <tr class="tap" id="pgPaced"><td>Pacing</td>${chs.map((ch) => `<td class="v">${ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS)}%</td>`).join('')}</tr>
           ${[['sense', 'Sensing'], ['imp', 'Impedance'], ['thr', 'Threshold']].map(([k, n]) => `<tr class="tap" data-t="${k}"><td>${n}</td>${chs.map((ch) => `<td class="v" data-ch="${ch}">${cell(ch, k)}</td>`).join('')}</tr>`).join('')}
-        </tbody></table>
+        </tbody></table><p class="tapnote">Tap a value to begin testing</p>
         <div class="sect">Episodes</div>
         <table><tbody>${types.map(([k, n]) => {
           const E = st.eps.filter((e) => e.type === k), nn = E.filter((e) => !e.seen).length, lg = E.length && k !== 'ms' ? Math.max(...E.map(epLen)) : 0;
@@ -530,10 +536,14 @@
       return `<svg class="trend" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(opt.label || '')}">${g}</svg>`;
     }
     const fmtN = (v, dec) => dec ? v.toFixed(dec) : String(Math.round(v));
+    // (the author, 2026-12-16: paced and sensed apart, stacked: a paced peak at the lower rate and few sensed beats above it
+    // suggest rate response is needed)
     function histSvg(h, col, label) {
-      const mx = Math.max(1, ...h), n = h.reduce((a, b) => a + b, 0);
+      const tot = h.p.map((v, i) => v + h.s[i]), mx = Math.max(1, ...tot), n = tot.reduce((a, b) => a + b, 0), np = h.p.reduce((a, b) => a + b, 0);
       if (!n) return `<p class="sim">No ${label.toLowerCase()} events yet.</p>`;
-      return `<div class="hist" role="img" aria-label="${label} rate histogram">${h.map((v, i) => `<i style="height:${(v / mx * 100).toFixed(1)}%;background:${col}" title="${i === 0 ? '<40' : i === 17 ? '≥200' : (30 + i * 10) + '–' + (39 + i * 10)}/min: ${Math.round(v / n * 100)}%"></i>`).join('')}</div><div class="hlab"><span>&lt;40</span><span>80</span><span>120</span><span>160</span><span>200+ /min</span></div>`;
+      const bin = (i) => (i === 0 ? '<40' : i === 17 ? '≥200' : (30 + i * 10) + '–' + (39 + i * 10));
+      return `<div class="hist" role="img" aria-label="${label} rate histogram, paced and sensed">${tot.map((v, i) => `<i style="height:${(v / mx * 100).toFixed(1)}%" title="${bin(i)}/min: paced ${Math.round(h.p[i] / n * 100)}%, sensed ${Math.round(h.s[i] / n * 100)}%"><b style="flex:${h.s[i]};background:${col};opacity:.45"></b><b style="flex:${h.p[i]};background:${col}"></b></i>`).join('')}</div><div class="hlab"><span>&lt;40</span><span>80</span><span>120</span><span>160</span><span>200+ /min</span></div>
+        <div class="hleg"><span><b style="background:${col}"></b>Paced ${Math.round(np / n * 100)}%</span><span><b style="background:${col};opacity:.45"></b>Sensed ${Math.round((n - np) / n * 100)}%</span></div>`;
     }
     function diagnostics(B, d, u) {
       const Ld = L(), c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 1000) / 10 : 0, T = getTrend(), chs = Object.keys(d.leads);
@@ -581,7 +591,11 @@
       const d = dev(), Ld = L(), V = view((Ld && Ld.set) || d.cfg);
       const cfg = { ch };
       if (kind === 'thr') {
-        Object.assign(cfg, { mode: TEST.thr.mode[ch][0], rate: 90, volts: Math.min(5, (ch === 'A' ? V.aVolts : V.vVolts) + 1), pw: ch === 'A' ? V.aPw : V.vPw, step: 0.25, beats: 3, av: ch === 'V' ? 100 : 200 });
+        // (the author, 2026-12-16: start from the programmed output and mode; the rate stays above the patient's own)
+        const modes = testOpts('thr', 'mode', ch), pm = String((Ld && Ld.set && Ld.set.mode) || d.cfg.mode || '').replace(/R$/, '').replace(/R-/, '-');
+        const tm = modes.includes(pm) ? pm : /^(DDD|DDI|VDD|AAI-DDD)$/.test(pm) && modes.includes('DDD') ? 'DDD' : modes[0];
+        const vs = TEST.thr.volts, cur = ch === 'A' ? V.aVolts : V.vVolts, v0 = vs.includes(cur) ? cur : vs.reduce((a, b) => (Math.abs(b - cur) < Math.abs(a - cur) ? b : a), vs[0]);
+        Object.assign(cfg, { mode: tm, rate: 90, volts: v0, pw: ch === 'A' ? V.aPw : V.vPw, step: 0.25, beats: 3, av: ch === 'V' ? 100 : 200 });
       } else if (kind === 'sense') Object.assign(cfg, { mode: d.leads.A ? 'DDD' : 'VVI', rate: 30, av: 300 });
       st.test = { kind, phase: kind === 'imp' ? 'run' : 'setup', cfg, t0: tDev };
       st.sub = { k: 'test' };

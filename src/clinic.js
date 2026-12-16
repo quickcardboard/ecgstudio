@@ -169,6 +169,15 @@
   }
 
   // ------------------------------------------------------------------ grading
+  // (the author, 2026-12-16: an output that could safely come down a step, keeping a 2× margin and the implant minimum, makes
+  // "Outputs higher than needed" a fair finding, not a wrong one; judged on the outputs as found at the start of the visit)
+  function canLower() {
+    const s = V.spec.set;
+    return (V.spec.type === 'dual' ? ['A', 'V'] : ['V']).some((ch) => {
+      const o = ch === 'A' ? s.aOutput : s.vOutput, need = Math.max(OUT[ch][0], 2 * thrAt(leadOf(ch), o.pw));
+      return o.volts - 0.25 >= need - 1e-6;
+    });
+  }
   function grade() {
     const res = V.res, f = res.set, dual = V.spec.type === 'dual', items = [];
     const add = (name, pts, max, ok, why) => items.push({ name, pts: Math.round(pts * 10) / 10, max, ok, why });
@@ -197,7 +206,7 @@
     add(V.case.name, g.ok ? 15 : 0, 15, g.ok, g.why);
     // findings and next steps (15 each)
     for (const [k, name, sel, key] of [['findings', 'Findings', V.picks.findings, V.spec.findings], ['steps', 'Next steps', V.picks.steps, V.spec.steps]]) {
-      const ok = key.ok, neu = key.neutral || [], POOL = k === 'findings' ? FINDINGS : STEPS;
+      const ok = key.ok, neu = (key.neutral || []).concat(k === 'findings' && canLower() ? ['highOut'] : []), POOL = k === 'findings' ? FINDINGS : STEPS;
       const hits = ok.filter((x) => sel.includes(x)), wrong = sel.filter((x) => !ok.includes(x) && !neu.includes(x)), miss = ok.filter((x) => !sel.includes(x));
       const pts = Math.max(0, (hits.length - wrong.length) / ok.length) * 15;
       add(name, pts, 15, !wrong.length && !miss.length, [hits.length ? `Right: ${hits.map((x) => POOL[x]).join('; ')}.` : '', miss.length ? `Missed: ${miss.map((x) => POOL[x]).join('; ')}.` : '', wrong.length ? `Not right here: ${wrong.map((x) => POOL[x]).join('; ')}.` : ''].filter(Boolean).join(' '));
@@ -207,6 +216,10 @@
     if (M && M.worst) {
       const pen = [0, 5, 15, 40][M.worst], ev = M.worstEv || {};
       items.push({ name: 'Patient symptoms', pts: -pen, max: 0, ok: false, why: `${STATUS[M.worst]}${M.worst >= 2 ? ` after ${(M.gap / 1000).toFixed(0)} s without a heartbeat` : ''}${ev.during ? `, during the ${ev.during}` : ''}.${M.worst >= 2 && /threshold/.test(ev.during || '') ? ' When capture is lost in a patient with no escape rhythm, stop the test at once.' : ''}` });
+    }
+    if (M && M.unpaced) {
+      const e = V.spec.heart.esc || {};
+      items.push({ name: 'Threshold test mode', pts: -10, max: 0, ok: false, why: `The atrial threshold test ran in ${M.unpaced}: in complete heart block that stops ventricular pacing, leaving ${e.j ? `only the junctional escape at about ${e.j}/min` : e.v ? `only a ventricular escape at about ${e.v}/min` : 'no escape rhythm at all'}. Test the atrium in DDD (a short AV delay), so the ventricles stay paced.` });
     }
     if (res.discarded) items.push({ name: 'Changes left unprogrammed', pts: -5, max: 0, ok: false, why: `${res.discarded} change${res.discarded > 1 ? 's were' : ' was'} set up but never programmed.` });
     if (harm) items.push({ name: 'Patient safety', pts: -Math.min(harm, 30), max: 0, ok: false, why: 'Points taken off for leaving the patient at risk (above).' });
@@ -373,8 +386,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
 
   // ------------------------------------------------------------------ the patient's status during the visit
   // From the heart itself: the time since the last ventricular activation (any beat: own, escape or captured) and the
-  // ventricular rate over the last 15 s. Seated, an asystolic pause of 3 s is felt, 6 s greys out, 10 s or more is syncope;
-  // a rate under 35/min for 15 s makes them lightheaded. After an episode they recover for a while (longer after fainting).
+  // ventricular rate over the last 10 s. Seated, an asystolic pause of 3 s is felt, 6 s greys out, 10 s or more is syncope;
+  // a rate under 40/min for 10 s makes them lightheaded (the author, 2026-12-16: was under 35/min for 15 s). After an episode they recover for a while (longer after fainting).
   const STATUS = ['Feels well', 'Lightheaded', 'About to faint', 'Fainted'];
   const PAUSE = [0, 3000, 6000, 10000];
   function monitor() {
@@ -382,10 +395,14 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const M = V.mon, t = S.t; if (t < M.t0) { M.t0 = t; return; }
     const vs = (S.log && S.log.vent) || [], last = vs.length ? Math.max(vs[vs.length - 1].on, M.t0) : M.t0, gap = t - last;
     let lv = 0; for (let i = 3; i > 0; i--) if (gap >= PAUSE[i]) { lv = i; break; }
-    if (!lv && !M.level && t - (M.calmAt || M.t0) > 15000 && vs.filter((v) => v.on > t - 15000).length < 9) lv = 1;   // (under 35/min, outside an episode)
+    if (!lv && !M.level && t - (M.calmAt || M.t0) > 10000) {   // (under 40/min over the last 10 s, outside an episode)
+      const w = vs.filter((v) => v.on > t - 10000);
+      if (w.length < 2 || (w[w.length - 1].on - w[0].on) / (w.length - 1) > 1500) lv = 1;
+    }
     if (lv) { M.gap = Math.max(M.gap || 0, gap); if (!M.epStart) M.epStart = t; }
     const P = A.clinic.programmer, T0 = P && P._st && P._st.test, test = T0 && T0.phase === 'run' ? { kind: T0.kind, ch: T0.cfg && T0.cfg.ch } : null;
     const during = test ? ({ thr: 'threshold', sense: 'sensing', imp: 'impedance' }[test.kind] || '') + ' test' : '';
+    if (test && test.kind === 'thr' && /^A(AI|OO)$/.test(T0.cfg.mode) && V.spec.heart.blocks && V.spec.heart.blocks.AVN === 'complete' && !M.unpaced) M.unpaced = T0.cfg.mode;
     if (lv > M.level) {
       M.level = lv; M.worst = Math.max(M.worst, lv);
       M.log.push({ t: t - M.t0, lv, text: `${STATUS[lv]}${gap >= 2000 ? ` (no heartbeat for ${(gap / 1000).toFixed(0)} s)` : ' (slow heart rate)'}${during ? `, during the ${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` : ''}` });

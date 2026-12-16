@@ -5235,6 +5235,23 @@ it, then a pause until the next sinus P.
   (`tools/build.py`).
 - Checked: devicecheck 15/15; scripted visits routine and rvThr 100/100 (phone); parse check 0.
 
+## claude/pacemaker round 31: the author's clinic test notes (2026-12-16)
+
+From a report (routine case, seed 1451270296: complete heart block, junctional escape 46/min, atrial threshold 0.50 V,
+atrial output 2.0 V): an atrial threshold test in AAI gave no symptoms and no penalty, and "Outputs higher than needed" was
+marked wrong though the atrial output could come down to 1.5 V.
+- Symptoms (`src/clinic.js` monitor): a slow rate is now under 40/min over the last 10 s (was under 35/min over 15 s);
+  pauses unchanged (3 s lightheaded, 6 s about to faint, 10 s fainted). A 46/min escape stays symptom-free, as seated.
+- Grading: an atrial threshold test run in AAI or AOO in complete heart block costs 10 ("Threshold test mode": it stops
+  ventricular pacing; test the atrium in DDD), with or without symptoms. "Outputs higher than needed" is accepted (neutral)
+  whenever an output as found could come down 0.25 V and keep a 2× margin and the implant minimum (A 1.5, RV 2.0 V).
+- Programmer (`src/programmer.js`): a threshold test starts at the programmed output and pulse width, in the programmed
+  mode (rate response and AAI-DDD dropped: DDDR → DDD; a mode not offered → DDD where it applies, else the first); the
+  rate stays 90. A new session opens at the top of the Summary. "Tap a value to begin testing" under the leads table.
+  Rate histograms stack paced (solid) and sensed (faded) beats, with the paced and sensed percentages.
+- Checked: the report's patient replayed (status log empty at 46/min, the AAI test recorded); scripted visits routine,
+  rvThr, rvPace, highOut 100/100; devicecheck 15/15; parse check 0.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
