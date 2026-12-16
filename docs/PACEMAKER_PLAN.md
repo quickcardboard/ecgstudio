@@ -246,6 +246,8 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 31: symptoms under 40/min over 10 s; AAI atrial test in CHB penalised; tests start at the programmed output and mode; paced/sensed histograms.
 - Step 2 (done, round 32): the device's memory since the last visit (counters, paced/sensed histograms, AF burden, stored
   episodes with recorded EGMs); cases ahre, eri, battDrop.
+- Round 33: trends from implant to today (battery impedance follows the voltage); episode review: three EGMs per type
+  (longest, fastest, most recent), the rest a list, Report ticks, scored (10 points).
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

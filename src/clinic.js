@@ -77,10 +77,11 @@
     // AF episodes first (their total time is the burden): one long, the rest short; an atrial rate of 300–420/min
     const eps = [];
     if (o.af) {
+      const base = step(r, 0, 3, 1), kind = o.af.kind || (o.af.chb ? 'af-chb' : 'af-av');
       for (let i = 0; i < o.af.n; i++) {
         const len = i === 0 ? step(r, o.af.long[0], o.af.long[1], 60) * 1000 : step(r, 20, 1800, 10) * 1000, ago = step(r, 1, Math.max(2, o.days - 1), 1), max = step(r, 300, 420, 5);
-        eps.push({ type: 'ahr', ago, len, max, clip: { kind: o.af.chb ? 'af-chb' : 'af-av', i } });
-        if (len >= 8000) eps.push({ type: 'ms', ago, len: Math.max(1000, len - step(r, 3, 6, 1) * 1000), clip: { kind: o.af.chb ? 'af-chb' : 'af-av', i } });
+        eps.push({ type: 'ahr', ago, len, max, clip: { kind, base } });
+        if (len >= 8000 && !o.af.noMs) eps.push({ type: 'ms', ago, len: Math.max(1000, len - step(r, 3, 6, 1) * 1000), max, clip: { kind, base } });
       }
       eps.sort((a, b) => b.ago - a.ago);
     }
@@ -308,6 +309,15 @@
       const pts = Math.max(0, (hits.length - wrong.length) / ok.length) * 15;
       add(name, pts, 15, !wrong.length && !miss.length, [hits.length ? `Right: ${hits.map((x) => POOL[x]).join('; ')}.` : '', miss.length ? `Missed: ${miss.map((x) => POOL[x]).join('; ')}.` : '', wrong.length ? `Not right here: ${wrong.map((x) => POOL[x]).join('; ')}.` : ''].filter(Boolean).join(' '));
     }
+    // the stored episodes (the author, 2026-12-16): each EGM shown (longest, fastest, most recent of each type) opened, and at
+    // least one of each type ticked for the report (10, when the device has stored episodes)
+    const E = (res.eps || []).filter((x) => x.feat.some((f) => f.has));
+    if (E.length) {
+      const all = E.flatMap((x) => x.feat.filter((f) => f.has)), seen = all.filter((f) => f.viewed).length, NM = { vhr: 'high ventricular rate', ahr: 'high atrial rate', ms: 'mode switch' };
+      add('Episode EGMs reviewed', 6 * seen / all.length, 6, seen === all.length, `${seen} of the ${all.length} stored EGMs opened.${seen < all.length ? ' Open each one: the device’s label (AF, a fast rate) has to be confirmed on the EGM.' : ''}`);
+      const miss = E.filter((x) => !x.feat.some((f) => f.rep));
+      add('Episode EGMs in the report', 4 * (E.length - miss.length) / E.length, 4, !miss.length, miss.length ? `No EGM ticked for the report: ${miss.map((x) => NM[x.type]).join(', ')}.` : 'An EGM of each episode type is in the report.');
+    }
     // the patient's symptoms during the visit (a pause or a slow rate the learner caused or left)
     const M = V.mon;
     if (M && M.worst) {
@@ -320,7 +330,9 @@
     }
     if (res.discarded) items.push({ name: 'Changes left unprogrammed', pts: -5, max: 0, ok: false, why: `${res.discarded} change${res.discarded > 1 ? 's were' : ' was'} set up but never programmed.` });
     if (harm) items.push({ name: 'Patient safety', pts: -Math.min(harm, 30), max: 0, ok: false, why: 'Points taken off for leaving the patient at risk (above).' });
-    const total = Math.max(0, Math.min(100, Math.round(items.reduce((a, b) => a + b.pts, 0))));
+    // (out of 100: the items' points scaled to their maximum, then the deductions)
+    const mx = items.reduce((a, b) => a + b.max, 0), got = items.filter((x) => x.max > 0).reduce((a, b) => a + b.pts, 0), ded = items.filter((x) => !(x.max > 0)).reduce((a, b) => a + b.pts, 0);
+    const total = Math.max(0, Math.min(100, Math.round(got / Math.max(1, mx) * 100 + ded)));
     return { items, total };
   }
 
@@ -465,6 +477,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const q = new URLSearchParams(location.search), seed = (+q.get('seed') || (Date.now() ^ Math.floor(Math.random() * 1e9))) >>> 0, r = rng(seed);
     const any = pick(r, CASES.filter((x) => x.level === 1)), c = CASES.find((x) => x.id === q.get('case')) || any, spec = c.make(r);
     spec.type = 'dual';
+    if (spec.set.history) spec.set.history.months = spec.patient.months;   // (the trends' time axis: implant to today)
     const sex = r() < 0.5 ? 'woman' : 'man', age = step(r, 58, 88, 1);
     spec.patient = { ...spec.patient, age, sex, device: 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };
     // the answers offered: the right ones, the case's neutral ones, and a few others, mixed

@@ -121,6 +121,14 @@
 .pg .pickres{margin-top:10px;color:var(--muted);font-size:13.5px}
 .pg .pickres b{color:var(--fg);font-family:var(--mono)}
 .pg .lng{display:block;color:var(--muted);font-size:12px}
+.pg .ftag{display:inline-block;margin-right:5px;font:700 10.5px/16px var(--font-ui,sans-serif);padding:0 6px;border-radius:8px;background:var(--raised);color:var(--fg);border:1px solid var(--line)}
+.pg table.eps td.v{white-space:nowrap}
+.pg table.eps tr.tap td:first-child::after{content:none}
+.pg .egm{display:inline-block;margin-left:10px;color:var(--muted);font-weight:600}
+.pg .repck{all:unset;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font:600 12.5px var(--font-ui,sans-serif);color:var(--muted);padding:4px 0}
+.pg .repck i{width:16px;height:16px;border-radius:4px;border:2px solid var(--muted);box-sizing:border-box;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#160a0d}
+.pg .repck.on{color:var(--fg)}.pg .repck.on i{background:var(--accent);border-color:var(--accent)}.pg .repck.on i::after{content:"✓"}
+.pg .eph{display:flex;align-items:center;gap:10px;margin:4px 2px 8px}.pg .eph span{flex:1}
 .pg .hist{display:flex;align-items:flex-end;gap:2px;height:84px;margin-top:6px}
 .pg .hist i{flex:1;border-radius:3px 3px 0 0;min-height:0;position:relative;display:flex;flex-direction:column;overflow:hidden}
 .pg .hist i b{display:block;min-height:0}
@@ -208,7 +216,6 @@
   const UNITS = { rate: '/min', volts: 'V', pw: 'ms', step: 'V', beats: '', av: 'ms', mode: '', ch: '' };
   // the simulated history since implant (one point a month, 12 months, then today): the device's own trends are not
   // simulated over months, so these are made up around the leads' set values and today's measurements, and say so
-  const MONTHS = 12;
   function rng(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
 
   window.ECGProgrammer = function (api) {
@@ -309,7 +316,8 @@
       const d = dev(), Ld = L();
       return { done: { ...st.done }, tests: JSON.parse(JSON.stringify(st.tests)), set: JSON.parse(JSON.stringify((Ld && Ld.set) || (d && d.cfg) || {})),
         leads: Ld ? JSON.parse(JSON.stringify(Ld.leads)) : null, since: st.since ? { ...st.since } : null, progLog: st.progLog.slice(), discarded: discarded || 0,
-        counters: Ld ? { ...Ld.counters } : null };
+        counters: Ld ? { ...Ld.counters } : null,
+        eps: ['vhr', 'ahr', 'ms'].map((type) => ({ type, n: st.eps.filter((e) => e.type === type).length, feat: featured(type).map((e) => ({ viewed: !!e.viewed, rep: !!e.rep, has: !!e.strip })) })).filter((x) => x.n) };
     }
     // a new device (implanted again, a lead moved, the simulation restarted): everything starts over
     function checkRev() {
@@ -367,7 +375,17 @@
     }
     function seedPast() {
       const D = diag(); if (!D) return;
-      for (const e of D.eps) st.eps.push({ type: e.type, past: true, ago: e.ago, len: e.len, max: e.max, t: -e.ago * 86400000, strip: epiStrip(e.clip, e.type) });
+      for (const e of D.eps) st.eps.push({ type: e.type, past: true, ago: e.ago, len: e.len, max: e.max, t: -e.ago * 86400000, clip: e.clip, strip: null });
+    }
+    const recency = (e) => (e.past ? -e.ago * 86400000 : e.t);
+    function featured(type) {
+      const E = st.eps.filter((e) => e.type === type); if (!E.length) return [];
+      const tag = new Map(), add = (e, t) => { if (!e) return; if (!tag.has(e)) tag.set(e, []); tag.get(e).push(t); };
+      add(E.reduce((a, b) => (epLen(b) > epLen(a) ? b : a)), 'Longest');
+      const wm = E.filter((e) => e.max); if (wm.length) add(wm.reduce((a, b) => (b.max > a.max ? b : a)), 'Fastest');
+      add(E.reduce((a, b) => (recency(b) > recency(a) ? b : a)), 'Most recent');
+      let k = 0; for (const [e, t] of tag) { e.feat = t; if (e.past && !e.strip && e.clip) e.strip = epiStrip({ kind: e.clip.kind, i: (e.clip.base || 0) + k }, type); k++; }
+      return [...tag.keys()];
     }
     const agoTxt = (days) => { const dt = new Date(Date.now() - days * 86400000); return `${dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · ${days} day${days === 1 ? '' : 's'} ago`; };
     // rate histograms (this simulation): each atrial event (paced, sensed, refractory) and each ventricular one (paced,
@@ -452,7 +470,7 @@
       const T = st.tests[ch] || {}, trend = getTrend();
       return {
         sense: T.sense ? T.sense.v : null, thr: T.thr ? T.thr.v : null, thrPw: T.thr ? T.thr.pw : 0.4, imp: T.imp ? T.imp.v : null,
-        lastSense: trend.sense[ch][MONTHS], lastThr: trend.thr[ch][MONTHS], lastImp: trend.imp[ch][MONTHS],
+        lastSense: trend.sense[ch][trend.iLast], lastThr: trend.thr[ch][trend.iLast], lastImp: trend.imp[ch][trend.iLast],
       };
     }
     function render() {
@@ -500,55 +518,73 @@
         <p class="note">Tap a row to test it (sensing and impedance test both leads together). Tap an episode type to see its episodes.</p>
         <div class="row2 endr"><button type="button" class="btn" id="pgRep">Export report</button><button type="button" class="btn end" id="pgEnd">End session</button></div>`;
       B.querySelectorAll('tr.tap[data-t]').forEach((r) => { r.onclick = (e) => { const td = e.target.closest('td[data-ch]'); openTest(r.dataset.t, td ? td.dataset.ch : (d.leads.V ? 'V' : chs[0])); }; });
-      B.querySelectorAll('tr.tap[data-ep]').forEach((r) => { r.onclick = () => { st.sub = { k: 'eps', type: r.dataset.ep }; render(); }; });
+      B.querySelectorAll('tr.tap[data-ep]').forEach((r) => { r.onclick = () => { st.sub = { k: 'eps', type: r.dataset.ep }; render(); $('pgBody').scrollTop = 0; }; });
       $('pgPaced').onclick = () => { st.tab = 'Diagnostics'; render(); $('pgBody').scrollTop = 0; };
       $('pgEnd').onclick = endSession; $('pgRep').onclick = () => { report(); };
     }
     // ----- diagnostics: pacing, rate histograms, trends -----
+    // the trends from implant to the last visit, on a real time axis (the author, 2026-12-16): a clinic case gives the
+    // months since implant and the days since the last visit (set.history.months, .diag.days); the points are weekly up to
+    // 6 months, monthly up to 2 years, then every 3 months. Battery impedance follows the battery's voltage (it climbs
+    // steeply as the cell depletes: ~150 Ω new, ~700 Ω at 2.8 V, ~1.8 kΩ at ERI).
+    const bimpAt = (v) => Math.round(100 * Math.exp((3.2 - v) * 5));
     function getTrend() {
       if (st.trend) return st.trend;
-      const d = dev(), lv = (L() && L().leads) || { atrium: { threshold: 0.75, impedance: 550 }, ventricle: { threshold: 0.75, impedance: 650 } }, R = rng(1000 + (st.rev || 0) * 7919);
-      const T = { batt: [], bimp: [], imp: { A: [], V: [] }, thr: { A: [], V: [] }, sense: { A: [], V: [] } };
+      const lv = (L() && L().leads) || { atrium: { threshold: 0.75, impedance: 550 }, ventricle: { threshold: 0.75, impedance: 650 } }, R = rng(1000 + (st.rev || 0) * 7919);
       const hist = (L() && L().set && L().set.history) || null;   // (a Device clinic case: the values at the last visit)
+      const mo = hist && hist.months ? hist.months : 13, days = hist && hist.diag ? hist.diag.days : 365;
+      // (round 33: the device measures battery, lead impedance and sensing every day, so those run to yesterday; the
+      // capture thresholds are the ones measured at the visits, implant to the last visit)
+      const tl = Math.max(0, mo - days / 30.44), dt = mo <= 6 ? 0.25 : mo <= 24 ? 1 : 3, tEnd = Math.max(tl, mo - 1 / 30.44);
+      const tt = []; for (let x = 0; x < tl - 1e-6; x += dt) tt.push(Math.round(x * 100) / 100); tt.push(Math.round(tl * 100) / 100);
+      const iLast = tt.length - 1;
+      for (let x = tl + Math.min(dt, (tEnd - tl) / 3); x < tEnd - 1e-6; x += Math.min(dt, (tEnd - tl) / 3)) tt.push(Math.round(x * 100) / 100);
+      if (tEnd > tl + 1e-6) tt.push(Math.round(tEnd * 100) / 100);
+      const T = { mo, tt, iLast, batt: [], bimp: [], imp: { A: [], V: [] }, thr: { A: [], V: [] }, sense: { A: [], V: [] } };
       const ampNow = { A: (L() && L().amp.A) || 2.5, V: (L() && L().amp.V) || 11 };
-      for (let i = 0; i <= MONTHS; i++) {
-        const f = i / MONTHS;
-        T.batt.push(3.2 - 0.04 * f - 0.004 * R());
-        T.bimp.push(110 + 90 * f * f + 5 * R());
+      const bLast = hist && hist.batt != null ? hist.batt : 3.2 - 0.012 * tl / 12, b0 = Math.max(3.18, bLast + 0.02), bNow = batt().volts;
+      tt.forEach((x, i) => {
+        // the battery: a slow fall to the last visit's voltage (a little faster near the end), then on to today's
+        let v;
+        if (i <= iLast) { const f = tl ? x / tl : 1; v = i === iLast ? bLast : b0 - (b0 - bLast) * (0.7 * f + 0.3 * f * f) + (i ? 0.004 * (R() - 0.5) : 0); }
+        else v = bLast + (bNow - bLast) * (x - tl) / Math.max(1e-6, mo - tl) + 0.003 * (R() - 0.5);
+        v = Math.round(v * 1000) / 1000;
+        T.batt.push(v); T.bimp.push(Math.round(bimpAt(v) * (0.97 + 0.06 * R())));
         for (const ch of ['A', 'V']) {
-          const lead = { ...lv[LEADKEY[ch]] };
+          const now = lv[LEADKEY[ch]], lead = { ...now };
           if (hist && hist.thr && hist.thr[ch] != null) lead.threshold = hist.thr[ch];
           if (hist && hist.imp && hist.imp[ch] != null) lead.impedance = hist.imp[ch];
-          // impedance: higher at implant, settling within weeks; threshold: an early rise (weeks 2–6), then chronic
-          T.imp[ch].push(lead.impedance * (1 + 0.35 * Math.exp(-i * 1.6)) + (R() - 0.5) * 30);
-          const bump = ch === 'A' ? [0, 0.35, 0.15] : [0, 0.55, 0.25];
-          T.thr[ch].push(Math.max(0.25, Math.round((lead.threshold * (i === 0 ? 0.7 : 1) + (bump[i] || 0) + (R() - 0.5) * 0.15) * 20) / 20));
-          T.sense[ch].push(ampNow[ch] * (0.9 + 0.2 * R()));
+          if (i > iLast) {   // (after the last visit: impedance drifts to today's; sensing around today's)
+            const f = (x - tl) / Math.max(1e-6, mo - tl);
+            T.imp[ch].push(Math.round(lead.impedance + (now.impedance - lead.impedance) * f + (R() - 0.5) * 30));
+            T.sense[ch].push(ampNow[ch] * (0.9 + 0.2 * R())); continue;
+          }
+          if (i === iLast) { T.imp[ch].push(lead.impedance); T.thr[ch].push(lead.threshold); T.sense[ch].push(ampNow[ch] * (0.95 + 0.1 * R())); continue; }
+          // impedance: higher at implant, settling within weeks; threshold: lower at implant, an early rise peaking about
+          // 4 weeks after (lead maturation), then chronic
+          T.imp[ch].push(Math.round(lead.impedance * (1 + 0.35 * Math.exp(-x * 1.6)) + (R() - 0.5) * 30));
+          const bump = (ch === 'A' ? 0.4 : 0.6) * Math.exp(-Math.pow((x - 1) / 0.6, 2));
+          T.thr[ch].push(Math.max(0.25, Math.round((lead.threshold * (x === 0 ? 0.7 : 1) + (x === 0 ? 0 : bump) + (R() - 0.5) * 0.15) * 20) / 20));
+          T.sense[ch].push(ampNow[ch] * (x === 0 ? 0.8 : 0.9 + 0.2 * R()));
         }
-      }
-      for (const ch of ['A', 'V']) {
-        T.thr[ch][MONTHS] = hist && hist.thr && hist.thr[ch] != null ? hist.thr[ch] : lv[LEADKEY[ch]].threshold;
-        T.imp[ch][MONTHS] = hist && hist.imp && hist.imp[ch] != null ? hist.imp[ch] : lv[LEADKEY[ch]].impedance;
-      }
-      if (hist && hist.batt != null) {   // (a clinic case: the battery's voltage at the last visit, falling from implant)
-        const b0 = Math.max(3.18, hist.batt + 0.02);
-        T.batt = T.batt.map((_, i) => i === MONTHS ? hist.batt : Math.round((b0 - (b0 - hist.batt) * i / MONTHS + (i ? 0.004 * (R() - 0.5) : 0)) * 1000) / 1000);
-      }
+      });
       return (st.trend = T);
     }
     function trendSvg(series, unit, dec, opt = {}) {
       // one axis; months on x (implant … today); a direct label at each line's end; today's tests as filled dots
       const W = Math.max(260, Math.round(($('pgIn').clientWidth || 360) - 26)), H = 96, pl = 40, pr = 60, pt = 8, pb = 16, all = series.flatMap((s) => s.v.concat(s.today !== undefined && s.today !== null ? [s.today] : []));
-      let lo = Math.min(...all), hi = Math.max(...all); if (opt.zero) lo = 0; if (hi - lo < 1e-6) { hi += 1; lo -= 1; } const padv = (hi - lo) * 0.12; lo -= opt.zero ? 0 : padv; hi += padv;
-      const X = (i) => pl + (W - pl - pr) * i / (MONTHS + 1), Y = (v) => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
-      let g = `<line x1="${pl}" y1="${H - pb}" x2="${W - pr}" y2="${H - pb}" stroke="#24323f"/><text x="${pl - 4}" y="${Y(hi - padv) + 4}" text-anchor="end">${fmtN(hi - padv, dec)}</text><text x="${pl - 4}" y="${Y(lo + (opt.zero ? 0 : padv)) + 4}" text-anchor="end">${fmtN(lo + (opt.zero ? 0 : padv), dec)}</text><text x="${pl}" y="${H - 3}">Implant</text><text x="${W - pr}" y="${H - 3}" text-anchor="end">Today</text>`;
+      let lo = Math.min(...all), hi = Math.max(...all); if (opt.zero) lo = 0; if (hi - lo < (opt.span || 1e-6)) { const m = (hi + lo) / 2, h = (opt.span || 2) / 2; hi = m + h; lo = opt.zero ? 0 : m - h; } const padv = (hi - lo) * 0.12; lo -= opt.zero ? 0 : padv; hi += padv;
+      const TR = getTrend(), X = (i) => pl + (W - pl - pr) * (i >= TR.tt.length ? TR.mo : TR.tt[i]) / TR.mo, XT = () => pl + (W - pl - pr), Y = (v) => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+      const mlab = (m) => { const d = new Date(); d.setMonth(d.getMonth() - Math.round(m)); return d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }); };
+      let g = `<line x1="${pl}" y1="${H - pb}" x2="${W - pr}" y2="${H - pb}" stroke="#24323f"/><text x="${pl - 4}" y="${Y(hi - padv) + 4}" text-anchor="end">${fmtN(hi - padv, dec)}</text><text x="${pl - 4}" y="${Y(lo + (opt.zero ? 0 : padv)) + 4}" text-anchor="end">${fmtN(lo + (opt.zero ? 0 : padv), dec)}</text><text x="${pl}" y="${H - 3}">${mlab(TR.mo)}</text><text x="${W - pr}" y="${H - 3}" text-anchor="end">Today</text>`;
       const ys = [];
       for (const s of series) {
         const pts = s.v.map((v, i) => [X(i), Y(v)]);
+        if (pts.length === 1) g += `<circle cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}" r="3" fill="${s.col}"/>`;
         g += `<polyline points="${pts.map((p) => p.map((x) => x.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${s.col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-        s.v.forEach((v, i) => { g += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="6" fill="transparent"><title>${i === 0 ? 'Implant' : i + ' mo'}: ${fmtN(v, dec)} ${unit}</title></circle>`; });
+        s.v.forEach((v, i) => { g += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="6" fill="transparent"><title>${i === 0 ? 'Implant' : i === TR.iLast && TR.iLast ? 'Last visit' : mlab(TR.mo - TR.tt[i])}: ${fmtN(v, dec)} ${unit}</title></circle>`; });
         const endV = s.today !== undefined && s.today !== null ? s.today : s.v[s.v.length - 1];
-        if (s.today !== undefined && s.today !== null) g += `<circle cx="${X(MONTHS + 1).toFixed(1)}" cy="${Y(s.today).toFixed(1)}" r="4" fill="${s.col}" stroke="#121d27" stroke-width="2"><title>Today: ${fmtN(s.today, dec)} ${unit}</title></circle>`;
+        if (s.today !== undefined && s.today !== null) g += `<circle cx="${XT().toFixed(1)}" cy="${Y(s.today).toFixed(1)}" r="4" fill="${s.col}" stroke="#121d27" stroke-width="2"><title>Today: ${fmtN(s.today, dec)} ${unit}</title></circle>`;
         let yy = Y(endV) + 4; for (const p of ys) if (Math.abs(p - yy) < 12) yy = p + (yy >= p ? 12 : -12); ys.push(yy);
         g += `<text class="lab" x="${W - pr + 6}" y="${yy.toFixed(1)}" style="fill:#e3eaf0">${s.name ? s.name + ' ' : ''}${fmtN(endV, dec)}</text>`;
       }
@@ -579,12 +615,12 @@
         ${chs.map((ch) => `<div class="box"><h3>${CHN[ch]} rate histogram<em>${D ? 'today' : 'this simulation'}</em></h3>${histSvg(st.hist[ch], col[ch], CHN[ch])}</div>`).join('')}
         <div class="box"><h3>Mode switch</h3><div class="kv"><span>Episodes</span><span>${st.eps.filter((e) => e.type === 'ms').length}</span><span>Time in mode switch (AF burden)</span><span>${D ? D.burden.toFixed(1) + '% since last visit' : (Ld ? (Ld.burden * 100).toFixed(1) : '0.0') + '%'}</span></div></div>
         <div class="sect">Trends since implant</div>
-        <div class="box"><h3>Battery voltage</h3>${trendSvg([{ v: T.batt, col: '#3fbf7f', today: batt().volts }], 'V', 2, { label: 'Battery voltage' })}</div>
-        <div class="box"><h3>Battery impedance<em>Ω</em></h3>${trendSvg([{ v: T.bimp, col: '#3fbf7f' }], 'Ω', 0, { label: 'Battery impedance' })}</div>
-        <div class="box"><h3>Lead impedance<em>Ω</em></h3>${trendSvg(chs.map((ch) => ({ name: ch === 'A' ? 'A' : 'RV', v: T.imp[ch], col: col[ch], today: today(ch, 'imp') })), 'Ω', 0, { label: 'Lead impedance' })}</div>
+        <div class="box"><h3>Battery voltage</h3>${trendSvg([{ v: T.batt, col: '#3fbf7f', today: batt().volts }], 'V', 2, { label: 'Battery voltage', span: 0.1 })}</div>
+        <div class="box"><h3>Battery impedance<em>Ω</em></h3>${trendSvg([{ v: T.bimp, col: '#3fbf7f', today: bimpAt(batt().volts) }], 'Ω', 0, { label: 'Battery impedance', span: 60 })}</div>
+        <div class="box"><h3>Lead impedance<em>Ω</em></h3>${trendSvg(chs.map((ch) => ({ name: ch === 'A' ? 'A' : 'RV', v: T.imp[ch], col: col[ch], today: today(ch, 'imp') })), 'Ω', 0, { label: 'Lead impedance', span: 150 })}</div>
         <div class="box"><h3>Capture threshold<em>V @ 0.4 ms</em></h3>${trendSvg(chs.map((ch) => ({ name: ch === 'A' ? 'A' : 'RV', v: T.thr[ch], col: col[ch], today: today(ch, 'thr') })), 'V', 2, { label: 'Capture threshold', zero: true })}</div>
         ${chs.map((ch) => `<div class="box"><h3>${ch === 'A' ? 'P wave' : 'R wave'} amplitude<em>mV</em></h3>${trendSvg([{ name: ch === 'A' ? 'P' : 'R', v: T.sense[ch], col: col[ch], today: today(ch, 'sense') }], 'mV', 1, { label: ch === 'A' ? 'P wave amplitude' : 'R wave amplitude', zero: true })}</div>`).join('')}
-        <p class="sim">Trends before today are simulated (a year of follow-up made up around this patient's leads); dots at the right are today's tests.</p>`;
+        <p class="sim">Trends before today are simulated (the follow-up since implant, made up around this patient's leads); dots at the right are today's tests.</p>`;
     }
     // ----- parameters -----
     function parameters(B, d) {
@@ -765,18 +801,26 @@
     function subRender(B, d) {
       const S = st.sub, names = { vhr: 'High ventricular rate', ahr: 'High atrial rate', ms: 'Mode switch' };
       if (S.k === 'test') return testRender(B, d);
+      const when = (e) => (e.past ? agoTxt(e.ago) : dur(tDev - e.t) + ' ago'), meta = (e) => `${e.past || e.end ? dur(epLen(e)) : 'ongoing'}${e.max ? ' · max ' + Math.round(e.max) + '/min' : ''}`;
+      const box = (e) => `<button type="button" class="repck${e.rep ? ' on' : ''}" data-rep="${st.eps.indexOf(e)}" aria-pressed="${!!e.rep}"><i></i>Report</button>`;
       if (S.k === 'eps') {
-        const E = st.eps.filter((e) => e.type === S.type);
-        B.innerHTML = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0">${names[S.type]}</div>
-          <table><tbody>${E.slice().reverse().map((e) => `<tr class="${e.strip ? 'tap' : ''}" data-i="${st.eps.indexOf(e)}"><td>${e.past ? agoTxt(e.ago) : dur(tDev - e.t) + ' ago'}${!e.seen ? '<span class="new">new</span>' : ''}<br><small>${e.past || e.end ? dur(epLen(e)) : 'ongoing'}${e.max ? ' · max ' + Math.round(e.max) + '/min' : ''}</small></td><td class="v">${e.strip ? 'EGM' : '<small>recording</small>'}</td></tr>`).join('')}</tbody></table>`;
+        // (the author, 2026-12-16: the EGMs of three episodes per type, the longest, the fastest and the most recent; the rest
+        // as a list. The tech ticks the EGMs that go in the report.)
+        const E = st.eps.filter((e) => e.type === S.type), F = featured(S.type), rest = E.filter((e) => !F.includes(e)).sort((a, b) => recency(b) - recency(a));
+        B.innerHTML = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0">${names[S.type]} · ${E.length}</div>
+          <table class="eps"><tbody>${F.map((e) => `<tr class="tap" data-i="${st.eps.indexOf(e)}"><td>${(e.feat || []).map((t) => `<span class="ftag">${t}</span>`).join('')}${!e.viewed ? '<span class="new">not reviewed</span>' : ''}<br>${when(e)}<br><small>${meta(e)}</small></td><td class="v">${e.strip ? `${box(e)}<span class="egm">EGM ›</span>` : '<small>recording</small>'}</td></tr>`).join('')}</tbody></table>
+          ${rest.length ? `<div class="sect">Other episodes<em> · no EGM shown</em></div><table class="eps"><tbody>${rest.map((e) => `<tr><td>${when(e)}</td><td class="v"><small>${meta(e)}</small></td></tr>`).join('')}</tbody></table>` : ''}
+          <p class="note">Open each EGM to confirm what the device detected; tick Report for the ones to include in the report.</p>`;
         for (const e of E) e.seen = true;   // (reviewed: the Summary's "new" goes; this visit's list keeps its tags)
-        B.querySelectorAll('tr.tap').forEach((r) => { r.onclick = () => { st.sub = { k: 'ep', i: +r.dataset.i, type: S.type }; render(); }; });
+        B.querySelectorAll('[data-rep]').forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); const e = st.eps[+b.dataset.rep]; e.rep = !e.rep; render(); }; });
+        B.querySelectorAll('tr.tap').forEach((r) => { r.onclick = () => { const e = st.eps[+r.dataset.i]; if (!e.strip) return; st.sub = { k: 'ep', i: +r.dataset.i, type: S.type }; render(); $('pgBody').scrollTop = 0; }; });
       } else {
-        const e = st.eps[S.i];
-        B.innerHTML = `<button type="button" class="back" id="pgBack">‹ ${names[S.type]}</button><canvas class="strip" id="pgStrip"></canvas><p class="note">The onset is at 2 s (the dashed line).</p>`;
+        const e = st.eps[S.i]; e.viewed = true;
+        B.innerHTML = `<button type="button" class="back" id="pgBack">‹ ${names[S.type]}</button><div class="eph"><span>${(e.feat || []).join(' · ')}${e.feat ? ' · ' : ''}${when(e)}<br><small>${meta(e)}</small></span>${box(e)}</div><canvas class="strip" id="pgStrip"></canvas><p class="note">The onset is at 2 s (the dashed line).</p>`;
+        B.querySelector('[data-rep]').onclick = () => { e.rep = !e.rep; render(); };
         requestAnimationFrame(() => drawStrip($('pgStrip'), e.strip));
       }
-      $('pgBack').onclick = () => { st.sub = S.k === 'ep' ? { k: 'eps', type: S.type } : null; render(); };
+      $('pgBack').onclick = () => { st.sub = S.k === 'ep' ? { k: 'eps', type: S.type } : null; render(); $('pgBody').scrollTop = 0; };
     }
     // a strip: the EGMs with their markers below each (as on the live EGM), then lead II. opt.pv: outputs to write beside
     // the pulses' markers (the threshold test); opt.sel: the pulse ringed; opt.noOnset: no dashed onset line
@@ -818,8 +862,9 @@
     function report() {
       const d = dev(); if (!d) return Promise.resolve();
       const V = view((L() && L().set) || d.cfg), S0 = st.session ? st.session.start : V, u = uses(V.mode), chs = Object.keys(d.leads), Ld = L(), c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 };
-      const W = 1240, pad = 64, cv2 = document.createElement('canvas'); cv2.width = W; cv2.height = 1754;
-      const g = cv2.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, 1754);
+      const picked = st.eps.filter((e) => e.rep && e.strip), H2 = 1754 + picked.length * 330 + (picked.length ? 60 : 0);
+      const W = 1240, pad = 64, cv2 = document.createElement('canvas'); cv2.width = W; cv2.height = H2;
+      const g = cv2.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H2);
       let y = pad;
       const line = (txt, font = '400 24px sans-serif', col = '#1d2a36', dy = 36) => { g.font = font; g.fillStyle = col; g.fillText(txt, pad, y); y += dy; };
       const kv = (k, v) => { g.font = '400 23px sans-serif'; g.fillStyle = '#56636f'; g.fillText(k, pad, y); g.fillStyle = '#1d2a36'; g.font = '600 23px monospace'; g.fillText(v, pad + 430, y); y += 34; };
@@ -845,6 +890,14 @@
       y += 10; line('Programmed settings', '700 26px sans-serif', '#c2304f', 38);
       const keys = ['mode', 'lowerRate'].concat(u.track ? ['upperTrackRate'] : [], u.rr ? ['upperSensorRate'] : [], u.aPace && d.leads.A ? ['aVolts', 'aPw'] : [], u.vPace ? ['vVolts', 'vPw'] : [], u.aSense && d.leads.A ? ['aSens'] : [], u.vSense ? ['vSens'] : [], u.dual && u.m !== 'VDD' ? ['pav'] : [], u.track ? ['sav'] : [], u.dual && u.aSense ? ['pvarp'] : [], u.vSense ? ['vrp'] : []);
       for (const k of keys) { if (y > 1700) break; kv(DEF[k][0], `${fmt(V[k], DEF[k][1])} ${DEF[k][1]}`); }
+      if (picked.length) {
+        y = Math.max(y, 1754) + 10; line('Episode EGMs', '700 26px sans-serif', '#c2304f', 38);
+        const nm = { vhr: 'High ventricular rate', ahr: 'High atrial rate', ms: 'Mode switch' };
+        for (const e of picked) {
+          line(`${nm[e.type]} · ${e.past ? agoTxt(e.ago) : dur(tDev - e.t) + ' ago'} · ${dur(epLen(e))}${e.max ? ' · max ' + Math.round(e.max) + '/min' : ''}`, '600 22px sans-serif', '#1d2a36', 12);
+          drawStrip(null, e.strip, { g, x: pad, y, w: W - 2 * pad, h: 260 }); y += 280;
+        }
+      }
       const name = `ECG Studio pacemaker report ${new Date().toISOString().slice(0, 10)}.png`;
       return new Promise((res) => cv2.toBlob(res, 'image/png')).then(async (blob) => {
         if (!blob) return;

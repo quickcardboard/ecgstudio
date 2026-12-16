@@ -5276,6 +5276,27 @@ The author: build step 2 (diagnostics history) before the setting scenarios.
 - Checked: scripted visits ahre, eri, battDrop, routine, rvPace 100/100; screenshots (Pixel 7) of the AHR list and EGM,
   the mode switch EGM, Diagnostics; devicecheck 15/15; parse check 0.
 
+## claude/pacemaker round 33: trends since implant, episode EGM review (2026-12-16)
+
+The author asked for the trends to cover the whole time since implant, battery impedance tied to the voltage, and a score
+for reviewing the stored EGMs: only three EGMs per episode type (longest, fastest, most recent), the rest a list, and the
+tech ticks the ones that go in the report.
+
+- Trends (`getTrend()`, src/programmer.js): the x axis runs from implant (the case's `history.months`, labelled with the
+  implant month) to today. Battery, lead impedance and P/R waves are daily device measurements and run to yesterday
+  (battery from the last visit's voltage on to today's); capture thresholds are visit measurements, implant to the last
+  visit. Battery impedance follows the voltage (`bimpAt`: ~165 Ω at 3.1 V, ~740 Ω at 2.8 V, ~1800 Ω at ERI). Lead
+  maturation: impedance 1.35x at implant settling within weeks, threshold 0.7x at implant with a rise peaking about
+  4 weeks after. A minimum axis span keeps a flat battery line flat (it was all noise on a new implant).
+- Episode lists: the three featured episodes (tags Longest / Fastest / Most recent, "not reviewed" until opened, a Report
+  tick box, EGM ›), then "Other episodes · no EGM shown" (date, length, max rate). The EGM view repeats the tags and the
+  tick box. Each featured past episode takes a different recorded strip. Lists open at the top.
+- Report PNG: an "Episode EGMs" section with each ticked strip.
+- Grading (src/clinic.js): "Episode EGMs reviewed" 6 points (share of featured EGMs opened) and "Episode EGMs in the
+  report" 4 (share of episode types with one ticked), only when the device has stored EGMs; the total is now scaled to 100.
+- Checks: scripted visits (cl1, phone) 100/100 on ahre (6 of 6 EGMs opened, 4/4 report), eri and routine; devicecheck
+  15/15.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
