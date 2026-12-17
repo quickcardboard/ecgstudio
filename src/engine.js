@@ -1110,6 +1110,20 @@
         rvApex: { tip: rvApex, ring: ring(rvApex, tv, LAB.RV), chamber: 'ventricle', name: 'RV apex' },
         rvSeptum: { tip: rvSeptum, ring: ring(rvSeptum, tv, LAB.RV), chamber: 'ventricle', name: 'RV septum' },
       };
+      // CRT (the author, 2026-12-17): the LV lead in a coronary-sinus branch, on the LV epicardium. Rotational UVC (phi):
+      // anterior interventricular groove ~1.7 (the LAD), the lateral wall ±π, the posterior (inferior) groove ~−1.7; zuvc
+      // apex 0 → base 1. The veins: anterior (anterior interventricular vein), anterolateral, lateral, posterolateral, and
+      // the middle cardiac vein in the inferior groove; the lateral vein also apical and basal. The ring (the next
+      // electrode of a quadripolar lead) lies up the vein, toward the base.
+      const lvEpi = (phi, zz) => this._nearestWhere((c) => A.label[c] === LAB.LV && A.epi[c] && A.zuvc[c] >= 0 && !!this.kind[c], (c) => {
+        let dp = Math.abs(A.phi[c] - phi); if (dp > Math.PI) dp = 2 * Math.PI - dp;
+        return dp * 25 + Math.abs(A.zuvc[c] - zz) * 80;
+      });
+      for (const [k, phi, zz, name] of [['lvAnterior', 1.95, 0.5, 'LV anterior vein'], ['lvAnterolateral', 2.45, 0.5, 'LV anterolateral vein'], ['lvLateral', 3.05, 0.5, 'LV lateral vein'],
+        ['lvPosterolateral', -2.5, 0.5, 'LV posterolateral vein'], ['lvInferior', -1.9, 0.45, 'LV middle cardiac vein'], ['lvLateralApical', 3.05, 0.25, 'LV lateral vein, apical'], ['lvLateralBasal', 3.05, 0.75, 'LV lateral vein, basal']]) {
+        const tip = lvEpi(phi, zz), up = lvEpi(phi, Math.min(0.95, zz + 0.12));
+        this._leadSites[k] = { tip, ring: up, chamber: 'lv', name };
+      }
       return this._leadSites;
     }
 

@@ -5450,6 +5450,32 @@ The author: the patient actions as proposed, with a wound check for the first vi
 - Grading: 'Wound check' (5) at visits up to 3 months after implant and in the wound cases. Scripted: haematoma and
   pocketInf 100; aDislodge without the wound check 95.
 
+## claude/pacemaker round 40: CRT-P models, step 1 (LV lead sites, biventricular pacing) (2026-12-17)
+
+The author: build the CRT-P models.
+
+- LV lead sites (`src/engine.js` `leadSites()`, chamber 'lv'): on the LV epicardium at the coronary-sinus branches, by
+  rotational UVC (anterior groove ~1.7, lateral ±π, posterior groove ~−1.7) and zuvc: lvAnterior (1.95, 0.5),
+  lvAnterolateral (2.45), lvLateral (3.05), lvPosterolateral (−2.5), lvInferior (middle cardiac vein, −1.9, 0.45),
+  lvLateralApical (0.25) and lvLateralBasal (0.75); the ring 0.12 up the vein toward the base. Checked in torso
+  coordinates: anterior to posterior in order, the middle cardiac vein lowest. Not offered in the simulator's lead lists
+  yet (DEV_SITES).
+- Device (`src/device.js`): lvLead, lvOutput (2.5 V, 0.4 ms), lvPacePolarity, crtPace ('BiV', 'RV', 'LV'), vvDelay (LV
+  first, ms; negative RV first); an LV lead (threshold 1.0 V, impedance 750 Ω); a channel helper (leadOf, siteKey,
+  outputOf, pacePolarity) so tissue() and captures() work for the LV too. devicecheck: a CRT case (LBBB with first-degree
+  AV block, DDD sensed AV 100, LV lateral vein): every beat biventricular, LV free wall in step with the septum. 16/16.
+- `tools/crtecg.js`: a CRT candidate (sinus 70, LBBB, first-degree AV block: PR ~260 ms; the model's PR in LBBB alone is
+  146 ms, and the RA lead sees the P 50 ms after it starts, so a 100 ms sensed AV delay came after the own conduction)
+  and 14 pacing arrangements; muscle activation time, LV free wall − septum activation, R/S in I, V1, V6.
+- Measured: resynchronisation works (LV free wall − septum: LBBB +43 ms, biventricular −5 to +6 at any vein, LV first by
+  30 ms −21, a 230 ms AV delay +38 as the own conduction takes over). Morphology as in the textbooks: RV pacing QS in V1;
+  LV pacing alone RBBB-like (V1 R 1.0 mV), lead I negative; biventricular: superior axis, aVR positive, I small and
+  negative, LV first a dominant R in V1. Not as in the textbooks: the QRS does not narrow (muscle activation LBBB 125 ms,
+  biventricular 122–129, RV apex 149, LV alone 184): the last region in biventricular pacing is the base near the valve
+  rings, far from both leads, and the model's LBBB is fast (125 ms; CRT candidates ≥ 150). Slowing the LV muscle 25–40%
+  (heart-failure substrate, a test only) widened LBBB to 139–148 ms and biventricular pacing equally. Not changed: a
+  question for the author.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

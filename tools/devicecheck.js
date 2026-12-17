@@ -44,13 +44,25 @@ const CASES = [
     expect: (r) => near(r.vRate, 60, 2) && r.c.AP > 8 && r.c.AR === 0 },
   { name: 'VVI 60, output 0.5 V (threshold 0.75 V), complete heart block: loss of capture', sinus: 72, chb: true, dev: { mode: 'VVI', vOutput: { volts: 0.5, pw: 0.4 } },
     expect: (r) => r.c.VP >= 4 && r.captured === 0 && r.c.VS > 0 },
+  // (CRT, the author 2026-12-17: a CRT candidate, LBBB with first-degree AV block, tracked with a short sensed AV delay; the
+  // LV lead in the lateral vein: both ventricles paced each beat, the LV free wall no longer late against the septum,
+  // 43 ms in the LBBB)
+  { name: 'CRT: DDD, sensed AV 100 ms, LBBB and first-degree AV block, sinus 70: biventricular pacing (RV apex + LV lateral vein)', sinus: 70, lbbb: true, first: true, dev: { mode: 'DDD', sav: 100, pav: 130, lvLead: 'lvLateral' },
+    expect: (r) => r.c.VP > 8 && r.c.VS === 0 && r.lvPaced >= r.c.VP && Math.abs(r.dys) < 15 },
 ];
+// (LV dyssynchrony: the mean activation of the LV free wall, |rotational UVC| > 1.4, minus the septum's, < 0.5, last beat)
+function dysync(S) {
+  const vl = S.log.vent[S.log.vent.length - 1]; let fw = 0, nf = 0, se = 0, ns = 0;
+  for (let c = 0; c < M.nVox; c++) { if (A.label[c] !== LH.LAB.LV || M.kind[c] !== LH.KIND.VENT || S.tAct[c] < vl.on - 1) continue; const ph = Math.abs(A.phi[c]); if (ph > 1.4) { fw += S.tAct[c]; nf++; } else if (ph < 0.5) { se += S.tAct[c]; ns++; } }
+  return Math.round(fw / nf - se / ns);
+}
 const near = (x, y, tol) => Math.abs(x - y) <= tol;
 
 const items = []; let pass = 0;
 for (const k of CASES) {
   const S = new LH.Sim(M, { seed: 1 }); S.setRate(k.sinus || 72);
   if (k.chb) S.setBlock('HIS', 'complete');
+  if (k.lbbb) S.setBlock('LBB', 'complete'); if (k.first) S.setBlock('AVN', 'first');
   if (k.af) S.startArrhythmia('af');
   S.run(500);
   const dev = new Device(S, k.dev); S.device = dev; if (k.activity) dev.setActivity(k.activity);
@@ -63,7 +75,7 @@ for (const k of CASES) {
   const asvps = []; for (let i = 0; i < mk.length - 1; i++) if (mk[i].code === 'AS' && mk[i + 1].code === 'VP') asvps.push(mk[i + 1].t - mk[i].t);
   const paced = S.stimLog.filter((x) => x.paced && x.t >= t0 && x.kind === 'ventricle');
   const r = { vRate, c, asvp: asvps.length ? Math.round(asvps.reduce((a, b) => a + b, 0) / asvps.length) : null, asvpMin: Math.min(...asvps), asvpMax: Math.max(...asvps),
-    captured: S.stimLog.filter((x) => x.t >= t0 && x.paced && x.captured).length, anyMS: dev.markers.some((x) => x.code === 'MS'), switched: dev.markers.some((x) => x.code === 'MS') && dev.switched };
+    captured: S.stimLog.filter((x) => x.t >= t0 && x.paced && x.captured).length, lvPaced: k.dev.lvLead ? S.stimLog.filter((x) => x.t >= t0 && x.cell === M.leadSites()[k.dev.lvLead].tip).length : 0, dys: dysync(S), anyMS: dev.markers.some((x) => x.code === 'MS'), switched: dev.markers.some((x) => x.code === 'MS') && dev.switched };
   const ok = k.expect(r); if (ok) pass++;
   console.log(`${ok ? 'PASS' : 'FAIL'} ${k.name}\n     ventricular ${vRate}/min${r.switched ? ' | mode switched to ' + dev.mode() : ''} | markers ${Object.entries(c).filter(([, n]) => n).map(([a, n]) => `${a} ${n}`).join(', ')}${asvps.length ? ` | AS–VP ${Math.round(r.asvpMin)}–${Math.round(r.asvpMax)} ms` : ''}`);
   const b64 = (a) => Buffer.from(new Int16Array(a).buffer).toString('base64');

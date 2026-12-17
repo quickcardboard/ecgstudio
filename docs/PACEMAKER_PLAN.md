@@ -258,6 +258,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 37: patient status: a pause or slow rate while recovering starts a new episode (faints again); a slow-rate episode lasts while the rate stays slow.
 - Round 38: tips trimmed; test beats out of the histogram (by device time); damaged tissue at the tip raises the threshold (simulator); P 1.5–4 and R 5–15 mV vary by patient.
 - Round 39: patient actions (ask, arm exercise, cough, walk, wound check); cases haematoma and pocketInf; wound check graded at first visits.
+- Round 40: CRT-P step 1: LV lead sites (7 veins), biventricular pacing in the device (lvLead, lvOutput, crtPace, vvDelay), tools/crtecg.js; resynchronises but the QRS does not narrow (question open).
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.
