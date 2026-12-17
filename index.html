@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-17 (c63feee)">
+<meta name="version" content="2026-12-17 (e813060)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1033,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-17 (c63feee).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-17 (e813060).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-17 (c63feee).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-17 (e813060).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -5841,15 +5841,43 @@ THE SOFTWARE.
       if (L.myo && uni && burst(L.myo.every || 7000, L.myo.len || 800, 3.1)) return (L.myo.mv || 6) * hn(t * 0.73) * (0.6 + 0.4 * Math.sin(t / 37));
       return 0;
     }
+    // the tissue under the lead tip (the simulator: an occlusion whose territory reaches the lead, atrial fibrosis): the
+    // capture threshold rises with it (the author, 2026-12-17: damaged tissue linked to the threshold; the Device clinic
+    // sets its thresholds by case and has no ischaemia, so its factor is 1). The muscle within 3 mm of the tip: acutely
+    // ischaemic (depolarised) muscle up to 2×, dead muscle up to 6× (0.75 V becomes 4.5 V when all of it is scar); atrial
+    // fibrosis 1.5×. The pulse excites the tip cell, or when that one is dead the nearest living muscle within 6 mm (the
+    // stronger pulse's wider field); none: no capture at any output.
+    tissue(ch) {
+      const S = this.S, M = S.M, A = M.A, site = M.leadSites()[ch === 'A' ? this.set.aLead : this.set.vLead];
+      if (!site) return { k: 1, cell: null };
+      let k = ch === 'A' && S.atrialFibrosis ? 1.5 : 1, cell = site.tip;
+      const lvl = S.ischLevel, sick = S._ischCells && S._ischCells.size;
+      if (!lvl || !sick) return { k, cell };
+      const zc = M._tipZone || (M._tipZone = {}), z = zc[site.tip] || (zc[site.tip] = (() => {
+        const r = Math.ceil(6 / A.h), out = [], c0 = site.tip;
+        for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) {
+          const d = Math.hypot(a, b, e) * A.h; if (d > 6) continue;
+          const w = A.at(A.ii[c0] + a, A.jj[c0] + b, A.kk[c0] + e); if (w >= 0 && w < M.nVox && M.kind[w]) out.push([w, d]);
+        }
+        return out.sort((x, y) => x[1] - y[1]);
+      })());
+      let n = 0, isch = 0, dead = 0;
+      for (const [c, d] of z) { if (d > 3) break; n++; if (lvl[c] >= 2) dead++; else if (lvl[c] > 0) isch += lvl[c]; }
+      if (n) k *= (1 + isch / n) * (1 + 5 * dead / n);
+      if (lvl[cell] >= 2 || S.blocked[cell]) { const alive = z.find(([c]) => !(lvl[c] >= 2) && !S.blocked[c]); cell = alive ? alive[0] : null; }
+      return { k, cell };
+    }
     captures(ch) {
       const L = this.leads[ch === 'A' ? 'atrium' : 'ventricle'], o = ch === 'A' ? this.set.aOutput : this.set.vOutput;
       const pol = ch === 'A' ? this.set.aPacePolarity || this.set.aPolarity : this.set.vPacePolarity || this.set.vPolarity;
       if (L.ringFx && pol !== 'unipolar' && hn(this.S.t * 0.917) > 0.1) return false;   // (a broken ring conductor: about half the bipolar pulses lost)
-      return o.volts >= L.threshold * (1 + L.chronaxie / o.pw) / (1 + L.chronaxie / 0.4);
+      const ts = this.tissue(ch); if (ts.cell === null) return false;
+      return o.volts >= L.threshold * ts.k * (1 + L.chronaxie / o.pw) / (1 + L.chronaxie / 0.4);
     }
     pace(ch, t) {
       const o = ch === 'A' ? this.set.aOutput : this.set.vOutput, s = this.set, polarity = ch === 'A' ? s.aPacePolarity || s.aPolarity : s.vPacePolarity || s.vPolarity;   // (pacing polarity: its own when programmed, else the sensing one)
-      this.S.pace(ch === 'A' ? this.set.aLead : this.set.vLead, { time: t, volts: o.volts, unipolar: polarity === 'unipolar', capture: this.captures(ch) });
+      const lead = ch === 'A' ? this.set.aLead : this.set.vLead, cap = this.captures(ch), ts = cap ? this.tissue(ch) : null, site = this.S.M.leadSites()[lead];
+      this.S.pace(ts && site && ts.cell !== site.tip ? { ...site, tip: ts.cell } : lead, { time: t, volts: o.volts, unipolar: polarity === 'unipolar', capture: cap });   // (the tip in scar: the nearest living muscle)
       this.egm[ch].blankUntil = t + (ch === 'A' ? this.set.aPaceBlank : this.set.vPaceBlank);
       this.egm[ch].pulseAt = t; this.egm[ch].art = (ch === 'A' ? 10 : 30) * o.volts / 2;   // (mV: well above the signals, clipped on screen)
       if (ch === 'A') { this.mark(t, 'AP'); this.atrialEvent(t, 'AP'); }
@@ -6336,7 +6364,7 @@ THE SOFTWARE.
     function checkRev() {
       const r = api.rev(); if (r === st.rev) return;
       st.rev = r; st.pend = {}; st.eps = []; st.ahr = []; st.vhr = []; st.inAhr = st.inVhr = null; st.msOn = null; st.last = null;
-      st.tests = {}; st.done = {}; st.progAt = null; st.since = null; st.progLog = []; st.test = null; st.session = null; st.hist = { A: { p: new Array(18).fill(0), s: new Array(18).fill(0) }, V: { p: new Array(18).fill(0), s: new Array(18).fill(0) } }; st.lastEv = { A: null, V: null }; st.trend = null; st.seeded = false;
+      st.tests = {}; st.done = {}; st.progAt = null; st.since = null; st.progLog = []; st.test = null; st.tw = null; st.tws = []; st.histFrom = null; st.session = null; st.hist = { A: { p: new Array(18).fill(0), s: new Array(18).fill(0) }, V: { p: new Array(18).fill(0), s: new Array(18).fill(0) } }; st.lastEv = { A: null, V: null }; st.trend = null; st.seeded = false;
       if (st.sub && st.sub.k === 'test') st.sub = null;
       for (const k in buf) buf[k].fill(NaN); tDev = -1; tII = -1; marks = [];
     }
@@ -6405,11 +6433,20 @@ THE SOFTWARE.
     const agoTxt = (days) => { const dt = new Date(Date.now() - days * 86400000); return `${dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · ${days} day${days === 1 ? '' : 's'} ago`; };
     // rate histograms (this simulation): each atrial event (paced, sensed, refractory) and each ventricular one (paced,
     // sensed), by the rate of its interval; bins of 10/min from below 40 to 200 and above
+    // a test's temporary settings and the device time they ran (from the drained time when set, to 2.5 s after the drained
+    // time when cleared: the markers arrive in batches, after the test may have ended on screen)
+    function setTemp(cfg) {
+      if (cfg && !st.tw) st.tw = { a: tDev };
+      if (!cfg && st.tw) { st.tws = (st.tws || []).concat({ a: st.tw.a, b: tDev + 2500 }).slice(-20); st.tw = null; }
+      api.temp(cfg);
+    }
+    const inTest = (t) => (st.tw && t >= st.tw.a) || (st.tws || []).some((w) => t >= w.a && t <= w.b);
     function histo(m) {
       const ch = /^A[SPR]$/.test(m.code) ? 'A' : /^V[SP]$/.test(m.code) ? 'V' : null; if (!ch) return;
       const p = st.lastEv[ch]; st.lastEv[ch] = m.t; if (p === null || m.t <= p) return;
       const r = 60000 / (m.t - p), i = Math.max(0, Math.min(17, Math.floor((r - 30) / 10)));
-      if (st.test && st.test.phase === 'run') return;   // (a test's temporary rates are not the patient's: kept out, as a device suspends its counters)
+      if (st.histFrom == null) st.histFrom = m.t + 2000;   // (the device's first 2 s: its timers start mid-cycle, a stray short interval)
+      if (m.t < st.histFrom || inTest(m.t)) return;   // (a test's temporary rates are not the patient's: kept out, as a device suspends its counters)
       st.hist[ch][/P$/.test(m.code) ? 'p' : 's'][i]++;   // (paced, or sensed: the patient's own rate)
     }
     // the rates now: the mean of the last 4 intervals of each chamber's events
@@ -6535,7 +6572,7 @@ THE SOFTWARE.
           const E = st.eps.filter((e) => e.type === k), nn = E.filter((e) => !e.seen).length, lg = E.length && k !== 'ms' ? Math.max(...E.map(epLen)) : 0;
           return `<tr class="${E.length ? 'tap' : ''}" data-ep="${k}"><td>${n}${nn ? `<span class="new">${nn} new</span>` : ''}${lg ? `<span class="lng">Longest ${dur(lg)}</span>` : ''}</td><td class="v">${E.length}</td></tr>`;
         }).join('')}</tbody></table>
-        <p class="note">Tap a row to test it (sensing and impedance test both leads together). Tap an episode type to see its episodes.</p>
+        <p class="note">Tap an episode type to see its episodes.</p>
         <div class="row2 endr"><button type="button" class="btn" id="pgRep">Export report</button><button type="button" class="btn end" id="pgEnd">End session</button></div>`;
       B.querySelectorAll('tr.tap[data-t]').forEach((r) => { r.onclick = (e) => { const td = e.target.closest('td[data-ch]'); openTest(r.dataset.t, td ? td.dataset.ch : (d.leads.V ? 'V' : chs[0])); }; });
       B.querySelectorAll('tr.tap[data-ep]').forEach((r) => { r.onclick = () => { st.sub = { k: 'eps', type: r.dataset.ep, open: -1 }; render(); $('pgBody').scrollTop = 0; }; });
@@ -6663,8 +6700,7 @@ THE SOFTWARE.
         + sec('detect', 'Detection', `${d.leads.A ? 'AHR, ' : ''}VHR${d.leads.A ? ', mode switch' : ''}`, ['ahrRate', 'vhrRate', 'modeSwitch', 'modeSwitchRate'],
           `<table><tbody>${one('ahrRate', !!d.leads.A)}${one('vhrRate')}${one('modeSwitch', pu.track)}${one('modeSwitchRate', pu.track && cur('modeSwitch') === 'On')}</tbody></table>`)
         + sec('timing', 'Timing', 'AV delays, refractory, blanking', ['pav', 'sav', 'pvarp', 'pvab', 'vrp', 'arp', 'vBlankAfterAP'],
-          `<table><tbody>${one('pav', dualAV)}${one('sav', pu.track)}${one('pvarp', pu.dual && pu.aSense)}${one('pvab', pu.dual && pu.aSense)}${one('vrp', pu.vSense)}${one('arp', pu.aai)}${one('vBlankAfterAP', dualAV)}</tbody></table>`)
-        + `<p class="note">Only the settings the mode uses are shown. Changes wait (amber) until Program.${pu.adm ? ' AAI-DDD runs AAI and switches to DDD when a P wave is not conducted (a backup ventricular pulse 80 ms after the next atrial event); conduction is checked after 1 min, then 2, 4, 8 … up to 16 h while it stays absent.' : ''}</p>`;
+          `<table><tbody>${one('pav', dualAV)}${one('sav', pu.track)}${one('pvarp', pu.dual && pu.aSense)}${one('pvab', pu.dual && pu.aSense)}${one('vrp', pu.vSense)}${one('arp', pu.aai)}${one('vBlankAfterAP', dualAV)}</tbody></table>`);
       B.querySelectorAll('[data-k]').forEach((td) => { td.onclick = () => picker(td.dataset.k); });
       B.querySelectorAll('[data-sec]').forEach((b) => { b.onclick = () => { st.shut[b.dataset.sec] = !st.shut[b.dataset.sec]; b.parentNode.classList.toggle('shut'); }; });
     }
@@ -6696,7 +6732,7 @@ THE SOFTWARE.
     function startTest() {
       const T = st.test, c = T.cfg, d = dev(), cur0 = (L() && L().set) || d.cfg;
       T.phase = 'run'; T.t0 = tDev; T.amps = { A: [], V: [] }; T.n = 0; T.pulses = []; T.pv = new Map();
-      if (T.kind === 'imp') { T.until = tDev + 1500; api.temp(null); render(); return; }
+      if (T.kind === 'imp') { T.until = tDev + 1500; setTemp(null); render(); return; }
       const t = { mode: c.mode, lowerRate: c.rate, modeSwitch: false };
       if (T.kind === 'thr') {
         T.volts = c.volts;
@@ -6709,7 +6745,7 @@ THE SOFTWARE.
         // (the sensing test measures the waves however small: the device senses at its most sensitive meanwhile)
         t.aSens = 0.15; t.vSens = Math.min(1, cur0.vSens);
       }
-      T.temp = t; api.temp(t); render();
+      T.temp = t; setTemp(t); render();
     }
     // a lead's pacing impedance now: a broken ring conductor (lead.ringFx, the Device clinic) reads very high when pacing
     // bipolar, normal unipolar (tip to can)
@@ -6750,20 +6786,20 @@ THE SOFTWARE.
         if (T.n % c.beats === 0) {
           const nv = Math.round((T.volts - c.step) * 100) / 100;
           if (nv < 0.1 - 1e-9) { finishTest({ [c.ch]: { v: null, why: `Capture was kept down to ${T.volts.toFixed(2)} V: the threshold is below that.`, low: T.volts } }); return; }
-          T.volts = nv; T.temp[c.ch === 'A' ? 'aOutput' : 'vOutput'] = { volts: nv, pw: c.pw }; api.temp(T.temp); render();
+          T.volts = nv; T.temp[c.ch === 'A' ? 'aOutput' : 'vOutput'] = { volts: nv, pw: c.pw }; setTemp(T.temp); render();
         }
       }
     }
     // capture lost: the programmed output comes back at once; the last 5 s of EGM, to tap the first pulse that did not capture
     function captureLost() {
-      const T = st.test; api.temp(null);
+      const T = st.test; setTemp(null);
       T.phase = 'pick'; T.strip = grab(Math.max(0, tDev - 5000), 5000); T.sel = null;
       const code = T.cfg.ch === 'A' ? 'AP' : 'VP', inStrip = T.strip.m.filter((m) => m.code === code && T.pv.has(m.t));
       T.sel = null; T.cands = inStrip;
       render();
     }
     function finishTest(per) {
-      const T = st.test; if (T.phase === 'run') api.temp(null);
+      const T = st.test; if (T.phase === 'run') setTemp(null);
       T.phase = 'done'; T.res = per; st.done[T.kind === 'thr' ? 'thr' + T.cfg.ch : T.kind] = true;
       for (const ch in per) {
         const r = per[ch], o = (st.tests[ch] = st.tests[ch] || {});
@@ -6772,7 +6808,7 @@ THE SOFTWARE.
       }
       render();
     }
-    function stopTest() { if (st.test && st.test.phase === 'run') api.temp(null); st.test = null; }
+    function stopTest() { if (st.test && st.test.phase === 'run') setTemp(null); st.test = null; }
     // the picked strip: the EGMs and markers, each tested pulse's output beside its marker; the chosen one ringed
     function drawPick() {
       const T = st.test, cvs = $('pgPick'); if (!cvs || !T.strip) return;
@@ -6786,7 +6822,6 @@ THE SOFTWARE.
       if (T.phase === 'setup') {
         const keys = T.kind === 'thr' ? ['ch', 'mode', 'rate', 'volts', 'pw', 'step', 'beats'].concat(c.mode === 'DDD' ? ['av'] : []) : ['mode', 'rate'].concat(c.mode === 'DDD' ? ['av'] : []);
         h += `<div class="tgrid">${keys.map((k) => `<button type="button" data-tk="${k}"><small>${NAMES[k]}</small><span>${k === 'ch' ? CHN[c[k]] : esc(fmt(c[k], UNITS[k]))}${UNITS[k] && k !== 'ch' ? ' ' + UNITS[k] : ''}</span></button>`).join('')}</div>
-          ${T.kind === 'thr' ? '' : '<p class="note">' + 'A low test rate lets the heart\'s own rhythm through. Each chamber the mode senses is measured over 3 sensed waves; a chamber with none in 5 s has no result (it is paced or not sensed).' + '</p>'}
           <div class="row2"><button class="btn pri" type="button" id="pgStart">Start</button></div>`;
       } else if (T.phase === 'run') {
         if (T.kind === 'thr') h += `<div class="big">${T.volts.toFixed(2)}<small> V</small></div><div class="cap">${c.pw.toFixed(1)} ms · ${c.mode} ${c.rate}/min · step ${c.step} V every ${c.beats} pulses</div>
@@ -6851,7 +6886,7 @@ THE SOFTWARE.
         };
         B.innerHTML = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0">${names[S.type]} · ${E.length}</div>
           <table class="eps"><tbody>${L0.map(row).join('')}</tbody></table>
-          <p class="note">${nF ? `The longest, fastest and most recent episodes have an EGM (${icon}): tap one to open it, confirm what the device detected, and tick Report for the ones to include in the report.` : 'No EGMs stored for these episodes.'}</p>`;
+          <p class="note">${nF ? 'Tap an episode with EGM to review, check the box to print' : 'No EGMs stored for these episodes.'}</p>`;
         for (const e of E) e.seen = true;   // (reviewed: the Summary's "new" goes; this visit's list keeps its tags)
         B.querySelectorAll('[data-rep]').forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); const e = st.eps[+b.dataset.rep]; e.rep = !e.rep; render(); }; });
         B.querySelectorAll('tr.tap[data-i]').forEach((r) => { r.onclick = () => { const i = +r.dataset.i; S.open = S.open === i ? -1 : i; if (S.open === i) st.eps[i].viewed = true; render(); }; });
@@ -14303,7 +14338,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       make(r) {
         const months = step(r, 14, 72, 1), bat = battery(r, months), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
         // (the P wave as the device measures it on this heart, about 2.1 mV at a gain of 1: src/device.js sample())
-        const p = step(r, 0.5, 0.7, 0.05), aSens = pick(r, [0.75, 1.0]);
+        const p = step(r, 0.5, 1.2, 0.05), aSens = pick(r, [0.75, 1.0, 1.5, 2.0].filter((x) => x > p * 1.1 && x <= Math.max(1, 2 * p)));   // (the author, 2026-12-17: more varied)
         return {
           patient: { indication: 'Complete heart block', months, reason: 'Routine check. Feels a thumping in the neck at times.' },
           heart: { rate: step(r, 66, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 48, 2), v: 30 } },
@@ -14771,6 +14806,14 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const c = cp || CASES.find((x) => x.id === qc) || any, spec = c.make(r);
     spec.type = 'dual';
     if (spec.set.history) spec.set.history.months = spec.patient.months;   // (the trends' time axis: implant to today)
+    // (the author, 2026-12-17: the sensed P and R vary from patient to patient, down to the usual lower limits: P 1.5–4 mV,
+    // R 5–15 mV; a case that sets its own lead gain keeps it. The engine's heart gives about P 2.1 mV, R 12 mV at the RV apex
+    // and 13.5 mV at the septum. Its own random numbers, so the rest of a seed's patient is unchanged)
+    { const r2 = rng(seed ^ 0x3c3c); r2(); r2(); const LP = spec.set.leadProps, sites = spec.leads || {}, amp = {};
+      if (LP.atrium && LP.atrium.gain === undefined && !sites.A && !spec.heart.rhythm) {   // (not with AF or an atrial tachycardia: their small waves must stay sensed as the case planned)
+        amp.A = step(r2, 1.5, 4, 0.1); LP.atrium.gain = amp.A / 2.11; }
+      if (LP.ventricle && LP.ventricle.gain === undefined && !sites.V) { amp.V = step(r2, 5, 15, 0.5); LP.ventricle.gain = amp.V / 12; }
+      const H = spec.set.history; if (H) H.amp = { ...amp, ...(H.amp || {}) }; }
     const sex = r() < 0.5 ? 'woman' : 'man', age = step(r, 58, 88, 1);
     spec.patient = { ...spec.patient, age, sex, device: 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };
     // the answers offered: the right ones, the case's neutral ones, and a few others, mixed

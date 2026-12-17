@@ -137,15 +137,43 @@
       if (L.myo && uni && burst(L.myo.every || 7000, L.myo.len || 800, 3.1)) return (L.myo.mv || 6) * hn(t * 0.73) * (0.6 + 0.4 * Math.sin(t / 37));
       return 0;
     }
+    // the tissue under the lead tip (the simulator: an occlusion whose territory reaches the lead, atrial fibrosis): the
+    // capture threshold rises with it (the author, 2026-12-17: damaged tissue linked to the threshold; the Device clinic
+    // sets its thresholds by case and has no ischaemia, so its factor is 1). The muscle within 3 mm of the tip: acutely
+    // ischaemic (depolarised) muscle up to 2×, dead muscle up to 6× (0.75 V becomes 4.5 V when all of it is scar); atrial
+    // fibrosis 1.5×. The pulse excites the tip cell, or when that one is dead the nearest living muscle within 6 mm (the
+    // stronger pulse's wider field); none: no capture at any output.
+    tissue(ch) {
+      const S = this.S, M = S.M, A = M.A, site = M.leadSites()[ch === 'A' ? this.set.aLead : this.set.vLead];
+      if (!site) return { k: 1, cell: null };
+      let k = ch === 'A' && S.atrialFibrosis ? 1.5 : 1, cell = site.tip;
+      const lvl = S.ischLevel, sick = S._ischCells && S._ischCells.size;
+      if (!lvl || !sick) return { k, cell };
+      const zc = M._tipZone || (M._tipZone = {}), z = zc[site.tip] || (zc[site.tip] = (() => {
+        const r = Math.ceil(6 / A.h), out = [], c0 = site.tip;
+        for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) {
+          const d = Math.hypot(a, b, e) * A.h; if (d > 6) continue;
+          const w = A.at(A.ii[c0] + a, A.jj[c0] + b, A.kk[c0] + e); if (w >= 0 && w < M.nVox && M.kind[w]) out.push([w, d]);
+        }
+        return out.sort((x, y) => x[1] - y[1]);
+      })());
+      let n = 0, isch = 0, dead = 0;
+      for (const [c, d] of z) { if (d > 3) break; n++; if (lvl[c] >= 2) dead++; else if (lvl[c] > 0) isch += lvl[c]; }
+      if (n) k *= (1 + isch / n) * (1 + 5 * dead / n);
+      if (lvl[cell] >= 2 || S.blocked[cell]) { const alive = z.find(([c]) => !(lvl[c] >= 2) && !S.blocked[c]); cell = alive ? alive[0] : null; }
+      return { k, cell };
+    }
     captures(ch) {
       const L = this.leads[ch === 'A' ? 'atrium' : 'ventricle'], o = ch === 'A' ? this.set.aOutput : this.set.vOutput;
       const pol = ch === 'A' ? this.set.aPacePolarity || this.set.aPolarity : this.set.vPacePolarity || this.set.vPolarity;
       if (L.ringFx && pol !== 'unipolar' && hn(this.S.t * 0.917) > 0.1) return false;   // (a broken ring conductor: about half the bipolar pulses lost)
-      return o.volts >= L.threshold * (1 + L.chronaxie / o.pw) / (1 + L.chronaxie / 0.4);
+      const ts = this.tissue(ch); if (ts.cell === null) return false;
+      return o.volts >= L.threshold * ts.k * (1 + L.chronaxie / o.pw) / (1 + L.chronaxie / 0.4);
     }
     pace(ch, t) {
       const o = ch === 'A' ? this.set.aOutput : this.set.vOutput, s = this.set, polarity = ch === 'A' ? s.aPacePolarity || s.aPolarity : s.vPacePolarity || s.vPolarity;   // (pacing polarity: its own when programmed, else the sensing one)
-      this.S.pace(ch === 'A' ? this.set.aLead : this.set.vLead, { time: t, volts: o.volts, unipolar: polarity === 'unipolar', capture: this.captures(ch) });
+      const lead = ch === 'A' ? this.set.aLead : this.set.vLead, cap = this.captures(ch), ts = cap ? this.tissue(ch) : null, site = this.S.M.leadSites()[lead];
+      this.S.pace(ts && site && ts.cell !== site.tip ? { ...site, tip: ts.cell } : lead, { time: t, volts: o.volts, unipolar: polarity === 'unipolar', capture: cap });   // (the tip in scar: the nearest living muscle)
       this.egm[ch].blankUntil = t + (ch === 'A' ? this.set.aPaceBlank : this.set.vPaceBlank);
       this.egm[ch].pulseAt = t; this.egm[ch].art = (ch === 'A' ? 10 : 30) * o.volts / 2;   // (mV: well above the signals, clipped on screen)
       if (ch === 'A') { this.mark(t, 'AP'); this.atrialEvent(t, 'AP'); }

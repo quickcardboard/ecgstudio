@@ -315,7 +315,7 @@
       make(r) {
         const months = step(r, 14, 72, 1), bat = battery(r, months), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
         // (the P wave as the device measures it on this heart, about 2.1 mV at a gain of 1: src/device.js sample())
-        const p = step(r, 0.5, 0.7, 0.05), aSens = pick(r, [0.75, 1.0]);
+        const p = step(r, 0.5, 1.2, 0.05), aSens = pick(r, [0.75, 1.0, 1.5, 2.0].filter((x) => x > p * 1.1 && x <= Math.max(1, 2 * p)));   // (the author, 2026-12-17: more varied)
         return {
           patient: { indication: 'Complete heart block', months, reason: 'Routine check. Feels a thumping in the neck at times.' },
           heart: { rate: step(r, 66, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 48, 2), v: 30 } },
@@ -783,6 +783,14 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const c = cp || CASES.find((x) => x.id === qc) || any, spec = c.make(r);
     spec.type = 'dual';
     if (spec.set.history) spec.set.history.months = spec.patient.months;   // (the trends' time axis: implant to today)
+    // (the author, 2026-12-17: the sensed P and R vary from patient to patient, down to the usual lower limits: P 1.5–4 mV,
+    // R 5–15 mV; a case that sets its own lead gain keeps it. The engine's heart gives about P 2.1 mV, R 12 mV at the RV apex
+    // and 13.5 mV at the septum. Its own random numbers, so the rest of a seed's patient is unchanged)
+    { const r2 = rng(seed ^ 0x3c3c); r2(); r2(); const LP = spec.set.leadProps, sites = spec.leads || {}, amp = {};
+      if (LP.atrium && LP.atrium.gain === undefined && !sites.A && !spec.heart.rhythm) {   // (not with AF or an atrial tachycardia: their small waves must stay sensed as the case planned)
+        amp.A = step(r2, 1.5, 4, 0.1); LP.atrium.gain = amp.A / 2.11; }
+      if (LP.ventricle && LP.ventricle.gain === undefined && !sites.V) { amp.V = step(r2, 5, 15, 0.5); LP.ventricle.gain = amp.V / 12; }
+      const H = spec.set.history; if (H) H.amp = { ...amp, ...(H.amp || {}) }; }
     const sex = r() < 0.5 ? 'woman' : 'man', age = step(r, 58, 88, 1);
     spec.patient = { ...spec.patient, age, sex, device: 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };
     // the answers offered: the right ones, the case's neutral ones, and a few others, mixed

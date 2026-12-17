@@ -334,7 +334,7 @@
     function checkRev() {
       const r = api.rev(); if (r === st.rev) return;
       st.rev = r; st.pend = {}; st.eps = []; st.ahr = []; st.vhr = []; st.inAhr = st.inVhr = null; st.msOn = null; st.last = null;
-      st.tests = {}; st.done = {}; st.progAt = null; st.since = null; st.progLog = []; st.test = null; st.session = null; st.hist = { A: { p: new Array(18).fill(0), s: new Array(18).fill(0) }, V: { p: new Array(18).fill(0), s: new Array(18).fill(0) } }; st.lastEv = { A: null, V: null }; st.trend = null; st.seeded = false;
+      st.tests = {}; st.done = {}; st.progAt = null; st.since = null; st.progLog = []; st.test = null; st.tw = null; st.tws = []; st.histFrom = null; st.session = null; st.hist = { A: { p: new Array(18).fill(0), s: new Array(18).fill(0) }, V: { p: new Array(18).fill(0), s: new Array(18).fill(0) } }; st.lastEv = { A: null, V: null }; st.trend = null; st.seeded = false;
       if (st.sub && st.sub.k === 'test') st.sub = null;
       for (const k in buf) buf[k].fill(NaN); tDev = -1; tII = -1; marks = [];
     }
@@ -403,11 +403,20 @@
     const agoTxt = (days) => { const dt = new Date(Date.now() - days * 86400000); return `${dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · ${days} day${days === 1 ? '' : 's'} ago`; };
     // rate histograms (this simulation): each atrial event (paced, sensed, refractory) and each ventricular one (paced,
     // sensed), by the rate of its interval; bins of 10/min from below 40 to 200 and above
+    // a test's temporary settings and the device time they ran (from the drained time when set, to 2.5 s after the drained
+    // time when cleared: the markers arrive in batches, after the test may have ended on screen)
+    function setTemp(cfg) {
+      if (cfg && !st.tw) st.tw = { a: tDev };
+      if (!cfg && st.tw) { st.tws = (st.tws || []).concat({ a: st.tw.a, b: tDev + 2500 }).slice(-20); st.tw = null; }
+      api.temp(cfg);
+    }
+    const inTest = (t) => (st.tw && t >= st.tw.a) || (st.tws || []).some((w) => t >= w.a && t <= w.b);
     function histo(m) {
       const ch = /^A[SPR]$/.test(m.code) ? 'A' : /^V[SP]$/.test(m.code) ? 'V' : null; if (!ch) return;
       const p = st.lastEv[ch]; st.lastEv[ch] = m.t; if (p === null || m.t <= p) return;
       const r = 60000 / (m.t - p), i = Math.max(0, Math.min(17, Math.floor((r - 30) / 10)));
-      if (st.test && st.test.phase === 'run') return;   // (a test's temporary rates are not the patient's: kept out, as a device suspends its counters)
+      if (st.histFrom == null) st.histFrom = m.t + 2000;   // (the device's first 2 s: its timers start mid-cycle, a stray short interval)
+      if (m.t < st.histFrom || inTest(m.t)) return;   // (a test's temporary rates are not the patient's: kept out, as a device suspends its counters)
       st.hist[ch][/P$/.test(m.code) ? 'p' : 's'][i]++;   // (paced, or sensed: the patient's own rate)
     }
     // the rates now: the mean of the last 4 intervals of each chamber's events
@@ -533,7 +542,7 @@
           const E = st.eps.filter((e) => e.type === k), nn = E.filter((e) => !e.seen).length, lg = E.length && k !== 'ms' ? Math.max(...E.map(epLen)) : 0;
           return `<tr class="${E.length ? 'tap' : ''}" data-ep="${k}"><td>${n}${nn ? `<span class="new">${nn} new</span>` : ''}${lg ? `<span class="lng">Longest ${dur(lg)}</span>` : ''}</td><td class="v">${E.length}</td></tr>`;
         }).join('')}</tbody></table>
-        <p class="note">Tap a row to test it (sensing and impedance test both leads together). Tap an episode type to see its episodes.</p>
+        <p class="note">Tap an episode type to see its episodes.</p>
         <div class="row2 endr"><button type="button" class="btn" id="pgRep">Export report</button><button type="button" class="btn end" id="pgEnd">End session</button></div>`;
       B.querySelectorAll('tr.tap[data-t]').forEach((r) => { r.onclick = (e) => { const td = e.target.closest('td[data-ch]'); openTest(r.dataset.t, td ? td.dataset.ch : (d.leads.V ? 'V' : chs[0])); }; });
       B.querySelectorAll('tr.tap[data-ep]').forEach((r) => { r.onclick = () => { st.sub = { k: 'eps', type: r.dataset.ep, open: -1 }; render(); $('pgBody').scrollTop = 0; }; });
@@ -661,8 +670,7 @@
         + sec('detect', 'Detection', `${d.leads.A ? 'AHR, ' : ''}VHR${d.leads.A ? ', mode switch' : ''}`, ['ahrRate', 'vhrRate', 'modeSwitch', 'modeSwitchRate'],
           `<table><tbody>${one('ahrRate', !!d.leads.A)}${one('vhrRate')}${one('modeSwitch', pu.track)}${one('modeSwitchRate', pu.track && cur('modeSwitch') === 'On')}</tbody></table>`)
         + sec('timing', 'Timing', 'AV delays, refractory, blanking', ['pav', 'sav', 'pvarp', 'pvab', 'vrp', 'arp', 'vBlankAfterAP'],
-          `<table><tbody>${one('pav', dualAV)}${one('sav', pu.track)}${one('pvarp', pu.dual && pu.aSense)}${one('pvab', pu.dual && pu.aSense)}${one('vrp', pu.vSense)}${one('arp', pu.aai)}${one('vBlankAfterAP', dualAV)}</tbody></table>`)
-        + `<p class="note">Only the settings the mode uses are shown. Changes wait (amber) until Program.${pu.adm ? ' AAI-DDD runs AAI and switches to DDD when a P wave is not conducted (a backup ventricular pulse 80 ms after the next atrial event); conduction is checked after 1 min, then 2, 4, 8 … up to 16 h while it stays absent.' : ''}</p>`;
+          `<table><tbody>${one('pav', dualAV)}${one('sav', pu.track)}${one('pvarp', pu.dual && pu.aSense)}${one('pvab', pu.dual && pu.aSense)}${one('vrp', pu.vSense)}${one('arp', pu.aai)}${one('vBlankAfterAP', dualAV)}</tbody></table>`);
       B.querySelectorAll('[data-k]').forEach((td) => { td.onclick = () => picker(td.dataset.k); });
       B.querySelectorAll('[data-sec]').forEach((b) => { b.onclick = () => { st.shut[b.dataset.sec] = !st.shut[b.dataset.sec]; b.parentNode.classList.toggle('shut'); }; });
     }
@@ -694,7 +702,7 @@
     function startTest() {
       const T = st.test, c = T.cfg, d = dev(), cur0 = (L() && L().set) || d.cfg;
       T.phase = 'run'; T.t0 = tDev; T.amps = { A: [], V: [] }; T.n = 0; T.pulses = []; T.pv = new Map();
-      if (T.kind === 'imp') { T.until = tDev + 1500; api.temp(null); render(); return; }
+      if (T.kind === 'imp') { T.until = tDev + 1500; setTemp(null); render(); return; }
       const t = { mode: c.mode, lowerRate: c.rate, modeSwitch: false };
       if (T.kind === 'thr') {
         T.volts = c.volts;
@@ -707,7 +715,7 @@
         // (the sensing test measures the waves however small: the device senses at its most sensitive meanwhile)
         t.aSens = 0.15; t.vSens = Math.min(1, cur0.vSens);
       }
-      T.temp = t; api.temp(t); render();
+      T.temp = t; setTemp(t); render();
     }
     // a lead's pacing impedance now: a broken ring conductor (lead.ringFx, the Device clinic) reads very high when pacing
     // bipolar, normal unipolar (tip to can)
@@ -748,20 +756,20 @@
         if (T.n % c.beats === 0) {
           const nv = Math.round((T.volts - c.step) * 100) / 100;
           if (nv < 0.1 - 1e-9) { finishTest({ [c.ch]: { v: null, why: `Capture was kept down to ${T.volts.toFixed(2)} V: the threshold is below that.`, low: T.volts } }); return; }
-          T.volts = nv; T.temp[c.ch === 'A' ? 'aOutput' : 'vOutput'] = { volts: nv, pw: c.pw }; api.temp(T.temp); render();
+          T.volts = nv; T.temp[c.ch === 'A' ? 'aOutput' : 'vOutput'] = { volts: nv, pw: c.pw }; setTemp(T.temp); render();
         }
       }
     }
     // capture lost: the programmed output comes back at once; the last 5 s of EGM, to tap the first pulse that did not capture
     function captureLost() {
-      const T = st.test; api.temp(null);
+      const T = st.test; setTemp(null);
       T.phase = 'pick'; T.strip = grab(Math.max(0, tDev - 5000), 5000); T.sel = null;
       const code = T.cfg.ch === 'A' ? 'AP' : 'VP', inStrip = T.strip.m.filter((m) => m.code === code && T.pv.has(m.t));
       T.sel = null; T.cands = inStrip;
       render();
     }
     function finishTest(per) {
-      const T = st.test; if (T.phase === 'run') api.temp(null);
+      const T = st.test; if (T.phase === 'run') setTemp(null);
       T.phase = 'done'; T.res = per; st.done[T.kind === 'thr' ? 'thr' + T.cfg.ch : T.kind] = true;
       for (const ch in per) {
         const r = per[ch], o = (st.tests[ch] = st.tests[ch] || {});
@@ -770,7 +778,7 @@
       }
       render();
     }
-    function stopTest() { if (st.test && st.test.phase === 'run') api.temp(null); st.test = null; }
+    function stopTest() { if (st.test && st.test.phase === 'run') setTemp(null); st.test = null; }
     // the picked strip: the EGMs and markers, each tested pulse's output beside its marker; the chosen one ringed
     function drawPick() {
       const T = st.test, cvs = $('pgPick'); if (!cvs || !T.strip) return;
@@ -784,7 +792,6 @@
       if (T.phase === 'setup') {
         const keys = T.kind === 'thr' ? ['ch', 'mode', 'rate', 'volts', 'pw', 'step', 'beats'].concat(c.mode === 'DDD' ? ['av'] : []) : ['mode', 'rate'].concat(c.mode === 'DDD' ? ['av'] : []);
         h += `<div class="tgrid">${keys.map((k) => `<button type="button" data-tk="${k}"><small>${NAMES[k]}</small><span>${k === 'ch' ? CHN[c[k]] : esc(fmt(c[k], UNITS[k]))}${UNITS[k] && k !== 'ch' ? ' ' + UNITS[k] : ''}</span></button>`).join('')}</div>
-          ${T.kind === 'thr' ? '' : '<p class="note">' + 'A low test rate lets the heart\'s own rhythm through. Each chamber the mode senses is measured over 3 sensed waves; a chamber with none in 5 s has no result (it is paced or not sensed).' + '</p>'}
           <div class="row2"><button class="btn pri" type="button" id="pgStart">Start</button></div>`;
       } else if (T.phase === 'run') {
         if (T.kind === 'thr') h += `<div class="big">${T.volts.toFixed(2)}<small> V</small></div><div class="cap">${c.pw.toFixed(1)} ms · ${c.mode} ${c.rate}/min · step ${c.step} V every ${c.beats} pulses</div>
@@ -849,7 +856,7 @@
         };
         B.innerHTML = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0">${names[S.type]} · ${E.length}</div>
           <table class="eps"><tbody>${L0.map(row).join('')}</tbody></table>
-          <p class="note">${nF ? `The longest, fastest and most recent episodes have an EGM (${icon}): tap one to open it, confirm what the device detected, and tick Report for the ones to include in the report.` : 'No EGMs stored for these episodes.'}</p>`;
+          <p class="note">${nF ? 'Tap an episode with EGM to review, check the box to print' : 'No EGMs stored for these episodes.'}</p>`;
         for (const e of E) e.seen = true;   // (reviewed: the Summary's "new" goes; this visit's list keeps its tags)
         B.querySelectorAll('[data-rep]').forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); const e = st.eps[+b.dataset.rep]; e.rep = !e.rep; render(); }; });
         B.querySelectorAll('tr.tap[data-i]').forEach((r) => { r.onclick = () => { const i = +r.dataset.i; S.open = S.open === i ? -1 : i; if (S.open === i) st.eps[i].viewed = true; render(); }; });

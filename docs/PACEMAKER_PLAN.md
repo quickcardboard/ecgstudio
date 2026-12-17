@@ -256,6 +256,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
   Later: upper rate and rate response (walk test), far-field R-wave oversensing, CRT.
 - Round 36: no histogram bins below the lower rate (own rates under it count as paced; test beats excluded); test screens open at the top.
 - Round 37: patient status: a pause or slow rate while recovering starts a new episode (faints again); a slow-rate episode lasts while the rate stays slow.
+- Round 38: tips trimmed; test beats out of the histogram (by device time); damaged tissue at the tip raises the threshold (simulator); P 1.5–4 and R 5–15 mV vary by patient.
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

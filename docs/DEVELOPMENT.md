@@ -5401,6 +5401,31 @@ round'; they did not faint again.
   changes the sensed R wave by at most 0.8 mV of 12 and does not change capture: the capture threshold is a fixed number
   per lead, not read from the tissue.
 
+## claude/pacemaker round 38: tips trimmed, no test beats in the histogram, damaged tissue raises the threshold, varied P and R (2026-12-17)
+
+- Programmer tips (the author): the Summary's second note is now 'Tap an episode type to see its episodes.'; the sensing
+  test's note and the Parameters note (with its AAI-DDD explanation) are gone; the episode list reads 'Tap an episode with
+  EGM to review, check the box to print'.
+- Histogram (`src/programmer.js`): the author still saw test rates. The markers arrive in batches, so a test's beats were
+  counted after the test had ended on screen. Each test's temporary settings now record the device time they ran
+  (`setTemp()`: from the drained time when set to 2.5 s after it when cleared), and beats in that window are left out;
+  so is the device's first 2 s (a stray short interval as its timers start). Checked: a sensing test at 30/min and a
+  threshold test at 100/min leave no bins at either rate.
+- Damaged tissue and the threshold (`src/device.js` `tissue()`), the author: linked in the simulator; the clinic keeps its
+  case thresholds (no ischaemia there: factor 1). The muscle within 3 mm of the tip: acutely ischaemic muscle up to 2×,
+  dead muscle up to 6×, atrial fibrosis 1.5× (atrial lead). A dead tip cell: the pulse excites the nearest living muscle
+  within 6 mm, none: no capture at any output. Correction to round 37's note: the LAD and mid-RCA occlusions do not reach
+  the RV lead sites, the proximal RCA and the acute marginal do. Measured (threshold 0.75 V, CHB, VVI 60): pRCA 1 h
+  1.5 V (R 12 to 9 mV); pRCA 12 h on: RV apex no capture at any output (everything within 6 mm dead, R about 3 mV), RV
+  septum 4.3–4.4 V (captured at 5 V, not 2.5 V); AM 12 h on: RV apex 4.5 V, septum untouched; distal LAD: none. Before
+  this the device thought it captured while the dead tip did not respond.
+- Sensing (`src/clinic.js`), the author: P 1.5–4 mV and R 5–15 mV from patient to patient (lead gain; its own random
+  numbers, so the rest of a seed's patient is unchanged), except a case that sets its own gain or lead site, and the
+  atria in AF and atrial tachycardia (their waves must stay sensed as planned). Small P waves (aUnder): 0.5–1.2 mV with
+  the sensitivity just above it (0.75–2.0 mV). Scripted visits: routine, lowRate, aDislodge, pmt, myo, aUnder, rvFx 100;
+  msRate 90 (the script's episode timing, as before). In the myo and rvFx cases the sensing test can report the noise as
+  the R wave (2.6, 3.3 mV), as a device would.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
