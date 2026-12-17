@@ -177,6 +177,7 @@
     pmjAntero: 2,          // Purkinje -> muscle junction delay (ms)
     pmjRetro: 20,          // muscle -> Purkinje (retrograde) junction delay (ms)
     pmjRetroRV: 35,        // retrograde PMJ delay in the RV (thin wall, sparse junctions)
+    hfPmjRetroExtra: 40,   // heart failure (Sim.setHeartFailure): this much longer muscle -> LV Purkinje entry (20 + 40 = 60 ms)
 
     // Action potential durations (ms) at long diastolic interval
     apdVent: 295,          // modulated by transmural / apicobasal gradients below
@@ -2248,6 +2249,11 @@
     setPericarditis(on) { this.pericarditis = !!on; this._applyMyocardialDisease(); }
     setNonspecificSTT(on) { this.nsstt = !!on; this._applyMyocardialDisease(); }
     setBrugada(on) { this.brugada = !!on; this._applyMyocardialDisease(); }
+    // Heart failure (claude/pacemaker round 43): the CRT substrate. A failing, dilated LV takes up a wave from its own
+    // muscle into its Purkinje network poorly, so in LBBB (or paced from the RV, or a left-sided ectopic beat) the LV is
+    // activated slowly through the muscle: LBBB about 160 ms instead of 125, the inferolateral wall last, and
+    // biventricular pacing narrows it. Antegrade conduction (normal beats, RBBB, fascicular blocks) is unchanged.
+    setHeartFailure(on) { this.heartFailure = !!on; this._hfRetro = on ? this.P.hfPmjRetroExtra : 0; }
     // Wellens syndrome (Round 52): a critical proximal LAD lesion that reperfused before the muscle died: no necrosis, no Q
     // waves, ST back to baseline; the anterior wall (the mid-LAD territory) keeps prolonged action potentials, most in the
     // outer wall (the transmural gradient reverses): type 'A' biphasic T, type 'B' deep symmetric T inversion in V2–V4
@@ -2991,6 +2997,7 @@
       const M = this.M, st = M.start, nb = M.nbr, w0 = M.w0, nVox = M.nVox;
       const cvE = this.cvElec, blocked = this.blocked, cvMul = this.cvMul, refEnd = this.refEnd, repEnd = this.repEnd, cvK = this.cvK, cvTau = this.cvTau, arrive = this.arrive, tAct = this.tAct;
       const fg = this._flutterGate, iaSlow = this._iaSlow;
+      const hfR = this._hfRetro, segs = M.seg;
       // AF: an impulse reaching the lower AV node (where the pathways join) before the last beat's T wave has ended (less
       // afQtGap) does not go on: the next QRS would land on that T. The random RR drawn below knew nothing of the QT, so
       // with a long QT (hypocalcaemia, hypothermia, hypokalaemia) the short cycles put the QRS on the T (the author: R on T).
@@ -3001,6 +3008,7 @@
         const j = nb[e];
         if (blocked[j]) { if (this._pOn && this.phantom[j] && ta + w0[e] * cvMul[j] - this._pAct[j] >= P.scarRefractory) this.schedule(j, ta + w0[e] * cvMul[j]); continue; }
         let tau = w0[e] * cvMul[j] * cvE[j];
+        if (hfR && j >= nVox && c < nVox && segs[j] === SEG.PURK_LV) tau += hfR;   // (heart failure: slow LV Purkinje entry)
         if (fg && j < nVox && c < nVox) {          // one-way conduction around the annulus (flutter circuit)
           const a = fg.ang[c], b = fg.ang[j];
           if (a === a && b === b) { let d = b - a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; if (d * fg.dir < -fg.tol) continue; }

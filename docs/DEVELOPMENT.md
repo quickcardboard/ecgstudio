@@ -5510,6 +5510,18 @@ LBBB is a textbook heart-failure width (≥150 ms, latest region inferolateral, 
 it by 5–15 ms and removes the dyssynchrony, and an apical LV lead is worse than LBBB (169 ms): the clinical teaching.
 Nothing changed in the engine yet; proposed as a heart-failure option for CRT cases only.
 
+## claude/pacemaker round 43: Heart failure condition; developer console on previews (2026-12-17)
+
+- **Heart failure (dilated LV)**, a new condition (Conditions, Chambers), the CRT substrate of round 42, to add before
+  implanting a CRT. `Sim.setHeartFailure(on)`: the muscle-to-LV-Purkinje (retrograde junction) delay grows by
+  `hfPmjRetroExtra` (40 ms: 20 → 60), a per-simulation switch in the propagation loop, so no second heart model is built
+  and the condition is instant. It shows only where the LV is reached through its muscle: LBBB 125 → 159 ms (the
+  inferolateral wall last), RV pacing 149 → 189 ms, left-sided ectopy; normal beats, RBBB and LAFB are unchanged (81, 129,
+  81 ms with and without). Same numbers as the rebuilt model with `pmjRetro: 60`; checked through the worker in the
+  browser (LBBB 125 → 159). The simulator's CRT device (an LV lead through the coronary sinus) is the next step.
+- **Developer console:** also on the branch previews (raw.githack) and a local file, without `&dev`; never on
+  ecgstudio.app or in a Play build (the debug app still turns it on through the shell's dev marker).
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

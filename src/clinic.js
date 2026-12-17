@@ -844,7 +844,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   // Every case and combination, to test one scenario at a time with fresh random values; an answer key on the patient
   // card; the visit is not kept in the rating. Shown in a debug build of the app (the shell's dev-unlock marker: 'ents'
   // with dev) or with &dev in the link.
-  const DEV = { on: /[?&]dev(=|&|$)/.test(location.search) };
+  // (also on the branch previews (raw.githack), a local file (file://; not localhost: the app itself runs there); never on ecgstudio.app without &dev)
+  const DEV = { on: /[?&]dev(=|&|$)/.test(location.search) || /(^|\.)githack\.com$|^$/.test(location.hostname) };
   function devScreen() {
     screen = 'dev'; V = null; if (A && A.clinic) A.clinic.device(null);
     const row = (id, name, sub) => `<button type="button" class="devc" data-case="${id}"><span>${esc(name)}<small>${esc(sub)}</small></span><b>›</b></button>`;
