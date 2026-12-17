@@ -49,6 +49,14 @@
   // the LV pacing vectors (claude/pacemaker round 44): the cathode's pole (0 D1 … 3 P4), its threshold factor (the proximal
   // poles lie where the vein is wider and touch less muscle) and the vector's impedance (Ω, added to the lead's own)
   const LV_VECTORS = { 'D1-M2': [0, 1, 0], 'D1-P4': [0, 1, 60], 'M2-P4': [1, 1.15, 20], 'M3-P4': [2, 1.3, -20], 'D1-RV': [0, 0.9, -120], 'M2-RV': [1, 1.05, -140], 'M3-RV': [2, 1.2, -150], 'P4-RV': [3, 1.5, -160] };
+  // the phrenic nerve (claude/pacemaker round 46): it runs down the lateral pericardium over the LV, so an LV cathode on the
+  // lateral wall can stimulate it (the diaphragm twitches with each LV pulse, felt as hiccups). The stimulation threshold
+  // (V at 0.4 ms) of a pole at rotational coordinate phi and height z (apex 0, base 1): lowest on the lateral wall at mid to
+  // apical height, about 5 V there; poles away from it reach none within the outputs (above 10 V). A Device clinic case can
+  // set its own per pole: leads.lv.pns = [D1, M2, M3, P4] (V; null: none)
+  function pnsDefault(phi, z) {
+    const d = Math.PI - Math.abs(phi), v = 3 + 8 * d + 8 * Math.abs(z - 0.35); return v > 10 ? null : Math.round(v * 4) / 4;
+  }
   // the sense amplifier's band-pass (Hz): two high-pass poles, one low-pass (a slow T wave and the far-field R are reduced)
   const FILTER = { hp: 30, lp: 120 };
   // the EGM display's light filter (Hz): one high-pass pole (a slow far-field T and baseline drift smaller), one low-pass
@@ -73,7 +81,7 @@
       Object.assign(this.set, settings);
       // (a case's leads, the Device clinic: threshold, chronaxie, impedance per lead, set in place of the typical values)
       if (settings.leadProps) for (const k of Object.keys(settings.leadProps)) if (this.leads[k]) Object.assign(this.leads[k], settings.leadProps[k]);
-      this.activity = 0; this.markers = []; this.counters = { AS: 0, AP: 0, VS: 0, VP: 0, AR: 0, VR: 0 };
+      this.activity = 0; this.markers = []; this.counters = { AS: 0, AP: 0, VS: 0, VP: 0, AR: 0, VR: 0, PNS: 0 };
       this.out = { t0: sim.t, A: [], V: [], m: [], amp: [] }; this.amps = { A: [], V: [] }; this.msMs = 0; this.ms0 = sim.t;
       this.reset();
     }
@@ -162,13 +170,32 @@
     outputOf(ch) { return ch === 'A' ? this.set.aOutput : ch === 'L' ? this.set.lvOutput : this.set.vOutput; }
     pacePolarity(ch) { const s = this.set; return ch === 'A' ? s.aPacePolarity || s.aPolarity : ch === 'L' ? s.lvPacePolarity || 'bipolar' : s.vPacePolarity || s.vPolarity; }
     lvVector() { return LV_VECTORS[this.set.lvPacePolarity] || LV_VECTORS['D1-M2']; }
+    // the LV vector test (claude/pacemaker round 46): each vector's capture threshold (V at 0.4 ms; null: no capture, the
+    // cathode in scar) with the tissue under its cathode, and the phrenic nerve threshold of each pole
+    lvTest() {
+      if (!this.set.lvLead) return null;
+      const keep = this.set.lvPacePolarity, L = this.leads.lv, thr = {};
+      for (const k of Object.keys(LV_VECTORS)) { this.set.lvPacePolarity = k; const ts = this.tissue('L'); thr[k] = ts.cell === null ? null : L.threshold * ts.k; }
+      this.set.lvPacePolarity = keep;
+      return { thr, pns: [0, 1, 2, 3].map((p) => this.pnsThreshold(p)) };
+    }
+    // the phrenic nerve threshold (V at 0.4 ms) of an LV cathode pole, or of the programmed vector's; null: none
+    pnsThreshold(pole) {
+      const site = this.S.M.leadSites()[this.set.lvLead]; if (!site || !site.poles) return null;
+      const p = pole === undefined ? this.lvVector()[0] : pole, L = this.leads.lv;
+      if (L && L.pns) return L.pns[p] == null ? null : L.pns[p];
+      const A = this.S.M.A, c = site.poles[p]; return pnsDefault(A.phi[c], A.zuvc[c]);
+    }
     // the cell a channel's pulse excites: the tip, or for the LV the programmed cathode
     tipCell(ch) { const site = this.S.M.leadSites()[this.siteKey(ch)]; if (!site) return null; return ch === 'L' && site.poles ? site.poles[this.lvVector()[0]] : site.tip; }
     tissue(ch) {
       const S = this.S, M = S.M, A = M.A, site = M.leadSites()[this.siteKey(ch)];
       if (!site) return { k: 1, cell: null };
       const tip = this.tipCell(ch);
-      let k = (ch === 'A' && S.atrialFibrosis ? 1.5 : 1) * (ch === 'L' ? this.lvVector()[1] : 1), cell = tip;
+      // (L: the vector's factor, and a Device clinic case's own factor for the cathode's pole, leads.lv.poleK: e.g. the
+      // distal poles' tissue scarred, so a proximal vector captures where the distal one does not)
+      const LL = this.leads.lv, pk = ch === 'L' && LL && LL.poleK ? LL.poleK[this.lvVector()[0]] || 1 : 1;
+      let k = (ch === 'A' && S.atrialFibrosis ? 1.5 : 1) * (ch === 'L' ? this.lvVector()[1] * pk : 1), cell = tip;
       const lvl = S.ischLevel, sick = S._ischCells && S._ischCells.size;
       if (!lvl || !sick) return { k, cell };
       const zc = M._tipZone || (M._tipZone = {}), z = zc[tip] || (zc[tip] = (() => {
@@ -198,6 +225,8 @@
       for (const c of who) {
         const at = t + (c === 'L' ? Math.max(0, -vv) : Math.max(0, vv)) * (who.length > 1 ? 1 : 0);
         const lead = this.siteKey(c), cap = this.captures(c), ts = cap ? this.tissue(c) : null, site = this.S.M.leadSites()[lead];
+        // (an LV pulse at or above the phrenic nerve's threshold: the diaphragm twitches; counted for the Device clinic's patient)
+        if (c === 'L') { const pn = this.pnsThreshold(), oo = this.outputOf('L'), L = this.leadOf('L'); if (pn !== null && oo.volts >= pn * (1 + L.chronaxie / oo.pw) / (1 + L.chronaxie / 0.4)) this.counters.PNS = (this.counters.PNS || 0) + 1; }
         this.S.pace(ts && site && ts.cell !== site.tip ? { ...site, tip: ts.cell } : lead, { time: at, volts: this.outputOf(c).volts, unipolar: this.pacePolarity(c) === 'unipolar', capture: cap });   // (the tip in scar: the nearest living muscle)
       }
       this.egm[ch].blankUntil = t + (ch === 'A' ? this.set.aPaceBlank : this.set.vPaceBlank);
@@ -266,7 +295,10 @@
       const o = this.out, med = (a) => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
       this.out = { t0: this.S.t, A: [], V: [], m: [], amp: [] };
       return { t0: o.t0, A: Float32Array.from(o.A), V: Float32Array.from(o.V), m: o.m, counters: { ...this.counters }, switched: this.switched,
-        mode: this.mode(), adm, amps: o.amp, t: this.S.t, amp: { A: med(this.amps.A), V: med(this.amps.V) }, burden: this.msMs / Math.max(1, this.S.t - this.ms0), set: this.set, leads: this.leads };
+        mode: this.mode(), adm, amps: o.amp, t: this.S.t, amp: { A: med(this.amps.A), V: med(this.amps.V) }, burden: this.msMs / Math.max(1, this.S.t - this.ms0), set: this.set, leads: this.leads,
+        // (the last complete ventricular beat's activation time, the paced QRS for the LV vector test; the LV test's numbers)
+        qrs: (() => { const vs = this.S.log && this.S.log.vent; if (!vs) return null; for (let i = vs.length - 1; i >= 0 && i >= vs.length - 4; i--) if (vs[i].on < this.S.t - 300) return { on: vs[i].on, dur: Math.round(vs[i].last - vs[i].on) }; return null; })(),
+        lv: this.lvTest() };
     }
     tick(t) {
       this._tick(t);

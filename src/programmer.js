@@ -161,6 +161,8 @@
 .pg .res.none{border-color:var(--line)}
 .pg table.c3 th,.pg table.c3 td{padding:9px 6px}.pg table.c3 td:first-child,.pg table.c3 th:first-child{padding-left:10px}
 .pg table.c3 td.set span{padding:4px 6px;font-size:12.5px}
+.pg table.vec th,.pg table.vec td{padding:7px 5px;font-size:13px}.pg table.vec td:first-child,.pg table.vec th:first-child{padding-left:8px;font-family:var(--mono)}
+.pg table.vec tr.best td{background:rgba(63,191,127,.12)}.pg table.vec .warn{color:#ff9f43}.pg table.vec .btn.sm{padding:4px 10px;font-size:12px;min-height:0;height:auto;line-height:1.4}
 @media (max-width:440px){.pg table.c3 td:first-child{font-size:13px}}
 `;
   // ----- settings: name, unit, values (the drum's choices) -----
@@ -564,6 +566,7 @@
         <table class="ltab"><colgroup><col style="width:${chs.length > 1 ? 32 : 50}%">${chs.map(() => '<col>').join('')}</colgroup><thead><tr><th>Leads</th>${chs.map((ch) => `<th class="v">${CHN[ch]}</th>`).join('')}</tr></thead><tbody>
           <tr class="tap" id="pgPaced"><td>Pacing</td>${chs.map((ch) => `<td class="v">${D ? `${Math.round(D.pct[ch] != null ? D.pct[ch] : D.pct.V)}%<br><small>since last visit</small>` : `${ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS)}%`}</td>`).join('')}</tr>
           ${[['sense', 'Sensing'], ['imp', 'Impedance'], ['thr', 'Threshold']].map(([k, n]) => `<tr class="tap" data-t="${k}"><td>${n}</td>${chs.map((ch) => `<td class="v" data-ch="${ch}">${cell(ch, k)}</td>`).join('')}</tr>`).join('')}
+          ${d.leads.L ? `<tr class="tap" id="pgVec"><td>LV vectors</td><td class="v" colspan="${chs.length}">${st.tests.L && st.tests.L.vec ? `${st.tests.L.vec.filter((v) => v.thr !== null).length} of 8 capture${st.tests.L.best ? ` · best ${esc(st.tests.L.best)}` : ''}<br><small>today</small>` : 'Automatic test<br><small>threshold, phrenic, QRS</small>'}</td></tr>` : ''}
         </tbody></table><p class="tapnote">Tap a value to begin testing</p>
         <div class="sect">Episodes</div>
         <table><tbody>${types.map(([k, n]) => {
@@ -575,6 +578,7 @@
       B.querySelectorAll('tr.tap[data-t]').forEach((r) => { r.onclick = (e) => { const td = e.target.closest('td[data-ch]'); openTest(r.dataset.t, td ? td.dataset.ch : (d.leads.V ? 'V' : chs[0])); }; });
       B.querySelectorAll('tr.tap[data-ep]').forEach((r) => { r.onclick = () => { st.sub = { k: 'eps', type: r.dataset.ep, open: -1 }; render(); $('pgBody').scrollTop = 0; }; });
       $('pgPaced').onclick = () => { st.tab = 'Diagnostics'; render(); $('pgBody').scrollTop = 0; };
+      if ($('pgVec')) $('pgVec').onclick = () => openTest('lvauto', 'L');
       $('pgEnd').onclick = endSession; $('pgRep').onclick = () => { report(); };
     }
     // ----- diagnostics: pacing, rate histograms, trends -----
@@ -723,6 +727,7 @@
         // (the author, 2026-12-17: steps of 0.25 V only; the pacing polarity, or the LV pacing vector, chosen for the test)
         Object.assign(cfg, { mode: tm, rate: 90, volts: v0, pw: ch === 'A' ? V.aPw : ch === 'L' ? V.lvPw : V.vPw, step: 0.25, beats: 3, av: ch === 'A' ? 200 : 100, pol: ch === 'A' ? V.aPacePolarity : ch === 'L' ? V.lvPacePolarity : V.vPacePolarity });
       } else if (kind === 'sense') Object.assign(cfg, { mode: d.leads.A ? 'DDD' : 'VVI', rate: 30, av: 300, apol: V.aPolarity, vpol: V.vPolarity });
+      else if (kind === 'lvauto') Object.assign(cfg, { volts: 7.5, pw: V.lvPw, rate: 90 });   // (volts: the phrenic check's output)
       st.test = { kind, phase: kind === 'imp' ? 'run' : 'setup', cfg, t0: tDev };
       st.sub = { k: 'test' };
       if (kind === 'imp') startTest(); else render();
@@ -733,6 +738,7 @@
       if (k === 'ch') return Object.keys(d.leads);   // (a CRT-P: the LV too)
       if (k === 'pol') return ch === 'L' ? DEF.lvPacePolarity[2] : POL;
       if (k === 'apol' || k === 'vpol') return POL;
+      if (kind === 'lvauto') return k === 'volts' ? VOLTS.filter((v) => v >= 3) : k === 'pw' ? PW : range(70, 120, 5);
       const o = TEST[kind][k];
       if (k === 'mode') return kind === 'sense' ? o[d.leads.A ? 'dual' : 'single'] : o[ch].filter((m) => d.leads.A || !/^(D|A)/.test(m));
       return o;
@@ -743,6 +749,7 @@
       const T = st.test, c = T.cfg, d = dev(), cur0 = (L() && L().set) || d.cfg;
       T.phase = 'run'; T.t0 = tDev; T.amps = { A: [], V: [] }; T.n = 0; T.pulses = []; T.pv = new Map();
       if (T.kind === 'imp') { T.until = tDev + 1500; setTemp(null); render(); return; }
+      if (T.kind === 'lvauto') { vecStart(d, cur0); return; }
       const t = { mode: c.mode, lowerRate: c.rate, modeSwitch: false };
       if (T.kind === 'thr') {
         T.volts = c.volts;
@@ -793,6 +800,7 @@
         } else if ((st._t = (st._t || 0) + 1) % 15 === 0) render();
         return;
       }
+      if (T.kind === 'lvauto') { vecStep(d); return; }
       // threshold: each of this chamber's pulses remembers its output (shown beside its marker); every few, one step down
       const code = c.ch === 'A' ? 'AP' : 'VP';
       for (const m of d.m) if (m.code === code) {
@@ -803,6 +811,115 @@
           T.volts = nv; T.temp[OUT[c.ch]] = { volts: nv, pw: c.pw }; setTemp(T.temp); render();
         }
       }
+    }
+    // ----- the automatic LV vector test (claude/pacemaker round 46, the author 2026-12-17) -----
+    // Each of the 8 vectors in turn: its capture threshold and pacing impedance (measured by the device), then 3
+    // biventricular beats at twice the threshold (at least the programmed output) for the paced QRS width (the ventricles'
+    // activation time, the last two beats), then 2 LV-only pulses at the phrenic check's output (7.5 V): phrenic nerve
+    // stimulation if the diaphragm twitches. A vector that does not capture at that output is skipped. The ranking: a vector
+    // is safe when it captures and has no phrenic stimulation, or 2 V or more between the two thresholds; among the safe
+    // ones, the narrowest QRS with a low threshold (score QRS ms + 8 × threshold V). Then the V-V timing sweep on one vector:
+    // the QRS at LV 40, LV 20, 0, RV 20, RV 40 ms.
+    const sdAt = (Ld, pw) => (1 + (Ld.chronaxie || 0.3) / pw) / (1 + (Ld.chronaxie || 0.3) / 0.4);
+    const up25 = (v) => Math.ceil(v / 0.25 - 1e-9) * 0.25;
+    function vecStart(d, cur0) {
+      const T = st.test, c = T.cfg, lv = (L() && L().lv) || { thr: {}, pns: [] }, Ld = (L() && L().leads && L().leads.lv) || { threshold: 1, impedance: 750, chronaxie: 0.3 }, VX = (window.ECGDevice && window.ECGDevice.LV_VECTORS) || {}, R = rng(Math.round(tDev) + 7), sd = sdAt(Ld, c.pw);
+      T.cur0 = cur0;
+      if (!T.vv) {
+        T.vec = DEF.lvPacePolarity[2].map((name) => {
+          const k = name.replace('–', '-'), X = VX[k] || [0, 1, 0], t0 = lv.thr[k], pn = lv.pns[X[0]];
+          return { name, k, thr: t0 == null ? null : up25(t0 * sd), imp: Math.round(Ld.impedance + X[2] + (R() - 0.5) * 24), pnsThr: pn == null ? null : up25(pn * sd), pns: null, qrs: null };
+        });
+        T.seq = [];
+        for (const v of T.vec) {
+          if (v.thr === null || v.thr > c.volts) { v.nocap = true; continue; }
+          const out = Math.min(c.volts, VOLTS.find((x) => x >= Math.max((cur0.lvOutput || {}).volts || 2.5, 2 * v.thr)) || c.volts);
+          T.seq.push({ v, what: 'qrs', volts: out, crt: 'BiV', vv: cur0.vvDelay || 0, n: 3 }, { v, what: 'pns', volts: c.volts, crt: 'LV', vv: 0, n: 2 });
+        }
+      } else {
+        const v = T.vec.find((x) => x.name === T.vv.name), out = Math.min(c.volts, VOLTS.find((x) => x >= Math.max((cur0.lvOutput || {}).volts || 2.5, 2 * v.thr)) || c.volts);
+        T.vv.res = [40, 20, 0, -20, -40].map((vv) => ({ vv, qrs: null }));
+        T.seq = T.vv.res.map((r) => ({ v, r, what: 'vv', volts: out, crt: 'BiV', vv: r.vv, n: 3 }));
+      }
+      T.i = -1; vecNext(d);
+    }
+    function vecNext(d) {
+      const T = st.test, c = T.cfg, cur0 = T.cur0;
+      T.i++;
+      if (T.i >= T.seq.length) { vecDone(); return; }
+      const S = T.seq[T.i];
+      S.t0 = tDev; S.vp = []; S.q = []; S.p0 = (L() && L().counters && L().counters.PNS) || 0;
+      const t = { mode: d.leads.A ? 'DDD' : 'VVI', lowerRate: c.rate, modeSwitch: false, pav: 100, sav: 100, lvPacePolarity: S.v.k, lvOutput: { volts: S.volts, pw: c.pw }, crtPace: S.crt, vvDelay: S.vv };
+      for (const o of ['A', 'V']) if (cur0[OUT[o]]) t[OUT[o]] = { ...cur0[OUT[o]] };
+      T.temp = t; setTemp(t); render();
+    }
+    function vecStep(d) {
+      const T = st.test, S = T.seq && T.seq[T.i]; if (!S) return;
+      for (const m of d.m) if (m.code === 'VP' && m.t > S.t0) S.vp.push(m.t);
+      if (d.qrs && S.vp.length >= 2 && d.qrs.on >= S.vp[1] - 5 && !S.q.some((q) => q.on === d.qrs.on)) S.q.push(d.qrs);
+      const pns = ((L() && L().counters && L().counters.PNS) || 0) > S.p0;
+      const enough = S.vp.length >= S.n && (S.what === 'pns' || S.q.length >= S.n - 1);
+      if (!enough && tDev - S.t0 < 7000) return;
+      const med = S.q.length ? S.q.map((q) => q.dur).sort((a, b) => a - b)[S.q.length >> 1] : null;
+      if (S.what === 'qrs') S.v.qrs = med; else if (S.what === 'pns') S.v.pns = pns; else S.r.qrs = med;
+      vecNext(d);
+    }
+    function vecDone() {
+      const T = st.test; setTemp(null);
+      T.phase = 'done'; st.done.lvauto = true;
+      const o = (st.tests.L = st.tests.L || {});
+      if (T.vv) { o.vv = T.vv.res.map((r) => ({ ...r })); const b = T.vv.res.filter((r) => r.qrs !== null).sort((a, b2) => a.qrs - b2.qrs)[0]; T.vv.best = b ? b.vv : null; render(); return; }
+      const safe = (v) => v.thr !== null && !v.nocap && (!v.pns || (v.pnsThr !== null && v.pnsThr - v.thr >= 2));
+      const sc = (v) => (v.qrs || 250) + 8 * v.thr, ok = T.vec.filter(safe).sort((a, b) => sc(a) - sc(b));
+      T.best = ok.length ? ok[0].name : null;
+      o.vec = T.vec.map((v) => ({ name: v.name, thr: v.nocap ? null : v.thr, imp: v.imp, pns: v.pns, pnsThr: v.pns ? v.pnsThr : null, qrs: v.qrs })); o.best = T.best;
+      // (the programmed vector's threshold counts as today's LV threshold)
+      const pv = T.vec.find((v) => v.k === String(T.cur0.lvPacePolarity || 'D1-M2'));
+      if (pv && pv.thr !== null && !pv.nocap) { o.thr = { v: pv.thr, pw: T.cfg.pw, t: tDev, pol: pv.name }; st.done.thrL = true; }
+      render();
+    }
+    const vvLbl = (vv) => !vv ? '0 ms' : vv > 0 ? `LV ${vv} ms` : `RV ${-vv} ms`;
+    function vecRender(B, d) {
+      const T = st.test, c = T.cfg;
+      let h = `<div class="thd"><button type="button" class="back" id="pgBack" aria-label="Back to Summary">‹</button><b>LV vector test${T.vv ? ' · V-V timing' : ''}</b></div>`;
+      const row = (v, act) => `<tr${T.best === v.name && !T.vv ? ' class="best"' : ''}><td>${esc(v.name)}${T.best === v.name ? ' <span class="ftag">best</span>' : ''}</td><td class="v">${v.nocap ? '<small>no capture</small>' : v.thr === null ? '' : v.thr.toFixed(2) + ' V'}</td><td class="v">${v.imp} Ω</td>`
+        + `<td class="v">${v.nocap ? '–' : v.pns === null ? '…' : v.pns ? `<b class="warn">${v.pnsThr !== null ? v.pnsThr.toFixed(2) + ' V' : 'yes'}</b>` : 'none'}</td><td class="v">${v.qrs === null ? (v.nocap ? '–' : '…') : v.qrs + ' ms'}</td>${act ? `<td class="v">${v.nocap ? '' : `<button type="button" class="btn sm" data-use="${esc(v.name)}">Use</button>`}</td>` : ''}</tr>`;
+      const head = (act) => `<table class="eps vec"><thead><tr><th>Vector</th><th class="v">Thr</th><th class="v">Imp</th><th class="v">PNS</th><th class="v">QRS</th>${act ? '<th></th>' : ''}</tr></thead><tbody>`;
+      if (T.phase === 'setup') {
+        const keys = ['volts', 'pw', 'rate'], nm = { volts: 'Phrenic check at', pw: 'Pulse width', rate: 'Test rate' }, un = { volts: 'V', pw: 'ms', rate: '/min' };
+        h += `<p class="note">All 8 LV pacing vectors in turn: capture threshold, pacing impedance, phrenic nerve stimulation (LV pulses at the check output) and the paced QRS width (biventricular). About 30 s.</p>
+          <div class="tgrid">${keys.map((k) => `<button type="button" data-tk="${k}"><small>${nm[k]}</small><span>${esc(fmt(c[k], un[k]))} ${un[k]}</span></button>`).join('')}</div>
+          <div class="row2"><button class="btn pri" type="button" id="pgStart">Start</button></div>`;
+      } else if (T.phase === 'run') {
+        const S = T.seq[T.i] || {}, n = T.vv ? T.seq.length : T.vec.filter((v) => !v.nocap).length, k = T.vv ? T.i + 1 : Math.floor(T.i / 2) + 1;
+        h += `<div class="cap" style="margin:6px 0 2px">${T.vv ? `Timing ${k} of ${n}: ${esc(T.vv.name)}, ${vvLbl(S.vv)}` : `Vector ${k} of ${n}: <b>${esc(S.v ? S.v.name : '')}</b>, ${S.what === 'pns' ? `LV only at ${S.volts} V (phrenic check)` : `biventricular at ${S.volts} V (QRS)`}`}</div>`;
+        h += T.vv ? `${head(false).replace('<th class="v">Thr</th><th class="v">Imp</th><th class="v">PNS</th>', '').replace('Vector', 'LV–RV')}${T.vv.res.map((r) => `<tr><td>${vvLbl(r.vv)}</td><td class="v">${r.qrs === null ? '…' : r.qrs + ' ms'}</td></tr>`).join('')}</tbody></table>` : `${head(false)}${T.vec.map((v) => row(v, false)).join('')}</tbody></table>`;
+        h += `<div class="row2"><button class="btn" type="button" id="pgStop">Stop</button></div>`;
+      } else {
+        if (T.vv) {
+          h += `<p class="note">${esc(T.vv.name)} · biventricular: the paced QRS at each LV–RV delay.</p>${head(true).replace('<th class="v">Thr</th><th class="v">Imp</th><th class="v">PNS</th>', '').replace('Vector', 'LV–RV')}${T.vv.res.map((r) => `<tr${T.vv.best === r.vv ? ' class="best"' : ''}><td>${vvLbl(r.vv)}${T.vv.best === r.vv ? ' <span class="ftag">narrowest</span>' : ''}</td><td class="v">${r.qrs === null ? '–' : r.qrs + ' ms'}</td><td class="v">${r.qrs === null ? '' : `<button type="button" class="btn sm" data-vv="${r.vv}">Use</button>`}</td></tr>`).join('')}</tbody></table>
+            <div class="row2"><button class="btn" type="button" id="pgVecBack">Vectors</button><button class="btn pri" type="button" id="pgDone">Done</button></div>`;
+        } else {
+          h += `${head(true)}${T.vec.map((v) => row(v, true)).join('')}</tbody></table>
+            <p class="note">PNS: phrenic nerve stimulation at ${c.volts} V (its threshold shown). ${T.best ? `Best: <b>${esc(T.best)}</b>, no phrenic stimulation within 2 V of capture, the narrowest QRS for its threshold.` : 'No vector is free of phrenic stimulation with a 2 V margin.'} Use sets the vector and an output of twice its threshold, waiting to be programmed.</p>
+            <div class="row2">${T.best || T.vec.some((v) => !v.nocap) ? `<button class="btn" type="button" id="pgVV">V-V timing${T.pick ? ' · ' + esc(T.pick) : T.best ? ' · ' + esc(T.best) : ''}</button>` : ''}<button class="btn pri" type="button" id="pgDone">Done</button></div>`;
+        }
+      }
+      B.innerHTML = h;
+      const on = (id, f) => { const b = el.querySelector('#' + id); if (b) b.onclick = f; };
+      $('pgBack').onclick = () => { stopTest(); st.sub = null; st.tab = 'Summary'; render(); };
+      B.querySelectorAll('[data-tk]').forEach((td) => { td.onclick = () => { const k = td.dataset.tk, nm = { volts: 'Phrenic check at', pw: 'Pulse width', rate: 'Test rate' }[k], un = { volts: 'V', pw: 'ms', rate: '/min' }[k]; drum(nm, un, testOpts('lvauto', k, 'L', c), c[k], null, (v) => { c[k] = v; render(); }); }; });
+      on('pgStart', startTest);
+      on('pgStop', () => { setTemp(null); T.phase = T.vv ? 'done' : 'setup'; if (T.vv) { T.vv = null; T.phase = 'done'; } render(); });
+      on('pgDone', () => { st.test = null; st.sub = null; st.tab = 'Summary'; render(); });
+      on('pgVecBack', () => { T.vv = null; render(); });
+      on('pgVV', () => { const nm = T.pick || T.best || T.vec.find((v) => !v.nocap).name; T.vv = { name: nm }; T.phase = 'run'; startTest(); });
+      B.querySelectorAll('[data-use]').forEach((b) => { b.onclick = () => {
+        const v = T.vec.find((x) => x.name === b.dataset.use), out = VOLTS.find((x) => x >= 2 * v.thr) || 7.5;
+        st.pend.lvPacePolarity = v.name; st.pend.lvVolts = out; T.pick = v.name;
+        toast(`${v.name} at ${out} V: program to apply`); render();
+      }; });
+      B.querySelectorAll('[data-vv]').forEach((b) => { b.onclick = () => { st.pend.vvDelay = vvLbl(+b.dataset.vv); toast(`LV–RV ${vvLbl(+b.dataset.vv)}: program to apply`); render(); }; });
     }
     // capture lost: the programmed output comes back at once; the last 5 s of EGM, to tap the first pulse that did not capture
     function captureLost() {
@@ -829,6 +946,7 @@
       drawStrip(cvs, T.strip, null, { noOnset: true, pv: T.pv, sel: T.sel });
     }
     function testRender(B, d) {
+      if (st.test.kind === 'lvauto') return vecRender(B, d);
       const T = st.test, c = T.cfg, name = { thr: 'Threshold test', sense: 'Sensing test', imp: 'Impedance test' }[T.kind], chs = testChs();
       const wave = (ch) => ch === 'A' ? 'P' : 'R';
       // (round 33, the author: each phase fits a phone screen without scrolling: one header line, the settings as a grid)

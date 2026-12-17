@@ -58,6 +58,8 @@
     svt: 'Short runs of atrial tachycardia',
     nsvt: 'Non-sustained ventricular tachycardia',
     ffr: 'Far-field R-wave oversensing (false mode switches)',
+    pns: 'Phrenic nerve stimulation',
+    lvLoc: 'Loss of LV capture',
   };
   const STEPS = {
     fu12: 'Routine follow-up in 12 months',
@@ -513,7 +515,7 @@
           patient: { indication: 'Complete heart block', months: 2, reason: 'First check, 2 months after implant. Tired since the operation; a pulsing in the neck.' },
           heart: { rate: step(r, 66, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 46, 2), v: 30 } },
           // (the atrial lead's tip now lies on the RV septum: it senses R waves and paces the ventricles)
-          leads: { A: 'rvSeptum' },
+          leads: { A: 'rvSeptum' }, pmSyn: true,
           set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
             leadProps: { atrium: { threshold: Math.max(0.5, thrV + step(r, 0, 0.25, 0.25)), impedance: impA - step(r, 40, 90, 10) }, ventricle: { threshold: thrV, impedance: impV } },
             history: { label: 'at implant', batt: bat.last, thr: { A: thrA, V: thrV + 0.25 }, imp: { A: impA + 60, V: impV + 80 }, amp: { A: step(r, 8, 11, 0.5), A0: step(r, 1.8, 3, 0.1) },
@@ -634,7 +636,7 @@
           patient: { indication: 'Complete heart block', months: 1, reason: 'Seen early, 3 weeks after implant: dizzy spells and tired again, as before the pacemaker.' },
           heart: { rate: step(r, 64, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 40, 46, 2), v: 30 } },
           // (the RV lead's tip has fallen back into the right atrium, near the tricuspid valve: it paces and senses the atrium)
-          leads: { V: 'raLowSeptal' },
+          leads: { V: 'raLowSeptal' }, pmSyn: true, slowSens: true,
           set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: step(r, 2.5, 3.5, 0.25), pw: 0.4 }, battery: q.bat.set,
             leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: step(r, 1, 2, 0.25), impedance: impV - step(r, 100, 180, 10) } },
             history: { label: 'at implant', batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + 40, V: impV + 60 }, amp: { V: step(r, 1.6, 2.6, 0.1), V0: step(r, 9, 13, 0.5) },
@@ -653,7 +655,7 @@
           patient: { indication: 'Complete heart block', months: 1, reason: `The generator was replaced 2 weeks ago at another hospital (battery at ERI, pacemaker implanted ${Math.round(oldM / 12)} years ago); the leads were kept. Tired and dizzy since.` },
           heart: { rate: step(r, 64, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 40, 46, 2), v: 30 } },
           // (the RV lead in the atrial port and the atrial lead in the ventricular port)
-          leads: { A: 'rvApex', V: 'ra' },
+          leads: { A: 'rvApex', V: 'ra' }, pmSyn: true,
           set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
             leadProps: { atrium: { threshold: q.thrV, impedance: q.impV }, ventricle: { threshold: q.thrA, impedance: q.impA } },
             history: { label: 'before replacement', batt: Math.round((2.6 + step(r, 0, 0.04, 0.01)) * 100) / 100, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -20, 20, 10), V: q.impV + step(r, -20, 20, 10) }, amp: { A: step(r, 9, 13, 0.5), A0: step(r, 1.8, 3, 0.1), V: step(r, 1.8, 3, 0.1), V0: step(r, 9, 13, 0.5) },
@@ -763,7 +765,92 @@
         };
       },
     },
+    // ---- round 46 (the author, 2026-12-17): CRT-P. A heart-failure patient (dilated LV, Sim.setHeartFailure) with left
+    // bundle branch block and their own AV conduction; DDD with short AV delays so the biventricular pulse comes first; a
+    // quadripolar LV lead. leadProps.lv: threshold (V at 0.4 ms, the D1 cathode's tissue), pns (the phrenic nerve's threshold
+    // at each pole, null none), poleK (a pole's own threshold factor)
+    {
+      id: 'crt', level: 1, name: 'CRT check',
+      make(r) {
+        const months = step(r, 6, 60, 1), c = crtSpec(r, months, { site: pick(r, ['lvLateral', 'lvPosterolateral', 'lvLateralBasal']) });
+        return {
+          ...c.spec,
+          patient: { indication: `Heart failure (LVEF ${c.ef}%) with left bundle branch block`, months, reason: 'Routine check. Less breathless since the CRT; walks to the shops again.' },
+          findings: { ok: ['normal'] }, steps: { ok: ['fu12'], neutral: ['remote', 'echo'] },
+          truth: `A CRT-P working well: biventricular pacing ${c.biv}% of the time (it should stay above 98%), the LV lead capturing on ${c.vecName} with a ${c.thrL.toFixed(2)} V threshold and no phrenic stimulation at the programmed output. The paced QRS is narrower than the patient's own LBBB. Nothing needed changing.`,
+          goal: (f) => goalCrt(f),
+        };
+      },
+    },
+    {
+      id: 'crtPns', level: 1, name: 'Phrenic nerve stimulation',
+      make(r) {
+        const months = 1, c = crtSpec(r, months, { site: pick(r, ['lvLateralApical', 'lvLateral']), out: step(r, 3.5, 4, 0.25), thr: step(r, 1, 1.5, 0.25), vec: pick(r, ['D1-M2', 'D1-P4']) });
+        // (the phrenic nerve over the distal poles: D1 below the programmed output, M2 just above it, M3 and P4 far)
+        const p0 = step(r, 2.5, Math.min(3.25, c.out - 0.25), 0.25), pns = [p0, Math.round((c.out + step(r, 0.25, 0.75, 0.25)) * 100) / 100, null, null];
+        c.spec.set.leadProps.lv.pns = pns;
+        return {
+          ...c.spec,
+          patient: { indication: `Heart failure (LVEF ${c.ef}%) with left bundle branch block`, months, reason: 'Seen early, 4 weeks after a CRT-P implant: hiccups that never stop, day and night, worse lying down.' },
+          findings: { ok: ['pns'] }, steps: { ok: ['fu3'], neutral: ['cxr', 'remote'] },
+          truth: `Phrenic nerve stimulation: the LV lead's distal pole (D1) lies close to the left phrenic nerve, which is stimulated from ${p0.toFixed(2)} V, below the programmed ${c.out} V: the diaphragm twitches with every LV pulse (constant hiccups). Lowering the output on D1 is not enough (the margin to capture is too small). Run the LV vector test and pick a vector whose cathode is away from the nerve (M3 or P4: no phrenic stimulation, a threshold of about ${(c.thr * 1.3).toFixed(1)} V on M3–P4), at about twice its threshold. If no vector worked, the lead would need repositioning.`,
+          goal: (f) => {
+            const g = goalCrt(f); if (!g.ok) return g;
+            const pn = pnsOf(f);
+            if (pn !== null && f.lvOutput.volts >= pn) return { ok: false, why: `${String(f.lvPacePolarity).replace('-', '–')} at ${f.lvOutput.volts} V still stimulates the phrenic nerve (from ${pn.toFixed(2)} V).` };
+            if (pn !== null && pn - f.lvOutput.volts < 1) return { ok: false, why: `${String(f.lvPacePolarity).replace('-', '–')} at ${f.lvOutput.volts} V: only ${(pn - f.lvOutput.volts).toFixed(2)} V below the phrenic threshold, it returns when the threshold drifts or the patient lies down.` };
+            return { ok: true, why: `${String(f.lvPacePolarity).replace('-', '–')} at ${f.lvOutput.volts} V: LV capture without phrenic stimulation.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'crtLoc', level: 1, name: 'Loss of LV capture',
+      make(r) {
+        const months = step(r, 4, 30, 1), c = crtSpec(r, months, { site: pick(r, ['lvPosterolateral', 'lvLateralBasal', 'lvInferior']), out: 2.5, thr: step(r, 0.75, 1.25, 0.25), vec: 'D1-M2' });
+        // (the tissue under the two distal poles has scarred (or the tip moved a little): D1 and M2 need 2.5–3× more)
+        const kD = step(r, 3, 3.6, 0.1), poleK = [kD, Math.round((kD - step(r, 0.2, 0.5, 0.1)) * 10) / 10, 1, 1];
+        c.spec.set.leadProps.lv.poleK = poleK; c.spec.set.history.thr.L = c.thr;
+        const now = c.thr * kD;
+        return {
+          ...c.spec,
+          patient: { indication: `Heart failure (LVEF ${c.ef}%) with left bundle branch block`, months, reason: 'Breathless again over the last month, ankles swelling. The remote report said biventricular pacing 98%.' },
+          findings: { ok: ['lvLoc'] }, steps: { ok: ['fu3'], neutral: ['cxr', 'echo', 'remote'] },
+          truth: `Loss of LV capture. The LV threshold on ${c.vecName} rose from ${c.thr.toFixed(2)} V to about ${now.toFixed(2)} V (scarring at the distal poles, or a small movement of the lead), above the programmed 2.5 V: the device still counts "biventricular" pulses (98%), but only the RV is captured, so the paced QRS is the wide RV-paced one (about 190 ms, the LBBB pattern) and the resynchronisation is lost. The counter cannot tell; the 12-lead and the threshold test can. The LV vector test finds the proximal vectors (M3–P4, M3–RV, P4–RV) capturing at about ${(c.thr * 1.2).toFixed(1)}–${(c.thr * 1.5).toFixed(1)} V: program one at twice its threshold, and recheck soon (a lead that keeps rising needs repositioning).`,
+          goal: (f) => {
+            const g = goalCrt(f); if (!g.ok) return g;
+            const m = margin(f, 'L'), v = String(f.lvPacePolarity).replace('-', '–');
+            return m >= 2 ? { ok: true, why: `${v} at ${f.lvOutput.volts} V: ${m.toFixed(1)}× the LV threshold.` } : m >= 1 ? { ok: false, why: `${v} at ${f.lvOutput.volts} V: only ${m.toFixed(1)}× the LV threshold.` } : { ok: false, harm: true, why: `${v} at ${f.lvOutput.volts} V: below the LV threshold, still no LV capture.` };
+          },
+        };
+      },
+    },
   ];
+  // (a CRT-P patient: o.site (the LV lead's vein), o.out (LV output), o.thr (LV threshold at D1), o.vec (the programmed vector))
+  function crtSpec(r, months, o) {
+    const q = std(r, months), ef = step(r, 20, 34, 1), thrL = o.thr || step(r, 0.75, 1.5, 0.25), vec = o.vec || pick(r, ['D1-M2', 'D1-P4', 'M2-P4', 'M3-P4']);
+    const X = vecOf(vec), tv = thrL * X[1], out = o.out || Math.max(2.5, Math.ceil(2 * tv / 0.25) * 0.25), impL = step(r, 600, 950, 10), biv = Math.round(step(r, 0.965, 0.992, 0.001) * 1000) / 10;
+    return {
+      ef, thr: thrL, thrL: tv, out, biv, vecName: vec.replace('-', '–'),
+      spec: {
+        type: 'crtp', leads: { L: o.site },
+        heart: { rate: step(r, 62, 78, 2), blocks: { LBB: 'complete' }, esc: null, hf: true },
+        set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, sav: 100, pav: 130, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 },
+          lvOutput: { volts: out, pw: 0.4 }, lvPacePolarity: vec, crtPace: 'BiV', vvDelay: 0, battery: q.bat.set,
+          leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV }, lv: { threshold: thrL, impedance: impL, pns: [null, null, null, null] } },
+          history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV, L: tv }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10), L: impL + X[2] + step(r, -30, 30, 10) },
+            diag: diagFor(r, { days: step(r, 150, 380, 1), sinus: [58, 110], aPaced: step(r, 0.05, 0.2, 0.01), vPaced: biv / 100 }) } },
+      },
+    };
+  }
+  // (a CRT patient: the ventricles paced on every beat, both of them, ahead of the own conduction)
+  function goalCrt(f) {
+    const m = baseMode(f.mode);
+    if (!/^(DDD|DDI|VDD)$/.test(m)) return { ok: false, harm: /^(AAI|AOO)$/.test(m), why: `${f.mode} does not keep biventricular pacing in time with the atria.` };
+    if (f.crtPace === 'RV') return { ok: false, why: 'RV-only pacing gives up the resynchronisation (an LBBB-like, wide QRS).' };
+    if ((f.sav || 150) > 150) return { ok: false, why: `Sensed AV delay ${f.sav} ms: the own (LBBB) conduction comes first, biventricular pacing is lost.` };
+    return { ok: true, why: `${f.mode}, ${f.crtPace === 'LV' ? 'LV-only' : 'biventricular'} pacing ahead of the own conduction.` };
+  }
   // (a patient with complete heart block and a normal device, for the wound cases)
   function plainSpec(r, o) {
     const dep = r() < 0.3, j = dep ? 0 : step(r, 36, 48, 2), bat = battery(r, o.months);
@@ -831,8 +918,19 @@
   // the threshold at a pulse width (strength–duration, as the device: src/device.js captures)
   const thrAt = (lead, pw) => lead.threshold * (1 + lead.chronaxie / pw) / (1 + lead.chronaxie / 0.4);
   let V = null;   // the visit: { c, spec, seed, opts, res, grade }
-  function leadOf(ch) { const L = V.res && V.res.leads; return L ? L[ch === 'A' ? 'atrium' : 'ventricle'] : { ...{ chronaxie: 0.3 }, ...V.spec.set.leadProps[ch === 'A' ? 'atrium' : 'ventricle'] }; }
-  function margin(f, ch) { const o = ch === 'A' ? f.aOutput : f.vOutput, L = leadOf(ch); return o.volts / thrAt(L, o.pw); }
+  const LK = (ch) => ch === 'A' ? 'atrium' : ch === 'L' ? 'lv' : 'ventricle';
+  function leadOf(ch) { const L = V.res && V.res.leads; return L && L[LK(ch)] ? L[LK(ch)] : { ...{ chronaxie: 0.3, threshold: 1 }, ...(V.spec.set.leadProps[LK(ch)] || {}) }; }
+  // (the LV: the threshold at a pacing vector, with its factor and the case's pole factor, as src/device.js tissue())
+  const VX = () => (window.ECGDevice && window.ECGDevice.LV_VECTORS) || { 'D1-M2': [0, 1, 0] };
+  const vecOf = (name) => VX()[String(name || 'D1-M2').replace('–', '-')] || VX()['D1-M2'];
+  function thrOf(ch, pw, vec) {
+    const L = leadOf(ch), t = thrAt(L, pw); if (ch !== 'L') return t;
+    const X = vecOf(vec); return t * X[1] * (L.poleK ? L.poleK[X[0]] || 1 : 1);
+  }
+  const outOf = (f, ch) => ch === 'A' ? f.aOutput : ch === 'L' ? f.lvOutput : f.vOutput;
+  function margin(f, ch) { const o = outOf(f, ch); return o.volts / thrOf(ch, o.pw, f.lvPacePolarity); }
+  // (the phrenic nerve threshold at the programmed vector, at its pulse width; null: none)
+  function pnsOf(f) { const L = leadOf('L'), X = vecOf(f.lvPacePolarity), p = L.pns ? L.pns[X[0]] : null; return p == null ? null : thrAt({ ...L, threshold: p }, f.lvOutput.pw); }
   function goalAvBlock(f) {
     const m = baseMode(f.mode);
     if (AV_SYNC.includes(m)) return { ok: true, why: `${f.mode} keeps the ventricles paced in time with the atria.` };
@@ -852,30 +950,35 @@
     });
   }
   function grade() {
-    const res = V.res, f = res.set, dual = V.spec.type === 'dual', items = [];
+    const res = V.res, f = res.set, crt = V.spec.type === 'crtp', dual = V.spec.type === 'dual' || crt, items = [];
     const add = (name, pts, max, ok, why) => items.push({ name, pts: Math.round(pts * 10) / 10, max, ok, why });
     // the tests (25)
-    const tests = dual ? [['sense', 'Sensing test', 6], ['imp', 'Impedance test', 5], ['thrA', 'Atrial threshold test', 7], ['thrV', 'RV threshold test', 7]] : [['sense', 'Sensing test', 8], ['imp', 'Impedance test', 7], ['thrV', 'RV threshold test', 10]];
+    const tests = crt ? [['sense', 'Sensing test', 5], ['imp', 'Impedance test', 5], ['thrA', 'Atrial threshold test', 5], ['thrV', 'RV threshold test', 5], ['thrL', 'LV threshold (or vector) test', 5]] : dual ? [['sense', 'Sensing test', 6], ['imp', 'Impedance test', 5], ['thrA', 'Atrial threshold test', 7], ['thrV', 'RV threshold test', 7]] : [['sense', 'Sensing test', 8], ['imp', 'Impedance test', 7], ['thrV', 'RV threshold test', 10]];
     // (an atrium in AF or a tachycardia cannot be paced to test its threshold: spec.skip = ['thrA'] takes it out of the score)
     const skip = V.spec.skip || [];
     for (const [k, n, p] of tests.filter(([k]) => !skip.includes(k))) add(n, res.done[k] ? p : 0, p, !!res.done[k], res.done[k] ? 'Done.' : 'Not done: every routine check measures it.');
     // thresholds measured (10): within one step above the true one, at the pulse width tested
-    const chs = (dual ? ['A', 'V'] : ['V']).filter((ch) => !skip.includes('thr' + ch));
+    const CN = { A: 'Atrial', V: 'RV', L: 'LV' };
+    const chs = (crt ? ['A', 'V', 'L'] : dual ? ['A', 'V'] : ['V']).filter((ch) => !skip.includes('thr' + ch));
     for (const ch of chs) {
-      const T = res.tests[ch] && res.tests[ch].thr, p = 10 / chs.length, name = `${ch === 'A' ? 'Atrial' : 'RV'} threshold measured`;
+      const T = res.tests[ch] && res.tests[ch].thr, p = 10 / chs.length, name = `${CN[ch]} threshold measured`;
       if (!T) { add(name, 0, p, false, 'Not measured.'); continue; }
-      const tr = thrAt(leadOf(ch), T.pw), ok = T.below ? tr <= T.v + 1e-6 : T.v >= tr - 0.01 && T.v <= tr + 0.51;
+      const tr = thrOf(ch, T.pw, T.pol), ok = T.below ? tr <= T.v + 1e-6 : T.v >= tr - 0.01 && T.v <= tr + 0.51;
       add(name, ok ? p : 0, p, ok, `You found ${T.below ? 'below ' : ''}${T.v.toFixed(2)} V; the true threshold is ${tr.toFixed(2)} V at ${T.pw.toFixed(1)} ms.${ok ? '' : T.v < tr ? ' Too low: the first pulse that did not capture was missed.' : ''}`);
     }
     // safety margin (20) on each chamber the final mode paces; loss of capture costs 10 more
     const paced = (PACES[baseMode(f.mode)] || 'V').split('').filter((ch) => (dual || ch === 'V') && !skip.includes('thr' + ch));
+    // (a CRT-P: the LV too, unless it paces the RV only; the RV not when it paces the LV only)
+    if (crt && paced.includes('V')) { if (f.crtPace !== 'RV') paced.push('L'); if (f.crtPace === 'LV') paced.splice(paced.indexOf('V'), 1); }
     let harm = 0;
     for (const ch of paced) {
-      const o = ch === 'A' ? f.aOutput : f.vOutput, tr = thrAt(leadOf(ch), o.pw), m = o.volts / tr, p = 20 / paced.length;
-      const nm = `${ch === 'A' ? 'Atrial' : 'RV'} output safety margin`;
+      const o = outOf(f, ch), tr = thrOf(ch, o.pw, f.lvPacePolarity), m = o.volts / tr, p = 20 / paced.length;
+      const nm = `${CN[ch]} output safety margin`;
       if (m < 1) { harm += 10; add(nm, 0, p, false, `${o.volts} V at ${o.pw} ms is below the threshold (${tr.toFixed(2)} V): no capture. Dangerous.`); }
       else add(nm, m >= 2 ? p : 0, p, m >= 2, `${o.volts} V at ${o.pw} ms is ${m.toFixed(1)}× the threshold${m >= 2 ? '' : ': at least 2× is needed'}${m > 4 ? ' (more than needed: it shortens the battery)' : ''}.`);
     }
+    // (a CRT-P: the LV output must stay below the phrenic nerve's threshold at the programmed vector)
+    if (crt && paced.includes('L')) { const pn = pnsOf(f); if (pn !== null && f.lvOutput.volts >= pn) { harm += 5; add('Phrenic nerve', 0, 5, false, `${f.lvOutput.volts} V on ${String(f.lvPacePolarity).replace('-', '–')} stimulates the phrenic nerve (from ${pn.toFixed(2)} V): hiccups with every beat.`); } else add('Phrenic nerve', 5, 5, true, pn === null ? 'No phrenic stimulation at the programmed vector.' : `The LV output stays below the phrenic threshold (${pn.toFixed(2)} V).`); }
     // the case's own goal (15)
     const g = V.spec.goal(f, res); if (g.harm) harm += 10;
     add(V.case.name, g.ok ? 15 : 0, 15, g.ok, g.why);
@@ -1106,6 +1209,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       <dt>Outputs</dt><dd>A ${f(s.set.aOutput.volts)} V, RV ${f(s.set.vOutput.volts)} V</dd>
       <dt>Impedance</dt><dd>A ${f(LP.atrium && LP.atrium.impedance, 0)} Ω, RV ${f(LP.ventricle && LP.ventricle.impedance, 0)} Ω</dd>
       <dt>P / R</dt><dd>${amp.A ? f(amp.A, 1) + ' mV' : 'as the heart gives'} / ${amp.V ? f(amp.V, 1) + ' mV' : 'as the heart gives'}</dd>
+      <dt>Traits</dt><dd>${[s.pmSyn ? 'pacemaker syndrome when AV synchrony is lost' : '', s.slowSens ? 'sensitive to slow rates (under 50/min)' : ''].filter(Boolean).join('; ') || 'none'}</dd>
       <dt>Heart</dt><dd>${esc(JSON.stringify(s.heart))}</dd>
       <dt>Programmed</dt><dd>${esc(s.set.mode)} ${s.set.lowerRate}/${s.set.upperTrackRate}${s.set.aSens ? `, A sens ${s.set.aSens}` : ''}${s.set.vSens ? `, RV sens ${s.set.vSens}` : ''}${s.set.vPolarity ? `, RV ${s.set.vPolarity}` : ''}${s.set.pvarp ? `, PVARP ${s.set.pvarp}` : ''}</dd></dl></details>`;
   }
@@ -1121,7 +1225,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const pairs = PAIRS.filter((p) => !recent.includes(p.join('+')));
     const any = store.visits.length >= 3 && r() < 0.25 && pairs.length ? combo(...pick(r, pairs)) : pick(r, pool.length ? pool : CASES.filter((x) => x.level === 1));
     const c = cp || CASES.find((x) => x.id === qc) || any, spec = c.make(r);
-    spec.type = 'dual';
+    spec.type = spec.type || 'dual';
     if (spec.set.history) spec.set.history.months = spec.patient.months;   // (the trends' time axis: implant to today)
     // (the author, 2026-12-17: the sensed P and R vary from patient to patient, down to the usual lower limits: P 1.5–4 mV,
     // R 5–15 mV; a case that sets its own lead gain keeps it. The engine's heart gives about P 2.1 mV, R 12 mV at the RV apex
@@ -1132,7 +1236,12 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       if (LP.ventricle && LP.ventricle.gain === undefined && !sites.V) { amp.V = step(r2, 5, 15, 0.5); LP.ventricle.gain = amp.V / 12; }
       const H = spec.set.history; if (H) H.amp = { ...amp, ...(H.amp || {}) }; }
     const sex = r() < 0.5 ? 'woman' : 'man', age = step(r, 58, 88, 1);
-    spec.patient = { ...spec.patient, age, sex, device: 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };
+    // (the author, 2026-12-17: some patients feel AV dissociation (pacemaker syndrome) and some do not tolerate slow rates;
+    // a case can set either. Their own random numbers, so the rest of a seed's patient is unchanged)
+    { const r3 = rng(seed ^ 0x7171); r3();
+      if (spec.pmSyn === undefined) spec.pmSyn = spec.heart.rhythm !== 'af' && r3() < 0.35;
+      if (spec.slowSens === undefined) spec.slowSens = spec.type === 'crtp' || r3() < (age >= 80 ? 0.45 : 0.25); }
+    spec.patient = { ...spec.patient, age, sex, device: spec.type === 'crtp' ? 'CRT pacemaker (CRT-P)' : 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };
     // the answers offered: the right ones, the case's neutral ones, and a few others, mixed
     const offer = (key, POOL) => shuffle(r, [...new Set([...key.ok, ...(key.neutral || []), ...shuffle(r, Object.keys(POOL).filter((x) => !key.ok.includes(x) && !(key.neutral || []).includes(x))).slice(0, 3)])]);
     V = { case: c, spec, seed, dev: !!pickId, opts: { findings: offer(spec.findings, FINDINGS), steps: offer(spec.steps, STEPS) }, picks: { findings: [], steps: [] }, res: null };
@@ -1160,17 +1269,20 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     let lv = 0; for (let i = 3; i > 0; i--) if (gap >= PAUSE[i]) { lv = i; break; }
     // (under 40/min over the last 10 s, outside an episode or while recovering from one: counted from the heartbeat's return)
     const since = M.recovering ? M.backAt : M.level ? (M.slowEp ? -Infinity : Infinity) : (M.calmAt || M.t0);   // (a slow-rate episode lasts while the rate stays slow)
-    if (!lv && t - since > 10000) {
-      const w = vs.filter((v) => v.on > t - 10000);
-      if (w.length < 2 || (w[w.length - 1].on - w[0].on) / (w.length - 1) > 1500) lv = 1;
+    // (a patient sensitive to slow rates, spec.slowSens (the author, 2026-12-17: some do not tolerate a lower rate of 30,
+    // even with an escape rhythm at 40–46): lightheaded under 50/min after 6 s, about to faint under 40/min)
+    const sens = V.spec.slowSens, win = sens ? 6000 : 10000;
+    if (!lv && t - since > win) {
+      const w = vs.filter((v) => v.on > t - win), iv = w.length < 2 ? Infinity : (w[w.length - 1].on - w[0].on) / (w.length - 1);
+      if (iv > (sens ? 1200 : 1500)) lv = sens && iv > 1500 ? 2 : 1;
     }
     // A new pause or a slow rate while recovering starts a new episode (the author, 2026-12-17: stopping the pacing again
     // while coming round left them 'Coming round'); the recovery after it is at least as long as the one it interrupted.
     if (lv && M.recovering) { M.peak = Math.max(M.peak || 0, M.level); M.level = 0; M.recovering = false; M.recUntil = 0; }
-    actTick(t, vs);
+    actTick(t, vs); symptoms(t, vs);
     if (lv) { M.gap = Math.max(M.gap || 0, gap); if (!M.epStart) M.epStart = t; }
     const P = A.clinic.programmer, T0 = P && P._st && P._st.test, test = T0 && T0.phase === 'run' ? { kind: T0.kind, ch: T0.cfg && T0.cfg.ch } : null;
-    const during = test ? ({ thr: 'threshold', sense: 'sensing', imp: 'impedance' }[test.kind] || '') + ' test' : '';
+    const during = test ? ({ thr: 'threshold', sense: 'sensing', imp: 'impedance', lvauto: 'LV vector' }[test.kind] || '') + ' test' : '';
     if (test && test.kind === 'thr' && /^A(AI|OO)$/.test(T0.cfg.mode) && V.spec.heart.blocks && V.spec.heart.blocks.AVN === 'complete' && !M.unpaced) M.unpaced = T0.cfg.mode;
     if (lv > M.level) {
       M.level = lv; M.worst = Math.max(M.worst, lv); M.slowEp = gap < PAUSE[1];
@@ -1184,6 +1296,42 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     }
   }
   setInterval(monitor, 200);
+  // ---- the patient's other symptoms (the author, 2026-12-17), beside the pauses and slow rates: each shows as the status
+  // while it lasts (when nothing worse is going on) and goes into the visit's log when it starts.
+  //  - Phrenic nerve stimulation: LV pulses at or above the phrenic threshold (src/device.js counts them, counters.PNS): the
+  //    diaphragm twitches with each beat, hiccups.
+  //  - Pacemaker syndrome (spec.pmSyn, some patients with their own atrial rhythm): after 10 s of the ventricles beating
+  //    out of step with the atria (VVI pacing over sinus rhythm, a lead in the wrong chamber): lightheaded, pounding in
+  //    the neck; it settles 5 s after AV synchrony returns. Worse with retrograde conduction (the atria just after the QRS).
+  //  - On the walk: short of breath when the rate has not risen above 85/min after 15 s (chronotropic incompetence, no
+  //    rate response, false mode switches, a fixed rate); fine otherwise.
+  const SYM = {
+    pns: ['Hiccups', 'Hiccups: the diaphragm twitching with each LV pulse (phrenic nerve stimulation)', 'My stomach keeps jumping, like hiccups, with every heartbeat.'],
+    pms: ['Pounding in the neck', 'Lightheaded with a pounding in the neck: the atria beating out of step with the ventricles (pacemaker syndrome)', 'I feel woozy, and there is a pounding in my neck and a fullness in my head.'],
+    sob: ['Short of breath', 'Short of breath on the walk: the heart rate is not rising', 'I need to slow down, I am out of breath.'],
+  };
+  function symptoms(t, vs) {
+    const M = V.mon, P = A.clinic.programmer, Ld = P && P._st && P._st.last, on = {};
+    // phrenic stimulation: an LV pulse counted in the last 2.5 s
+    const pn = Ld && Ld.counters ? Ld.counters.PNS || 0 : 0;
+    if (M.pnsN === undefined || pn < M.pnsN) M.pnsN = pn;
+    if (pn > M.pnsN) { M.pnsAt = t; M.pnsN = pn; }
+    if (M.pnsAt && t - M.pnsAt < 2500) on.pns = true;
+    // AV dissociation: most ventricular beats of the last 8 s without an atrial activation 60–300 ms before them
+    if (V.spec.pmSyn && V.spec.heart.rhythm !== 'af') {
+      const as = (A.sim.log && A.sim.log.atrial) || [], w = vs.filter((v) => v.on > t - 8000);
+      const sync = w.filter((v) => as.some((a) => a.on >= v.on - 300 && a.on <= v.on - 60)).length;
+      const dis = w.length >= 4 && sync / w.length < 0.5;
+      if (dis) { if (!M.disFrom) M.disFrom = t; M.syncFrom = 0; } else { if (!M.syncFrom) M.syncFrom = t; if (t - M.syncFrom > 5000) M.disFrom = 0; }
+      if (M.disFrom && t - M.disFrom > 10000) on.pms = true;
+    }
+    const B = V.busy; if (B && B.k === 'walk' && t - (B.until - 40000) > 15000 && B.peak && B.peak < 85) on.sob = true;
+    // (logged when it starts, once in 30 s: a symptom coming and going beat to beat is one entry)
+    M.symAt = M.symAt || {};
+    for (const k in SYM) if (on[k] && !(M.sym || {})[k] && !(t - (M.symAt[k] || -1e9) < 30000)) { M.symAt[k] = t; M.log.push({ t: t - M.t0, lv: 'a', text: SYM[k][1], say: SYM[k][2] }); }
+    for (const k in on) M.symAt[k] = t;
+    M.sym = on;
+  }
   // ------------------------------------------------------------------ the patient's actions (the author, 2026-12-17)
   // Ask about symptoms, arm exercise (pressing the palms together: myopotentials), a deep breath and cough (a broken
   // conductor flexes), a walk in the corridor (the sinus rate rises unless the sinus node is diseased; the rate-responsive
@@ -1213,6 +1361,9 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     chrono: 'At rest I am fine, but walking uphill my legs go heavy and I run out of breath.',
     svt: 'Now and then a flutter in my chest for a few seconds, then it stops.',
     ffr: 'When I walk fast I suddenly get breathless, as if the pacemaker stops helping. At rest I am fine.',
+    crt: 'Much better since the new pacemaker. I can walk to the shops again.',
+    crtPns: 'I have had hiccups since the operation. They never stop, and they are worse when I lie down.',
+    crtLoc: 'I was better after the operation, but this last month the breathlessness is back and my ankles are swelling.',
     nsvt: 'Once last month my heart pounded fast for a few seconds and I felt light-headed.',
   };
   const WOUND = {
@@ -1226,7 +1377,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     if (!V || screen !== 'visit' || !V.mon || V.busy) return;
     const s = V.spec, LP = s.set.leadProps, set = nowSet(), uniV = set.vPolarity === 'unipolar';
     V.acts = V.acts || {}; V.acts[k] = true;
-    if (k === 'ask') actLog('Asked about symptoms', s.say || V.case.id.split('+').map((id) => SAY[id]).filter(Boolean).join(' ') || 'I feel well, no complaints.');
+    if (k === 'ask' && V.mon.sym && Object.keys(V.mon.sym).length) actLog('Asked about symptoms', Object.keys(V.mon.sym).map((x) => SYM[x][2]).join(' '));
+    else if (k === 'ask') actLog('Asked about symptoms', s.say || V.case.id.split('+').map((id) => SAY[id]).filter(Boolean).join(' ') || 'I feel well, no complaints.');
     else if (k === 'wound') actLog('Checked the wound', s.wound || (s.patient.months <= 3 ? WOUND.healing : WOUND.healed));
     else if (k === 'arm' || k === 'cough') {
       const ms = k === 'arm' ? 6000 : 5000; A.sim.setDeviceProvoke(k, ms);
@@ -1266,7 +1418,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   function devHeart() {
     if (V.dh) return V.dh;
     const h = V.spec.heart, b = h.blocks || {}, av = b.AVN === 'complete' || b.HIS === 'complete' ? 'complete' : b.HIS && (b.HIS === 'mobitz2' || b.HIS[0] === 'mobitz2') ? 'mobitz2' : b.AVN === 'wenckebach' ? 'wenckebach' : b.AVN === 'first' ? 'first' : '';
-    return (V.dh = { rhythm: h.rhythm || 'sinus', rate: h.rate || 72, av, bb: b.LBB ? 'LBB' : b.RBB ? 'RBB' : '', j: h.esc && h.esc.j != null ? h.esc.j : 48, v: h.esc && h.esc.v != null ? h.esc.v : 32, hf: false });
+    return (V.dh = { rhythm: h.rhythm || 'sinus', rate: h.rate || 72, av, bb: b.LBB ? 'LBB' : b.RBB ? 'RBB' : '', j: h.esc && h.esc.j != null ? h.esc.j : 48, v: h.esc && h.esc.v != null ? h.esc.v : 32, hf: !!h.hf });
   }
   function devHeartApply(rhythmToo) {
     const d = devHeart(), L = A.learn, base = { ...(V.spec.heart.blocks || {}) };
@@ -1300,6 +1452,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   function statusNow() {
     if (!V || screen !== 'visit' || !V.mon) return null;
     const M = V.mon, p = V.spec.patient;
+    const sk = !M.level && M.sym ? ['pms', 'pns', 'sob'].find((k) => M.sym[k]) : null;
+    if (sk) return { line: `${p.age}-year-old ${p.sex}`, label: (V.busy && V.busy.k === 'walk' && sk !== 'sob' ? 'Walking · ' : '') + SYM[sk][0], level: 1 };
     return { line: `${p.age}-year-old ${p.sex}`, label: M.recovering && M.level ? (Math.max(M.level, M.peak || 0) === 3 ? 'Coming round' : 'Recovering') : !M.level && V.busy && V.busy.k === 'walk' ? 'Walking' : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
   }
 
@@ -1307,6 +1461,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const L = A.learn, s = V.spec;
     // (a rhythm first: AF rebuilds the atria (fibrosis), so the blocks and escape rates go on after it)
     L.fresh(s.heart.rate || 72); if (s.heart.rhythm) L.rhythm(s.heart.rhythm, {}); L.block(s.heart.blocks || null); L.escape(s.heart.esc || null);
+    A.sim.setHeartFailure(!!s.heart.hf);   // (the CRT patients: a dilated, failing LV)
     A.clinic.device({ type: s.type, set: s.set, ...(s.leads ? { leads: s.leads } : {}) });   // (s.leads: a case's lead sites, e.g. a dislodged atrial lead)
     // (a case's premature ventricular beats, pvcEvery: [min, max] ms apart, from the RV apex)
     if (s.heart.pvcEvery) { const rr = rng(V.seed ^ 0x5a5a), [lo, hi] = s.heart.pvcEvery; let next = A.sim.t + 4000; const me = V; V.pvcTimer = setInterval(() => { if (V !== me || screen === 'home') { clearInterval(me.pvcTimer); return; } if (screen !== 'visit') return; if (A.sim.t >= next) { L.pvc(L.model.leadSites().rvApex.tip); next = A.sim.t + lo + rr() * (hi - lo); } }, 250); }

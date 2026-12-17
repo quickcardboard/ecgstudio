@@ -264,6 +264,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 43: Heart failure condition (Sim.setHeartFailure: LV Purkinje entry 20 → 60 ms; LBBB 159 ms); developer console also on previews.
 - Round 44: CRT-P in the simulator (quadripolar LV lead through the coronary sinus, 8 pacing vectors, LV column in the programmer, LV–RV delay, BiV/LV/RV pacing, LV threshold test); developer console underlying-rhythm controls.
 - Round 45: threshold test fixed 0.25 V step and polarity, sensing test polarity; no episodes from tests; AMS/AHR/VHR no overlap; EGMs for SVT, NSVT, myopotential, atrial fracture noise and far-field R; new cases: ventricular undersensing, atrial lead fracture, RV lead through the septum, RV lead dislodged, leads swapped, chronotropic incompetence, short atrial runs, false mode switches (far-field R), NSVT.
+- Round 46: automatic LV vector test (threshold, impedance, phrenic nerve stimulation, paced QRS; V-V timing sweep); phrenic nerve model; patient statuses (hiccups, pacemaker syndrome, short of breath on the walk, sensitive to slow rates); CRT-P clinic cases (CRT check, phrenic nerve stimulation, loss of LV capture).
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

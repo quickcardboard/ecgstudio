@@ -5608,6 +5608,85 @@ The author's review of round 44.
   - `myo` stores 4–12 false VHR episodes (EGM `myo`).
 - Checks: parse ok; devicecheck 16/16. Each new case was run in the browser: markers and episodes as planned.
 
+## claude/pacemaker round 46: LV vector test, phrenic nerve, patient statuses, CRT-P cases (2026-12-17)
+
+The author asked for an automatic LV vector test and more patient statuses.
+
+### Phrenic nerve (`src/device.js`)
+
+- The nerve runs down the lateral pericardium. A pole's phrenic threshold at 0.4 ms is `3 + 8·(π − |phi|) + 8·|z − 0.35|` V,
+  with none above 10 V.
+- Measured per pole (D1, M2, M3, P4), in V:
+
+  | Vein | D1 | M2 | M3 | P4 |
+  |---|---|---|---|---|
+  | Lateral | 4.75 | 6 | 7.25 | 8.5 |
+  | Lateral, apical | 5 | 4.5 | 4.75 | 5.75 |
+  | Lateral, basal | 7.25 | 8.25 | 8.75 | 8.75 |
+  | Posterolateral | 9.25 | none | none | none |
+  | Anterior, inferior | none | none | none | none |
+
+- A case sets its own with `leads.lv.pns = [D1, M2, M3, P4]`. `leads.lv.poleK` adds a per-pole threshold factor (scar
+  under some poles).
+- Each LV pulse at or above the threshold (strength–duration scaled) counts in `counters.PNS`.
+- `drain()` now also gives `qrs` (the last complete beat's activation time) and `lv` (each vector's threshold with its
+  tissue, and each pole's phrenic threshold).
+
+### LV vector test (`src/programmer.js`)
+
+- An "LV vectors" row in the Summary of a CRT-P opens it. It runs live, about 30 s at 90/min, DDD with AV 100 ms. For each
+  of the 8 vectors:
+  - threshold (rounded up to 0.25 V) and impedance, from the device;
+  - 3 biventricular beats at twice the threshold (at least the programmed output); the paced QRS is the median activation
+    time of the last two;
+  - 2 LV-only pulses at the phrenic check output (7.5 V). A patient with phrenic stimulation at that vector hiccups during
+    the test.
+- Vectors that do not capture at the check output are skipped.
+- Ranking: a vector is safe when it has no phrenic stimulation, or 2 V or more between the phrenic and capture thresholds.
+  Among the safe ones the lowest QRS ms + 8 × threshold V wins ("best").
+- "Use" sets the vector and twice its threshold as pending changes.
+- A V-V timing sweep on the chosen vector (LV 40, LV 20, 0, RV 20, RV 40 ms) gives the QRS at each delay; "Use" sets the
+  delay.
+- The programmed vector's threshold counts as today's LV threshold.
+- `tools/lvqrs.js` writes `src/lv_qrs.json`, a reference table of the paced QRS on the heart-failure + LBBB heart (not
+  loaded by the app):
+  - own LBBB 159 ms; RV pacing only 189 ms; LV only 171 ms (anterior vein) or 184 ms (the other veins);
+  - biventricular, simultaneous: 137–150 ms on the lateral and posterolateral veins, 151–162 ms on the anterior vein;
+    LV 40 ms first or RV 40 ms first are wider.
+
+### Patient statuses (`src/clinic.js`)
+
+Shown as the status while they last, and logged once in 30 s. "Ask about symptoms" gives the current one.
+- **Hiccups:** phrenic stimulation within the last 2.5 s.
+- **Pounding in the neck:** pacemaker syndrome, for patients with `spec.pmSyn`. It starts after 10 s of AV dissociation
+  (most ventricular beats without an atrial activation 60–300 ms before them) and clears 5 s after synchrony returns.
+  - About 35% of patients have it; always in the dislodged-lead and swapped-lead cases. Not with AF.
+  - Checked: 15 s after programming VVI over sinus rhythm.
+- **Short of breath on the walk:** when the rate is below 85/min after 15 s. Checked in the chronotropic incompetence
+  case: 63/min.
+- **Sensitive to slow rates** (`spec.slowSens`): lightheaded under 50/min after 6 s, about to faint under 40/min.
+  - About 25% of patients (45% from 80 years), all CRT patients, and the dislodged RV lead case.
+  - Checked at VVI 30 over an escape of 38/min: a sensitive patient is about to faint; an ordinary one is lightheaded.
+- The developer answer key lists each patient's traits.
+
+### CRT-P in the Device clinic
+
+- `spec.type 'crtp'`, the heart with heart failure and LBBB (`heart.hf`), DDD with SAV 100 / PAV 130.
+- Grading:
+  - tests: sense, impedance, and the A, RV and LV thresholds;
+  - LV threshold accuracy at the tested vector;
+  - LV output margin at the programmed vector;
+  - a "Phrenic nerve" item: the output must stay below the phrenic threshold, or 5 points are lost.
+- Cases:
+  - `crt`: a normal check.
+  - `crtPns`: phrenic stimulation from D1 below the programmed 3.5–4 V.
+    - Checked: hiccups; the vector test shows phrenic stimulation on D1/M2 and picks M3–RV; after programming, "Feels well".
+    - Goal: no phrenic stimulation, 1 V or more below its threshold, LV margin 2×.
+  - `crtLoc`: the distal poles' threshold rose 3–3.6× (`poleK`), above the 2.5 V output.
+    - The device still counts 98% biventricular pacing, but only the RV is captured.
+    - Checked: the vector test picks M3–P4 at 1.0 V; QRS 159 → 124 ms.
+- Checks: parse ok; devicecheck 16/16; the vector table fits an iPhone 13.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
