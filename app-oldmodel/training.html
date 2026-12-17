@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-17 (e813060)">
+<meta name="version" content="2026-12-17 (7d95149)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -2680,6 +2680,10 @@ body.fsforced #fsClose { display: none; }
     }
     // an implanted pacemaker (src/device.js): cfg { mode, aLead, vLead, ... } (Device settings), or null to remove it
     setDevice(cfg) { this.device = null; this.deviceCfg = cfg ? { ...cfg } : null; this.deviceTemp = null; }
+    // the patient's actions (the Device clinic): walking (0–1, the rate-responsive sensor's activity) and a provocation
+    // ('arm': pressing the palms together, 'cough': a deep breath and cough) for ms milliseconds: src/device.js reads them
+    setDeviceActivity(x) { this.deviceActivity = Math.max(0, Math.min(1, +x || 0)); }
+    setDeviceProvoke(kind, ms) { this.deviceProvoke = kind ? { kind, until: this.t + (ms || 6000) } : null; }
     // the programmer's tests: temporary settings (test mode, rate, output), or null to return to the programmed ones
     setDeviceTemp(changes) {
       if (!this.deviceCfg) return;

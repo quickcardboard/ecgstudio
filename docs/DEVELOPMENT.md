@@ -5426,6 +5426,30 @@ round'; they did not faint again.
   msRate 90 (the script's episode timing, as before). In the myo and rvFx cases the sensing test can report the noise as
   the R wave (2.6, 3.3 mV), as a device would.
 
+## claude/pacemaker round 39: patient actions and the wound check (2026-12-17)
+
+The author: the patient actions as proposed, with a wound check for the first visit after implant.
+
+- The patient sheet (`src/clinic.js`, opened from the programmer's patient button) has five actions under the status: Ask
+  about symptoms, Arm exercise, Deep breath and cough, Walk in the corridor, Check the wound. Each goes into "During this
+  visit" (newest first, a blue dot) with the patient's reply in italics; the sheet follows the visit while open (every
+  second, keeping its scroll).
+- Ask: a reply per case (`SAY`; a combination joins both). Wound: the case's finding, else healing (up to 3 months) or
+  healed.
+- Arm exercise (6 s) and cough (5 s): `Sim.setDeviceProvoke(kind, ms)` (engine, forwarded to the worker); `src/device.js`
+  adds myopotential bursts every 1.5 s (myo lead, unipolar sensing) or conductor make-break noise every 0.7 s (ring
+  fracture, bipolar). The pauses stay under 3 s, so the provocation itself costs no points. Checked: myo arm exercise 12
+  ventricular senses of noise, 'That made me feel dizzy'; rvFx cough 8; other patients 'Nothing unusual.'
+- Walk (40 s): the sinus rate rises by 38/min (to at most 118), by 6 with sick sinus syndrome, not in AF or an atrial
+  tachycardia; `Sim.setDeviceActivity(1)` drives the rate-responsive sensor. The reply gives the peak pulse; below
+  85/min, breathless. Checked: routine 118/min; raThr (sick sinus, DDD) 60/min, breathless.
+- New cases: haematoma (3 weeks after implant, on apixaban: soft bruised swelling; review the wound in 1–2 weeks) and
+  pocketInf (2 months: red, hot, discharging; refer urgently to the implanting centre). Device normal in both. New
+  findings 'Pocket haematoma', 'Device pocket infection'; steps 'Review the wound in 1–2 weeks', 'Refer urgently to the
+  implanting centre'. 19 single cases.
+- Grading: 'Wound check' (5) at visits up to 3 months after implant and in the wound cases. Scripted: haematoma and
+  pocketInf 100; aDislodge without the wound check 95.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

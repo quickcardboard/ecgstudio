@@ -119,7 +119,7 @@
     }
     // the lower rate interval: the lower rate, or with rate response the sensor rate (lower → upper sensor rate with activity)
     lri() {
-      const s = this.set, r = this.rateResponsive() ? s.lowerRate + this.activity * (s.upperSensorRate - s.lowerRate) : s.lowerRate;
+      const s = this.set, act = Math.max(this.activity, this.S.deviceActivity || 0), r = this.rateResponsive() ? s.lowerRate + act * (s.upperSensorRate - s.lowerRate) : s.lowerRate;
       return 60000 / r;
     }
     uri() { return 60000 / this.set.upperTrackRate; }
@@ -133,8 +133,11 @@
       const L = this.leads[ch === 'A' ? 'atrium' : 'ventricle']; if (!L.ringFx && !L.myo) return 0;
       const uni = (ch === 'A' ? this.set.aPolarity : this.set.vPolarity) === 'unipolar';
       const burst = (P, len, salt) => { const k = Math.floor(t / P), s0 = k * P + (0.5 + 0.5 * hn(k * 7.13 + salt)) * (P - len); return t >= s0 && t < s0 + len; };
-      if (L.ringFx && !uni && burst(L.ringFx.every || 3500, 140, 1.7)) return (L.ringFx.mv || 7) * hn(t * 1.31);
-      if (L.myo && uni && burst(L.myo.every || 7000, L.myo.len || 800, 3.1)) return (L.myo.mv || 6) * hn(t * 0.73) * (0.6 + 0.4 * Math.sin(t / 37));
+      // (the patient's provocations, Sim.setDeviceProvoke: pressing the palms together brings the myopotentials in bursts
+      // every 1.5 s; a deep breath and cough flexes the broken conductor every 0.7 s)
+      const pv = this.S.deviceProvoke && t < this.S.deviceProvoke.until ? this.S.deviceProvoke.kind : null;
+      if (L.ringFx && !uni && (burst(L.ringFx.every || 3500, 140, 1.7) || (pv === 'cough' && burst(700, 140, 2.3)))) return (L.ringFx.mv || 7) * hn(t * 1.31);
+      if (L.myo && uni && (burst(L.myo.every || 7000, L.myo.len || 800, 3.1) || (pv === 'arm' && burst(1500, 600, 4.1)))) return (L.myo.mv || 6) * hn(t * 0.73) * (0.6 + 0.4 * Math.sin(t / 37));
       return 0;
     }
     // the tissue under the lead tip (the simulator: an occlusion whose territory reaches the lead, atrial fibrosis): the

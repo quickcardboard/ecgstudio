@@ -48,6 +48,8 @@
     pmt: 'Pacemaker-mediated tachycardia',
     myo: 'Myopotential oversensing',
     aDislodge: 'Atrial lead dislodged into the ventricle',
+    haematoma: 'Pocket haematoma',
+    pocketInf: 'Device pocket infection',
   };
   const STEPS = {
     fu12: 'Routine follow-up in 12 months',
@@ -59,6 +61,8 @@
     replace: 'Book a generator replacement',
     revise: 'Refer for lead revision',
     holter: 'Holter monitor',
+    woundRv: 'Review the wound in 1–2 weeks',
+    referInf: 'Refer urgently to the implanting centre',
   };
 
   // ------------------------------------------------------------------ the cases (level 1). make(r): one variation.
@@ -498,7 +502,49 @@
         };
       },
     },
+    // (the author, 2026-12-17: the wound check at the first visits after implant; the device itself is normal)
+    {
+      id: 'haematoma', level: 1, name: 'Pocket haematoma',
+      make(r) {
+        const s = plainSpec(r, { months: 1, days: [18, 26], reason: 'Seen early, 3 weeks after implant, for a swelling over the device. Takes apixaban for a previous stroke.' });
+        return {
+          ...s,
+          wound: 'A soft, bruised swelling over the device, about the size of a plum. Not hot or red; mildly tender. The scar is closed and dry.',
+          say: 'The lump came up a few days after the operation. It is sore when I lie on that side, but it is not getting bigger.',
+          findings: { ok: ['haematoma'], neutral: ['normal'] }, steps: { ok: ['woundRv'], neutral: ['anticoag', 'fu3', 'remote'] },
+          truth: 'A pocket haematoma: bleeding into the pocket after implant, more likely on anticoagulants. Soft, not hot, the wound closed: most settle on their own. Check the wound again in 1–2 weeks and do not needle it (that risks infecting the device). It needs the implanting team if it is tense, growing, or the wound leaks or opens. The device and leads were normal: nothing to reprogram.',
+          goal: (f) => goalAvBlock(f),
+        };
+      },
+    },
+    {
+      id: 'pocketInf', level: 1, name: 'Pocket infection',
+      make(r) {
+        const s = plainSpec(r, { months: 2, days: [56, 66], reason: 'First check, 2 months after implant. The wound has been sore for a week; felt feverish two nights ago.' });
+        return {
+          ...s,
+          wound: 'Red, warm and swollen over the device and tender to touch, with a small opening at the end of the scar leaking cloudy fluid.',
+          say: 'The wound has been sore and hot for about a week, and there is some fluid on the dressing in the mornings.',
+          findings: { ok: ['pocketInf'], neutral: ['normal'] }, steps: { ok: ['referInf'], neutral: ['remote'] },
+          truth: 'A device pocket infection. It does not clear with antibiotics alone: the whole system (generator and leads) usually has to be removed and a new one implanted later. Refer urgently to the implanting centre the same day (blood cultures before any antibiotics); do not aspirate the pocket. The device and leads still worked normally: nothing to reprogram.',
+          goal: (f) => goalAvBlock(f),
+        };
+      },
+    },
   ];
+  // (a patient with complete heart block and a normal device, for the wound cases)
+  function plainSpec(r, o) {
+    const dep = r() < 0.3, j = dep ? 0 : step(r, 36, 48, 2), bat = battery(r, o.months);
+    const thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 820, 10);
+    return {
+      patient: { indication: 'Complete heart block', months: o.months, reason: o.reason },
+      heart: { rate: step(r, 64, 82, 2), blocks: { AVN: 'complete' }, esc: { j, v: dep ? 0 : 30 } },
+      set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
+        leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
+        history: { label: 'at implant', batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + 40, V: impV + 60 },
+          diag: diagFor(r, { days: step(r, o.days[0], o.days[1], 1), sinus: [56, 118], aPaced: step(r, 0.02, 0.12, 0.01), vPaced: 0.998 }) } },
+    };
+  }
   // ---- combinations (the author, 2026-12-16): two simpler problems in one patient. Each combinable case names what it owns
   // (settings, a lead, the battery, the device's memory, the heart); the second case's owned parts go onto the first's
   // patient. Only pairs that make clinical sense and own different parts.
@@ -617,6 +663,8 @@
       const miss = E.filter((x) => !x.feat.some((f) => f.rep));
       add('Episode EGMs in the report', 4 * (E.length - miss.length) / E.length, 4, !miss.length, miss.length ? `No EGM ticked for the report: ${miss.map((x) => NM[x.type]).join(', ')}.` : 'An EGM of each episode type is in the report.');
     }
+    // the wound (the author, 2026-12-17): always examined at the first visits after implant (5)
+    if (V.spec.patient.months <= 3 || V.spec.wound) { const w = !!(V.acts && V.acts.wound); add('Wound check', w ? 5 : 0, 5, w, w ? 'Done.' : 'Not done: the wound is always examined at the first check after implant.'); }
     // the patient's symptoms during the visit (a pause or a slow rate the learner caused or left)
     const M = V.mon;
     if (M && M.worst) {
@@ -702,6 +750,14 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
 .pg .mbox .plog li{display:flex;align-items:center;gap:8px}
 .pg .mbox .plog li span{font-family:var(--font-data,monospace);color:var(--muted);min-width:38px}
 .pg .mbox .pmut{color:var(--muted);margin:6px 0 0}
+.pg .mbox .plog li[data-lv="a"]::before{background:#6aa9ff}
+.pg .mbox .plog li{align-items:flex-start}
+.pg .mbox .plog li::before{margin-top:5px}
+.pg .mbox .plog q{display:block;color:var(--fg,#e3eaf0);font-style:italic;margin-top:2px}
+.pg .mbox .pact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
+.pg .mbox .pact .btn{min-height:44px;padding:8px 10px;font-size:14px;text-align:center}
+.pg .mbox .pact .btn:last-child:nth-child(odd){grid-column:1 / 3}
+.pg .mbox .ptc{max-height:70vh;overflow:auto}
 
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -752,7 +808,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       if (INAPP) window.ECGInApp.post('open', { url }); else window.open(url, '_blank', 'noopener');
     } else if (navigator.clipboard) navigator.clipboard.writeText(body).then(() => alert('Report copied: paste it into a message to the author'), () => {});
   }
-  function endVisit() { const P = A && A.clinic.programmer; if (P && P.open) P.hide(); if (V && V.pvcTimer) { clearInterval(V.pvcTimer); V.pvcTimer = null; } }
+  function endVisit() { const P = A && A.clinic.programmer; if (P && P.open) P.hide(); if (V && V.busy && A) { A.sim.setDeviceActivity(0); A.sim.setDeviceProvoke(null); V.busy = null; } if (V && V.pvcTimer) { clearInterval(V.pvcTimer); V.pvcTimer = null; } }
 
   let A = null, screen = 'home';   // (A: window.ECGStudioApp once the simulator is up)
   const show = (html) => { root.hidden = false; root.innerHTML = `<div class="cw">${html}</div>`; root.scrollTop = 0; document.body.classList.remove('clinic-visit'); };
@@ -827,6 +883,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     // A new pause or a slow rate while recovering starts a new episode (the author, 2026-12-17: stopping the pacing again
     // while coming round left them 'Coming round'); the recovery after it is at least as long as the one it interrupted.
     if (lv && M.recovering) { M.peak = Math.max(M.peak || 0, M.level); M.level = 0; M.recovering = false; M.recUntil = 0; }
+    actTick(t, vs);
     if (lv) { M.gap = Math.max(M.gap || 0, gap); if (!M.epStart) M.epStart = t; }
     const P = A.clinic.programmer, T0 = P && P._st && P._st.test, test = T0 && T0.phase === 'run' ? { kind: T0.kind, ch: T0.cfg && T0.cfg.ch } : null;
     const during = test ? ({ thr: 'threshold', sense: 'sensing', imp: 'impedance' }[test.kind] || '') + ' test' : '';
@@ -843,11 +900,75 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     }
   }
   setInterval(monitor, 200);
+  // ------------------------------------------------------------------ the patient's actions (the author, 2026-12-17)
+  // Ask about symptoms, arm exercise (pressing the palms together: myopotentials), a deep breath and cough (a broken
+  // conductor flexes), a walk in the corridor (the sinus rate rises unless the sinus node is diseased; the rate-responsive
+  // sensor is active) and the wound check (the first visits after implant). Each reply goes into the visit's log.
+  const SAY = {
+    routine: 'I feel well. No dizziness, no palpitations.',
+    rvThr: 'Fine, thank you. The wound healed quickly.',
+    rvPace: 'A bit more breathless on the stairs this year than last.',
+    highOut: 'I feel well, thank you.',
+    ahre: 'Now and then my heart flutters for a few minutes, mostly in the evenings.',
+    eri: 'I feel well.', battDrop: 'I feel well.',
+    lowRate: 'Much better since the anaemia was treated. My watch shows the same heart rate all day.',
+    raThr: 'I get tired going up hills, more than a few months ago.',
+    aUnder: 'Sometimes I feel a thump in my neck.',
+    msOff: 'My heart races at times, fast and regular, and I get breathless.',
+    permAF: 'I get breathless on the stairs. My heart never seems to speed up.',
+    msRate: 'My heart has been racing on and off for weeks. It is fast now.',
+    pmt: 'Every so often my heart suddenly races, then it stops on its own a few minutes later.',
+    rvFx: 'I nearly fainted at the gym last week, lifting weights.',
+    myo: 'When I carry the shopping or hang out the washing I go dizzy.',
+    aDislodge: 'I have been tired since the operation, and something pulses in my neck.',
+  };
+  const WOUND = {
+    healed: 'A well-healed scar. The device sits comfortably under the skin: no redness, swelling or tenderness.',
+    healing: 'Healing well: the scar is closed and dry, with no redness, swelling or tenderness.',
+  };
+  const ACTS = [['ask', 'Ask about symptoms'], ['arm', 'Arm exercise'], ['cough', 'Deep breath and cough'], ['walk', 'Walk in the corridor'], ['wound', 'Check the wound']];
+  const nowSet = () => { const P = A && A.clinic.programmer, d = P && P._st && P._st.last; return (d && d.set) || V.spec.set; };
+  function actLog(text, say) { const M = V.mon; M.log.push({ t: A.sim.t - M.t0, lv: 'a', text, say }); }
+  function act(k) {
+    if (!V || screen !== 'visit' || !V.mon || V.busy) return;
+    const s = V.spec, LP = s.set.leadProps, set = nowSet(), uniV = set.vPolarity === 'unipolar';
+    V.acts = V.acts || {}; V.acts[k] = true;
+    if (k === 'ask') actLog('Asked about symptoms', s.say || V.case.id.split('+').map((id) => SAY[id]).filter(Boolean).join(' ') || 'I feel well, no complaints.');
+    else if (k === 'wound') actLog('Checked the wound', s.wound || (s.patient.months <= 3 ? WOUND.healing : WOUND.healed));
+    else if (k === 'arm' || k === 'cough') {
+      const ms = k === 'arm' ? 6000 : 5000; A.sim.setDeviceProvoke(k, ms);
+      actLog(k === 'arm' ? 'Arm exercise: pressing the palms together for 6 s' : 'Deep breaths and a cough');
+      const hit = k === 'arm' ? LP.ventricle.myo && uniV : LP.ventricle.ringFx && (set.vPolarity || 'bipolar') !== 'unipolar';
+      V.busy = { k, until: A.sim.t + ms, reply: hit ? (k === 'arm' ? 'That made me feel dizzy, like when I carry the shopping.' : 'I felt my heart skip a few beats then.') : 'Nothing unusual.' };
+    } else if (k === 'walk') {
+      const base = s.heart.rate || 72, slow = /^Sick sinus/.test(s.patient.indication);   // (a diseased sinus node barely speeds up)
+      if (!s.heart.rhythm) A.sim.setRate(Math.min(118, base + (slow ? 6 : 38)));
+      A.sim.setDeviceActivity(1);
+      actLog('Walking in the corridor (about 40 s)');
+      V.busy = { k, until: A.sim.t + 40000, base, peak: 0 };
+    }
+    refreshPat();
+  }
+  // (each monitor tick: the walk's peak rate, and the end of an action)
+  function actTick(t, vs) {
+    const B = V.busy; if (!B) return;
+    if (B.k === 'walk') { const w = vs.filter((v) => v.on > t - 5000); if (w.length >= 3) B.peak = Math.max(B.peak, Math.round(60000 * (w.length - 1) / (w[w.length - 1].on - w[0].on))); }
+    if (t < B.until) return;
+    if (B.k === 'walk') {
+      if (!V.spec.heart.rhythm) A.sim.setRate(B.base); A.sim.setDeviceActivity(0);
+      actLog(`Back from the walk: the pulse reached about ${B.peak}/min`, B.peak < 85 ? 'I had to slow down: out of breath, and my legs felt heavy.' : 'That was fine, no trouble.');
+    } else { A.sim.setDeviceProvoke(null); actLog('Done', B.reply); }
+    V.busy = null; refreshPat();
+  }
+  // (the patient sheet, when open, follows the visit: status, log and the actions)
+  function refreshPat() { const el = document.querySelector('.pg .mbox .ptc'); if (!el || !window.ECGClinic) return; const h = window.ECGClinic.patientHtml(); if (!h || h === el._h) return; const y = el.scrollTop; el.outerHTML = h; const n = document.querySelector('.pg .mbox .ptc'); if (n) { n._h = h; n.scrollTop = y; } }
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-pact]'); if (b) act(b.dataset.pact); });
+  setInterval(() => { if (V && screen === 'visit' && document.querySelector('.pg .mbox .ptc')) refreshPat(); }, 1000);
   const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   function statusNow() {
     if (!V || screen !== 'visit' || !V.mon) return null;
     const M = V.mon, p = V.spec.patient;
-    return { line: `${p.age}-year-old ${p.sex}`, label: M.recovering && M.level ? (Math.max(M.level, M.peak || 0) === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
+    return { line: `${p.age}-year-old ${p.sex}`, label: M.recovering && M.level ? (Math.max(M.level, M.peak || 0) === 3 ? 'Coming round' : 'Recovering') : !M.level && V.busy && V.busy.k === 'walk' ? 'Walking' : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
   }
 
   function interrogate() {
@@ -857,6 +978,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     A.clinic.device({ type: s.type, set: s.set, ...(s.leads ? { leads: s.leads } : {}) });   // (s.leads: a case's lead sites, e.g. a dislodged atrial lead)
     // (a case's premature ventricular beats, pvcEvery: [min, max] ms apart, from the RV apex)
     if (s.heart.pvcEvery) { const rr = rng(V.seed ^ 0x5a5a), [lo, hi] = s.heart.pvcEvery; let next = A.sim.t + 4000; const me = V; V.pvcTimer = setInterval(() => { if (V !== me || screen === 'home') { clearInterval(me.pvcTimer); return; } if (screen !== 'visit') return; if (A.sim.t >= next) { L.pvc(L.model.leadSites().rvApex.tip); next = A.sim.t + lo + rr() * (hi - lo); } }, 250); }
+    A.sim.setDeviceActivity(0); A.sim.setDeviceProvoke(null); V.acts = {}; V.busy = null;
     V.mon = { t0: A.sim.t + 1500, level: 0, worst: 0, log: [], gap: 0 };   // (from 1.5 s in: the new heart's first beat)
     screen = 'visit'; root.hidden = true; document.body.classList.add('clinic-visit');
     setTimeout(() => { const P = A.clinic.programmer; if (P) P.show(); }, 300);
@@ -867,6 +989,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   function ended(res) {
     if (!V || screen !== 'visit') return;
     V.res = res; screen = 'conclude'; if (V.pvcTimer) { clearInterval(V.pvcTimer); V.pvcTimer = null; }
+    if (V.busy) { A.sim.setDeviceActivity(0); A.sim.setDeviceProvoke(null); V.busy = null; }
     const opt = (k, POOL) => `<div class="opts" data-k="${k}">${V.opts[k].map((x) => `<button type="button" aria-pressed="false" data-v="${x}"><i></i><span>${esc(POOL[x])}</span></button>`).join('')}</div>`;
     show(`<div class="ch"><h2>End of the visit</h2></div>
       <p class="muted">Choose all that apply.</p>
@@ -902,9 +1025,11 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       const n = statusNow(); if (!n) return null;
       const log = V.mon.log;
       return `<div class="ptc"><h3>Patient</h3><dl>${patientDl().replace(/^<dl class="pt">|<\/dl>$/g, '')}<dt>Now</dt><dd><b class="pst" data-lv="${n.level}"><i></i>${esc(n.label)}</b></dd></dl>
-        <h3 style="margin-top:14px">During this visit</h3>${log.length ? `<ul class="plog">${log.map((e) => `<li data-lv="${e.lv}"><span>${mmss(e.t)}</span>${esc(e.text)}</li>`).join('')}</ul>` : '<p class="pmut">No symptoms so far.</p>'}</div>`;
+        <div class="pact">${ACTS.map(([k, n]) => `<button type="button" class="btn" data-pact="${k}"${V.busy ? ' disabled' : ''}>${V.busy && V.busy.k === k ? (k === 'walk' ? `Walking… ${Math.max(0, Math.ceil((V.busy.until - A.sim.t) / 1000))} s` : 'In progress…') : n}</button>`).join('')}</div>
+        <h3 style="margin-top:14px">During this visit</h3>${log.length ? `<ul class="plog">${log.slice().reverse().map((e) => `<li data-lv="${e.lv}"><span>${mmss(e.t)}</span><div>${esc(e.text)}${e.say ? `<q>${esc(e.say)}</q>` : ''}</div></li>`).join('')}</ul>` : '<p class="pmut">Nothing yet.</p>'}</div>`;
     },
     status: statusNow,
+    act,
     ended,
     get visit() { return V; }, grade: () => grade(), CASES, store,
   };

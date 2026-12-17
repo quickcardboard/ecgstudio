@@ -1941,6 +1941,10 @@
     }
     // an implanted pacemaker (src/device.js): cfg { mode, aLead, vLead, ... } (Device settings), or null to remove it
     setDevice(cfg) { this.device = null; this.deviceCfg = cfg ? { ...cfg } : null; this.deviceTemp = null; }
+    // the patient's actions (the Device clinic): walking (0–1, the rate-responsive sensor's activity) and a provocation
+    // ('arm': pressing the palms together, 'cough': a deep breath and cough) for ms milliseconds: src/device.js reads them
+    setDeviceActivity(x) { this.deviceActivity = Math.max(0, Math.min(1, +x || 0)); }
+    setDeviceProvoke(kind, ms) { this.deviceProvoke = kind ? { kind, until: this.t + (ms || 6000) } : null; }
     // the programmer's tests: temporary settings (test mode, rate, output), or null to return to the programmed ones
     setDeviceTemp(changes) {
       if (!this.deviceCfg) return;
