@@ -5487,6 +5487,29 @@ build, through `ents.dev`): a "Developer console" button on the clinic home scre
 - Developer visits are not stored in the visit history; the result screen offers "Console" and "Same case, new values".
   Back from a developer visit returns to the console.
 
+## claude/pacemaker round 42: CRT heart-failure substrate, measured (2026-12-17)
+
+The question from round 40: biventricular pacing resynchronised the LV but did not narrow the QRS. The reason is the
+model's LBBB: once the septum is crossed, the wave enters the LV Purkinje network backwards (20 ms muscle-to-Purkinje
+junction delay, `pmjRetro`) and spreads fast, so LBBB is only 125 ms. In a failing heart, that entry is poor. Measured with
+`tools/crtecg.js` (now takes `MP='{...}'` model overrides) and scratchpad sweeps, muscle activation on the app's heart
+(total ms, LV free wall minus septum ms):
+
+| | today (pmjRetro 20) | pmjRetro 60 | no retrograde entry |
+|---|---|---|---|
+| LBBB | 125 (43) | 159 (55) | 164 (56) |
+| RV apex | 149 | 189 | 214 |
+| BiV, lateral vein | 125 (−4) | 154 (3) | 159 (3) |
+| BiV, posterolateral | 123 | 150 (2) | 159 |
+| BiV, basal lateral | | 145 (2) | |
+| BiV, apical lateral | | 169 (18) | |
+| BiV, RV septum + posterolateral | | 144 (−11) | |
+
+Slowing all LV muscle (cvMul ×1.25) widens LBBB and BiV equally, so it is not the substrate. With `pmjRetro: 60` the
+LBBB is a textbook heart-failure width (≥150 ms, latest region inferolateral, mid to base), biventricular pacing narrows
+it by 5–15 ms and removes the dyssynchrony, and an apical LV lead is worse than LBBB (169 ms): the clinical teaching.
+Nothing changed in the engine yet; proposed as a heart-failure option for CRT cases only.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

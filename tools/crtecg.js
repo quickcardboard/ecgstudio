@@ -4,11 +4,12 @@
 // time after the sinus P reaches the RA appendage (as a device tracking it with a short sensed AV delay), RV and/or LV,
 // the LV lead in a coronary-sinus branch (Model.leadSites lv*), an LV–RV offset (vv > 0: LV first). Reports the QRS
 // (the ventricles' total activation time), the LV dyssynchrony (mean activation of the LV free wall minus the septum),
-// the frontal axis (blind reader) and R/S in I, V1, V6; saves 10 s at 250 Hz for drawing.
+// the frontal axis (blind reader) and R/S in I, V1, V6; saves 10 s at 250 Hz for drawing. MP='{...}' overrides model
+// parameters (the heart-failure substrate: MP='{"pmjRetro":60}', slower muscle-to-Purkinje entry in the LV).
 const fs = require('fs'), path = require('path'), R = path.resolve(__dirname, '..') + '/', LH = require(R + 'src/engine.js');
 const { read } = require(R + 'tools/reader.js');
 const ho = LH.hypertrophyOptions({}); const A = new LH.Anatomy(JSON.parse(fs.readFileSync(R + 'src/anatomy.json')), ho.anatomy);
-const M = new LH.Model(A, ho.params), sites = M.leadSites(), L12 = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'];
+const M = new LH.Model(A, Object.assign({}, ho.params, process.env.MP ? JSON.parse(process.env.MP) : {})), sites = M.leadSites(), L12 = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'];
 const CASES = [
   { id: 'normal', name: 'Sinus 70, normal conduction', lbbb: false, first: false },
   { id: 'lbbb', name: 'Sinus 70, left bundle branch block and first-degree AV block (the CRT candidate)' },
