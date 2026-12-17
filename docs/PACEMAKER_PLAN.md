@@ -259,6 +259,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 38: tips trimmed; test beats out of the histogram (by device time); damaged tissue at the tip raises the threshold (simulator); P 1.5–4 and R 5–15 mV vary by patient.
 - Round 39: patient actions (ask, arm exercise, cough, walk, wound check); cases haematoma and pocketInf; wound check graded at first visits.
 - Round 40: CRT-P step 1: LV lead sites (7 veins), biventricular pacing in the device (lvLead, lvOutput, crtPace, vvDelay), tools/crtecg.js; resynchronises but the QRS does not narrow (question open).
+- Round 41: Developer console (`?clinic&dev`, debug app): pick any case or combination, new random values each time, answer key shown, visits not stored.
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

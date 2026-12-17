@@ -5476,6 +5476,17 @@ The author: build the CRT-P models.
   (heart-failure substrate, a test only) widened LBBB to 139–148 ms and biventricular pacing equally. Not changed: a
   question for the author.
 
+## claude/pacemaker round 41: Device clinic developer console (2026-12-17)
+
+A console to run any clinic case on demand, without the random draw. Opened with `?clinic&dev` (also in the debug app
+build, through `ents.dev`): a "Developer console" button on the clinic home screen and in the bar menu.
+- It lists every single case (19) and every combination (18). Tapping one starts that case with a new random seed each
+  time, so the values (thresholds, impedances, P and R waves, sensitivity) vary but the scenario is the one picked.
+- An answer key shows under Interrogate and in the patient sheet ("Answer key (developer)", closed by default): the truth,
+  expected findings and steps, thresholds, outputs, impedances, P/R amplitudes, the heart and the programmed settings.
+- Developer visits are not stored in the visit history; the result screen offers "Console" and "Same case, new values".
+  Back from a developer visit returns to the console.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

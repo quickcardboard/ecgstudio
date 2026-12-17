@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-17 (f690c8b)">
+<meta name="version" content="2026-12-17 (e3bb41c)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1033,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-17 (f690c8b).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-17 (e3bb41c).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-17 (f690c8b).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-17 (e3bb41c).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -14758,6 +14758,16 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
 #clinic .stats span{color:var(--c-muted);font-size:13px}
 #clinic .big{display:block;width:100%;height:56px;border-radius:14px;border:0;background:var(--c-accent);color:#160a0d;font-weight:700;font-size:17px;margin:14px 0}
 #clinic .sec{border:1px solid var(--c-line);background:var(--c-raised)}
+#clinic .big.sec{color:inherit;margin-top:0}
+#clinic .devl{display:flex;flex-direction:column;border:1px solid var(--c-line);border-radius:12px;overflow:hidden;background:var(--c-surface)}
+#clinic .devc{display:flex;align-items:center;gap:10px;text-align:left;padding:11px 14px;border:0;border-top:1px solid var(--c-line);background:none;min-height:48px}
+#clinic .devc:first-child{border-top:0}
+#clinic .devc span{flex:1}
+#clinic .devc small{display:block;color:var(--c-muted);font-family:var(--font-data,monospace);font-size:12px}
+#clinic .devc b{color:var(--c-muted)}
+#clinic .devk summary{cursor:pointer}
+#clinic .devk p{margin:10px 0}
+#clinic .devk dd{word-break:break-word}
 #clinic h3{font:600 13px/1 var(--font-ui,inherit);color:var(--c-muted);margin:22px 2px 8px;text-transform:uppercase;letter-spacing:.06em}
 #clinic .list{border:1px solid var(--c-line);border-radius:12px;overflow:hidden;background:var(--c-surface)}
 #clinic .list div{display:flex;gap:10px;padding:11px 14px;border-top:1px solid var(--c-line)}
@@ -14816,6 +14826,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
 .pg .mbox .pact .btn{min-height:44px;padding:8px 10px;font-size:14px;text-align:center}
 .pg .mbox .pact .btn:last-child:nth-child(odd){grid-column:1 / 3}
 .pg .mbox .ptc{max-height:70vh;overflow:auto}
+.pg .mbox .pdev{margin:12px 0 0;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px}
+.pg .mbox .pdev summary{cursor:pointer;color:var(--muted)}
 
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -14828,6 +14840,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     home: () => { if (sure()) { endVisit(); if (screen !== 'home') home(); leave(); } },
     items: () => [
       ...(inVisit() ? [['Leave this patient', () => { if (sure()) { endVisit(); home(); } }]] : screen !== 'home' ? [['Clinic home', home]] : []),
+      ...(DEV.on && !inVisit() && screen !== 'dev' ? [['Developer console', devScreen]] : []),
       ['Training home', () => { if (sure()) { endVisit(); if (screen !== 'home') home(); leave(); } }],
       ['Report a problem', report],
     ],
@@ -14879,19 +14892,50 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     if (A && A.clinic) A.clinic.device(null);
     const r = rating(), last = store.visits.slice(-8).reverse();
     show(`<div class="stats"><div><b>${r === null ? '–' : r}</b><span>Rating (your last 10 visits, out of 100)</span></div><div><b>${store.visits.length}</b><span>Patients seen</span></div></div>
-      <button type="button" class="big" id="cNew"${A ? '' : ' disabled'}>${A ? 'New patient' : 'Loading the heart…'}</button>
+      <button type="button" class="big" id="cNew"${A ? '' : ' disabled'}>${A ? 'New patient' : 'Loading the heart…'}</button>${DEV.on ? `<button type="button" class="big sec" id="cDev"${A ? '' : ' disabled'}>Developer console</button>` : ''}
       <h3>Recent visits</h3>
       ${last.length ? `<div class="list">${last.map((v) => `<div><span>${esc(v.title)}<br><small>${new Date(v.t).toLocaleDateString()}</small></span><b>${v.score}</b></div>`).join('')}</div>` : '<p class="muted">No visits yet.</p>'}`);
-    on('cNew', newPatient);
+    on('cNew', newPatient); on('cDev', devScreen);
   }
 
-  function newPatient() {
+  // ------------------------------------------------------------------ the developer console (the author, 2026-12-17)
+  // Every case and combination, to test one scenario at a time with fresh random values; an answer key on the patient
+  // card; the visit is not kept in the rating. Shown in a debug build of the app (the shell's dev-unlock marker: 'ents'
+  // with dev) or with &dev in the link.
+  const DEV = { on: /[?&]dev(=|&|$)/.test(location.search) };
+  function devScreen() {
+    screen = 'dev'; V = null; if (A && A.clinic) A.clinic.device(null);
+    const row = (id, name, sub) => `<button type="button" class="devc" data-case="${id}"><span>${esc(name)}<small>${esc(sub)}</small></span><b>›</b></button>`;
+    show(`<div class="ch"><button type="button" class="back" id="cBack">‹ Clinic</button><h2>Developer console</h2></div>
+      <p class="muted">Each case with new random values. The answer key is on the patient card; these visits are not counted.</p>
+      <h3>Cases</h3><div class="devl">${CASES.map((c) => row(c.id, c.name, c.id)).join('')}</div>
+      <h3>Combinations</h3><div class="devl">${PAIRS.map(([a, b]) => { const ca = CASES.find((x) => x.id === a), cb = CASES.find((x) => x.id === b); return row(`${a}+${b}`, `${ca.name} + ${cb.name}`, `${a}+${b}`); }).join('')}</div>`);
+    on('cBack', home);
+    root.querySelectorAll('[data-case]').forEach((b) => { b.onclick = () => newPatient(b.dataset.case); });
+  }
+  function devKey() {
+    const s = V.spec, LP = s.set.leadProps, H = s.set.history || {}, f = (x, d = 2) => (x == null ? '–' : (+x).toFixed(d));
+    const amp = H.amp || {};
+    return `<details class="card devk" open><summary><b>Answer key</b> <span class="muted">${esc(V.case.id)} · seed ${V.seed}</span></summary>
+      <p>${esc(s.truth)}</p>
+      <dl class="pt"><dt>Findings</dt><dd>${s.findings.ok.map((x) => esc(FINDINGS[x])).join('; ')}${(s.findings.neutral || []).length ? `<br><small class="muted">also fine: ${s.findings.neutral.map((x) => esc(FINDINGS[x])).join('; ')}</small>` : ''}</dd>
+      <dt>Next steps</dt><dd>${s.steps.ok.map((x) => esc(STEPS[x])).join('; ')}${(s.steps.neutral || []).length ? `<br><small class="muted">also fine: ${s.steps.neutral.map((x) => esc(STEPS[x])).join('; ')}</small>` : ''}</dd>
+      <dt>Thresholds</dt><dd>A ${f(LP.atrium && LP.atrium.threshold)} V, RV ${f(LP.ventricle && LP.ventricle.threshold)} V at 0.4 ms</dd>
+      <dt>Outputs</dt><dd>A ${f(s.set.aOutput.volts)} V, RV ${f(s.set.vOutput.volts)} V</dd>
+      <dt>Impedance</dt><dd>A ${f(LP.atrium && LP.atrium.impedance, 0)} Ω, RV ${f(LP.ventricle && LP.ventricle.impedance, 0)} Ω</dd>
+      <dt>P / R</dt><dd>${amp.A ? f(amp.A, 1) + ' mV' : 'as the heart gives'} / ${amp.V ? f(amp.V, 1) + ' mV' : 'as the heart gives'}</dd>
+      <dt>Heart</dt><dd>${esc(JSON.stringify(s.heart))}</dd>
+      <dt>Programmed</dt><dd>${esc(s.set.mode)} ${s.set.lowerRate}/${s.set.upperTrackRate}${s.set.aSens ? `, A sens ${s.set.aSens}` : ''}${s.set.vSens ? `, RV sens ${s.set.vSens}` : ''}${s.set.vPolarity ? `, RV ${s.set.vPolarity}` : ''}${s.set.pvarp ? `, PVARP ${s.set.pvarp}` : ''}</dd></dl></details>`;
+  }
+  if (INAPP) window.ECGInApp.listen('ents', (d) => { if (d && d.dev && !DEV.on) { DEV.on = true; if (screen === 'home') home(); } });
+  function newPatient(force) {
     // (?clinic&case=rvThr: one case, for previews and checks; &seed=N: the same patient again, as in a problem report)
-    const q = new URLSearchParams(location.search), seed = (+q.get('seed') || (Date.now() ^ Math.floor(Math.random() * 1e9))) >>> 0, r = rng(seed);
+    const pickId = typeof force === 'string' ? force : null;   // (the developer console's choice: always new random values)
+    const q = new URLSearchParams(location.search), seed = ((!pickId && +q.get('seed')) || (Date.now() ^ Math.floor(Math.random() * 1e9))) >>> 0, r = rng(seed);
     // (variety, the author 2026-12-16: not one of the last two cases seen)
     const recent = store.visits.slice(-2).map((v) => v.id), pool = CASES.filter((x) => x.level === 1 && !recent.includes(x.id));
     // (one patient in four is a combination of two simpler problems, once three visits are done; ?case=eri+ahre picks one)
-    const qc = (q.get('case') || '').trim(), cp = /[+ ]/.test(qc) ? combo(...qc.split(/[+ ]+/)) : null;   // (a '+' in a link arrives as a space)
+    const qc = (pickId || q.get('case') || '').trim(), cp = /[+ ]/.test(qc) ? combo(...qc.split(/[+ ]+/)) : null;   // (a '+' in a link arrives as a space)
     const pairs = PAIRS.filter((p) => !recent.includes(p.join('+')));
     const any = store.visits.length >= 3 && r() < 0.25 && pairs.length ? combo(...pick(r, pairs)) : pick(r, pool.length ? pool : CASES.filter((x) => x.level === 1));
     const c = cp || CASES.find((x) => x.id === qc) || any, spec = c.make(r);
@@ -14909,12 +14953,12 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     spec.patient = { ...spec.patient, age, sex, device: 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };
     // the answers offered: the right ones, the case's neutral ones, and a few others, mixed
     const offer = (key, POOL) => shuffle(r, [...new Set([...key.ok, ...(key.neutral || []), ...shuffle(r, Object.keys(POOL).filter((x) => !key.ok.includes(x) && !(key.neutral || []).includes(x))).slice(0, 3)])]);
-    V = { case: c, spec, seed, opts: { findings: offer(spec.findings, FINDINGS), steps: offer(spec.steps, STEPS) }, picks: { findings: [], steps: [] }, res: null };
+    V = { case: c, spec, seed, dev: !!pickId, opts: { findings: offer(spec.findings, FINDINGS), steps: offer(spec.steps, STEPS) }, picks: { findings: [], steps: [] }, res: null };
     screen = 'patient';
-    show(`<div class="ch"><h2>New patient</h2></div>
+    show(`<div class="ch">${V.dev ? '<button type="button" class="back" id="cBack">‹ Console</button>' : ''}<h2>New patient</h2></div>
       <div class="card">${patientDl()}</div>
-      <button type="button" class="big" id="cGo">Interrogate</button>`);
-    on('cGo', interrogate);
+      <button type="button" class="big" id="cGo">Interrogate</button>${V.dev ? devKey() : ''}`);
+    on('cGo', interrogate); on('cBack', devScreen);
   }
   function patientDl() {
     const p = V.spec.patient;
@@ -15019,7 +15063,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     V.busy = null; refreshPat();
   }
   // (the patient sheet, when open, follows the visit: status, log and the actions)
-  function refreshPat() { const el = document.querySelector('.pg .mbox .ptc'); if (!el || !window.ECGClinic) return; const h = window.ECGClinic.patientHtml(); if (!h || h === el._h) return; const y = el.scrollTop; el.outerHTML = h; const n = document.querySelector('.pg .mbox .ptc'); if (n) { n._h = h; n.scrollTop = y; } }
+  function refreshPat() { const el = document.querySelector('.pg .mbox .ptc'); if (!el || !window.ECGClinic) return; const h = window.ECGClinic.patientHtml(); if (!h || h === el._h) return; const y = el.scrollTop, dv = el.querySelector('details.pdev'), op = dv && dv.open; el.outerHTML = h; const n = document.querySelector('.pg .mbox .ptc'); if (n) { n._h = h; n.scrollTop = y; const d2 = n.querySelector('details.pdev'); if (d2 && op) d2.open = true; } }
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-pact]'); if (b) act(b.dataset.pact); });
   setInterval(() => { if (V && screen === 'visit' && document.querySelector('.pg .mbox .ptc')) refreshPat(); }, 1000);
   const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -15066,7 +15110,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
 
   function result() {
     const g = V.grade = grade();
-    store.visits.push({ t: Date.now(), id: V.case.id, title: `${V.case.name} · ${V.spec.patient.age}-year-old ${V.spec.patient.sex}`, score: g.total, level: V.case.level });
+    if (!V.dev) store.visits.push({ t: Date.now(), id: V.case.id, title: `${V.case.name} · ${V.spec.patient.age}-year-old ${V.spec.patient.sex}`, score: g.total, level: V.case.level });
     if (store.visits.length > 200) store.visits.splice(0, store.visits.length - 200);
     save(); screen = 'result';
     if (A && A.clinic) A.clinic.device(null);
@@ -15074,8 +15118,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       <div class="score"><b>${g.total}</b><span> / 100</span></div>
       <div class="card"><b>What was going on</b><p style="margin:6px 0 0">${esc(V.spec.truth)}</p></div>
       <div class="list">${g.items.map((it) => `<div class="it"><span class="ic ${it.ok ? 'y' : 'n'}">${it.ok ? '✓' : '✗'}</span><b>${esc(it.name)}</b><span class="p">${it.max ? `${it.pts}/${it.max}` : it.pts}</span><span class="w">${esc(it.why)}</span></div>`).join('')}</div>
-      <div class="row"><button type="button" id="cHome">Back to clinic</button><button type="button" class="pri" id="cNext">Next patient</button></div>`);
-    on('cHome', home); on('cNext', newPatient);
+      ${V.dev ? `<div class="row"><button type="button" id="cHome">Console</button><button type="button" class="pri" id="cNext">Same case, new values</button></div>` : '<div class="row"><button type="button" id="cHome">Back to clinic</button><button type="button" class="pri" id="cNext">Next patient</button></div>'}`);
+    if (V.dev) { const id = V.case.id; on('cHome', devScreen); on('cNext', () => newPatient(id)); } else { on('cHome', home); on('cNext', newPatient); }
   }
 
   window.ECGClinic = {
@@ -15084,6 +15128,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       const log = V.mon.log;
       return `<div class="ptc"><h3>Patient</h3><dl>${patientDl().replace(/^<dl class="pt">|<\/dl>$/g, '')}<dt>Now</dt><dd><b class="pst" data-lv="${n.level}"><i></i>${esc(n.label)}</b></dd></dl>
         <div class="pact">${ACTS.map(([k, n]) => `<button type="button" class="btn" data-pact="${k}"${V.busy ? ' disabled' : ''}>${V.busy && V.busy.k === k ? (k === 'walk' ? `Walking… ${Math.max(0, Math.ceil((V.busy.until - A.sim.t) / 1000))} s` : 'In progress…') : n}</button>`).join('')}</div>
+        ${V.dev ? `<details class="pdev"><summary>Answer key (developer)</summary><p>${esc(V.spec.truth)}</p><p><b>Findings:</b> ${V.spec.findings.ok.map((x) => esc(FINDINGS[x])).join('; ')}<br><b>Next steps:</b> ${V.spec.steps.ok.map((x) => esc(STEPS[x])).join('; ')}</p></details>` : ''}
         <h3 style="margin-top:14px">During this visit</h3>${log.length ? `<ul class="plog">${log.slice().reverse().map((e) => `<li data-lv="${e.lv}"><span>${mmss(e.t)}</span><div>${esc(e.text)}${e.say ? `<q>${esc(e.say)}</q>` : ''}</div></li>`).join('')}</ul>` : '<p class="pmut">Nothing yet.</p>'}</div>`;
     },
     status: statusNow,
@@ -15095,6 +15140,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   if (INAPP) {
     window.ECGInApp.listen('back', () => {
       if (screen === 'home') leave();
+      else if (screen === 'dev') home();
+      else if ((screen === 'patient' || screen === 'result') && V && V.dev) devScreen();
       else if (screen === 'patient' || screen === 'result') home();
       else if (screen === 'visit') { if (!document.querySelector('.pg .modal:not([hidden])')) leaveVisit(); else document.querySelector('.pg .modal [data-x]') && document.querySelector('.pg .modal [data-x]').click(); }
       window.ECGInApp.post('back', { handled: true });
