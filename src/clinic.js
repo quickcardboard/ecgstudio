@@ -770,6 +770,13 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
 .pg .mbox .ptc{max-height:70vh;overflow:auto}
 .pg .mbox .pdev{margin:12px 0 0;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px}
 .pg .mbox .pdev summary{cursor:pointer;color:var(--muted)}
+.pg .mbox .dhg{display:grid;gap:4px;margin:8px 0 4px}.pg .mbox .dhg small{color:var(--muted);font-size:12px;margin-top:4px}
+.pg .mbox .dhg div{display:flex;flex-wrap:wrap;gap:6px}
+.pg .mbox .dhg button,.pg .mbox .dhs button{min-height:36px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:var(--raised);font-size:13px}
+.pg .mbox .dhg button.on{background:var(--accent);border-color:var(--accent);color:#160a0d;font-weight:600}
+.pg .mbox .dhs{display:flex;align-items:center;gap:8px;margin-top:8px}.pg .mbox .dhs span{flex:1;color:var(--muted);font-size:13px}
+.pg .mbox .dhs button{width:40px;padding:0;font-size:18px}.pg .mbox .dhs b{min-width:64px;text-align:center;font-family:var(--mono,monospace);font-size:13.5px}
+.pg .mbox .dhn{color:var(--muted);font-size:12px;margin:8px 0 2px}
 
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -1006,8 +1013,47 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     V.busy = null; refreshPat();
   }
   // (the patient sheet, when open, follows the visit: status, log and the actions)
-  function refreshPat() { const el = document.querySelector('.pg .mbox .ptc'); if (!el || !window.ECGClinic) return; const h = window.ECGClinic.patientHtml(); if (!h || h === el._h) return; const y = el.scrollTop, dv = el.querySelector('details.pdev'), op = dv && dv.open; el.outerHTML = h; const n = document.querySelector('.pg .mbox .ptc'); if (n) { n._h = h; n.scrollTop = y; const d2 = n.querySelector('details.pdev'); if (d2 && op) d2.open = true; } }
+  function refreshPat() { const el = document.querySelector('.pg .mbox .ptc'); if (!el || !window.ECGClinic) return; const h = window.ECGClinic.patientHtml(); if (!h || h === el._h) return; const y = el.scrollTop, op = [...el.querySelectorAll('details.pdev')].map((d) => d.open); el.outerHTML = h; const n = document.querySelector('.pg .mbox .ptc'); if (n) { n._h = h; n.scrollTop = y; n.querySelectorAll('details.pdev').forEach((d, i) => { if (op[i]) d.open = true; }); } }
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-pact]'); if (b) act(b.dataset.pact); });
+  // ---- the developer console's heart controls (the author, 2026-12-17): the underlying rhythm changed live during a
+  // developer visit, to test a scenario's device behaviour (pacing, tracking, mode switch, escape rhythms) on demand
+  const DH = {
+    rhythm: [['sinus', 'Sinus'], ['af', 'AF'], ['flutter', 'Flutter'], ['ectopic', 'Atrial tach']],
+    av: [['', 'Normal'], ['first', '1st degree'], ['wenckebach', 'Wenckebach'], ['mobitz2', 'Mobitz II'], ['complete', 'Complete']],
+    bb: [['', 'None'], ['LBB', 'LBBB'], ['RBB', 'RBBB']],
+  };
+  function devHeart() {
+    if (V.dh) return V.dh;
+    const h = V.spec.heart, b = h.blocks || {}, av = b.AVN === 'complete' || b.HIS === 'complete' ? 'complete' : b.HIS && (b.HIS === 'mobitz2' || b.HIS[0] === 'mobitz2') ? 'mobitz2' : b.AVN === 'wenckebach' ? 'wenckebach' : b.AVN === 'first' ? 'first' : '';
+    return (V.dh = { rhythm: h.rhythm || 'sinus', rate: h.rate || 72, av, bb: b.LBB ? 'LBB' : b.RBB ? 'RBB' : '', j: h.esc && h.esc.j != null ? h.esc.j : 48, v: h.esc && h.esc.v != null ? h.esc.v : 32, hf: false });
+  }
+  function devHeartApply(rhythmToo) {
+    const d = devHeart(), L = A.learn, base = { ...(V.spec.heart.blocks || {}) };
+    for (const k of ['AVN', 'HIS', 'LBB', 'RBB']) delete base[k];
+    if (d.av === 'mobitz2') base.HIS = ['mobitz2', { n: 2 }]; else if (d.av) base.AVN = d.av;
+    if (d.bb) base[d.bb] = 'complete';
+    if (rhythmToo) L.rhythm(d.rhythm, { rate: d.rhythm === 'sinus' || d.rhythm === 'ectopic' ? d.rate : undefined });
+    else if (d.rhythm === 'sinus' || d.rhythm === 'ectopic') L.rate(d.rate);
+    L.block(Object.keys(base).length ? base : null); L.escape({ j: d.j, v: d.v }); A.sim.setHeartFailure(d.hf);
+    refreshPat();
+  }
+  function devHeartHtml() {
+    const d = devHeart(), chip = (k, v, n) => `<button type="button" class="${String(d[k]) === String(v) ? 'on' : ''}" data-dh="${k}" data-v="${v}">${n}</button>`;
+    const step = (k, n, unit) => `<div class="dhs"><span>${n}</span><button type="button" data-dh="${k}" data-v="-5" aria-label="${n} down">−</button><b>${d[k] ? d[k] + unit : 'none'}</b><button type="button" data-dh="${k}" data-v="+5" aria-label="${n} up">+</button></div>`;
+    return `<details class="pdev"><summary>Underlying rhythm (developer)</summary>
+      <div class="dhg"><small>Rhythm</small><div>${DH.rhythm.map(([v, n]) => chip('rhythm', v, n)).join('')}</div>
+      <small>AV conduction</small><div>${DH.av.map(([v, n]) => chip('av', v, n)).join('')}</div>
+      <small>Bundle branch</small><div>${DH.bb.map(([v, n]) => chip('bb', v, n)).join('')}${chip('hf', !d.hf, d.hf ? 'Heart failure ✓' : 'Heart failure')}</div></div>
+      ${d.rhythm === 'sinus' || d.rhythm === 'ectopic' ? step('rate', d.rhythm === 'sinus' ? 'Sinus rate' : 'Atrial rate', '/min') : ''}${step('j', 'Junctional escape', '/min')}${step('v', 'Ventricular escape', '/min')}
+      <p class="dhn">Changes the heart now; the case's answer key stays the same.</p></details>`;
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-dh]'); if (!b || !V || !V.dev || screen !== 'visit') return;
+    const d = devHeart(), k = b.dataset.dh, v = b.dataset.v;
+    if (k === 'rate' || k === 'j' || k === 'v') { const lim = k === 'rate' ? [30, 180] : k === 'j' ? [0, 70] : [0, 45]; d[k] = Math.max(lim[0], Math.min(lim[1], Math.round((d[k] + (+v)) / 5) * 5)); devHeartApply(false); }
+    else if (k === 'hf') { d.hf = v === 'true'; devHeartApply(false); }
+    else { const r = k === 'rhythm' && d.rhythm !== v; d[k] = v; devHeartApply(r); }
+  });
   setInterval(() => { if (V && screen === 'visit' && document.querySelector('.pg .mbox .ptc')) refreshPat(); }, 1000);
   const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   function statusNow() {
@@ -1071,6 +1117,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       const log = V.mon.log;
       return `<div class="ptc"><h3>Patient</h3><dl>${patientDl().replace(/^<dl class="pt">|<\/dl>$/g, '')}<dt>Now</dt><dd><b class="pst" data-lv="${n.level}"><i></i>${esc(n.label)}</b></dd></dl>
         <div class="pact">${ACTS.map(([k, n]) => `<button type="button" class="btn" data-pact="${k}"${V.busy ? ' disabled' : ''}>${V.busy && V.busy.k === k ? (k === 'walk' ? `Walking… ${Math.max(0, Math.ceil((V.busy.until - A.sim.t) / 1000))} s` : 'In progress…') : n}</button>`).join('')}</div>
+        ${V.dev ? devHeartHtml() : ''}
         ${V.dev ? `<details class="pdev"><summary>Answer key (developer)</summary><p>${esc(V.spec.truth)}</p><p><b>Findings:</b> ${V.spec.findings.ok.map((x) => esc(FINDINGS[x])).join('; ')}<br><b>Next steps:</b> ${V.spec.steps.ok.map((x) => esc(STEPS[x])).join('; ')}</p></details>` : ''}
         <h3 style="margin-top:14px">During this visit</h3>${log.length ? `<ul class="plog">${log.slice().reverse().map((e) => `<li data-lv="${e.lv}"><span>${mmss(e.t)}</span><div>${esc(e.text)}${e.say ? `<q>${esc(e.say)}</q>` : ''}</div></li>`).join('')}</ul>` : '<p class="pmut">Nothing yet.</p>'}</div>`;
     },

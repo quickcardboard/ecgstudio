@@ -262,6 +262,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 41: Developer console (`?clinic&dev`, debug app): pick any case or combination, new random values each time, answer key shown, visits not stored.
 - Round 42: CRT heart-failure substrate measured: slower LV Purkinje entry (pmjRetro 60) gives LBBB 159 ms, BiV 145–154 ms, apical LV lead 169 ms. Not yet in the engine (awaiting the author).
 - Round 43: Heart failure condition (Sim.setHeartFailure: LV Purkinje entry 20 → 60 ms; LBBB 159 ms); developer console also on previews.
+- Round 44: CRT-P in the simulator (quadripolar LV lead through the coronary sinus, 8 pacing vectors, LV column in the programmer, LV–RV delay, BiV/LV/RV pacing, LV threshold test); developer console underlying-rhythm controls.
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

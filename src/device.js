@@ -35,7 +35,9 @@
     // CRT (the author, 2026-12-17): an LV lead in a coronary-sinus branch (Model.leadSites lv*; null: none). Each
     // ventricular pulse paces both ventricles (crtPace 'BiV'), or one ('RV', 'LV'); vvDelay ms: the LV first by that much
     // (negative: the RV first). The ventricular timing and the marker go with the first pulse.
-    lvLead: null, lvOutput: { volts: 2.5, pw: 0.4 }, lvPacePolarity: 'bipolar', crtPace: 'BiV', vvDelay: 0,
+    lvLead: null, lvOutput: { volts: 2.5, pw: 0.4 }, lvPacePolarity: 'D1-M2', crtPace: 'BiV', vvDelay: 0,
+    // (lvPacePolarity: the quadripolar LV lead's pacing vector, cathode-anode: D1 (the tip), M2, M3, P4 up the vein, RV the RV
+    // lead's ring; the cathode paces, at its own site: LV_POLES)
   };
   // the implanted leads (set, not programmable): capture threshold at 0.4 ms, chronaxie (strength–duration), pacing impedance.
   // Typical values (the author: thresholds 0.5–1.0 V at 0.4 ms, 400–1000 Ω). The sensed P and R come from the EGM
@@ -44,6 +46,9 @@
     ventricle: { threshold: 0.75, chronaxie: 0.3, impedance: 650 },
     lv: { threshold: 1.0, chronaxie: 0.3, impedance: 750 },   // (a coronary-sinus lead: higher thresholds than an endocardial one)
   };
+  // the LV pacing vectors (claude/pacemaker round 44): the cathode's pole (0 D1 … 3 P4), its threshold factor (the proximal
+  // poles lie where the vein is wider and touch less muscle) and the vector's impedance (Ω, added to the lead's own)
+  const LV_VECTORS = { 'D1-M2': [0, 1, 0], 'D1-P4': [0, 1, 60], 'M2-P4': [1, 1.15, 20], 'M3-P4': [2, 1.3, -20], 'D1-RV': [0, 0.9, -120], 'M2-RV': [1, 1.05, -140], 'M3-RV': [2, 1.2, -150], 'P4-RV': [3, 1.5, -160] };
   // the sense amplifier's band-pass (Hz): two high-pass poles, one low-pass (a slow T wave and the far-field R are reduced)
   const FILTER = { hp: 30, lp: 120 };
   // the EGM display's light filter (Hz): one high-pass pole (a slow far-field T and baseline drift smaller), one low-pass
@@ -156,14 +161,18 @@
     siteKey(ch) { return ch === 'A' ? this.set.aLead : ch === 'L' ? this.set.lvLead : this.set.vLead; }
     outputOf(ch) { return ch === 'A' ? this.set.aOutput : ch === 'L' ? this.set.lvOutput : this.set.vOutput; }
     pacePolarity(ch) { const s = this.set; return ch === 'A' ? s.aPacePolarity || s.aPolarity : ch === 'L' ? s.lvPacePolarity || 'bipolar' : s.vPacePolarity || s.vPolarity; }
+    lvVector() { return LV_VECTORS[this.set.lvPacePolarity] || LV_VECTORS['D1-M2']; }
+    // the cell a channel's pulse excites: the tip, or for the LV the programmed cathode
+    tipCell(ch) { const site = this.S.M.leadSites()[this.siteKey(ch)]; if (!site) return null; return ch === 'L' && site.poles ? site.poles[this.lvVector()[0]] : site.tip; }
     tissue(ch) {
       const S = this.S, M = S.M, A = M.A, site = M.leadSites()[this.siteKey(ch)];
       if (!site) return { k: 1, cell: null };
-      let k = ch === 'A' && S.atrialFibrosis ? 1.5 : 1, cell = site.tip;
+      const tip = this.tipCell(ch);
+      let k = (ch === 'A' && S.atrialFibrosis ? 1.5 : 1) * (ch === 'L' ? this.lvVector()[1] : 1), cell = tip;
       const lvl = S.ischLevel, sick = S._ischCells && S._ischCells.size;
       if (!lvl || !sick) return { k, cell };
-      const zc = M._tipZone || (M._tipZone = {}), z = zc[site.tip] || (zc[site.tip] = (() => {
-        const r = Math.ceil(6 / A.h), out = [], c0 = site.tip;
+      const zc = M._tipZone || (M._tipZone = {}), z = zc[tip] || (zc[tip] = (() => {
+        const r = Math.ceil(6 / A.h), out = [], c0 = tip;
         for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) {
           const d = Math.hypot(a, b, e) * A.h; if (d > 6) continue;
           const w = A.at(A.ii[c0] + a, A.jj[c0] + b, A.kk[c0] + e); if (w >= 0 && w < M.nVox && M.kind[w]) out.push([w, d]);
@@ -335,6 +344,6 @@
       if (mode2 === 'DDI' && aDone && this.aKind === 'AS' && this.vDue === null && t - this.lastV >= lri) this.pace('V', t);
     }
   }
-  Device.NOMINAL = NOMINAL; Device.LEADS = LEADS; Device.MODES = MODES;
+  Device.NOMINAL = NOMINAL; Device.LEADS = LEADS; Device.MODES = MODES; Device.LV_VECTORS = LV_VECTORS;
   if (typeof module !== 'undefined' && module.exports) module.exports = Device; else root.ECGDevice = Device;
 })(typeof self !== 'undefined' ? self : this);

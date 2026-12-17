@@ -1122,8 +1122,10 @@
       });
       for (const [k, phi, zz, name] of [['lvAnterior', 1.95, 0.5, 'LV anterior vein'], ['lvAnterolateral', 2.45, 0.5, 'LV anterolateral vein'], ['lvLateral', 3.05, 0.5, 'LV lateral vein'],
         ['lvPosterolateral', -2.5, 0.5, 'LV posterolateral vein'], ['lvInferior', -1.9, 0.45, 'LV middle cardiac vein'], ['lvLateralApical', 3.05, 0.25, 'LV lateral vein, apical'], ['lvLateralBasal', 3.05, 0.75, 'LV lateral vein, basal']]) {
-        const tip = lvEpi(phi, zz), up = lvEpi(phi, Math.min(0.95, zz + 0.12));
-        this._leadSites[k] = { tip, ring: up, chamber: 'lv', name };
+        // a quadripolar lead (claude/pacemaker round 44): the electrodes D1 (the tip), M2, M3, P4 up the vein toward the base
+        // (about 20, 10 and 17 mm apart); the programmed pacing vector's cathode is the one that paces
+        const poles = [0, 0.17, 0.25, 0.38].map((dz) => lvEpi(phi, Math.min(0.95, zz + dz)));
+        this._leadSites[k] = { tip: poles[0], ring: poles[1], poles, phi, z: zz, chamber: 'lv', name };
       }
       return this._leadSites;
     }
@@ -1138,6 +1140,13 @@
         if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue;
         const cid = A.cavityComp[(i * ny + j) * nz + k];
         if (cid > 0 && A.cavityLabel[cid] === A.label[c]) { const l = Math.hypot(a, b, e); n[0] += a / l; n[1] += b / l; n[2] += e / l; }
+      }
+      // (an epicardial cell, the LV lead in a vein: no cavity beside it; off toward the outside, the empty voxels)
+      if (!n[0] && !n[1] && !n[2]) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) {
+        if (!a && !b && !e) continue;
+        const i = A.ii[c] + a, j = A.jj[c] + b, k = A.kk[c] + e;
+        if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) { const l = Math.hypot(a, b, e); n[0] += a / l; n[1] += b / l; n[2] += e / l; continue; }
+        if (A.at(i, j, k) < 0 && !(A.cavityComp[(i * ny + j) * nz + k] > 0)) { const l = Math.hypot(a, b, e); n[0] += a / l; n[1] += b / l; n[2] += e / l; }
       }
       const l = Math.hypot(n[0], n[1], n[2]) || 1;
       return add(A.p(c), mul(n, offMm / l));
@@ -1207,6 +1216,7 @@
       const way = (p, kind) => { let best = -1, bd = Infinity; for (let v = 0; v < N; v++) { if (open[v] !== kind || dt[v] < 3) continue; const q = at(v), d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (d < bd) { bd = d; best = v; } } return best; };
       const lm = A.landmarks, svc = lm.SVC.c, ivc = lm.IVC.c, tv = lm.TV.c, lerp = (a, b, t) => [0, 1, 2].map((x) => a[x] + (b[x] - a[x]) * t);
       const tipP = A.p(s.tip), vias = [];
+      if (s.chamber === 'lv') return (cache[key] = this._lvLeadPath(s, route, way, start, open, inside, idx, at, lerp));
       if (s.chamber === 'atrium') {
         // down the RA toward the IVC, then (the appendage) a hook forward and up into it
         const low = lerp(svc, ivc, s.name === 'RA appendage' ? 0.62 : 0.45);
@@ -1228,6 +1238,38 @@
       let pts = raw.filter((_, i) => i % 3 === 0); pts.push(this.egmPoint(s.tip, 0.5));
       for (let it = 0; it < 4; it++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [0, 1, 2].map((a) => 0.25 * pts[i - 1][a] + 0.5 * p[a] + 0.25 * pts[i + 1][a])));
       return (cache[key] = pts);
+    }
+    // The LV lead's course (CRT, claude/pacemaker round 44): down the RA to the coronary sinus ostium (low on the septum,
+    // by the IVC), then outside the heart: around the left AV groove in the coronary sinus and great cardiac vein (from the
+    // posterior crux, past the lateral wall toward the front) to the target vein's phi, and down that vein on the LV
+    // epicardium to the tip. The middle cardiac vein leaves the coronary sinus at the crux. Points a little off the surface.
+    _lvLeadPath(s, route, way, start, open, inside, idx, at, lerp) {
+      const A = this.A, lm = A.landmarks, svc = lm.SVC.c, ivc = lm.IVC.c, cs = A.p(this.csCell);
+      const w1 = way(lerp(lerp(svc, ivc, 0.6), cs, 0.5), 1);
+      const goal = new Set(), ti = A.ii[this.csCell], tj = A.jj[this.csCell], tk = A.kk[this.csCell];
+      for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) for (let e = -3; e <= 3; e++) if (inside(ti + a, tj + b, tk + e) && open[idx(ti + a, tj + b, tk + e)] === 1) goal.add(idx(ti + a, tj + b, tk + e));
+      let vox = w1 >= 0 ? route(start, new Set([w1])) : [];
+      const last = route(w1 >= 0 ? [w1] : start, goal); vox = vox.concat(vox.length ? last.slice(1) : last);
+      const ra = vox.map(at).filter((_, i) => i % 3 === 0);
+      const epi = (phi, zz) => this.egmPoint(this._lvEpi(phi, zz), 2.5);
+      // around the groove: from the crux (phi -1.75) the short way round through the lateral wall (phi ±π) to the vein
+      const crux = -1.75, out = [], zg = 0.97;
+      let to = s.phi; if (to > 0) to -= 2 * Math.PI;   // (anterior veins: past −π, through the lateral wall)
+      const n = Math.max(1, Math.ceil(Math.abs(to - crux) / 0.18));
+      if (s.phi < crux + 0.01 && s.phi > -2.2 && to > -2.2) out.push(epi(crux, zg));   // (the middle cardiac vein: straight down from the crux)
+      else for (let i = 0; i <= n; i++) { let ph = crux + (to - crux) * i / n; if (ph < -Math.PI) ph += 2 * Math.PI; out.push(epi(ph, zg)); }
+      for (let z = zg - 0.06; z > s.z + 0.01; z -= 0.06) out.push(epi(s.phi, z));
+      out.push(this.egmPoint(s.tip, 1.5));
+      let pts = ra.concat(out);
+      for (let it = 0; it < 3; it++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [0, 1, 2].map((a) => 0.25 * pts[i - 1][a] + 0.5 * p[a] + 0.25 * pts[i + 1][a])));
+      return pts;
+    }
+    _lvEpi(phi, zz) {
+      const A = this.A;
+      return this._nearestWhere((c) => A.label[c] === LAB.LV && A.epi[c] && A.zuvc[c] >= 0 && !!this.kind[c], (c) => {
+        let dp = Math.abs(A.phi[c] - phi); if (dp > Math.PI) dp = 2 * Math.PI - dp;
+        return dp * 25 + Math.abs(A.zuvc[c] - zz) * 80;
+      });
     }
     // Lead weights of an electrogram: the potential at point p minus at point q (q null: a distant reference, the can),
     // an infinite homogeneous medium: φ(p) = −Σ_pairs (Vm_w − Vm_c)·∂(1/r)/∂x_a·h² (no anisotropy, no torso). Only cells within

@@ -765,9 +765,9 @@
   // ---- pacemaker hardware (pacemaker module): the generator as a fixed icon (genIcon), the leads in the heart from the SVC
   // into the RA and RV (their course: M.leadPath, through the blood). ui.device:
   // null, or { type, leads: { A: site, V: site } } with sites of M.leadSites(). A lead's tip can be dragged to another site.
-  const DEV_TYPES = { single: { name: 'Single chamber', leads: { V: 'rvApex' } }, dual: { name: 'Dual chamber', leads: { A: 'ra', V: 'rvApex' } } };
-  const DEV_SITES = { A: ['ra', 'raLateral', 'raLowSeptal'], V: ['rvApex', 'rvSeptum'] };
-  const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b };
+  const DEV_TYPES = { single: { name: 'Single chamber', leads: { V: 'rvApex' } }, dual: { name: 'Dual chamber', leads: { A: 'ra', V: 'rvApex' } }, crtp: { name: 'CRT-P', leads: { A: 'ra', V: 'rvApex', L: 'lvLateral' } } };   // (CRT-P: claude/pacemaker round 44)
+  const DEV_SITES = { A: ['ra', 'raLateral', 'raLowSeptal'], V: ['rvApex', 'rvSeptum'], L: ['lvAnterior', 'lvAnterolateral', 'lvLateral', 'lvPosterolateral', 'lvInferior', 'lvLateralApical', 'lvLateralBasal'] };
+  const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b, L: 0x3fbf7f };
   function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
   function setDevice(d) {
     ui.devRev = (ui.devRev || 0) + 1;
@@ -775,17 +775,19 @@
     buildDevice3D(); applyDevice(); renderDevices();
   }
   // the device in the simulation (nominal settings; src/device.js steps with the engine)
-  const devCfg = (d) => ({ mode: d.type === 'dual' ? 'DDD' : 'VVI', ...(d.set || {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex' });   // (d.set: the programmer's settings)
+  // (CRT-P: DDD with short AV delays, so the paced beat comes before the patient's own conduction)
+  const devCfg = (d) => ({ mode: d.type === 'single' ? 'VVI' : 'DDD', ...(d.type === 'crtp' ? { sav: 100, pav: 130 } : {}), ...(d.set || {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
   // the programmer's Program button: the settings kept with the device (a lead moved or the simulation restarted keeps them)
   function programDevice(changes) {
     if (!changes || !Object.keys(changes).length) return;
     if (!ui.device) return;
     ui.device.set = { ...(ui.device.set || {}), ...JSON.parse(JSON.stringify(changes)) };
     S.setDeviceProgram(changes); renderDevices(); interpret(true);
+    if ('lvPacePolarity' in changes && ui.device.leads.L && g3.devLeads) buildLead('L');   // (the cathode shown on the lead)
   }
   function applyDevice() { ui.devRev = (ui.devRev || 0) + 1; if (S) S.setDevice(ui.device ? devCfg(ui.device) : null); }
   // the Devices tab (desktop): the device cards, the leads, the nominal settings; the programmer is the app's
-  const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Later'], ['icd', 'ICD', 'Later'], ['crtd', 'CRT-D', 'Later'], ['sicd', 'S-ICD', 'Later']];
+  const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Pacemaker'], ['icd', 'ICD', 'Later'], ['crtd', 'CRT-D', 'Later'], ['sicd', 'S-ICD', 'Later']];
   function renderDevices() {
     const box = $('devCards'); if (!box) return; const d = ui.device;
     const mb = $('mDev'); if (mb) { mb.classList.toggle('on', !!d); $('mDevMode').textContent = d ? devCfg(d).mode : ''; mb.setAttribute('aria-label', d ? `Pacemaker: ${DEV_TYPES[d.type].name.toLowerCase()}, ${devCfg(d).mode}. Devices` : 'Pacemaker: none. Add a device'); }
@@ -794,7 +796,7 @@
     const L = $('devLeads'); L.hidden = !d; $('devApp').hidden = !d || !!PG;
     $('devNote').textContent = d ? 'Drag a lead tip on the heart to move it, or choose its site here. Click the selected device again to remove it.' : 'Adds a pacemaker at nominal settings.';
     if (!d) { L.innerHTML = ''; return; }
-    const S0 = M.leadSites(), lab = { A: 'Atrial lead', V: 'RV lead' };
+    const S0 = M.leadSites(), lab = { A: 'Atrial lead', V: 'RV lead', L: 'LV lead' };
     L.innerHTML = Object.keys(d.leads).map((ch) => `<div class="devlead"><span>${lab[ch]}</span><select data-ch="${ch}" aria-label="${lab[ch]} site">${DEV_SITES[ch].map((k) => `<option value="${k}"${d.leads[ch] === k ? ' selected' : ''}>${S0[k].name}</option>`).join('')}</select></div>`).join('')
       + `<div class="devlead"><span>Settings</span><span>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal'}</span></div>${PG ? '<button type="button" id="devProg" class="devprog">Open programmer</button>' : ''}<button type="button" id="devRemove">Remove device</button>`;
     L.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => { ui.device.leads[sel.dataset.ch] = sel.value; buildLead(sel.dataset.ch); applyDevice(); }));
@@ -882,7 +884,7 @@
   function buildLead(ch) {
     const d = ui.device, old = g3.devLeads.getObjectByName('lead' + ch); if (old) disposeGroup(old);
     const grp = new THREE.Group(); grp.name = 'lead' + ch; g3.devLeads.add(grp);
-    const heart = M.leadPath(d.leads[ch]), o = ch === 'A' ? 1.6 : -1.6;
+    const heart = M.leadPath(d.leads[ch]), o = ch === 'A' ? 1.6 : ch === 'L' ? 4.8 : -1.6;
     // up the SVC: 30 mm along the SVC's axis from where the path enters, the two leads side by side
     const svcN = A.landmarks.SVC.n, up = new THREE.Vector3(-svcN[0], -svcN[1], -svcN[2]).normalize(), side = new THREE.Vector3(1, 0, 0).cross(up).normalize();
     const p0 = new THREE.Vector3(...heart[0]).addScaledVector(side, o), top = [30, 20, 10].map((k) => p0.clone().addScaledVector(up, k));
@@ -899,10 +901,19 @@
       const m = new THREE.Mesh(new THREE.TubeGeometry(seg, 3, r, 8, false), mat((i + 0.5) / nF * 0.9)); m.renderOrder = 8; grp.add(m);
     }
     // ring electrode 10 mm back from the tip, the tip electrode in the lead's colour
-    const uR = Math.max(0, 1 - (M.P.leadRingMm || 10) / L);
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.25, r * 1.25, 2.6, 12), new THREE.MeshPhongMaterial({ color: 0x8a949e, specular: 0xffffff, shininess: 90 }));
-    ring.position.copy(curve.getPointAt(uR)); ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangentAt(uR)); grp.add(ring);
     const tr = isM() ? 3.2 : 2.4, col = LEAD_COL[ch];
+    const ringAt = (u, c) => { const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.25, r * 1.25, 2.6, 12), new THREE.MeshPhongMaterial({ color: c || 0x8a949e, specular: 0xffffff, shininess: 90, ...(c ? { emissive: c, emissiveIntensity: 0.25 } : {}) }));
+      ring.position.copy(curve.getPointAt(u)); ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangentAt(u)); grp.add(ring); };
+    const site = M.leadSites()[d.leads[ch]];
+    if (ch === 'L' && site.poles) {
+      // the quadripolar LV lead (CRT-P): M2, M3, P4 up the vein from the tip (D1); the programmed vector's cathode in the lead's colour
+      const cat = (window.ECGDevice.LV_VECTORS[devCfg(d).lvPacePolarity || window.ECGDevice.NOMINAL.lvPacePolarity] || [0])[0], sp = curve.getSpacedPoints(400);
+      for (let i = 1; i < 4; i++) {
+        const q = new THREE.Vector3(...M.egmPoint(site.poles[i], 1.5)); let bj = 0, bd = Infinity;
+        sp.forEach((p, j) => { const dd = p.distanceToSquared(q); if (dd < bd) { bd = dd; bj = j; } });
+        ringAt(Math.min(0.985, bj / 400), i === cat ? col : 0);
+      }
+    } else ringAt(Math.max(0, 1 - (M.P.leadRingMm || 10) / L));
     const tip = new THREE.Mesh(new THREE.SphereGeometry(tr, 16, 12), new THREE.MeshPhongMaterial({ color: col, emissive: col, emissiveIntensity: 0.25 }));
     tip.position.copy(pts[pts.length - 1]); grp.add(tip);
     const tg = new THREE.Mesh(tip.geometry, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false })); tg.renderOrder = 10; tg.position.copy(tip.position); grp.add(tg);
@@ -2673,7 +2684,8 @@
       }
       const cf = devCfg(ui.device), n = recent.length, fV = pacedV / n, fA = pacedA / n, mode = cf.mode + ' ' + (cf.lowerRate || 60);
       const pr = fV >= 0.5 && fA >= 0.5 ? 'AV sequential paced rhythm' : fV >= 0.5 ? (/^(DDD|VDD|AAI)/.test(cf.mode) && !arr ? 'Atrial-sensed ventricular paced rhythm' : 'Ventricular paced rhythm') : fA >= 0.5 ? 'Atrial paced rhythm' : null;
-      if (pr) rhythm = `${pr} (${mode})`;
+      const biv = cf.lvLead && (cf.crtPace || 'BiV') === 'BiV';   // (a CRT-P pacing both ventricles)
+      if (pr) rhythm = `${biv && fV >= 0.5 ? pr.replace('ventricular paced', 'biventricular paced').replace('AV sequential paced', 'AV sequential biventricular paced') : pr} (${mode})`;
       else if (pacedV || pacedA) rhythm += ` with intermittent ${pacedV ? 'ventricular' : 'atrial'} pacing (${mode})`;
       if (fV >= 0.5) pacedV = -1;   // (mostly paced: no bundle branch reading)
     }
@@ -2702,7 +2714,7 @@
     const axisTxt = axis < -30 ? 'left axis deviation' : axis > 90 ? 'right axis deviation' : 'normal axis';
     $('rhythm').textContent = rhythm;
     const chip = (k, v, flag) => `<span class="chip${flag ? ' flag' : ''}"><em>${k}</em>${v}</span>`;
-    const tracked = ui.device && ui.device.type === 'dual' && pacedV < 0;   // (a dual-chamber pacemaker paces the ventricles after each P: AV association restored)
+    const tracked = ui.device && (ui.device.type === 'dual' || ui.device.type === 'crtp') && pacedV < 0;   // (a dual-chamber pacemaker paces the ventricles after each P: AV association restored)
     const dissociated = !tachy && !tracked && (avComplete || Math.abs(aRate - rate) > 4);
     $('chips').innerHTML = [
       chip(dissociated ? 'Ventricular' : 'Rate', `${Math.round(rate)} bpm`, rate < 60 || rate > 100),

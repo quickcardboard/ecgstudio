@@ -5522,6 +5522,35 @@ Nothing changed in the engine yet; proposed as a heart-failure option for CRT ca
 - **Developer console:** also on the branch previews (raw.githack) and a local file, without `&dev`; never on
   ecgstudio.app or in a Play build (the debug app still turns it on through the shell's dev marker).
 
+## claude/pacemaker round 44: CRT-P in the simulator; developer heart controls (2026-12-17)
+
+**CRT-P device** (Devices tab: the CRT-P card is live; leads A RA appendage, V RV apex, L LV lateral vein by default; DDD
+with SAV 100 / PAV 130 so pacing comes before the patient's own conduction).
+- **The LV lead**: a quadripolar lead in a coronary-sinus branch. `Model.leadSites()` lv sites now carry `poles` (D1 the
+  tip, M2, M3, P4 up the vein: zuvc +0.17, +0.25, +0.38), `phi`, `z`. Drawn (`Model._lvLeadPath`) down the RA to the
+  coronary sinus ostium, around the left AV groove from the crux through the lateral wall, and down the vein; the middle
+  cardiac vein straight down from the crux. Three ring electrodes, the programmed cathode in the lead's colour (green).
+  `egmPoint` of an epicardial cell now points outward. Drag or pick among the seven veins as for the other leads.
+- **Device**: `lvPacePolarity` is the pacing vector (`D1-M2` nominal; D1–P4, M2–P4, M3–P4, D1–RV, M2–RV, M3–RV, P4–RV:
+  `Device.LV_VECTORS` [cathode, threshold factor, impedance offset]). The cathode's pole is the pacing site (more proximal
+  = more basal); proximal cathodes have higher thresholds (×1.15–1.5), vectors to the RV ring ×0.9–1.5 and lower impedance.
+  On the heart-failure LBBB, BiV QRS (muscle activation) with the lateral vein: D1–M2 149, M2–P4 143, M3–P4 141, P4–RV 140.
+- **Programmer**: an LV column (amplitude, pulse width, pacing vector in the polarity row, the LV–RV delay in the row below,
+  as the author asked: LV 80 … 0 … RV 80 ms); "Ventricular pacing" (Biventricular, LV only, RV only) under Mode; Summary
+  with LV pacing, impedance (with the vector's offset), threshold, and LV sensing "– paces only"; Diagnostics' LV pacing
+  bar and trends; the LV threshold test paces the LV only (the RV test the RV only) so each lead's capture shows; the
+  impedance test includes the LV; the report lists the LV. Compact three-column table (fits an iPhone 13).
+- **Interpretation**: "biventricular paced rhythm" when the CRT paces both ventricles.
+- Checked: devicecheck 16/16; browser (desktop and iPhone 13): device, 3D lead (lateral view), Summary, Parameters, the
+  vector picker, the LV threshold test stepping 2.5 → 0.75 V with LV-only pacing; heart failure + LBBB + CRT-P reads
+  "Atrial-sensed biventricular paced rhythm", QRS 158 ms.
+
+**Developer console, underlying rhythm** (the author): in a developer visit the patient sheet has "Underlying rhythm
+(developer)": rhythm (sinus, AF, flutter, atrial tachycardia), AV conduction (normal, first degree, Wenckebach, Mobitz II,
+complete), bundle branch (none, LBBB, RBBB), heart failure, and steppers for the sinus/atrial rate and the junctional and
+ventricular escape rates. Applied live (`A.learn` rhythm/block/escape, `setHeartFailure`); the case's answer key is
+unchanged. Checked: complete block, escape −5, AF (the device mode-switched), LBBB, heart failure on a routine case.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

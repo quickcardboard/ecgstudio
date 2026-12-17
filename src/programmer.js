@@ -159,6 +159,9 @@
 .pg .res{background:var(--surface);border:1px solid var(--ok);border-radius:12px;padding:12px;margin-top:4px}
 .pg .res b{font:600 22px var(--mono)}
 .pg .res.none{border-color:var(--line)}
+.pg table.c3 th,.pg table.c3 td{padding:9px 6px}.pg table.c3 td:first-child,.pg table.c3 th:first-child{padding-left:10px}
+.pg table.c3 td.set span{padding:4px 6px;font-size:12.5px}
+@media (max-width:440px){.pg table.c3 td:first-child{font-size:13px}}
 `;
   // ----- settings: name, unit, values (the drum's choices) -----
   const range = (a, b, d) => { const r = []; for (let x = a; x <= b + 1e-9; x += d) r.push(Math.round(x * 100) / 100); return r; };
@@ -182,22 +185,36 @@
     pav: ['Paced AV delay', 'ms', range(30, 350, 10)], sav: ['Sensed AV delay', 'ms', range(30, 350, 10)],
     pvarp: ['PVARP', 'ms', range(150, 500, 10)], vrp: ['Ventricular refractory', 'ms', range(150, 500, 10)],
     arp: ['Atrial refractory', 'ms', range(150, 500, 10)],
+    // CRT-P (claude/pacemaker round 44): the LV output, the quadripolar lead's pacing vector (in the polarity button), the
+    // LV–RV delay in a row below it, and which ventricles each pulse paces
+    lvVolts: ['LV amplitude', 'V', VOLTS], lvPw: ['LV pulse width', 'ms', PW],
+    lvPacePolarity: ['LV pacing vector', '', ['D1–M2', 'D1–P4', 'M2–P4', 'M3–P4', 'D1–RV', 'M2–RV', 'M3–RV', 'P4–RV']],
+    // (LV 30 ms: the LV paced 30 ms before the RV)
+    vvDelay: ['LV–RV delay', '', [80, 70, 60, 50, 40, 30, 20, 10].map((x) => `LV ${x} ms`).concat(['0 ms'], [10, 20, 30, 40, 50, 60, 70, 80].map((x) => `RV ${x} ms`))],
+    crtPace: ['Ventricular pacing', '', ['Biventricular', 'LV only', 'RV only']],
     pvab: ['PVAB', 'ms', range(50, 300, 10)], vBlankAfterAP: ['V blanking after A pace', 'ms', [12, 16, 20, 24, 28, 30, 32, 36, 40, 44, 48, 52]],
   };
-  const MODES = { dual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'] };
+  const MODES = { dual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'], crtp: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR', 'DOO', 'VOO'] };
   // the device's settings as the programmer shows them (and back)
+  const CRT_PACE = { BiV: 'Biventricular', LV: 'LV only', RV: 'RV only' };
   function view(s) {
     const cap = (p) => p ? p[0].toUpperCase() + p.slice(1) : p;
     return { mode: s.mode, aVolts: s.aOutput.volts, vVolts: s.vOutput.volts, aPw: s.aOutput.pw, vPw: s.vOutput.pw, aSens: s.aSens, vSens: s.vSens,
       aPacePolarity: cap(s.aPacePolarity || s.aPolarity), vPacePolarity: cap(s.vPacePolarity || s.vPolarity), aPolarity: cap(s.aPolarity), vPolarity: cap(s.vPolarity),
       lowerRate: s.lowerRate, upperTrackRate: s.upperTrackRate, upperSensorRate: s.upperSensorRate, modeSwitch: s.modeSwitch ? 'On' : 'Off',
-      modeSwitchRate: s.modeSwitchRate, ahrRate: s.ahrRate || 170, vhrRate: s.vhrRate || 160, pav: s.pav, sav: s.sav, pvarp: s.pvarp, vrp: s.vrp, arp: s.arp, pvab: s.pvab, vBlankAfterAP: s.vBlankAfterAP };
+      modeSwitchRate: s.modeSwitchRate, ahrRate: s.ahrRate || 170, vhrRate: s.vhrRate || 160, pav: s.pav, sav: s.sav, pvarp: s.pvarp, vrp: s.vrp, arp: s.arp, pvab: s.pvab, vBlankAfterAP: s.vBlankAfterAP,
+      ...(s.lvLead ? { lvVolts: s.lvOutput.volts, lvPw: s.lvOutput.pw, lvPacePolarity: String(s.lvPacePolarity || 'D1-M2').replace('-', '–'),
+        vvDelay: !s.vvDelay ? '0 ms' : s.vvDelay > 0 ? `LV ${s.vvDelay} ms` : `RV ${-s.vvDelay} ms`, crtPace: CRT_PACE[s.crtPace] || 'Biventricular' } : {}) };
   }
   function toDevice(p, cur) {
     const c = {};
     for (const [k, v] of Object.entries(p)) {
       if (k === 'aVolts' || k === 'aPw') c.aOutput = { ...(c.aOutput || cur.aOutput), [k === 'aVolts' ? 'volts' : 'pw']: v };
       else if (k === 'vVolts' || k === 'vPw') c.vOutput = { ...(c.vOutput || cur.vOutput), [k === 'vVolts' ? 'volts' : 'pw']: v };
+      else if (k === 'lvVolts' || k === 'lvPw') c.lvOutput = { ...(c.lvOutput || cur.lvOutput), [k === 'lvVolts' ? 'volts' : 'pw']: v };
+      else if (k === 'lvPacePolarity') c[k] = v.replace('–', '-');
+      else if (k === 'vvDelay') c[k] = v === '0 ms' ? 0 : (v[0] === 'L' ? 1 : -1) * parseInt(v.replace(/\D+/g, ''), 10);
+      else if (k === 'crtPace') c[k] = Object.keys(CRT_PACE).find((x) => CRT_PACE[x] === v) || 'BiV';
       else if (/Polarity$/.test(k)) c[k] = v.toLowerCase();
       else if (k === 'modeSwitch') c[k] = v === 'On';
       else c[k] = v;
@@ -213,12 +230,14 @@
   const fmt = (v, unit) => typeof v !== 'number' ? v : unit === 'V' || unit === 'mV' ? (v < 1 && unit === 'mV' && String(v).length > 3 ? String(v) : v.toFixed(v * 100 % 10 ? 2 : 1)) : unit === 'ms' && v < 2 ? v.toFixed(1) : String(v);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const dur = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.floor(s / 60) % 60} min`; };
-  const CHN = { A: 'Atrial', V: 'RV' };   // (the ventricular lead is the RV's: an LV lead comes later)
-  const LEADKEY = { A: 'atrium', V: 'ventricle' };
+  const CHN = { A: 'Atrial', V: 'RV', L: 'LV' };   // (L: a CRT-P's LV lead, claude/pacemaker round 44)
+  const LEADKEY = { A: 'atrium', V: 'ventricle', L: 'lv' };
+  const SHORT = { A: 'A', V: 'RV', L: 'LV' }, COL = { A: '#5aa2ff', V: '#ff6b6b', L: '#3fbf7f' };
+  const sensed = (chs) => chs.filter((ch) => ch !== 'L');   // (the LV lead paces only: its sensing is off)
   // the manual tests' settings (the author, 2026-12-14: set up by hand, then Start)
   const TEST = {
     thr: {
-      mode: { A: ['AAI', 'DDD', 'AOO'], V: ['VVI', 'DDD', 'VOO'] }, rate: range(50, 150, 5), volts: VOLTS.filter((v) => v >= 0.5), pw: PW,
+      mode: { A: ['AAI', 'DDD', 'AOO'], V: ['VVI', 'DDD', 'VOO'], L: ['VVI', 'DDD', 'VOO'] }, rate: range(50, 150, 5), volts: VOLTS.filter((v) => v >= 0.5), pw: PW,
       step: [0.1, 0.25, 0.5], beats: [2, 3, 4, 5, 6], av: [80, 100, 120, 150, 180, 200, 250],
     },
     sense: { mode: { dual: ['DDD', 'DDI', 'VVI', 'AAI'], single: ['VVI'] }, rate: range(30, 60, 5), av: [200, 250, 300, 350] },
@@ -525,6 +544,7 @@
       const D = diag(), Ld = L(), up = u.track ? V.upperTrackRate : u.rr ? V.upperSensorRate : null, burden = D ? D.burden : Ld ? Ld.burden * 100 : 0, chs = Object.keys(d.leads);
       const cell = (ch, k) => {
         const m = measured(ch);
+        if (k === 'sense' && ch === 'L') return '–<br><small>paces only</small>';
         if (k === 'sense') { const v = m.sense !== null ? m.sense : m.lastSense; return `${ch === 'A' ? 'P' : 'R'} ${v.toFixed(1)} mV${m.sense === null ? `<br><small>${lastLbl()}</small>` : '<br><small>today</small>'}`; }
         if (k === 'imp') { const v = m.imp !== null ? m.imp : m.lastImp; return `${Math.round(v)} Ω${m.imp === null ? `<br><small>${lastLbl()}</small>` : '<br><small>today</small>'}`; }
         const v = m.thr !== null ? m.thr : m.lastThr; return `${v.toFixed(2)} V<br><small>${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms<br>${m.thr === null ? lastLbl() : 'today'}</small>`;
@@ -534,7 +554,7 @@
       B.innerHTML = `<div class="sum2"><span>Battery</span><b${batt().eri ? ' class="warn"' : ''}>${battTxt()}</b><span>Mode</span><b>${esc(V.mode)}</b>
           <span>Rates</span><b>${V.lowerRate}${up ? '/' + up : ''} <em>/min</em></b>${d.leads.A ? `<span>AF burden</span><b${D && burden >= 0.05 ? ' class="warn"' : ''}>${burden < 0.05 ? '0' : burden.toFixed(1)}% <em>${D ? 'since last visit' : 'mode switch'}</em></b>` : '<span></span><span></span>'}</div>
         <table class="ltab"><colgroup><col style="width:${chs.length > 1 ? 32 : 50}%">${chs.map(() => '<col>').join('')}</colgroup><thead><tr><th>Leads</th>${chs.map((ch) => `<th class="v">${CHN[ch]}</th>`).join('')}</tr></thead><tbody>
-          <tr class="tap" id="pgPaced"><td>Pacing</td>${chs.map((ch) => `<td class="v">${D ? `${Math.round(D.pct[ch])}%<br><small>since last visit</small>` : `${ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS)}%`}</td>`).join('')}</tr>
+          <tr class="tap" id="pgPaced"><td>Pacing</td>${chs.map((ch) => `<td class="v">${D ? `${Math.round(D.pct[ch] != null ? D.pct[ch] : D.pct.V)}%<br><small>since last visit</small>` : `${ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS)}%`}</td>`).join('')}</tr>
           ${[['sense', 'Sensing'], ['imp', 'Impedance'], ['thr', 'Threshold']].map(([k, n]) => `<tr class="tap" data-t="${k}"><td>${n}</td>${chs.map((ch) => `<td class="v" data-ch="${ch}">${cell(ch, k)}</td>`).join('')}</tr>`).join('')}
         </tbody></table><p class="tapnote">Tap a value to begin testing</p>
         <div class="sect">Episodes</div>
@@ -554,6 +574,12 @@
     // months since implant and the days since the last visit (set.history.months, .diag.days); the points are weekly up to
     // 6 months, monthly up to 2 years, then every 3 months. Battery impedance follows the battery's voltage (it climbs
     // steeply as the cell depletes: ~150 Ω new, ~700 Ω at 2.8 V, ~1.8 kΩ at ERI).
+    // the LV lead's pacing impedance: the lead's own plus the programmed vector's (D1–M2 the reference)
+    function impOf(ch, Ld) {
+      if (ch !== 'L') return Ld.impedance;
+      const s = (L() && L().set) || (dev() && dev().cfg) || {}, V = window.ECGDevice && window.ECGDevice.LV_VECTORS, x = V && V[s.lvPacePolarity || 'D1-M2'];
+      return Ld.impedance + (x ? x[2] : 0);
+    }
     const bimpAt = (v) => Math.round(100 * Math.exp((3.2 - v) * 5));
     function getTrend() {
       if (st.trend) return st.trend;
@@ -567,10 +593,10 @@
       const iLast = tt.length - 1;
       for (let x = tl + Math.min(dt, (tEnd - tl) / 3); x < tEnd - 1e-6; x += Math.min(dt, (tEnd - tl) / 3)) tt.push(Math.round(x * 100) / 100);
       if (tEnd > tl + 1e-6) tt.push(Math.round(tEnd * 100) / 100);
-      const T = { mo, tt, iLast, batt: [], bimp: [], imp: { A: [], V: [] }, thr: { A: [], V: [] }, sense: { A: [], V: [] } };
-      const ampNow = { A: (L() && L().amp.A) || 2.5, V: (L() && L().amp.V) || 11 };
+      const T = { mo, tt, iLast, batt: [], bimp: [], imp: { A: [], V: [], L: [] }, thr: { A: [], V: [], L: [] }, sense: { A: [], V: [], L: [] } };
+      const ampNow = { A: (L() && L().amp.A) || 2.5, V: (L() && L().amp.V) || 11, L: 0 };
       // (a case's falling P wave: hist.amp = { A: now, A0: at implant }; undersensed waves give the device no amplitude)
-      const fall = { A: 1, V: 1 }; if (hist && hist.amp) for (const ch of ['A', 'V']) if (hist.amp[ch]) { ampNow[ch] = hist.amp[ch]; fall[ch] = (hist.amp[ch + '0'] || hist.amp[ch]) / hist.amp[ch]; }
+      const fall = { A: 1, V: 1, L: 1 }; if (hist && hist.amp) for (const ch of ['A', 'V']) if (hist.amp[ch]) { ampNow[ch] = hist.amp[ch]; fall[ch] = (hist.amp[ch + '0'] || hist.amp[ch]) / hist.amp[ch]; }
       const fallAt = (ch, x) => 1 + (fall[ch] - 1) * (1 - x / mo);
       const bLast = hist && hist.batt != null ? hist.batt : 3.2 - 0.012 * tl / 12, b0 = Math.max(3.18, bLast + 0.02), bNow = batt().volts;
       tt.forEach((x, i) => {
@@ -580,8 +606,9 @@
         else v = bLast + (bNow - bLast) * (x - tl) / Math.max(1e-6, mo - tl) + 0.003 * (R() - 0.5);
         v = Math.round(v * 1000) / 1000;
         T.batt.push(v); T.bimp.push(Math.round(bimpAt(v) * (0.97 + 0.06 * R())));
-        for (const ch of ['A', 'V']) {
-          const now = lv[LEADKEY[ch]], lead = { ...now };
+        for (const ch of ['A', 'V', 'L']) {
+          if (!lv[LEADKEY[ch]]) continue;
+          const now = ch === 'L' ? { ...lv.lv, impedance: impOf(ch, lv.lv) } : lv[LEADKEY[ch]], lead = { ...now };
           if (hist && hist.thr && hist.thr[ch] != null) lead.threshold = hist.thr[ch];
           if (hist && hist.imp && hist.imp[ch] != null) lead.impedance = hist.imp[ch];
           if (i > iLast) {   // (after the last visit: impedance drifts to today's; sensing around today's)
@@ -593,7 +620,7 @@
           // impedance: higher at implant, settling within weeks; threshold: lower at implant, an early rise peaking about
           // 4 weeks after (lead maturation), then chronic
           T.imp[ch].push(Math.round(lead.impedance * (1 + 0.35 * Math.exp(-x * 1.6)) + (R() - 0.5) * 30));
-          const bump = (ch === 'A' ? 0.4 : 0.6) * Math.exp(-Math.pow((x - 1) / 0.6, 2));
+          const bump = (ch === 'A' ? 0.4 : ch === 'L' ? 0.8 : 0.6) * Math.exp(-Math.pow((x - 1) / 0.6, 2));
           T.thr[ch].push(Math.max(0.25, Math.round((lead.threshold * (x === 0 ? 0.7 : 1) + (x === 0 ? 0 : bump) + (R() - 0.5) * 0.15) * 20) / 20));
           T.sense[ch].push(ampNow[ch] * fallAt(ch, x) * (x === 0 ? 0.8 : 0.9 + 0.2 * R()));
         }
@@ -632,39 +659,41 @@
     }
     function diagnostics(B, d, u) {
       const Ld = L(), c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 1000) / 10 : 0, T = getTrend(), chs = Object.keys(d.leads);
-      const bars = chs.map((ch) => { const v = ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS); return `<div><span>${ch === 'A' ? 'A' : 'RV'}</span><i style="width:${v}%;background:${ch === 'A' ? '#5aa2ff' : '#ff6b6b'}"></i><span>${v}%</span></div>`; }).join('');
-      const col = { A: '#5aa2ff', V: '#ff6b6b' }, today = (ch, k) => st.tests[ch] && st.tests[ch][k] ? st.tests[ch][k].v : null;
+      const bars = chs.map((ch) => { const v = ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS); return `<div><span>${SHORT[ch]}</span><i style="width:${v}%;background:${COL[ch]}"></i><span>${v}%</span></div>`; }).join('');
+      const col = COL, sch = sensed(chs), today = (ch, k) => st.tests[ch] && st.tests[ch][k] ? st.tests[ch][k].v : null;
       let adm = '';
       if (Ld && Ld.adm) adm = `<div class="box"><h3>AAI-DDD</h3><div class="kv"><span>Now in</span><span>${Ld.adm.sub}</span><span>Switches to DDD</span><span>${Ld.adm.toDDD}</span><span>Time in DDD</span><span>${pc(Ld.adm.inDDD, Math.max(1, Ld.t - (st.session ? 0 : 0)))}%</span>${Ld.adm.nextCheck !== null ? `<span>Next conduction check</span><span>in ${dur(Ld.adm.nextCheck - Ld.t)}</span>` : ''}</div></div>`;
-      const D = diag(), barsOf = (p) => chs.map((ch) => `<div><span>${ch === 'A' ? 'A' : 'RV'}</span><i style="width:${p[ch]}%;background:${col[ch]}"></i><span>${p[ch]}%</span></div>`).join('');
+      const D = diag(), barsOf = (p) => chs.map((ch) => { const v = p[ch] != null ? p[ch] : p.V; return `<div><span>${SHORT[ch]}</span><i style="width:${v}%;background:${col[ch]}"></i><span>${v}%</span></div>`; }).join('');
       const past = D ? `<div class="sect" style="margin-top:0">Since last visit<em> · ${D.days} days</em></div>
         <div class="box"><h3>Pacing<em>since last visit</em></h3><div class="bars">${barsOf(D.pct)}</div></div>
-        ${chs.map((ch) => `<div class="box"><h3>${CHN[ch]} rate histogram<em>since last visit</em></h3>${histSvg(D.hist[ch], col[ch], CHN[ch])}</div>`).join('')}
+        ${sch.map((ch) => `<div class="box"><h3>${CHN[ch]} rate histogram<em>since last visit</em></h3>${histSvg(D.hist[ch], col[ch], CHN[ch])}</div>`).join('')}
         <div class="sect">Today</div>` : '';
       B.innerHTML = `${past}<div class="box"><h3>Pacing<em>${D ? 'today' : 'this simulation'}</em></h3><div class="bars">${bars}</div></div>${adm}
-        ${chs.map((ch) => `<div class="box"><h3>${CHN[ch]} rate histogram<em>${D ? 'today' : 'this simulation'}</em></h3>${histSvg(st.hist[ch], col[ch], CHN[ch])}</div>`).join('')}
+        ${sch.map((ch) => `<div class="box"><h3>${CHN[ch]} rate histogram<em>${D ? 'today' : 'this simulation'}</em></h3>${histSvg(st.hist[ch], col[ch], CHN[ch])}</div>`).join('')}
         <div class="box"><h3>Mode switch</h3><div class="kv"><span>Episodes</span><span>${st.eps.filter((e) => e.type === 'ms').length}</span><span>Time in mode switch (AF burden)</span><span>${D ? D.burden.toFixed(1) + '% since last visit' : (Ld ? (Ld.burden * 100).toFixed(1) : '0.0') + '%'}</span></div></div>
         <div class="sect">Trends since implant</div>
         <div class="box"><h3>Battery voltage</h3>${trendSvg([{ v: T.batt, col: '#3fbf7f', today: batt().volts }], 'V', 2, { label: 'Battery voltage', span: 0.1 })}</div>
         <div class="box"><h3>Battery impedance<em>Ω</em></h3>${trendSvg([{ v: T.bimp, col: '#3fbf7f', today: bimpAt(batt().volts) }], 'Ω', 0, { label: 'Battery impedance', span: 60 })}</div>
-        <div class="box"><h3>Lead impedance<em>Ω</em></h3>${trendSvg(chs.map((ch) => ({ name: ch === 'A' ? 'A' : 'RV', v: T.imp[ch], col: col[ch], today: today(ch, 'imp') })), 'Ω', 0, { label: 'Lead impedance', span: 150 })}</div>
-        <div class="box"><h3>Capture threshold<em>V @ 0.4 ms</em></h3>${trendSvg(chs.map((ch) => ({ name: ch === 'A' ? 'A' : 'RV', v: T.thr[ch], col: col[ch], today: today(ch, 'thr') })), 'V', 2, { label: 'Capture threshold', zero: true })}</div>
-        ${chs.map((ch) => `<div class="box"><h3>${ch === 'A' ? 'P wave' : 'R wave'} amplitude<em>mV</em></h3>${trendSvg([{ name: ch === 'A' ? 'P' : 'R', v: T.sense[ch], col: col[ch], today: today(ch, 'sense') }], 'mV', 1, { label: ch === 'A' ? 'P wave amplitude' : 'R wave amplitude', zero: true })}</div>`).join('')}
+        <div class="box"><h3>Lead impedance<em>Ω</em></h3>${trendSvg(chs.map((ch) => ({ name: SHORT[ch], v: T.imp[ch], col: col[ch], today: today(ch, 'imp') })), 'Ω', 0, { label: 'Lead impedance', span: 150 })}</div>
+        <div class="box"><h3>Capture threshold<em>V @ 0.4 ms</em></h3>${trendSvg(chs.map((ch) => ({ name: SHORT[ch], v: T.thr[ch], col: col[ch], today: today(ch, 'thr') })), 'V', 2, { label: 'Capture threshold', zero: true })}</div>
+        ${sch.map((ch) => `<div class="box"><h3>${ch === 'A' ? 'P wave' : 'R wave'} amplitude<em>mV</em></h3>${trendSvg([{ name: ch === 'A' ? 'P' : 'R', v: T.sense[ch], col: col[ch], today: today(ch, 'sense') }], 'mV', 1, { label: ch === 'A' ? 'P wave amplitude' : 'R wave amplitude', zero: true })}</div>`).join('')}
         <p class="sim">Trends before today are simulated (the follow-up since implant, made up around this patient's leads); dots at the right are today's tests.</p>`;
     }
     // ----- parameters -----
     function parameters(B, d) {
-      const pu = uses(cur('mode')), A = !!d.leads.A && pu.A, Vv = pu.V;
+      const pu = uses(cur('mode')), A = !!d.leads.A && pu.A, Vv = pu.V, Lv = !!d.leads.L && pu.V;
       const cell = (k, on = true) => on ? `<td class="set" data-k="${k}"><span class="${k in st.pend ? 'pend' : ''}">${esc(fmt(cur(k), DEF[k][1]))}${DEF[k][1] && DEF[k][1] !== '/min' ? ' ' + DEF[k][1] : ''}</span></td>` : '<td></td>';
-      const two = (n, ka, kv, on = [A, Vv]) => (on[0] && A) || (on[1] && Vv) ? `<tr><td>${n}</td>${A ? cell(ka, on[0]) : ''}${Vv ? cell(kv, on[1]) : ''}</tr>` : '';
+      // (a CRT-P: a third column, the LV lead's; kl null: nothing for the LV in that row)
+      const two = (n, ka, kv, on = [A, Vv], kl = null) => (on[0] && A) || (on[1] && Vv) ? `<tr><td>${n}</td>${A ? cell(ka, on[0]) : ''}${Vv ? cell(kv, on[1]) : ''}${Lv ? (kl ? cell(kl, on[1]) : '<td></td>') : ''}</tr>` : '';
       const one = (k, on = true) => on ? `<tr><td>${DEF[k][0]}${DEF[k][1] === '/min' ? ' <small>/min</small>' : ''}</td>${cell(k)}</tr>` : '';
       const sec = (id, name, what, keys, body) => { const p = keys.some((k) => k in st.pend); return `<div class="psec ${st.shut[id] ? 'shut' : ''}"><button type="button" class="psh" data-sec="${id}"><i>▾</i><b>${name}</b><small>${what}</small>${p ? '<span class="pdot"></span>' : ''}</button><div class="pbd">${body}</div></div>`; };
       const dualAV = pu.dual && pu.m !== 'VDD';
-      B.innerHTML = sec('pace', 'Pacing', 'Mode, output, sensitivity, polarity', ['mode', 'aVolts', 'vVolts', 'aPw', 'vPw', 'aSens', 'vSens', 'aPacePolarity', 'vPacePolarity', 'aPolarity', 'vPolarity'],
-          `<table><tbody>${one('mode')}</tbody></table>
-          <table><thead><tr><th></th>${A ? '<th class="v">Atrial</th>' : ''}${Vv ? '<th class="v">RV</th>' : ''}</tr></thead><tbody>
-          ${two('Amplitude', 'aVolts', 'vVolts', [pu.aPace, pu.vPace])}${two('Pulse width', 'aPw', 'vPw', [pu.aPace, pu.vPace])}${two('Sensitivity', 'aSens', 'vSens', [pu.aSense, pu.vSense])}
-          ${two('Pace polarity', 'aPacePolarity', 'vPacePolarity', [pu.aPace, pu.vPace])}${two('Sense polarity', 'aPolarity', 'vPolarity', [pu.aSense, pu.vSense])}</tbody></table>`)
+      const crtRow = (k) => `<tr><td>${DEF[k][0]}</td>${A ? '<td></td>' : ''}<td></td>${cell(k)}</tr>`;
+      B.innerHTML = sec('pace', 'Pacing', 'Mode, output, sensitivity, polarity', ['mode', 'aVolts', 'vVolts', 'aPw', 'vPw', 'aSens', 'vSens', 'aPacePolarity', 'vPacePolarity', 'aPolarity', 'vPolarity', 'lvVolts', 'lvPw', 'lvPacePolarity', 'vvDelay', 'crtPace'],
+          `<table><tbody>${one('mode')}${Lv ? one('crtPace') : ''}</tbody></table>
+          <table${Lv ? ' class="c3"' : ''}><thead><tr><th></th>${A ? '<th class="v">Atrial</th>' : ''}${Vv ? '<th class="v">RV</th>' : ''}${Lv ? '<th class="v">LV</th>' : ''}</tr></thead><tbody>
+          ${two('Amplitude', 'aVolts', 'vVolts', [pu.aPace, pu.vPace], 'lvVolts')}${two('Pulse width', 'aPw', 'vPw', [pu.aPace, pu.vPace], 'lvPw')}${two('Sensitivity', 'aSens', 'vSens', [pu.aSense, pu.vSense])}
+          ${two('Pace polarity', 'aPacePolarity', 'vPacePolarity', [pu.aPace, pu.vPace], 'lvPacePolarity')}${Lv ? crtRow('vvDelay') : ''}${two('Sense polarity', 'aPolarity', 'vPolarity', [pu.aSense, pu.vSense])}</tbody></table>`)
         + sec('rates', 'Rates', 'Lower, tracking, sensor', ['lowerRate', 'upperTrackRate', 'upperSensorRate'],
           `<table><tbody>${one('lowerRate')}${one('upperTrackRate', pu.track)}${one('upperSensorRate', pu.rr)}</tbody></table>`)
         + sec('detect', 'Detection', `${d.leads.A ? 'AHR, ' : ''}VHR${d.leads.A ? ', mode switch' : ''}`, ['ahrRate', 'vhrRate', 'modeSwitch', 'modeSwitchRate'],
@@ -683,8 +712,8 @@
         // (the author, 2026-12-16: start from the programmed output and mode; the rate stays above the patient's own)
         const modes = testOpts('thr', 'mode', ch), pm = String((Ld && Ld.set && Ld.set.mode) || d.cfg.mode || '').replace(/R$/, '').replace(/R-/, '-');
         const tm = modes.includes(pm) ? pm : /^(DDD|DDI|VDD|AAI-DDD)$/.test(pm) && modes.includes('DDD') ? 'DDD' : modes[0];
-        const vs = TEST.thr.volts, cur = ch === 'A' ? V.aVolts : V.vVolts, v0 = vs.includes(cur) ? cur : vs.reduce((a, b) => (Math.abs(b - cur) < Math.abs(a - cur) ? b : a), vs[0]);
-        Object.assign(cfg, { mode: tm, rate: 90, volts: v0, pw: ch === 'A' ? V.aPw : V.vPw, step: 0.25, beats: 3, av: ch === 'V' ? 100 : 200 });
+        const vs = TEST.thr.volts, cur = ch === 'A' ? V.aVolts : ch === 'L' ? V.lvVolts : V.vVolts, v0 = vs.includes(cur) ? cur : vs.reduce((a, b) => (Math.abs(b - cur) < Math.abs(a - cur) ? b : a), vs[0]);
+        Object.assign(cfg, { mode: tm, rate: 90, volts: v0, pw: ch === 'A' ? V.aPw : ch === 'L' ? V.lvPw : V.vPw, step: 0.25, beats: 3, av: ch === 'A' ? 200 : 100 });
       } else if (kind === 'sense') Object.assign(cfg, { mode: d.leads.A ? 'DDD' : 'VVI', rate: 30, av: 300 });
       st.test = { kind, phase: kind === 'imp' ? 'run' : 'setup', cfg, t0: tDev };
       st.sub = { k: 'test' };
@@ -693,12 +722,13 @@
     function testOpts(kind, k, ch, c) {
       const d = dev();
       if (kind === 'thr' && k === 'volts' && c && c.step === 0.1) return TEST.thr.volts.filter((v) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9);   // (a 0.1 V step starts from a whole half volt)
-      if (k === 'ch') return Object.keys(d.leads);
+      if (k === 'ch') return Object.keys(d.leads);   // (a CRT-P: the LV too)
       const o = TEST[kind][k];
       if (k === 'mode') return kind === 'sense' ? o[d.leads.A ? 'dual' : 'single'] : o[ch].filter((m) => d.leads.A || !/^(D|A)/.test(m));
       return o;
     }
-    const testChs = () => Object.keys(dev().leads);
+    const testChs = () => { const c = Object.keys(dev().leads); return st.test && st.test.kind === 'sense' ? sensed(c) : c; };
+    const OUT = { A: 'aOutput', V: 'vOutput', L: 'lvOutput' };
     function startTest() {
       const T = st.test, c = T.cfg, d = dev(), cur0 = (L() && L().set) || d.cfg;
       T.phase = 'run'; T.t0 = tDev; T.amps = { A: [], V: [] }; T.n = 0; T.pulses = []; T.pv = new Map();
@@ -706,10 +736,12 @@
       const t = { mode: c.mode, lowerRate: c.rate, modeSwitch: false };
       if (T.kind === 'thr') {
         T.volts = c.volts;
-        t[c.ch === 'A' ? 'aOutput' : 'vOutput'] = { volts: c.volts, pw: c.pw };
+        t[OUT[c.ch]] = { volts: c.volts, pw: c.pw };
         if (c.mode === 'DDD') { t.pav = c.av; t.sav = c.av; }
-        // (the other chamber's output kept; its polarity and the rest programmed)
-        if (c.ch === 'A') t.vOutput = { ...cur0.vOutput }; else t.aOutput = { ...cur0.aOutput };
+        // (the other chambers' outputs kept; their polarity and the rest programmed)
+        for (const o of ['A', 'V', 'L']) if (o !== c.ch && cur0[OUT[o]]) t[OUT[o]] = { ...cur0[OUT[o]] };
+        // (a CRT-P: one ventricle paced during a ventricular threshold test, so each lead's capture shows on its own)
+        if (cur0.lvLead && c.ch !== 'A') { t.crtPace = c.ch === 'L' ? 'LV' : 'RV'; t.vvDelay = 0; }
       } else {
         if (c.mode === 'DDD') { t.pav = c.av; t.sav = c.av; }
         // (the sensing test measures the waves however small: the device senses at its most sensitive meanwhile)
@@ -720,8 +752,8 @@
     // a lead's pacing impedance now: a broken ring conductor (lead.ringFx, the Device clinic) reads very high when pacing
     // bipolar, normal unipolar (tip to can)
     function impNow(d, ch) {
-      const Ld = d.leads[LEADKEY[ch]], s = (L() && L().set) || d.cfg || {}, pol = ch === 'A' ? s.aPacePolarity || s.aPolarity : s.vPacePolarity || s.vPolarity;
-      return Ld.ringFx && pol !== 'unipolar' ? Ld.ringFx.imp || 3000 : Ld.impedance;
+      const Ld = d.leads[LEADKEY[ch]], s = (L() && L().set) || d.cfg || {}, pol = ch === 'A' ? s.aPacePolarity || s.aPolarity : ch === 'L' ? 'bipolar' : s.vPacePolarity || s.vPolarity;
+      return Ld.ringFx && pol !== 'unipolar' ? Ld.ringFx.imp || 3000 : impOf(ch, Ld);
     }
     function testStep(d) {
       const T = st.test, c = T.cfg, chs = testChs();
@@ -756,7 +788,7 @@
         if (T.n % c.beats === 0) {
           const nv = Math.round((T.volts - c.step) * 100) / 100;
           if (nv < 0.1 - 1e-9) { finishTest({ [c.ch]: { v: null, why: `Capture was kept down to ${T.volts.toFixed(2)} V: the threshold is below that.`, low: T.volts } }); return; }
-          T.volts = nv; T.temp[c.ch === 'A' ? 'aOutput' : 'vOutput'] = { volts: nv, pw: c.pw }; setTemp(T.temp); render();
+          T.volts = nv; T.temp[OUT[c.ch]] = { volts: nv, pw: c.pw }; setTemp(T.temp); render();
         }
       }
     }
@@ -914,12 +946,12 @@
       line(`${d.name} pacemaker · ${new Date().toLocaleString()}`, '400 22px sans-serif', '#56636f', 50);
       line('Device', '700 26px sans-serif', '#c2304f', 38);
       kv('Mode', V.mode + (Ld && Ld.adm ? ` (in ${Ld.adm.sub})` : '')); kv('Rates', `${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min`); kv('Battery', `${batt().eri ? 'ERI (elective replacement)' : batt().years + ' years'}, ${batt().volts.toFixed(2)} V`);
-      kv('Pacing', chs.map((ch) => `${ch === 'A' ? 'A' : 'RV'} ${ch === 'A' ? Math.round(c.AP / Math.max(1, c.AP + c.AS) * 100) : Math.round(c.VP / Math.max(1, c.VP + c.VS) * 100)}%`).join('   '));
+      kv('Pacing', chs.map((ch) => `${SHORT[ch]} ${ch === 'A' ? Math.round(c.AP / Math.max(1, c.AP + c.AS) * 100) : Math.round(c.VP / Math.max(1, c.VP + c.VS) * 100)}%`).join('   '));
       if (d.leads.A) kv('AF burden (mode switch)', `${Ld ? (Ld.burden * 100).toFixed(1) : '0.0'}%`);
       y += 10; line('Leads', '700 26px sans-serif', '#c2304f', 38);
       for (const ch of chs) {
         const m = measured(ch), t = (v, today) => today ? v : v + ` (${lastLbl()})`;
-        kv(`${CHN[ch]}: sensing`, t(`${ch === 'A' ? 'P' : 'R'} ${(m.sense !== null ? m.sense : m.lastSense).toFixed(1)} mV`, m.sense !== null));
+        if (ch !== 'L') kv(`${CHN[ch]}: sensing`, t(`${ch === 'A' ? 'P' : 'R'} ${(m.sense !== null ? m.sense : m.lastSense).toFixed(1)} mV`, m.sense !== null));
         kv(`${CHN[ch]}: impedance`, t(`${Math.round(m.imp !== null ? m.imp : m.lastImp)} Ω`, m.imp !== null));
         kv(`${CHN[ch]}: threshold`, t(`${(m.thr !== null ? m.thr : m.lastThr).toFixed(2)} V @ ${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms`, m.thr !== null));
       }
@@ -930,7 +962,7 @@
       if (!ch.length) line('None', '400 23px sans-serif', '#56636f', 34);
       for (const k of ch) kv(DEF[k][0], `${fmt(S0[k], DEF[k][1])} → ${fmt(V[k], DEF[k][1])} ${DEF[k][1]}`);
       y += 10; line('Programmed settings', '700 26px sans-serif', '#c2304f', 38);
-      const keys = ['mode', 'lowerRate'].concat(u.track ? ['upperTrackRate'] : [], u.rr ? ['upperSensorRate'] : [], u.aPace && d.leads.A ? ['aVolts', 'aPw'] : [], u.vPace ? ['vVolts', 'vPw'] : [], u.aSense && d.leads.A ? ['aSens'] : [], u.vSense ? ['vSens'] : [], u.dual && u.m !== 'VDD' ? ['pav'] : [], u.track ? ['sav'] : [], u.dual && u.aSense ? ['pvarp'] : [], u.vSense ? ['vrp'] : []);
+      const keys = ['mode', 'lowerRate'].concat(u.track ? ['upperTrackRate'] : [], u.rr ? ['upperSensorRate'] : [], u.aPace && d.leads.A ? ['aVolts', 'aPw'] : [], u.vPace ? ['vVolts', 'vPw'] : [], u.aSense && d.leads.A ? ['aSens'] : [], u.vSense ? ['vSens'] : [], u.dual && u.m !== 'VDD' ? ['pav'] : [], u.track ? ['sav'] : [], u.dual && u.aSense ? ['pvarp'] : [], u.vSense ? ['vrp'] : [], V.lvVolts != null ? ['crtPace', 'lvVolts', 'lvPw', 'lvPacePolarity', 'vvDelay'] : []);
       for (const k of keys) { if (y > 1700) break; kv(DEF[k][0], `${fmt(V[k], DEF[k][1])} ${DEF[k][1]}`); }
       if (picked.length) {
         y = Math.max(y, 1754) + 10; line('Episode EGMs', '700 26px sans-serif', '#c2304f', 38);
