@@ -1111,6 +1111,10 @@
         rvApex: { tip: rvApex, ring: ring(rvApex, tv, LAB.RV), chamber: 'ventricle', name: 'RV apex' },
         rvSeptum: { tip: rvSeptum, ring: ring(rvSeptum, tv, LAB.RV), chamber: 'ventricle', name: 'RV septum' },
       };
+      // (the Device clinic, claude/pacemaker round 45: an RV lead screwed through the septum, its tip on the LV side: the LV
+      // endocardial cell nearest the RV septal site; the ring stays in the RV. Not offered in the simulator's lead lists)
+      { const q = A.p(rvSeptum), lvSep = A.nearest(q, (c) => A.label[c] === LAB.LV && (A.endo[c] & (1 << LAB.LV)) && this.kind[c] === KIND.VENT);
+        this._leadSites.lvSeptum = { tip: lvSep, ring: rvSeptum, chamber: 'ventricle', name: 'LV septum (through the septum)' }; }
       // CRT (the author, 2026-12-17): the LV lead in a coronary-sinus branch, on the LV epicardium. Rotational UVC (phi):
       // anterior interventricular groove ~1.7 (the LAD), the lateral wall ±π, the posterior (inferior) groove ~−1.7; zuvc
       // apex 0 → base 1. The veins: anterior (anterior interventricular vein), anterolateral, lateral, posterolateral, and

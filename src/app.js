@@ -4712,7 +4712,7 @@ body.only .chips { margin-top: 0; }
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
-    if (window.ECGProgrammer && (INAPP || /(^|[?&])(prog|clinic)\b/.test(location.search.slice(1)))) {
+    if (window.ECGProgrammer && (INAPP || /(^|[?&])(prog|clinic)\b/.test(location.search.slice(1)) || /(^|\.)githack\.com$/.test(location.hostname))) {   // (and on the branch previews)
       PG = window.ECGProgrammer({
         device: () => ui.device && { type: ui.device.type, name: DEV_TYPES[ui.device.type].name, leads: ui.device.leads, cfg: { ...JSON.parse(JSON.stringify(window.ECGDevice.NOMINAL)), ...devCfg(ui.device) } },
         program: programDevice, rev: () => ui.devRev,

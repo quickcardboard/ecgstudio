@@ -47,5 +47,45 @@ for (const run of RUNS) {
   (out[run.kind] = out[run.kind] || []).push(run.nos ? { ahr: cut(ahr) } : { ahr: cut(ahr), ms: cut(ms) });
   console.log(run.kind, 'seed', run.seed, 'AHR at', ahr, 'ms, mode switch at', ms, 'ms;', mk.filter((m) => m.t > (ms || ahr)).slice(0, 12).map((m) => m.code).join(' '));
 }
+// (the author, 2026-12-17) more kinds, each the window of its own episode type:
+// svt: a short atrial tachycardia (about 190/min for ~2.3 s, AV conduction intact): an AHR too short for a mode switch;
+// nsvt: a run of ventricular tachycardia (~180/min, ~3.5 s) in sinus rhythm: a true VHR;
+// myo: myopotential noise on unipolar RV sensing in complete heart block: a false VHR (noise sensed as fast R waves);
+// ffr: far-field R waves sensed on the atrial lead (short PVAB, sensitive atrial channel) at a sinus rate of ~100 in complete
+// heart block: each P counted twice, a false AHR and mode switch;
+// afx: make-break noise from a broken atrial ring conductor (bipolar atrial sensing) in complete heart block: a false AHR.
+const EXTRA = [
+  { kind: 'svt', seed: 3, rate: 64 }, { kind: 'svt', seed: 11, rate: 70 }, { kind: 'svt', seed: 23, rate: 60 },
+  { kind: 'nsvt', seed: 5, rate: 70 }, { kind: 'nsvt', seed: 17, rate: 64 }, { kind: 'nsvt', seed: 31, rate: 76 },
+  { kind: 'myo', seed: 5, rate: 72, chb: true }, { kind: 'myo', seed: 17, rate: 66, chb: true }, { kind: 'myo', seed: 31, rate: 78, chb: true },
+  { kind: 'ffr', seed: 5, rate: 100, chb: true }, { kind: 'ffr', seed: 17, rate: 96, chb: true }, { kind: 'ffr', seed: 31, rate: 104, chb: true },
+  { kind: 'afx', seed: 5, rate: 72, chb: true }, { kind: 'afx', seed: 17, rate: 66, chb: true }, { kind: 'afx', seed: 31, rate: 78, chb: true },
+];
+for (const run of EXTRA) {
+  const S = new LH.Sim(M, { seed: run.seed }); S.setRate(run.rate);
+  if (run.chb) { S.setBlock('AVN', 'complete'); S.setEscapeRates({ junctional: 40, ventricular: 30 }); }
+  const extra = run.kind === 'myo' ? { vPolarity: 'unipolar' } : run.kind === 'ffr' ? { aSens: 0.3, pvab: 60 } : {};
+  S.run(400); S.setDevice({ ...DEV, ...extra }); S.run(2600);
+  const t0 = S.t, n = 9000, rec = { A: new Float32Array(n), V: new Float32Array(n), II: new Float32Array(n) };
+  let i = 0;
+  S.onSample((t, v) => { if (i < n && t >= t0) { const d = S.device; rec.A[i] = d.egm.A.shown; rec.V[i] = d.egm.V.shown; rec.II[i] = v[II]; i++; } });
+  S.run(3000);
+  if (run.kind === 'svt') { S.setRate(190); S.startArrhythmia('ectopic'); S.run(2300); S.stopArrhythmia(); S.setRate(run.rate); }
+  else if (run.kind === 'nsvt') { S.startArrhythmia('vt', { cell: M.leadSites().rvSeptum.tip, cl: 330 + run.seed }); S.run(3500); S.stopArrhythmia(); }
+  else if (run.kind === 'afx') S.device.leads.atrium.ringFx = { imp: 3000, every: 4000, len: 1800 };
+  else S.device.leads.ventricle.myo = { every: 4000, len: 2600 };   // (the noise from here on)
+  S.run(n - S.t + t0 + 50);
+  const mk = S.device.markers.filter((m) => m.t >= t0 && m.t < t0 + n).map((m) => ({ t: m.t - t0, code: m.code }));
+  const at = run.kind === 'svt' || run.kind === 'afx' || run.kind === 'ffr', ch = at ? ['AS', 'AR'] : ['VS', 'VR'], k0 = at ? 5 : 8, lim = 60000 / (at ? 170 : 160);
+  const ev = mk.filter((m) => ch.includes(m.code)); let on = null;
+  for (let k = k0; k < ev.length && on === null; k++) if ((ev[k].t - ev[k - k0].t) / k0 < lim) on = ev[k - k0].t;
+  if (on === null || (run.kind === 'svt' && mk.some((m) => m.code === 'MS'))) { console.log(run.kind, run.seed, on === null ? 'no episode' : 'mode switched', '— skipped'); continue; }
+  const win = (on) => { const a = Math.max(0, on - 2000), b = Math.min(n, a + 6000);
+    return { A: b64(rec.A.slice(a, b)), V: b64(rec.V.slice(a, b)), II4: b64(rec.II.slice(a, b).filter((x, q) => q % 4 === 0)), m: mk.filter((m) => m.t >= a && m.t < b).map((m) => [m.t - a, m.code]), n: b - a }; };
+  const c = win(on), msAt = (mk.find((m) => m.code === 'MS') || {}).t;
+  // (afx: the noise also switches modes, a false mode switch episode: its own window)
+  (out[run.kind] = out[run.kind] || []).push(!at ? { vhr: c } : (run.kind === 'afx' || run.kind === 'ffr') && msAt !== undefined ? { ahr: c, ms: win(msAt) } : { ahr: c });
+  console.log(run.kind, 'seed', run.seed, 'episode at', on, mk.filter((m) => m.t >= on).slice(0, 14).map((m) => m.code).join(' '));
+}
 fs.writeFileSync(R + 'src/clinic_episodes.json', JSON.stringify(out));
 console.log('src/clinic_episodes.json', Math.round(fs.statSync(R + 'src/clinic_episodes.json').size / 1024), 'KB');

@@ -5551,6 +5551,63 @@ complete), bundle branch (none, LBBB, RBBB), heart failure, and steppers for the
 ventricular escape rates. Applied live (`A.learn` rhythm/block/escape, `setHeartFailure`); the case's answer key is
 unchanged. Checked: complete block, escape −5, AF (the device mode-switched), LBBB, heart failure on a routine case.
 
+## claude/pacemaker round 45: test fixes, episodes, ten new clinic cases (2026-12-17)
+
+The author's review of round 44.
+
+- **Simulator link.** The programmer is enabled on raw.githack previews too (`src/app.js`), so a device implanted in the
+  simulator can be interrogated from a preview link.
+- **Diagnostics.** The live "today" histogram boxes are gone (not needed for the diagnosis).
+- **Episodes during tests.** No episode starts inside a test window or while a test runs. Only episodes stored before the
+  visit are graded (`results()`: `!!e.strip && !!e.past`).
+- **No overlap.** AMS, AHR and VHR are one event, one episode. There is no AHR during a mode switch, and no VHR during a
+  mode switch or an AHR. A mode switch takes over the AHR episode it grew from, and drops a VHR that started within 10 s.
+  `diagFor` stores each AF run once: `ms` when it is at least 8 s long (with mode switch on), `ahr` otherwise.
+- **Threshold test.** The step is fixed at 0.25 V. A polarity setting has been added: bipolar or unipolar for A/RV, and the
+  eight vectors for the LV. It defaults to the programmed value; the run caption and the Summary cell show it.
+- **Sensing test.** A polarity setting for each sensed chamber.
+- **Episode EGMs** (`tools/clinic_episodes.js`, json now 1.27 MB). New kinds, each recorded on the app's heart with
+  `src/device.js`:
+  - `svt`: atrial tachycardia at about 190/min for 2.3 s, conducted (AHR);
+  - `nsvt`: VT from the RV septum, about 3.5 s (true VHR);
+  - `myo`: myopotential noise on unipolar RV sensing (false VHR);
+  - `afx`: atrial ring-conductor fracture noise (false AHR and mode switch, both windows);
+  - `ffr`: far-field R on the atrial lead, with PVAB 60 ms and atrial sensitivity 0.3 mV at a sinus rate of about 100
+    (AS VP AR, false AHR and mode switch).
+  - `ringFx.len` sets the noise burst length (default 140 ms).
+- **Engine.** New lead site `lvSeptum`: an RV lead screwed through the septum, its tip on the LV endocardium nearest
+  `rvSeptum`. It is not in the simulator's lead lists. Paced QRS on the app's heart, mV R/S:
+
+  | Pacing site | V1 | V2 | QRS |
+  |---|---|---|---|
+  | RV septum | 0.0/1.0 (negative) | 0.1/1.5 | 144 ms |
+  | LV septum | 0.6/0.3 (positive) | | 140 ms |
+
+- **New cases** (`src/clinic.js`, each with findings, steps, a goal, a truth and the patient's own words). A `std()` helper
+  supplies the normal leads and outputs.
+  - `vUnder`: own conduction, small R (1.6–2.4 mV) with RV sensitivity 2.8–4 mV. VP falls after every own QRS (checked in
+    the browser). Goal: RV sensitivity at R/2 or below.
+  - `aFx`: atrial ring fracture. Bipolar atrial impedance 2.4–3.8 kΩ; the noise is sensed, so about half the episodes are
+    false mode switches and the rest false AHR. Goal: atrial pacing and sensing unipolar. Turning mode switch off with
+    sensing still bipolar is graded harm (the noise is tracked).
+  - `perf`: RV lead through the septum (`lvSeptum`). Paced QRS positive in V1; a transient visual loss. Steps: echo and
+    revise (anticoagulation neutral).
+  - `vDislodge`: RV lead back in the RA (`raLowSeptal`). It captures the atrium only; ventricular rate 44/min (escape).
+    Steps: CXR and revise.
+  - `swap`: leads swapped at a generator replacement (`{A: 'rvApex', V: 'ra'}`). Goal: AAI (VVI through the atrial
+    port). VVI/VDD/VOO are graded harm.
+  - `chrono`: sick sinus without rate response; the walk peaks at 63/min. Goal: an R mode with max sensor rate 100 or
+    more.
+  - `svt`: tachy-brady with 6–24 short AHR runs (EGM `svt`). Nothing to change; no anticoagulation.
+  - `ffr`: far-field R oversensing, with PVAB 60–80 ms and atrial sensitivity 0.25–0.3 mV.
+    - Stored: 15–60 false mode switches.
+    - Walk: 18 mode switches in 40 s, and the pulse stops at 83/min.
+    - Goal: PVAB 120 ms or more, or atrial sensitivity 0.5–1.0 mV. Turning mode switch off is wrong.
+  - `nsvt`: 2–7 VHR episodes of NSVT, after an old MI. Step: tell the cardiologist (LV function, ICD).
+  - `raThr` renamed "Rising atrial threshold".
+  - `myo` stores 4–12 false VHR episodes (EGM `myo`).
+- Checks: parse ok; devicecheck 16/16. Each new case was run in the browser: markers and episodes as planned.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

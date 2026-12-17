@@ -50,6 +50,14 @@
     aDislodge: 'Atrial lead dislodged into the ventricle',
     haematoma: 'Pocket haematoma',
     pocketInf: 'Device pocket infection',
+    vUnder: 'Ventricular undersensing',
+    aFracture: 'Atrial lead conductor fracture',
+    perf: 'RV lead through the septum into the LV',
+    vDislodge: 'RV lead dislodged',
+    swap: 'Atrial and RV leads swapped at the header',
+    svt: 'Short runs of atrial tachycardia',
+    nsvt: 'Non-sustained ventricular tachycardia',
+    ffr: 'Far-field R-wave oversensing (false mode switches)',
   };
   const STEPS = {
     fu12: 'Routine follow-up in 12 months',
@@ -63,6 +71,8 @@
     holter: 'Holter monitor',
     woundRv: 'Review the wound in 1–2 weeks',
     referInf: 'Refer urgently to the implanting centre',
+    reconnect: 'Refer to reconnect the leads at the header',
+    referVT: 'Tell the cardiologist about the VT (LV function, ICD)',
   };
 
   // ------------------------------------------------------------------ the cases (level 1). make(r): one variation.
@@ -82,6 +92,11 @@
   // the device's memory since the last visit (step 2, the author 2026-12-16): pacing counters, rate histograms (paced and
   // sensed), AF burden and the stored episodes, as the device would have counted them. o: { days, lower, sinus: [lo, hi]
   // (the patient's own atrial rates), aPaced, vPaced (fractions outside AF), af: { n, chb, long } (episodes) }
+  // (the usual normal leads and outputs of a patient, for the newer cases)
+  function std(r, months) {
+    const thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25);
+    return { bat: battery(r, months), thrA, thrV, out: { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA: step(r, 420, 640, 10), impV: step(r, 480, 800, 10) };
+  }
   const HBIN = (x) => Math.max(0, Math.min(17, Math.floor((x - 30) / 10)));
   function diagFor(r, o) {
     const z = () => new Array(18).fill(0), H = { A: { p: z(), s: z() }, V: { p: z(), s: z() } }, lr = o.lower || 60, DAY = 86400000;
@@ -91,12 +106,23 @@
       const base = step(r, 0, 3, 1), kind = o.af.kind || (o.af.chb ? 'af-chb' : 'af-av');
       for (let i = 0; i < o.af.n; i++) {
         const len = i === 0 ? step(r, o.af.long[0], o.af.long[1], 60) * 1000 : step(r, 20, 1800, 10) * 1000, ago = step(r, 1, Math.max(2, o.days - 1), 1), max = step(r, 300, 420, 5);
-        eps.push({ type: 'ahr', ago, len, max, clip: { kind, base } });
-        if (len >= 8000 && !o.af.noMs) eps.push({ type: 'ms', ago, len: Math.max(1000, len - step(r, 3, 6, 1) * 1000), max, clip: { kind, base } });
+        // (one event, one episode, the author 2026-12-17: an AF run long enough to switch modes is a mode-switch episode,
+        // a shorter one (or with mode switch off) an AHR episode; they do not overlap)
+        eps.push({ type: len >= 8000 && !o.af.noMs ? 'ms' : 'ahr', af: true, ago, len, max, clip: { kind, base } });
       }
-      eps.sort((a, b) => b.ago - a.ago);
     }
-    const afMs = eps.filter((e) => e.type === 'ahr').reduce((a, e) => a + e.len, 0), burden = o.af && o.af.perm ? 1 : Math.min(0.5, afMs / (o.days * DAY));
+    // short atrial tachycardia runs (AHR, too short to switch modes; o.svt: { n }) and high ventricular rate episodes
+    // (o.vhr: { n, kind: 'nsvt' a run of VT, 'myo' muscle noise sensed as fast R waves })
+    if (o.svt) { const base = step(r, 0, 3, 1); for (let i = 0; i < o.svt.n; i++) eps.push({ type: 'ahr', ago: step(r, 1, Math.max(2, o.days - 1), 1), len: step(r, 2, 9, 1) * 1000, max: step(r, 176, 214, 2), clip: { kind: 'svt', base } }); }
+    if (o.vhr) { const base = step(r, 0, 3, 1), myo = o.vhr.kind === 'myo'; for (let i = 0; i < o.vhr.n; i++) eps.push({ type: 'vhr', ago: step(r, 1, Math.max(2, o.days - 1), 1), len: step(r, myo ? 1 : 3, myo ? 4 : 12, 1) * 1000, max: myo ? step(r, 300, 480, 10) : step(r, 164, 200, 2), clip: { kind: o.vhr.kind, base } }); }
+    // (o.noiseA: { n }: make-break noise from a broken atrial conductor sensed as a fast atrial rate, false AHR episodes)
+    // (the author, 2026-12-17: the noise also switches modes: about half are false mode switch episodes, lasting until the
+    // noise stops)
+    if (o.noiseA) { const base = step(r, 0, 3, 1); for (let i = 0; i < o.noiseA.n; i++) { const ms = r() < 0.5; eps.push({ type: ms ? 'ms' : 'ahr', ago: step(r, 1, Math.max(2, o.days - 1), 1), len: ms ? step(r, 6, 60, 1) * 1000 : step(r, 1, 3, 1) * 1000, max: step(r, 340, 520, 10), clip: { kind: 'afx', base } }); } }
+    // (o.ffr: { n }: far-field R waves counted as P waves on exertion: false mode switch episodes, at twice the sinus rate)
+    if (o.ffr) { const base = step(r, 0, 3, 1); for (let i = 0; i < o.ffr.n; i++) eps.push({ type: 'ms', ago: step(r, 1, Math.max(2, o.days - 1), 1), len: step(r, 20, 600, 10) * 1000, max: step(r, 180, 236, 2), clip: { kind: 'ffr', base } }); }
+    eps.sort((a, b) => b.ago - a.ago);
+    const afMs = eps.filter((e) => e.af).reduce((a, e) => a + e.len, 0), burden = o.af && o.af.perm ? 1 : Math.min(0.5, afMs / (o.days * DAY));
     const add = (h, x, w) => { h[HBIN(x)] += w; };
     const tAP = o.aPaced * (1 - burden), tS = (1 - o.aPaced) * (1 - burden), [lo, hi] = o.sinus, k = [];
     for (let x = lo; x <= hi; x += 2) k.push([x, Math.exp(-Math.pow((x - (lo + (hi - lo) * 0.35)) / ((hi - lo) * 0.35), 2))]);
@@ -210,7 +236,7 @@
       make(r) {
         const months = step(r, 14, 72, 1), bat = battery(r, months), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
         const diag = diagFor(r, { days: step(r, 340, 390, 1), sinus: [56, 116], aPaced: step(r, 0.04, 0.15, 0.01), vPaced: 0.998, af: { n: step(r, 4, 9, 1), chb: true, long: [3 * 3600, 16 * 3600] } });
-        const ahr = diag.eps.filter((e) => e.type === 'ahr'), longest = Math.max(...ahr.map((e) => e.len));
+        const ahr = diag.eps.filter((e) => e.af), longest = Math.max(...ahr.map((e) => e.len));
         return {
           patient: { indication: 'Complete heart block', months, reason: 'Routine yearly check. Some palpitations in the last few months.' },
           heart: { rate: step(r, 62, 78, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 48, 2), v: 30 } },
@@ -218,7 +244,7 @@
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
             history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) }, diag } },
           findings: { ok: ['ahre'] }, steps: { ok: ['anticoag'], neutral: ['fu12', 'fu3', 'remote', 'holter'] },
-          truth: `Device-detected atrial fibrillation: ${ahr.length} atrial high-rate episodes since the last visit, the longest ${Math.round(longest / 3600000 * 10) / 10} h, AF burden ${diag.burden}%. The stored EGMs show AF (fast irregular atrial signals), and mode switch kept the ventricles from tracking it. Episodes lasting hours carry a stroke risk: tell the cardiologist so anticoagulation can be weighed (CHA₂DS₂-VASc). Nothing needed reprogramming.`,
+          truth: `Device-detected atrial fibrillation: ${ahr.length} AF episodes since the last visit (high atrial rate, and mode switch for the longer ones), the longest ${Math.round(longest / 3600000 * 10) / 10} h, AF burden ${diag.burden}%. The stored EGMs show AF (fast irregular atrial signals), and mode switch kept the ventricles from tracking it. Episodes lasting hours carry a stroke risk: tell the cardiologist so anticoagulation can be weighed (CHA₂DS₂-VASc). Nothing needed reprogramming.`,
           goal: (f) => {
             const g = goalAvBlock(f); if (!g.ok) return g;
             return f.modeSwitch === false ? { ok: false, harm: true, why: 'Mode switch was turned off: in AF the device would pace the ventricles fast, tracking the atria.' } : { ok: true, why: 'Mode switch left on: in AF the device stops tracking the atria.' };
@@ -293,7 +319,7 @@
       },
     },
     {
-      id: 'raThr', level: 1, name: 'Atrial loss of capture',
+      id: 'raThr', level: 1, name: 'Rising atrial threshold',
       make(r) {
         const months = step(r, 6, 30, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
         const aOut = step(r, 1.5, 2.25, 0.25), thrA = Math.round((aOut + step(r, 0.25, 0.75, 0.25)) * 100) / 100, last = step(r, 0.75, 1.25, 0.25), out = { v: outFor(r, 'V', thrV) };
@@ -468,9 +494,9 @@
           set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, vPolarity: 'unipolar', vPacePolarity: 'bipolar', aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV, myo: { every: step(r, 6000, 9000, 500), len: step(r, 700, 1000, 100) } } },
             history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
-              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [56, 116], aPaced: step(r, 0.03, 0.12, 0.01), vPaced: 0.98 }) } },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [56, 116], aPaced: step(r, 0.03, 0.12, 0.01), vPaced: 0.98, vhr: { n: step(r, 4, 12, 1), kind: 'myo' } }) } },
           findings: { ok: ['myo'] }, steps: { ok: ['fu12'], neutral: ['remote', 'fu3'] },
-          truth: 'Myopotential oversensing: with unipolar sensing (tip to can) the RV channel also picks up the pectoral muscle under the pacemaker. Each time the arm was used, bursts of muscle noise were sensed as R waves and held back ventricular pacing (pauses until the escape rhythm). The lead itself is fine: program the RV sensing back to bipolar (tip to ring, which does not see the muscle).',
+          truth: 'Myopotential oversensing: with unipolar sensing (tip to can) the RV channel also picks up the pectoral muscle under the pacemaker. Each time the arm was used, bursts of muscle noise were sensed as R waves and held back ventricular pacing (pauses until the escape rhythm). The stored high ventricular rate episodes are this noise, not a tachycardia: their EGMs show fine, irregular high-frequency signals on the RV channel with the paced or escape QRS marching through unchanged. The lead itself is fine: program the RV sensing back to bipolar (tip to ring, which does not see the muscle).',
           goal: (f) => {
             const g = goalAvBlock(f); if (!g.ok) return g;
             return f.vPolarity !== 'unipolar' ? { ok: true, why: 'RV sensing bipolar: the muscle noise is no longer sensed.' } : f.vSens >= 5.6 ? { ok: false, why: `RV sensing left unipolar at ${f.vSens} mV: less noise sensed, but bipolar sensing is the fix.` } : { ok: false, why: 'RV sensing left unipolar: the muscle noise is still sensed.' };
@@ -528,6 +554,212 @@
           findings: { ok: ['pocketInf'], neutral: ['normal'] }, steps: { ok: ['referInf'], neutral: ['remote'] },
           truth: 'A device pocket infection. It does not clear with antibiotics alone: the whole system (generator and leads) usually has to be removed and a new one implanted later. Refer urgently to the implanting centre the same day (blood cultures before any antibiotics); do not aspirate the pocket. The device and leads still worked normally: nothing to reprogram.',
           goal: (f) => goalAvBlock(f),
+        };
+      },
+    },
+    // ---- round 45 (the author, 2026-12-17: more scenarios)
+    {
+      id: 'vUnder', level: 1, name: 'Ventricular undersensing',
+      make(r) {
+        const months = step(r, 18, 84, 1), q = std(r, months);
+        // (the R wave as the device measures it, about 12 mV at the RV apex at a gain of 1: a small one after years of scar)
+        const R = step(r, 1.6, 2.4, 0.1), vSens = pick(r, [2.8, 3.5, 4.0].filter((x) => x > R * 1.15));
+        return {
+          patient: { indication: 'Sick sinus syndrome (symptomatic sinus bradycardia)', months, reason: 'Routine check. Feels well; the remote report showed a lot of RV pacing.' },
+          heart: { rate: step(r, 48, 56, 2), blocks: {}, esc: null, pvcEvery: [8000, 14000] },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, pav: 250, sav: 220, pvarp: 300, vSens, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV, gain: R / 12 } },
+            history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) }, amp: { V: R, V0: step(r, 8, 12, 0.5) },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [48, 100], aPaced: step(r, 0.7, 0.85, 0.01), vPaced: step(r, 0.88, 0.97, 0.01) }) } },
+          findings: { ok: ['vUnder'], neutral: ['rvPace'] }, steps: { ok: ['fu12'], neutral: ['fu3', 'remote'] },
+          truth: `The R waves are small (about ${R.toFixed(1)} mV) and the RV sensitivity was ${vSens} mV, so the patient's own conducted QRS (and the ectopic beats) were not sensed: the device paced the RV at the end of every AV delay, on top of or just after the own QRS (counted as RV pacing, though most pulses fell in the refractory ventricle; a pulse after an ectopic beat can land on its T wave). Set the RV sensitivity to half the R wave or below (here ${R / 2 >= 0.9 ? '0.9' : '0.6'} mV or more sensitive).`,
+          goal: (f) => {
+            const m = baseMode(f.mode);
+            if (/^(VOO|DOO)$/.test(m)) return { ok: false, harm: true, why: `${f.mode} paces without sensing: pulses can fall on the T wave.` };
+            if (/^(AAI|AOO)$/.test(m)) return { ok: false, why: `${f.mode} stops RV pacing but leaves no backup for AV block; the RV sensitivity is the fix.` };
+            return f.vSens <= R / 2 + 0.01 ? { ok: true, why: `RV sensitivity ${f.vSens} mV: an R wave of about ${R.toFixed(1)} mV is sensed with a 2× margin.` } : f.vSens < R ? { ok: false, why: `RV sensitivity ${f.vSens} mV senses a ${R.toFixed(1)} mV R wave, but with less than a 2× margin.` } : { ok: false, why: `RV sensitivity left at ${f.vSens} mV: the ${R.toFixed(1)} mV R waves are still not sensed.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'aFx', level: 1, name: 'Atrial lead fracture',
+      make(r) {
+        const months = step(r, 30, 96, 1), q = std(r, months), fx = step(r, 2400, 3800, 100), n = step(r, 8, 30, 1);
+        return {
+          patient: { indication: 'Complete heart block', months, reason: 'Irregular, fluttery heartbeat for a few weeks, worse when reaching up or coughing. Remote alerts for atrial high-rate episodes.' },
+          heart: { rate: step(r, 64, 78, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 40, 46, 2), v: 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, modeSwitch: true, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA, ringFx: { imp: fx, every: step(r, 3000, 4500, 100) } }, ventricle: { threshold: q.thrV, impedance: q.impV } },
+            history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 170, 380, 1), sinus: [56, 112], aPaced: step(r, 0.04, 0.15, 0.01), vPaced: 0.998, noiseA: { n } }) } },
+          findings: { ok: ['aFracture'], neutral: ['ahre'] }, steps: { ok: ['revise'], neutral: ['cxr', 'fu3', 'remote'] },
+          truth: `The atrial lead's ring conductor is broken: the bipolar atrial pacing impedance jumped to about ${fx} Ω (it was ${q.impA} Ω) and about half the bipolar atrial pulses were lost. Make-break noise on the bipolar atrial channel was sensed as a very fast atrial rate: the ${n} stored "atrial high-rate" episodes are this noise (short bursts of sharp, irregular spikes on the atrial EGM, no P waves behind them), not AF. Some noise was tracked to the ventricles and some switched modes (the irregular heartbeat, with AV synchrony lost during each false mode switch). Tip to can (unipolar) still works: program atrial pacing and sensing unipolar as a bridge, and refer for lead revision. No anticoagulation for these episodes. Turning mode switch off is not the answer: the noise would then be tracked to the upper rate.`,
+          goal: (f) => {
+            const g = goalAvBlock(f); if (!g.ok) return g;
+            const pp = f.aPacePolarity || f.aPolarity, sp = f.aPolarity;
+            const ms = baseMode(f.mode) === 'DDD' && f.modeSwitch === false;
+            if (ms && sp !== 'unipolar') return { ok: false, harm: true, why: 'Mode switch turned off with the atrial sensing still bipolar: the fracture noise is now tracked to the upper rate.' };
+            if (pp === 'unipolar' && sp === 'unipolar') return ms ? { ok: false, why: 'Atrial pacing and sensing unipolar (right), but mode switch was turned off: real AF would now be tracked.' } : { ok: true, why: 'Atrial pacing and sensing unipolar: they no longer use the broken ring conductor, so no more false mode switches.' };
+            if (pp !== 'unipolar') return { ok: false, why: 'Atrial pacing left bipolar, through the broken conductor: atrial capture is lost on and off.' };
+            return { ok: false, why: 'Atrial sensing left bipolar: the fracture noise is still sensed (and tracked).' };
+          },
+        };
+      },
+    },
+    {
+      id: 'perf', level: 1, name: 'RV lead through the septum',
+      make(r) {
+        const q = std(r, 2), thrV = step(r, 0.75, 1.5, 0.25), impV = step(r, 480, 700, 10);
+        return {
+          patient: { indication: 'Complete heart block', months: 2, reason: 'First check, 6 weeks after implant. Last week, ten minutes of blurred vision in one eye, now gone.' },
+          heart: { rate: step(r, 64, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 46, 2), v: 30 } },
+          // (the RV lead screwed through the interventricular septum: its tip paces the LV endocardium, Model.leadSites lvSeptum)
+          leads: { V: 'lvSeptum' },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: step(r, 2.5, 3.5, 0.25), pw: 0.4 }, battery: q.bat.set,
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: thrV, impedance: impV } },
+            history: { label: 'at implant', batt: q.bat.last, thr: { A: q.thrA, V: step(r, 0.5, 0.75, 0.25) }, imp: { A: q.impA + 40, V: impV + step(r, 60, 140, 10) },
+              diag: diagFor(r, { days: step(r, 40, 46, 1), sinus: [56, 118], aPaced: step(r, 0.02, 0.12, 0.01), vPaced: 0.998 }) } },
+          findings: { ok: ['perf'] }, steps: { ok: ['echo', 'revise'], neutral: ['cxr', 'anticoag'] },
+          truth: 'The RV lead has gone through the interventricular septum: its tip paces the left ventricle from inside. The clue is the paced QRS: from the RV it is negative in V1 (a left bundle branch block pattern); here it is positive in V1 (a right bundle branch block pattern), so the ventricles are activated from the left. A lead in the LV can form clots that travel to the brain (the episode of blurred vision may have been one). Confirm on an echocardiogram (and CT), start anticoagulation as the cardiologist advises, and refer for lead revision. The pacing itself works: nothing to reprogram.',
+          goal: (f) => goalAvBlock(f),
+        };
+      },
+    },
+    {
+      id: 'vDislodge', level: 1, name: 'RV lead dislodged',
+      make(r) {
+        const q = std(r, 1), impV = step(r, 480, 700, 10);
+        return {
+          patient: { indication: 'Complete heart block', months: 1, reason: 'Seen early, 3 weeks after implant: dizzy spells and tired again, as before the pacemaker.' },
+          heart: { rate: step(r, 64, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 40, 46, 2), v: 30 } },
+          // (the RV lead's tip has fallen back into the right atrium, near the tricuspid valve: it paces and senses the atrium)
+          leads: { V: 'raLowSeptal' },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: step(r, 2.5, 3.5, 0.25), pw: 0.4 }, battery: q.bat.set,
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: step(r, 1, 2, 0.25), impedance: impV - step(r, 100, 180, 10) } },
+            history: { label: 'at implant', batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + 40, V: impV + 60 }, amp: { V: step(r, 1.6, 2.6, 0.1), V0: step(r, 9, 13, 0.5) },
+              diag: diagFor(r, { days: step(r, 18, 24, 1), sinus: [56, 110], aPaced: step(r, 0.02, 0.12, 0.01), vPaced: 0.97 }) } },
+          findings: { ok: ['vDislodge'] }, steps: { ok: ['cxr', 'revise'], neutral: ['remote'] },
+          truth: 'The RV lead has dislodged back into the right atrium (a dislodgement in the first weeks). Its pulses capture the atrium, not the ventricles (a spike, then a P wave and no QRS), so the heart runs on its slow escape rhythm again (dizzy, tired), and the RV channel now sees P waves where it should see R waves. No setting fixes it: a raised output still captures only the atrium. Confirm on a chest X-ray and refer for urgent lead revision (the patient may need a temporary pacing wire meanwhile).',
+          goal: (f) => goalAvBlock(f),
+        };
+      },
+    },
+    {
+      id: 'swap', level: 1, name: 'Leads swapped at the header',
+      make(r) {
+        const q = std(r, 0), oldM = step(r, 96, 132, 1);
+        return {
+          patient: { indication: 'Complete heart block', months: 1, reason: `The generator was replaced 2 weeks ago at another hospital (battery at ERI, pacemaker implanted ${Math.round(oldM / 12)} years ago); the leads were kept. Tired and dizzy since.` },
+          heart: { rate: step(r, 64, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 40, 46, 2), v: 30 } },
+          // (the RV lead in the atrial port and the atrial lead in the ventricular port)
+          leads: { A: 'rvApex', V: 'ra' },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
+            leadProps: { atrium: { threshold: q.thrV, impedance: q.impV }, ventricle: { threshold: q.thrA, impedance: q.impA } },
+            history: { label: 'before replacement', batt: Math.round((2.6 + step(r, 0, 0.04, 0.01)) * 100) / 100, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -20, 20, 10), V: q.impV + step(r, -20, 20, 10) }, amp: { A: step(r, 9, 13, 0.5), A0: step(r, 1.8, 3, 0.1), V: step(r, 1.8, 3, 0.1), V0: step(r, 9, 13, 0.5) },
+              diag: diagFor(r, { days: step(r, 12, 16, 1), sinus: [56, 110], aPaced: step(r, 0.3, 0.6, 0.01), vPaced: step(r, 0.4, 0.7, 0.01) }) } },
+          findings: { ok: ['swap'] }, steps: { ok: ['reconnect'], neutral: ['cxr', 'remote'] },
+          truth: 'The two leads were plugged into the wrong ports when the generator was replaced: the RV lead is in the atrial port and the atrial lead in the ventricular port. The "atrial" channel sees large R waves and its pulses capture the ventricles; the "ventricular" channel sees small P waves and its pulses capture the atria, so the timing is reversed and the ventricles are often left to the escape rhythm. The impedances and amplitudes are each the other lead\'s. Until the leads are reconnected, AAI paces the ventricles safely through the atrial port (it then acts as VVI); refer to have the pins swapped at the header.',
+          goal: (f) => {
+            const m = baseMode(f.mode);
+            if (m === 'AAI') return { ok: true, why: `${f.mode} paces and senses through the atrial port, where the RV lead is: in effect VVI until the leads are reconnected.` };
+            if (/^(VVI|VOO|VDD)$/.test(m)) return { ok: false, harm: true, why: `${f.mode} paces only through the ventricular port, where the atrial lead is: the ventricles are not paced.` };
+            if (m === 'AOO') return { ok: false, why: 'AOO paces the ventricles through the atrial port but without sensing: AAI is safer.' };
+            return { ok: false, why: `${f.mode} still uses both ports the wrong way round.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'chrono', level: 1, name: 'Chronotropic incompetence',
+      make(r) {
+        const months = step(r, 12, 60, 1), q = std(r, months);
+        return {
+          patient: { indication: 'Sick sinus syndrome (symptomatic sinus bradycardia)', months, reason: 'Fine at rest, but breathless and heavy-legged walking up a slope or climbing stairs. Gave up the daily walk.' },
+          heart: { rate: step(r, 44, 52, 2), blocks: {}, esc: null },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, upperSensorRate: 120, pav: 250, sav: 220, pvarp: 300, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV } },
+            history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [44, 78], aPaced: step(r, 0.86, 0.95, 0.01), vPaced: step(r, 0.03, 0.08, 0.01) }) } },
+          findings: { ok: ['chrono'] }, steps: { ok: ['fu12'], neutral: ['remote', 'holter'] },
+          truth: 'Chronotropic incompetence: the sinus node does not speed up with exercise. The device paced the atria at the lower rate almost all the time (the atrial histogram is one tall paced bar at 60/min, little above it), and on the walk the rate barely rose. Without rate response the pacemaker cannot help: turn rate response on (DDDR, or AAIR-DDDR to keep the own AV conduction), so the activity sensor raises the paced rate on exertion.',
+          goal: (f) => {
+            const m = baseMode(f.mode), rr = /R$|R-/.test(f.mode);
+            if (m === 'VVI' || m === 'VOO') return { ok: false, why: `${f.mode} gives up atrial pacing and AV synchrony in a patient paced for a slow sinus node.` };
+            if (!rr) return { ok: false, why: `${f.mode} without rate response: the rate stays at ${f.lowerRate}/min on exertion.` };
+            return (f.upperSensorRate || 120) >= 100 ? { ok: true, why: `${f.mode}: the paced rate now rises with activity (up to ${f.upperSensorRate || 120}/min).` } : { ok: false, why: `Rate response on, but the max sensor rate of ${f.upperSensorRate}/min barely lets the rate rise.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'svt', level: 1, name: 'Short atrial runs',
+      make(r) {
+        const months = step(r, 12, 72, 1), q = std(r, months), n = step(r, 6, 24, 1);
+        const diag = diagFor(r, { days: step(r, 340, 390, 1), sinus: [50, 110], aPaced: step(r, 0.5, 0.8, 0.01), vPaced: step(r, 0.03, 0.1, 0.01), svt: { n } });
+        const longest = Math.max(...diag.eps.map((e) => e.len)) / 1000;
+        return {
+          patient: { indication: 'Sick sinus syndrome (tachy-brady)', months, reason: 'Routine check. Brief flutters in the chest now and then, a few seconds each.' },
+          heart: { rate: step(r, 48, 56, 2), blocks: {}, esc: null },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, modeSwitch: true, pav: 250, sav: 220, pvarp: 300, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV } },
+            history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['svt'], neutral: ['ahre'] }, steps: { ok: ['fu12'], neutral: ['remote', 'holter'] },
+          truth: `${n} short runs of atrial tachycardia since the last visit, the longest ${longest} s: the stored EGMs show a fast, regular atrial rhythm (about 180–210/min, each atrial signal followed by a conducted R wave), starting and stopping abruptly, too short to switch modes. This is the "tachy" part of tachy-brady syndrome, not AF: no AF burden, no anticoagulation for these. Tell the patient's doctor (a rate-slowing drug if they are troublesome); nothing to reprogram.`,
+          goal: (f) => {
+            const m = baseMode(f.mode);
+            if (m === 'VVI' || m === 'VOO') return { ok: false, why: `${f.mode} gives up atrial pacing and AV synchrony in a patient paced for a slow sinus node.` };
+            if ((m === 'DDD' || m === 'VDD') && !f.modeSwitch) return { ok: false, why: 'Mode switch turned off: a longer run would be tracked to the upper rate.' };
+            return { ok: true, why: 'Nothing needed changing.' };
+          },
+        };
+      },
+    },
+    {
+      id: 'ffr', level: 1, name: 'False mode switches',
+      make(r) {
+        const months = step(r, 12, 60, 1), q = std(r, months), pvab = pick(r, [60, 70, 80]), aSens = pick(r, [0.25, 0.3]), n = step(r, 15, 60, 1);
+        return {
+          patient: { indication: 'Complete heart block', months, reason: 'Breathless and tired when walking briskly, as if the pacemaker "drops out". The settings were adjusted at another clinic last year. Remote reports: many mode switches.' },
+          heart: { rate: step(r, 70, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 40, 46, 2), v: 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, modeSwitch: true, aSens, pvab, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
+            // (gain 1: the P wave about 2.1 mV and the far-field R as measured on this heart, sensed at 0.25–0.3 mV after a PVAB under 120 ms)
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA, gain: 1 }, ventricle: { threshold: q.thrV, impedance: q.impV } },
+            history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 170, 380, 1), sinus: [60, 118], aPaced: step(r, 0.03, 0.1, 0.01), vPaced: 0.998, ffr: { n } }) } },
+          findings: { ok: ['ffr'], neutral: ['ahre'] }, steps: { ok: ['fu12'], neutral: ['remote', 'fu3'] },
+          truth: `Far-field R-wave oversensing. The atrial lead also picks up a small signal from each paced QRS; with the post-ventricular atrial blanking (PVAB) at only ${pvab} ms and the atrial sensitivity at ${aSens} mV it is sensed (AR right after every VP). At rest that does no harm, but once the sinus rate passes about 85–90/min, each P is counted twice, the atrial rate looks like 170–200/min, and the device switches modes: it stops tracking the sinus node just when the patient exercises (breathless, "drops out"). The ${n} stored mode switch episodes are this (the EGMs show AS, VP, AR, evenly, not AF). Lengthen the PVAB to 120–150 ms (or make the atrial channel less sensitive, 0.5 mV). Turning mode switch off would hide it but leave real AF to be tracked.`,
+          goal: (f) => {
+            const g = goalAvBlock(f); if (!g.ok) return g;
+            if (/^(DDD|VDD)$/.test(baseMode(f.mode)) && f.modeSwitch === false) return { ok: false, why: 'Mode switch turned off: no more false switches, but real AF would now be tracked to the upper rate. The PVAB is the fix.' };
+            if (/^DDI$/.test(baseMode(f.mode))) return { ok: false, why: 'DDI never tracks the sinus node: the rate no longer rises on exertion.' };
+            const fixed = (f.pvab || 150) >= 120 || f.aSens >= 0.5;
+            if (!fixed) return { ok: false, why: `PVAB ${f.pvab} ms and atrial sensitivity ${f.aSens} mV: the far-field R is still sensed.` };
+            if (f.aSens > 1.0) return { ok: false, why: `Atrial sensitivity ${f.aSens} mV: the far-field R is gone, but the 2.1 mV P waves have less than a 2× margin.` };
+            return { ok: true, why: (f.pvab || 150) >= 120 ? `PVAB ${f.pvab} ms: the far-field R falls inside it.` : `Atrial sensitivity ${f.aSens} mV: above the far-field R, with a 2× margin for the P wave.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'nsvt', level: 1, name: 'Non-sustained VT',
+      make(r) {
+        const months = step(r, 12, 84, 1), q = std(r, months), n = step(r, 2, 7, 1);
+        const diag = diagFor(r, { days: step(r, 170, 390, 1), sinus: [50, 110], aPaced: step(r, 0.5, 0.8, 0.01), vPaced: step(r, 0.03, 0.1, 0.01), vhr: { n, kind: 'nsvt' } });
+        const longest = Math.max(...diag.eps.map((e) => e.len)) / 1000;
+        return {
+          patient: { indication: 'Sick sinus syndrome (symptomatic sinus bradycardia)', months, reason: 'Routine check. A heart attack 4 years ago. One spell of a pounding heartbeat with light-headedness last month.' },
+          heart: { rate: step(r, 48, 56, 2), blocks: {}, esc: null },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, pav: 250, sav: 220, pvarp: 300, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV } },
+            history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['nsvt'] }, steps: { ok: ['referVT'], neutral: ['echo', 'holter', 'remote', 'fu3'] },
+          truth: `${n} high ventricular rate episodes, the longest ${longest} s: the stored EGMs show non-sustained ventricular tachycardia (fast, regular, broad ventricular signals at about 170–190/min, faster than and dissociated from the atrial signals, which carry on at their own rate). In a patient with an old heart attack this needs the cardiologist: LV function (echocardiogram) and whether an ICD is indicated. A pacemaker cannot treat VT; nothing to reprogram.`,
+          goal: (f) => {
+            const m = baseMode(f.mode);
+            if (m === 'VVI' || m === 'VOO') return { ok: false, why: `${f.mode} gives up atrial pacing and AV synchrony in a patient paced for a slow sinus node.` };
+            return { ok: true, why: 'Nothing needed changing.' };
+          },
         };
       },
     },
@@ -973,6 +1205,15 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     rvFx: 'I nearly fainted at the gym last week, lifting weights.',
     myo: 'When I carry the shopping or hang out the washing I go dizzy.',
     aDislodge: 'I have been tired since the operation, and something pulses in my neck.',
+    vUnder: 'I feel fine. Now and then a skipped beat.',
+    aFx: 'My heartbeat goes irregular and fluttery, more when I reach up to a shelf or cough.',
+    perf: 'I feel fine. Last week my sight went blurred in one eye for about ten minutes, then cleared.',
+    vDislodge: 'I am dizzy again, like before the pacemaker, and so tired.',
+    swap: 'Since the new box went in I feel worse: tired, and dizzy when I stand up.',
+    chrono: 'At rest I am fine, but walking uphill my legs go heavy and I run out of breath.',
+    svt: 'Now and then a flutter in my chest for a few seconds, then it stops.',
+    ffr: 'When I walk fast I suddenly get breathless, as if the pacemaker stops helping. At rest I am fine.',
+    nsvt: 'Once last month my heart pounded fast for a few seconds and I felt light-headed.',
   };
   const WOUND = {
     healed: 'A well-healed scar. The device sits comfortably under the skin: no redness, swelling or tenderness.',
@@ -990,7 +1231,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     else if (k === 'arm' || k === 'cough') {
       const ms = k === 'arm' ? 6000 : 5000; A.sim.setDeviceProvoke(k, ms);
       actLog(k === 'arm' ? 'Arm exercise: pressing the palms together for 6 s' : 'Deep breaths and a cough');
-      const hit = k === 'arm' ? LP.ventricle.myo && uniV : LP.ventricle.ringFx && (set.vPolarity || 'bipolar') !== 'unipolar';
+      const hit = k === 'arm' ? LP.ventricle.myo && uniV : (LP.ventricle.ringFx && (set.vPolarity || 'bipolar') !== 'unipolar') || (LP.atrium.ringFx && (set.aPolarity || 'bipolar') !== 'unipolar');
       V.busy = { k, until: A.sim.t + ms, reply: hit ? (k === 'arm' ? 'That made me feel dizzy, like when I carry the shopping.' : 'I felt my heart skip a few beats then.') : 'Nothing unusual.' };
     } else if (k === 'walk') {
       const base = s.heart.rate || 72, slow = /^Sick sinus/.test(s.patient.indication);   // (a diseased sinus node barely speeds up)

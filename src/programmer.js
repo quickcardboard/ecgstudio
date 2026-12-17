@@ -242,8 +242,8 @@
     },
     sense: { mode: { dual: ['DDD', 'DDI', 'VVI', 'AAI'], single: ['VVI'] }, rate: range(30, 60, 5), av: [200, 250, 300, 350] },
   };
-  const NAMES = { mode: 'Test mode', rate: 'Test rate', volts: 'Starting amplitude', pw: 'Pulse width', step: 'Step', beats: 'Beats per step', av: 'AV delay', ch: 'Chamber' };
-  const UNITS = { rate: '/min', volts: 'V', pw: 'ms', step: 'V', beats: '', av: 'ms', mode: '', ch: '' };
+  const NAMES = { mode: 'Test mode', rate: 'Test rate', volts: 'Starting amplitude', pw: 'Pulse width', step: 'Step', beats: 'Beats per step', av: 'AV delay', ch: 'Chamber', pol: 'Pace polarity', apol: 'Atrial sense polarity', vpol: 'RV sense polarity' };
+  const UNITS = { rate: '/min', volts: 'V', pw: 'ms', step: 'V', beats: '', av: 'ms', mode: '', ch: '', pol: '', apol: '', vpol: '' };
   // the simulated history since implant (implant to today: getTrend()): the device's own trends are not
   // simulated over months, so these are made up around the leads' set values and today's measurements, and say so
   function rng(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
@@ -347,7 +347,7 @@
       return { done: { ...st.done }, tests: JSON.parse(JSON.stringify(st.tests)), set: JSON.parse(JSON.stringify((Ld && Ld.set) || (d && d.cfg) || {})),
         leads: Ld ? JSON.parse(JSON.stringify(Ld.leads)) : null, since: st.since ? { ...st.since } : null, progLog: st.progLog.slice(), discarded: discarded || 0,
         counters: Ld ? { ...Ld.counters } : null,
-        eps: ['vhr', 'ahr', 'ms'].map((type) => ({ type, n: st.eps.filter((e) => e.type === type).length, feat: featured(type).map((e) => ({ viewed: !!e.viewed, rep: !!e.rep, has: !!e.strip && (e.past || !st.progLog.length || e.t < st.progLog[0].t) })) })).filter((x) => x.n) };   // (graded: the EGMs stored before the first change programmed, not ones the tech's own changes brought)
+        eps: ['vhr', 'ahr', 'ms'].map((type) => ({ type, n: st.eps.filter((e) => e.type === type).length, feat: featured(type).map((e) => ({ viewed: !!e.viewed, rep: !!e.rep, has: !!e.strip && !!e.past })) })).filter((x) => x.n) };   // (graded: only the episodes stored before the visit, not today's own or a test's: the author, 2026-12-17)
     }
     // a new device (implanted again, a lead moved, the simulation restarted): everything starts over
     function checkRev() {
@@ -381,15 +381,23 @@
         arr.push(t); if (arr.length > n + 1) arr.shift();
         if (arr.length < n + 1) return;
         const mean = (arr[n] - arr[0]) / n, rate = 60000 / mean;
-        // (no new episode while a test runs: a device suspends detection under temporary programming)
-        if (mean < lim && !st[key] && !(st.test && st.test.phase === 'run')) { st[key] = { type, t: arr[0], max: rate }; st.eps.push(st[key]); }
+        // (no new episode while a test runs: a device suspends detection under temporary programming; by the device's own
+        // time, as the markers come in batches after the test has ended. One event, one episode (the author, 2026-12-17):
+        // no AHR during a mode switch, no VHR during an atrial episode)
+        const busy = type === 'ahr' ? !!st.msOn : !!(st.msOn || st.inAhr);
+        if (mean < lim && !st[key] && !busy && !inTest(arr[0]) && !inTest(t) && !(st.test && st.test.phase === 'run')) { st[key] = { type, t: arr[0], max: rate }; st.eps.push(st[key]); }
         else if (st[key] && mean < lim) st[key].max = Math.max(st[key].max, rate);
         else if (st[key] && mean > lim) { st[key].end = t; st[key] = null; }
       };
       const set = (L() && L().set) || {};
       if (m.code === 'AS' || m.code === 'AR') run(st.ahr, 5, m.t, 60000 / (set.ahrRate || 170), 'inAhr', 'ahr');
       if (m.code === 'VS' || m.code === 'VR') run(st.vhr, 8, m.t, 60000 / (set.vhrRate || 160), 'inVhr', 'vhr');
-      if (m.code === 'MS') { st.msOn = { type: 'ms', t: m.t }; st.eps.push(st.msOn); }
+      if (m.code === 'MS' && !inTest(m.t)) {
+        // (the atrial run that led to the mode switch is the same event: kept as the mode switch only)
+        if (st.inAhr) { st.eps = st.eps.filter((e) => e !== st.inAhr); st.inAhr = null; st.ahr = []; }
+        if (st.inVhr && st.inVhr.t >= m.t - 10000) { st.eps = st.eps.filter((e) => e !== st.inVhr); st.inVhr = null; }
+        st.msOn = { type: 'ms', t: m.t }; st.eps.push(st.msOn);
+      }
       if (m.code === 'MS-end' && st.msOn) { st.msOn.end = m.t; st.msOn = null; }
     }
     const epLen = (e) => (e.past ? e.len : (e.end || tDev) - e.t);
@@ -400,7 +408,7 @@
     function epiStrip(clip, type) {
       if (EPI === undefined) { try { EPI = JSON.parse(document.getElementById('clinic-episodes').textContent); } catch (e) { EPI = null; } }
       const L0 = EPI && EPI[clip.kind]; if (!L0 || !L0.length) return null;
-      const c = L0[clip.i % L0.length][type === 'ms' ? 'ms' : 'ahr']; if (!c) return null;
+      const e0 = L0[clip.i % L0.length], c = e0[type] || e0[type === 'ms' ? 'ms' : 'ahr']; if (!c) return null;   // (vhr: an NSVT or noise strip)
       const dec = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return Float32Array.from(new Int16Array(u.buffer), (x) => x / 1000); };
       const A = dec(c.A), II = c.II ? dec(c.II) : (() => { const q = dec(c.II4), o = new Float32Array(A.length); for (let i = 0; i < o.length; i++) { const x = i / 4, j = Math.min(q.length - 1, Math.floor(x)), k = Math.min(q.length - 1, j + 1); o[i] = q[j] + (q[k] - q[j]) * (x - j); } return o; })();
       return { t0: 0, A, V: dec(c.V), II, m: c.m.map(([t, code]) => ({ t, code })) };
@@ -511,7 +519,7 @@
     function measured(ch) {
       const T = st.tests[ch] || {}, trend = getTrend();
       return {
-        sense: T.sense ? T.sense.v : null, thr: T.thr ? T.thr.v : null, thrPw: T.thr ? T.thr.pw : 0.4, imp: T.imp ? T.imp.v : null,
+        sense: T.sense ? T.sense.v : null, thr: T.thr ? T.thr.v : null, thrPw: T.thr ? T.thr.pw : 0.4, thrPol: T.thr ? T.thr.pol : null, imp: T.imp ? T.imp.v : null,
         lastSense: trend.sense[ch][trend.iLast], lastThr: trend.thr[ch][trend.iLast], lastImp: trend.imp[ch][trend.iLast],
       };
     }
@@ -547,7 +555,7 @@
         if (k === 'sense' && ch === 'L') return '–<br><small>paces only</small>';
         if (k === 'sense') { const v = m.sense !== null ? m.sense : m.lastSense; return `${ch === 'A' ? 'P' : 'R'} ${v.toFixed(1)} mV${m.sense === null ? `<br><small>${lastLbl()}</small>` : '<br><small>today</small>'}`; }
         if (k === 'imp') { const v = m.imp !== null ? m.imp : m.lastImp; return `${Math.round(v)} Ω${m.imp === null ? `<br><small>${lastLbl()}</small>` : '<br><small>today</small>'}`; }
-        const v = m.thr !== null ? m.thr : m.lastThr; return `${v.toFixed(2)} V<br><small>${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms<br>${m.thr === null ? lastLbl() : 'today'}</small>`;
+        const v = m.thr !== null ? m.thr : m.lastThr; return `${v.toFixed(2)} V<br><small>${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms${m.thr !== null && m.thrPol ? ' · ' + esc(m.thrPol) : ''}<br>${m.thr === null ? lastLbl() : 'today'}</small>`;
       };
       const c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 100) : 0;
       const types = [['vhr', 'High ventricular rate (VHR)'], ['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']].filter(([k]) => k === 'vhr' || d.leads.A);
@@ -669,7 +677,6 @@
         ${sch.map((ch) => `<div class="box"><h3>${CHN[ch]} rate histogram<em>since last visit</em></h3>${histSvg(D.hist[ch], col[ch], CHN[ch])}</div>`).join('')}
         <div class="sect">Today</div>` : '';
       B.innerHTML = `${past}<div class="box"><h3>Pacing<em>${D ? 'today' : 'this simulation'}</em></h3><div class="bars">${bars}</div></div>${adm}
-        ${sch.map((ch) => `<div class="box"><h3>${CHN[ch]} rate histogram<em>${D ? 'today' : 'this simulation'}</em></h3>${histSvg(st.hist[ch], col[ch], CHN[ch])}</div>`).join('')}
         <div class="box"><h3>Mode switch</h3><div class="kv"><span>Episodes</span><span>${st.eps.filter((e) => e.type === 'ms').length}</span><span>Time in mode switch (AF burden)</span><span>${D ? D.burden.toFixed(1) + '% since last visit' : (Ld ? (Ld.burden * 100).toFixed(1) : '0.0') + '%'}</span></div></div>
         <div class="sect">Trends since implant</div>
         <div class="box"><h3>Battery voltage</h3>${trendSvg([{ v: T.batt, col: '#3fbf7f', today: batt().volts }], 'V', 2, { label: 'Battery voltage', span: 0.1 })}</div>
@@ -713,8 +720,9 @@
         const modes = testOpts('thr', 'mode', ch), pm = String((Ld && Ld.set && Ld.set.mode) || d.cfg.mode || '').replace(/R$/, '').replace(/R-/, '-');
         const tm = modes.includes(pm) ? pm : /^(DDD|DDI|VDD|AAI-DDD)$/.test(pm) && modes.includes('DDD') ? 'DDD' : modes[0];
         const vs = TEST.thr.volts, cur = ch === 'A' ? V.aVolts : ch === 'L' ? V.lvVolts : V.vVolts, v0 = vs.includes(cur) ? cur : vs.reduce((a, b) => (Math.abs(b - cur) < Math.abs(a - cur) ? b : a), vs[0]);
-        Object.assign(cfg, { mode: tm, rate: 90, volts: v0, pw: ch === 'A' ? V.aPw : ch === 'L' ? V.lvPw : V.vPw, step: 0.25, beats: 3, av: ch === 'A' ? 200 : 100 });
-      } else if (kind === 'sense') Object.assign(cfg, { mode: d.leads.A ? 'DDD' : 'VVI', rate: 30, av: 300 });
+        // (the author, 2026-12-17: steps of 0.25 V only; the pacing polarity, or the LV pacing vector, chosen for the test)
+        Object.assign(cfg, { mode: tm, rate: 90, volts: v0, pw: ch === 'A' ? V.aPw : ch === 'L' ? V.lvPw : V.vPw, step: 0.25, beats: 3, av: ch === 'A' ? 200 : 100, pol: ch === 'A' ? V.aPacePolarity : ch === 'L' ? V.lvPacePolarity : V.vPacePolarity });
+      } else if (kind === 'sense') Object.assign(cfg, { mode: d.leads.A ? 'DDD' : 'VVI', rate: 30, av: 300, apol: V.aPolarity, vpol: V.vPolarity });
       st.test = { kind, phase: kind === 'imp' ? 'run' : 'setup', cfg, t0: tDev };
       st.sub = { k: 'test' };
       if (kind === 'imp') startTest(); else render();
@@ -723,6 +731,8 @@
       const d = dev();
       if (kind === 'thr' && k === 'volts' && c && c.step === 0.1) return TEST.thr.volts.filter((v) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9);   // (a 0.1 V step starts from a whole half volt)
       if (k === 'ch') return Object.keys(d.leads);   // (a CRT-P: the LV too)
+      if (k === 'pol') return ch === 'L' ? DEF.lvPacePolarity[2] : POL;
+      if (k === 'apol' || k === 'vpol') return POL;
       const o = TEST[kind][k];
       if (k === 'mode') return kind === 'sense' ? o[d.leads.A ? 'dual' : 'single'] : o[ch].filter((m) => d.leads.A || !/^(D|A)/.test(m));
       return o;
@@ -737,6 +747,7 @@
       if (T.kind === 'thr') {
         T.volts = c.volts;
         t[OUT[c.ch]] = { volts: c.volts, pw: c.pw };
+        t[{ A: 'aPacePolarity', V: 'vPacePolarity', L: 'lvPacePolarity' }[c.ch]] = c.ch === 'L' ? c.pol.replace('–', '-') : c.pol.toLowerCase();
         if (c.mode === 'DDD') { t.pav = c.av; t.sav = c.av; }
         // (the other chambers' outputs kept; their polarity and the rest programmed)
         for (const o of ['A', 'V', 'L']) if (o !== c.ch && cur0[OUT[o]]) t[OUT[o]] = { ...cur0[OUT[o]] };
@@ -746,6 +757,7 @@
         if (c.mode === 'DDD') { t.pav = c.av; t.sav = c.av; }
         // (the sensing test measures the waves however small: the device senses at its most sensitive meanwhile)
         t.aSens = 0.15; t.vSens = Math.min(1, cur0.vSens);
+        if (c.apol) t.aPolarity = c.apol.toLowerCase(); if (c.vpol) t.vPolarity = c.vpol.toLowerCase();
       }
       T.temp = t; setTemp(t); render();
     }
@@ -805,7 +817,7 @@
       T.phase = 'done'; T.res = per; st.done[T.kind === 'thr' ? 'thr' + T.cfg.ch : T.kind] = true;
       for (const ch in per) {
         const r = per[ch], o = (st.tests[ch] = st.tests[ch] || {});
-        if (r.v !== null) o[T.kind] = { v: r.v, pw: r.pw || 0.4, t: tDev };
+        if (r.v !== null) o[T.kind] = { v: r.v, pw: r.pw || 0.4, t: tDev, pol: T.kind === 'thr' ? T.cfg.pol : T.kind === 'sense' ? (ch === 'A' ? T.cfg.apol : T.cfg.vpol) : null };
         else if (r.low) o[T.kind] = { v: r.low, pw: T.cfg.pw, t: tDev, below: true };
       }
       render();
@@ -822,11 +834,11 @@
       // (round 33, the author: each phase fits a phone screen without scrolling: one header line, the settings as a grid)
       let h = `<div class="thd"><button type="button" class="back" id="pgBack" aria-label="Back to Summary">‹</button><b>${name}${T.kind === 'thr' ? ' · ' + CHN[c.ch] : ''}</b>${T.phase === 'pick' ? '<span>Tap where capture is lost</span>' : ''}</div>`;
       if (T.phase === 'setup') {
-        const keys = T.kind === 'thr' ? ['ch', 'mode', 'rate', 'volts', 'pw', 'step', 'beats'].concat(c.mode === 'DDD' ? ['av'] : []) : ['mode', 'rate'].concat(c.mode === 'DDD' ? ['av'] : []);
+        const keys = T.kind === 'thr' ? ['ch', 'mode', 'rate', 'volts', 'pw', 'pol', 'beats'].concat(c.mode === 'DDD' ? ['av'] : []) : ['mode', 'rate'].concat(c.mode === 'DDD' ? ['av'] : [], d.leads.A && c.mode !== 'VVI' ? ['apol'] : [], c.mode !== 'AAI' ? ['vpol'] : []);
         h += `<div class="tgrid">${keys.map((k) => `<button type="button" data-tk="${k}"><small>${NAMES[k]}</small><span>${k === 'ch' ? CHN[c[k]] : esc(fmt(c[k], UNITS[k]))}${UNITS[k] && k !== 'ch' ? ' ' + UNITS[k] : ''}</span></button>`).join('')}</div>
           <div class="row2"><button class="btn pri" type="button" id="pgStart">Start</button></div>`;
       } else if (T.phase === 'run') {
-        if (T.kind === 'thr') h += `<div class="big">${T.volts.toFixed(2)}<small> V</small></div><div class="cap">${c.pw.toFixed(1)} ms · ${c.mode} ${c.rate}/min · step ${c.step} V every ${c.beats} pulses</div>
+        if (T.kind === 'thr') h += `<div class="big">${T.volts.toFixed(2)}<small> V</small></div><div class="cap">${c.pw.toFixed(1)} ms · ${esc(c.pol)} · ${c.mode} ${c.rate}/min · step 0.25 V every ${c.beats} pulses</div>
           <div class="row2"><button class="btn warn" type="button" id="pgLost">Capture lost</button></div>`;
         else if (T.kind === 'sense') h += `<div class="big">${chs.map((ch) => `${wave(ch)} ${T.amps[ch].length ? T.amps[ch][T.amps[ch].length - 1].toFixed(1) : '--'}`).join('<small> mV &nbsp; </small>')}<small> mV</small></div><div class="cap">${c.mode} ${c.rate}/min · ${chs.map((ch) => `${Math.min(3, T.amps[ch].length)} of 3 ${wave(ch)} waves`).join(' · ')}</div><div class="row2"><button class="btn" type="button" id="pgStop">Stop</button></div>`;
         else h += `<div class="big">…</div><div class="cap">Measuring the pacing impedance${chs.length > 1 ? 's' : ''}</div>`;
@@ -849,7 +861,7 @@
       B.querySelectorAll('[data-tk]').forEach((td) => {
         td.onclick = () => {
           const k = td.dataset.tk, vals = testOpts(T.kind, k, c.ch, c);
-          drum(NAMES[k], UNITS[k], vals, c[k], null, (v) => { c[k] = v; if (k === 'step' && v === 0.1) c.volts = Math.min(5, Math.ceil(c.volts * 2 - 1e-9) / 2); if (k === 'ch') { const m = testOpts(T.kind, 'mode', v); if (!m.includes(c.mode)) c.mode = m[0]; } render(); }, k === 'ch' ? (v) => CHN[v] : null);
+          drum(NAMES[k], UNITS[k], vals, c[k], null, (v) => { c[k] = v; if (k === 'step' && v === 0.1) c.volts = Math.min(5, Math.ceil(c.volts * 2 - 1e-9) / 2); if (k === 'ch') { const m = testOpts(T.kind, 'mode', v); if (!m.includes(c.mode)) c.mode = m[0]; const V0 = view((L() && L().set) || dev().cfg); c.pol = v === 'A' ? V0.aPacePolarity : v === 'L' ? V0.lvPacePolarity : V0.vPacePolarity; } render(); }, k === 'ch' ? (v) => CHN[v] : null);
         };
       });
       const on = (id, f) => { const b = el.querySelector('#' + id); if (b) b.onclick = f; };

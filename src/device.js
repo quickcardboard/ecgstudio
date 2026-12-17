@@ -146,7 +146,7 @@
       // (the patient's provocations, Sim.setDeviceProvoke: pressing the palms together brings the myopotentials in bursts
       // every 1.5 s; a deep breath and cough flexes the broken conductor every 0.7 s)
       const pv = this.S.deviceProvoke && t < this.S.deviceProvoke.until ? this.S.deviceProvoke.kind : null;
-      if (L.ringFx && !uni && (burst(L.ringFx.every || 3500, 140, 1.7) || (pv === 'cough' && burst(700, 140, 2.3)))) return (L.ringFx.mv || 7) * hn(t * 1.31);
+      if (L.ringFx && !uni && (burst(L.ringFx.every || 3500, L.ringFx.len || 140, 1.7) || (pv === 'cough' && burst(700, 140, 2.3)))) return (L.ringFx.mv || 7) * hn(t * 1.31);
       if (L.myo && uni && (burst(L.myo.every || 7000, L.myo.len || 800, 3.1) || (pv === 'arm' && burst(1500, 600, 4.1)))) return (L.myo.mv || 6) * hn(t * 0.73) * (0.6 + 0.4 * Math.sin(t / 37));
       return 0;
     }
