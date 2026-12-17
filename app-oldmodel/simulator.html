@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-16 (41d10a1)">
+<meta name="version" content="2026-12-17 (c63feee)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1033,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-16 (41d10a1).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-17 (c63feee).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-16 (41d10a1).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-17 (c63feee).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -14800,22 +14800,28 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const M = V.mon, t = S.t; if (t < M.t0) { M.t0 = t; return; }
     const vs = (S.log && S.log.vent) || [], last = vs.length ? Math.max(vs[vs.length - 1].on, M.t0) : M.t0, gap = t - last;
     let lv = 0; for (let i = 3; i > 0; i--) if (gap >= PAUSE[i]) { lv = i; break; }
-    if (!lv && !M.level && t - (M.calmAt || M.t0) > 10000) {   // (under 40/min over the last 10 s, outside an episode)
+    // (under 40/min over the last 10 s, outside an episode or while recovering from one: counted from the heartbeat's return)
+    const since = M.recovering ? M.backAt : M.level ? (M.slowEp ? -Infinity : Infinity) : (M.calmAt || M.t0);   // (a slow-rate episode lasts while the rate stays slow)
+    if (!lv && t - since > 10000) {
       const w = vs.filter((v) => v.on > t - 10000);
       if (w.length < 2 || (w[w.length - 1].on - w[0].on) / (w.length - 1) > 1500) lv = 1;
     }
+    // A new pause or a slow rate while recovering starts a new episode (the author, 2026-12-17: stopping the pacing again
+    // while coming round left them 'Coming round'); the recovery after it is at least as long as the one it interrupted.
+    if (lv && M.recovering) { M.peak = Math.max(M.peak || 0, M.level); M.level = 0; M.recovering = false; M.recUntil = 0; }
     if (lv) { M.gap = Math.max(M.gap || 0, gap); if (!M.epStart) M.epStart = t; }
     const P = A.clinic.programmer, T0 = P && P._st && P._st.test, test = T0 && T0.phase === 'run' ? { kind: T0.kind, ch: T0.cfg && T0.cfg.ch } : null;
     const during = test ? ({ thr: 'threshold', sense: 'sensing', imp: 'impedance' }[test.kind] || '') + ' test' : '';
     if (test && test.kind === 'thr' && /^A(AI|OO)$/.test(T0.cfg.mode) && V.spec.heart.blocks && V.spec.heart.blocks.AVN === 'complete' && !M.unpaced) M.unpaced = T0.cfg.mode;
     if (lv > M.level) {
-      M.level = lv; M.worst = Math.max(M.worst, lv);
+      M.level = lv; M.worst = Math.max(M.worst, lv); M.slowEp = gap < PAUSE[1];
       M.log.push({ t: t - M.t0, lv, text: `${STATUS[lv]}${gap >= 2000 ? ` (no heartbeat for ${(gap / 1000).toFixed(0)} s)` : ' (slow heart rate)'}${during ? `, during the ${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` : ''}` });
       if (lv > (M.worstEv ? M.worstEv.lv : 0)) M.worstEv = { lv, during: during && `${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` };
       M.recUntil = 0;
     } else if (!lv && M.level) {
-      if (!M.recUntil) { M.recUntil = t + (M.level === 3 ? 45000 : M.level === 2 ? 25000 : 12000); M.log.push({ t: t - M.t0, lv: 1, text: M.level === 3 ? 'Coming round: heartbeat back' : 'Heartbeat back, recovering' }); M.recovering = true; }
-      else if (t >= M.recUntil) { M.level = 0; M.calmAt = t; M.recovering = false; M.recUntil = 0; M.epStart = 0; M.log.push({ t: t - M.t0, lv: 0, text: 'Feels well again' }); }
+      const pk = Math.max(M.level, M.peak || 0);
+      if (!M.recUntil) { M.recUntil = t + (pk === 3 ? 45000 : pk === 2 ? 25000 : 12000); M.backAt = t; M.log.push({ t: t - M.t0, lv: 1, text: pk === 3 ? 'Coming round: heartbeat back' : M.slowEp && M.level === 1 ? 'Heart rate back up, recovering' : 'Heartbeat back, recovering' }); M.recovering = true; }
+      else if (t >= M.recUntil) { M.level = 0; M.peak = 0; M.calmAt = t; M.recovering = false; M.recUntil = 0; M.epStart = 0; M.log.push({ t: t - M.t0, lv: 0, text: 'Feels well again' }); }
     }
   }
   setInterval(monitor, 200);
@@ -14823,7 +14829,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   function statusNow() {
     if (!V || screen !== 'visit' || !V.mon) return null;
     const M = V.mon, p = V.spec.patient;
-    return { line: `${p.age}-year-old ${p.sex}`, label: M.recovering && M.level ? (M.level === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
+    return { line: `${p.age}-year-old ${p.sex}`, label: M.recovering && M.level ? (Math.max(M.level, M.peak || 0) === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
   }
 
   function interrogate() {

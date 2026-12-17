@@ -810,22 +810,28 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const M = V.mon, t = S.t; if (t < M.t0) { M.t0 = t; return; }
     const vs = (S.log && S.log.vent) || [], last = vs.length ? Math.max(vs[vs.length - 1].on, M.t0) : M.t0, gap = t - last;
     let lv = 0; for (let i = 3; i > 0; i--) if (gap >= PAUSE[i]) { lv = i; break; }
-    if (!lv && !M.level && t - (M.calmAt || M.t0) > 10000) {   // (under 40/min over the last 10 s, outside an episode)
+    // (under 40/min over the last 10 s, outside an episode or while recovering from one: counted from the heartbeat's return)
+    const since = M.recovering ? M.backAt : M.level ? (M.slowEp ? -Infinity : Infinity) : (M.calmAt || M.t0);   // (a slow-rate episode lasts while the rate stays slow)
+    if (!lv && t - since > 10000) {
       const w = vs.filter((v) => v.on > t - 10000);
       if (w.length < 2 || (w[w.length - 1].on - w[0].on) / (w.length - 1) > 1500) lv = 1;
     }
+    // A new pause or a slow rate while recovering starts a new episode (the author, 2026-12-17: stopping the pacing again
+    // while coming round left them 'Coming round'); the recovery after it is at least as long as the one it interrupted.
+    if (lv && M.recovering) { M.peak = Math.max(M.peak || 0, M.level); M.level = 0; M.recovering = false; M.recUntil = 0; }
     if (lv) { M.gap = Math.max(M.gap || 0, gap); if (!M.epStart) M.epStart = t; }
     const P = A.clinic.programmer, T0 = P && P._st && P._st.test, test = T0 && T0.phase === 'run' ? { kind: T0.kind, ch: T0.cfg && T0.cfg.ch } : null;
     const during = test ? ({ thr: 'threshold', sense: 'sensing', imp: 'impedance' }[test.kind] || '') + ' test' : '';
     if (test && test.kind === 'thr' && /^A(AI|OO)$/.test(T0.cfg.mode) && V.spec.heart.blocks && V.spec.heart.blocks.AVN === 'complete' && !M.unpaced) M.unpaced = T0.cfg.mode;
     if (lv > M.level) {
-      M.level = lv; M.worst = Math.max(M.worst, lv);
+      M.level = lv; M.worst = Math.max(M.worst, lv); M.slowEp = gap < PAUSE[1];
       M.log.push({ t: t - M.t0, lv, text: `${STATUS[lv]}${gap >= 2000 ? ` (no heartbeat for ${(gap / 1000).toFixed(0)} s)` : ' (slow heart rate)'}${during ? `, during the ${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` : ''}` });
       if (lv > (M.worstEv ? M.worstEv.lv : 0)) M.worstEv = { lv, during: during && `${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` };
       M.recUntil = 0;
     } else if (!lv && M.level) {
-      if (!M.recUntil) { M.recUntil = t + (M.level === 3 ? 45000 : M.level === 2 ? 25000 : 12000); M.log.push({ t: t - M.t0, lv: 1, text: M.level === 3 ? 'Coming round: heartbeat back' : 'Heartbeat back, recovering' }); M.recovering = true; }
-      else if (t >= M.recUntil) { M.level = 0; M.calmAt = t; M.recovering = false; M.recUntil = 0; M.epStart = 0; M.log.push({ t: t - M.t0, lv: 0, text: 'Feels well again' }); }
+      const pk = Math.max(M.level, M.peak || 0);
+      if (!M.recUntil) { M.recUntil = t + (pk === 3 ? 45000 : pk === 2 ? 25000 : 12000); M.backAt = t; M.log.push({ t: t - M.t0, lv: 1, text: pk === 3 ? 'Coming round: heartbeat back' : M.slowEp && M.level === 1 ? 'Heart rate back up, recovering' : 'Heartbeat back, recovering' }); M.recovering = true; }
+      else if (t >= M.recUntil) { M.level = 0; M.peak = 0; M.calmAt = t; M.recovering = false; M.recUntil = 0; M.epStart = 0; M.log.push({ t: t - M.t0, lv: 0, text: 'Feels well again' }); }
     }
   }
   setInterval(monitor, 200);
@@ -833,7 +839,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   function statusNow() {
     if (!V || screen !== 'visit' || !V.mon) return null;
     const M = V.mon, p = V.spec.patient;
-    return { line: `${p.age}-year-old ${p.sex}`, label: M.recovering && M.level ? (M.level === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
+    return { line: `${p.age}-year-old ${p.sex}`, label: M.recovering && M.level ? (Math.max(M.level, M.peak || 0) === 3 ? 'Coming round' : 'Recovering') : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
   }
 
   function interrogate() {

@@ -5379,6 +5379,28 @@ test screens should open at the top of the page.
   programmer's scroll to the top. Checked on a phone: threshold setup, run and pick, sensing setup, run and result all
   at the top after scrolling the Summary down.
 
+## claude/pacemaker round 37: a second pause while recovering is a new episode (2026-12-17)
+
+The author: after fainting, while the patient was coming round, stopping the ventricular pacing again left them 'Coming
+round'; they did not faint again.
+
+- Cause (`src/clinic.js` `monitor()`): a new episode was logged only when its level rose above the episode's level, and the
+  recovering patient kept the faint's level (3), so a second pause never rose above it. The slow-rate check was also off
+  during recovery.
+- Fix: a pause (3 s or more) or a slow rate (under 40/min over 10 s, counted from the heartbeat's return) while recovering
+  ends the recovery and starts a new episode, logged from Lightheaded up; the recovery after it is at least as long as
+  the one it interrupted ('Coming round', 45 s, after a faint). A slow-rate episode now lasts while the rate stays slow
+  (it used to recover, feel well, then turn lightheaded again every ~22 s), and its end reads 'Heart rate back up,
+  recovering'.
+- Scenarios (pacing-dependent and escape-rhythm patients, scripted in the browser): stop V pacing to a faint, restore,
+  stop again while coming round (faints again, comes round again); a 4 s stop while coming round (lightheaded, then 45 s
+  recovery); junctional escape 36/min (lightheaded for as long as it lasts, recovers 12 s after pacing returns); escape
+  46/min (no symptoms); VVI 35 in a dependent patient (lightheaded throughout); DDD with lower rate 35 and sinus tracked
+  (no symptoms). Scripted rvThr visit 100/100; devicecheck 15/15.
+- Measured for the author (no change): an occlusion over the lead tip (proximal or distal LAD, mid RCA, 1 h and 30 days)
+  changes the sensed R wave by at most 0.8 mV of 12 and does not change capture: the capture threshold is a fixed number
+  per lead, not read from the tissue.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
