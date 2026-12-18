@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-18 (3a00f8f)">
+<meta name="version" content="2026-12-18 (d77dee9)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1033,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (3a00f8f).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (d77dee9).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (3a00f8f).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (d77dee9).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -6993,7 +6993,9 @@ THE SOFTWARE.
         T.n++; T.pulses.push({ t: m.t, v: T.volts }); T.pv.set(m.t, T.volts);
         if (T.n % c.beats === 0) {
           const nv = Math.round((T.volts - c.step) * 100) / 100;
-          if (nv < 0.1 - 1e-9) { finishTest({ [c.ch]: { v: null, why: `Capture was kept down to ${T.volts.toFixed(2)} V: the threshold is below that.`, low: T.volts } }); return; }
+          // (the lowest output: it stays there until the tech says capture was lost, or kept (the audit, 2026-12-18: it used to
+          // end by itself after 3 pulses, recording "below 0.25 V" even when capture was lost at 0.25 V))
+          if (nv < 0.1 - 1e-9) { if (!T.atMin) { T.atMin = true; render(); } continue; }
           T.volts = nv; T.temp[OUT[c.ch]] = { volts: nv, pw: c.pw }; setTemp(T.temp); render();
         }
       }
@@ -7145,7 +7147,7 @@ THE SOFTWARE.
           <div class="row2"><button class="btn pri" type="button" id="pgStart">Start</button></div>`;
       } else if (T.phase === 'run') {
         if (T.kind === 'thr') h += `<div class="big">${T.volts.toFixed(2)}<small> V</small></div><div class="cap">${c.pw.toFixed(1)} ms · ${esc(c.pol)} · ${c.mode} ${c.rate}/min · step 0.25 V every ${c.beats} pulses</div>
-          <div class="row2"><button class="btn warn" type="button" id="pgLost">Capture lost</button></div>`;
+          ${T.atMin ? '<p class="note">The lowest output. Capture lost, or kept down to here?</p>' : ''}<div class="row2">${T.atMin ? `<button class="btn" type="button" id="pgKept">Capture kept at ${T.volts.toFixed(2)} V</button>` : ''}<button class="btn warn" type="button" id="pgLost">Capture lost</button></div>`;
         else if (T.kind === 'sense') h += `<div class="big">${chs.map((ch) => `${wave(ch)} ${T.amps[ch].length ? T.amps[ch][T.amps[ch].length - 1].toFixed(1) : '--'}`).join('<small> mV &nbsp; </small>')}<small> mV</small></div><div class="cap">${c.mode} ${c.rate}/min · ${chs.map((ch) => `${Math.min(3, T.amps[ch].length)} of 3 ${wave(ch)} waves`).join(' · ')}${T.hold ? ' · <b class="warn">pacing suppressed</b>' : ''}</div><div class="row2"><button class="btn" type="button" id="pgStop">Stop</button><button class="btn hold${T.hold ? ' on' : ''}" type="button" id="pgHold">Hold to suppress pacing</button></div>`;
         else h += `<div class="big">…</div><div class="cap">Measuring the pacing impedance${chs.length > 1 ? 's' : ''}</div>`;
       } else if (T.phase === 'pick') {
@@ -7184,6 +7186,7 @@ THE SOFTWARE.
           addEventListener('pointerup', up); addEventListener('pointercancel', up);
         };
       }
+      on('pgKept', () => finishTest({ [c.ch]: { v: null, why: `Capture was kept down to ${T.volts.toFixed(2)} V: the threshold is below that.`, low: T.volts } }));
       on('pgLost', captureLost); on('pgAgain', () => { st.test = { kind: T.kind, phase: 'setup', cfg: c }; render(); });
       on('pgDone', () => { st.test = null; st.sub = null; st.tab = 'Summary'; render(); });
       if (T.phase === 'pick') {
@@ -15616,7 +15619,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     const M = V.mon;
     if (M && M.worst) {
       const pen = [0, 5, 15, 40][M.worst], ev = M.worstEv || {};
-      items.push({ name: 'Patient symptoms', pts: -pen, max: 0, ok: false, why: `${STATUS[M.worst]}${M.worst >= 2 ? ` after ${(M.gap / 1000).toFixed(0)} s without a heartbeat` : ''}${ev.during ? `, during the ${ev.during}` : ''}.${M.worst >= 2 && /threshold/.test(ev.during || '') ? ' When capture is lost in a patient with no escape rhythm, stop the test at once.' : ''}` });
+      items.push({ name: 'Patient symptoms', pts: -pen, max: 0, ok: false, why: `${STATUS[M.worst]}${M.worst >= 2 ? (ev.slow ? ' with a heart rate under 40/min' : ` after ${(M.gap / 1000).toFixed(0)} s without a heartbeat`) : ''}${ev.during ? `, during the ${ev.during}` : ''}.${M.worst >= 2 && /threshold/.test(ev.during || '') ? ' When capture is lost in a patient with no escape rhythm, stop the test at once.' : ''}` });
     }
     if (M && M.unpaced) {
       const e = V.spec.heart.esc || {};
@@ -15932,7 +15935,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     if (lv > M.level) {
       M.level = lv; M.worst = Math.max(M.worst, lv); M.slowEp = gap < PAUSE[1];
       M.log.push({ t: t - M.t0, lv, text: `${STATUS[lv]}${gap >= 2000 ? ` (no heartbeat for ${(gap / 1000).toFixed(0)} s)` : ' (slow heart rate)'}${during ? `, during the ${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` : ''}` });
-      if (lv > (M.worstEv ? M.worstEv.lv : 0)) M.worstEv = { lv, during: during && `${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` };
+      if (lv > (M.worstEv ? M.worstEv.lv : 0)) M.worstEv = { lv, slow: gap < PAUSE[1], during: during && `${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` };
       M.recUntil = 0;
     } else if (!lv && M.level) {
       const pk = Math.max(M.level, M.peak || 0);

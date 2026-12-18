@@ -1242,7 +1242,7 @@
     const M = V.mon;
     if (M && M.worst) {
       const pen = [0, 5, 15, 40][M.worst], ev = M.worstEv || {};
-      items.push({ name: 'Patient symptoms', pts: -pen, max: 0, ok: false, why: `${STATUS[M.worst]}${M.worst >= 2 ? ` after ${(M.gap / 1000).toFixed(0)} s without a heartbeat` : ''}${ev.during ? `, during the ${ev.during}` : ''}.${M.worst >= 2 && /threshold/.test(ev.during || '') ? ' When capture is lost in a patient with no escape rhythm, stop the test at once.' : ''}` });
+      items.push({ name: 'Patient symptoms', pts: -pen, max: 0, ok: false, why: `${STATUS[M.worst]}${M.worst >= 2 ? (ev.slow ? ' with a heart rate under 40/min' : ` after ${(M.gap / 1000).toFixed(0)} s without a heartbeat`) : ''}${ev.during ? `, during the ${ev.during}` : ''}.${M.worst >= 2 && /threshold/.test(ev.during || '') ? ' When capture is lost in a patient with no escape rhythm, stop the test at once.' : ''}` });
     }
     if (M && M.unpaced) {
       const e = V.spec.heart.esc || {};
@@ -1558,7 +1558,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     if (lv > M.level) {
       M.level = lv; M.worst = Math.max(M.worst, lv); M.slowEp = gap < PAUSE[1];
       M.log.push({ t: t - M.t0, lv, text: `${STATUS[lv]}${gap >= 2000 ? ` (no heartbeat for ${(gap / 1000).toFixed(0)} s)` : ' (slow heart rate)'}${during ? `, during the ${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` : ''}` });
-      if (lv > (M.worstEv ? M.worstEv.lv : 0)) M.worstEv = { lv, during: during && `${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` };
+      if (lv > (M.worstEv ? M.worstEv.lv : 0)) M.worstEv = { lv, slow: gap < PAUSE[1], during: during && `${test.ch === 'A' ? 'atrial ' : test.ch === 'V' ? 'RV ' : ''}${during}` };
       M.recUntil = 0;
     } else if (!lv && M.level) {
       const pk = Math.max(M.level, M.peak || 0);

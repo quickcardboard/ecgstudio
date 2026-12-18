@@ -5761,6 +5761,15 @@ crtAf's own recording; normal high-rate episodes attached to scenarios more ofte
 - Checked in the browser: myoBip arm exercise at 0.9 mV: VS 13, VR 11 (noise, pauses); at 3.5 mV: VP only. vviNsvt and
   crtAf strips; incidental episodes on 4 of 6 routine patients (svt-chb, nsvt-chb, afs-chb).
 
+## claude/pacemaker round 49: audit fixes (2026-12-18)
+
+From a scripted run through every case and combination (load, interrogate, patient actions, sensing, impedance,
+threshold, vector test, episodes, every drum, end and grade):
+- Threshold test at the lowest output (0.1 V): the test no longer finishes on its own as "below the lowest output". It
+  waits and asks "The lowest output. Capture lost, or kept down to here?", with a button "Capture kept at X V".
+- The patient's symptom after a slow-rate episode (slow-sensing patients) now says "with a heart rate under 40/min",
+  not "after 1 s without a heartbeat".
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

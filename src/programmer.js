@@ -824,7 +824,9 @@
         T.n++; T.pulses.push({ t: m.t, v: T.volts }); T.pv.set(m.t, T.volts);
         if (T.n % c.beats === 0) {
           const nv = Math.round((T.volts - c.step) * 100) / 100;
-          if (nv < 0.1 - 1e-9) { finishTest({ [c.ch]: { v: null, why: `Capture was kept down to ${T.volts.toFixed(2)} V: the threshold is below that.`, low: T.volts } }); return; }
+          // (the lowest output: it stays there until the tech says capture was lost, or kept (the audit, 2026-12-18: it used to
+          // end by itself after 3 pulses, recording "below 0.25 V" even when capture was lost at 0.25 V))
+          if (nv < 0.1 - 1e-9) { if (!T.atMin) { T.atMin = true; render(); } continue; }
           T.volts = nv; T.temp[OUT[c.ch]] = { volts: nv, pw: c.pw }; setTemp(T.temp); render();
         }
       }
@@ -976,7 +978,7 @@
           <div class="row2"><button class="btn pri" type="button" id="pgStart">Start</button></div>`;
       } else if (T.phase === 'run') {
         if (T.kind === 'thr') h += `<div class="big">${T.volts.toFixed(2)}<small> V</small></div><div class="cap">${c.pw.toFixed(1)} ms · ${esc(c.pol)} · ${c.mode} ${c.rate}/min · step 0.25 V every ${c.beats} pulses</div>
-          <div class="row2"><button class="btn warn" type="button" id="pgLost">Capture lost</button></div>`;
+          ${T.atMin ? '<p class="note">The lowest output. Capture lost, or kept down to here?</p>' : ''}<div class="row2">${T.atMin ? `<button class="btn" type="button" id="pgKept">Capture kept at ${T.volts.toFixed(2)} V</button>` : ''}<button class="btn warn" type="button" id="pgLost">Capture lost</button></div>`;
         else if (T.kind === 'sense') h += `<div class="big">${chs.map((ch) => `${wave(ch)} ${T.amps[ch].length ? T.amps[ch][T.amps[ch].length - 1].toFixed(1) : '--'}`).join('<small> mV &nbsp; </small>')}<small> mV</small></div><div class="cap">${c.mode} ${c.rate}/min · ${chs.map((ch) => `${Math.min(3, T.amps[ch].length)} of 3 ${wave(ch)} waves`).join(' · ')}${T.hold ? ' · <b class="warn">pacing suppressed</b>' : ''}</div><div class="row2"><button class="btn" type="button" id="pgStop">Stop</button><button class="btn hold${T.hold ? ' on' : ''}" type="button" id="pgHold">Hold to suppress pacing</button></div>`;
         else h += `<div class="big">…</div><div class="cap">Measuring the pacing impedance${chs.length > 1 ? 's' : ''}</div>`;
       } else if (T.phase === 'pick') {
@@ -1015,6 +1017,7 @@
           addEventListener('pointerup', up); addEventListener('pointercancel', up);
         };
       }
+      on('pgKept', () => finishTest({ [c.ch]: { v: null, why: `Capture was kept down to ${T.volts.toFixed(2)} V: the threshold is below that.`, low: T.volts } }));
       on('pgLost', captureLost); on('pgAgain', () => { st.test = { kind: T.kind, phase: 'setup', cfg: c }; render(); });
       on('pgDone', () => { st.test = null; st.sub = null; st.tab = 'Summary'; render(); });
       if (T.phase === 'pick') {
