@@ -1206,10 +1206,13 @@
         m.findings = join(a.findings, bf); m.steps = join(a.steps, b.steps);
         { const fu = FU.filter((x) => m.steps.ok.includes(x)); if (fu.length > 1) { const keep = fu[fu.length - 1]; m.steps.ok = m.steps.ok.filter((x) => !FU.includes(x) || x === keep); m.steps.neutral.push(...fu.filter((x) => x !== keep)); } }
         if (m.steps.ok.includes('replace') || m.steps.ok.includes('revise')) { m.steps.ok = m.steps.ok.filter((x) => !FU.includes(x)); m.steps.neutral.push(...FU); }
-        const calm = (t) => t.replace(/\s*(Routine (yearly )?check\.|Feels well\.)/g, '').trim();
-        const why = [calm(a.patient.reason), calm(b.patient.reason)].filter(Boolean);
+        const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+        const calm = (t) => t.replace(/\s*(Routine (yearly )?check\.|Feels well\.)/g, '').replace(/^Feels well; (.)/, (x, c) => c.toUpperCase()).trim();
+        // (an early pair: the first case's visit sets the time since implant; the second's own timing is dropped)
         const early = oa.phase === 'early' || o.phase === 'early';
-        m.patient = { ...a.patient, months: early ? Math.min(a.patient.months, b.patient.months) : Math.max(a.patient.months, b.patient.months), reason: why.length ? why.join(' ') : 'Routine check. Feels well.' };
+        const untime = (t) => (early ? t.replace(/First check, \d+ (months|weeks) after implant\.\s*/, '').replace(/Seen early, \d+ weeks after (a CRT-P )?implant, for (a [^.]*)\./, 'Also $2.').replace(/Seen early, \d+ weeks after (a CRT-P )?implant: (.)/, (x, y, c) => c.toUpperCase()) : t);
+        const why = [calm(a.patient.reason), cap(calm(untime(b.patient.reason)))].filter(Boolean);
+        m.patient = { ...a.patient, months: early ? a.patient.months : Math.max(a.patient.months, b.patient.months), reason: why.length ? why.join(' ') : 'Routine check. Feels well.' };
         if (a.say || b.say) m.say = [a.say || SAY[ida], b.say || SAY[idb]].filter(Boolean).join(' ');
         // (and its "leads normal, nothing to reprogram" is about that patient: the other problem says otherwise)
         let bt = o.heart ? b.truth : String(b.truth).replace(/; the patient is pacing dependent[^.]*/, '');

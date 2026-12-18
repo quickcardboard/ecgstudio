@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-18 (b431f88)">
+<meta name="version" content="2026-12-18 (cfbb106)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1033,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (b431f88).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (cfbb106).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (b431f88).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (cfbb106).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -15585,10 +15585,13 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
         m.findings = join(a.findings, bf); m.steps = join(a.steps, b.steps);
         { const fu = FU.filter((x) => m.steps.ok.includes(x)); if (fu.length > 1) { const keep = fu[fu.length - 1]; m.steps.ok = m.steps.ok.filter((x) => !FU.includes(x) || x === keep); m.steps.neutral.push(...fu.filter((x) => x !== keep)); } }
         if (m.steps.ok.includes('replace') || m.steps.ok.includes('revise')) { m.steps.ok = m.steps.ok.filter((x) => !FU.includes(x)); m.steps.neutral.push(...FU); }
-        const calm = (t) => t.replace(/\s*(Routine (yearly )?check\.|Feels well\.)/g, '').trim();
-        const why = [calm(a.patient.reason), calm(b.patient.reason)].filter(Boolean);
+        const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+        const calm = (t) => t.replace(/\s*(Routine (yearly )?check\.|Feels well\.)/g, '').replace(/^Feels well; (.)/, (x, c) => c.toUpperCase()).trim();
+        // (an early pair: the first case's visit sets the time since implant; the second's own timing is dropped)
         const early = oa.phase === 'early' || o.phase === 'early';
-        m.patient = { ...a.patient, months: early ? Math.min(a.patient.months, b.patient.months) : Math.max(a.patient.months, b.patient.months), reason: why.length ? why.join(' ') : 'Routine check. Feels well.' };
+        const untime = (t) => (early ? t.replace(/First check, \d+ (months|weeks) after implant\.\s*/, '').replace(/Seen early, \d+ weeks after (a CRT-P )?implant, for (a [^.]*)\./, 'Also $2.').replace(/Seen early, \d+ weeks after (a CRT-P )?implant: (.)/, (x, y, c) => c.toUpperCase()) : t);
+        const why = [calm(a.patient.reason), cap(calm(untime(b.patient.reason)))].filter(Boolean);
+        m.patient = { ...a.patient, months: early ? a.patient.months : Math.max(a.patient.months, b.patient.months), reason: why.length ? why.join(' ') : 'Routine check. Feels well.' };
         if (a.say || b.say) m.say = [a.say || SAY[ida], b.say || SAY[idb]].filter(Boolean).join(' ');
         // (and its "leads normal, nothing to reprogram" is about that patient: the other problem says otherwise)
         let bt = o.heart ? b.truth : String(b.truth).replace(/; the patient is pacing dependent[^.]*/, '');
