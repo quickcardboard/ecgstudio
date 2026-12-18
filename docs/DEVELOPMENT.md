@@ -5921,6 +5921,23 @@ Also: the patient's rates are drawn only when on the axis (a fastest own rate of
 edge); the legend still names them. Browser check, desktop and iPhone 13: VT-1 dragged to 175, VF to 195 (edges
 175/185/195): no pills overlap, the VT-2 tag opens the VT-2 panel, no page errors.
 
+## claude/pacemaker round 55: ICD Summary and Episodes (2026-12-18)
+
+The author asked for the ICD's Summary and Episodes, as planned in docs/PACEMAKER_PLAN.md "ICD programmer".
+
+- **Summary order for an ICD:** tachy episodes, then leads, then device (battery, last charge, mode, rates). A pacemaker's Summary is unchanged.
+- **Tachy episodes:** one row per zone (VF, VT-2, VT-1) with its count and "n treated · n monitored · n ended before therapy". Zones with no episodes are hidden. A "Non-sustained (VHR)" row counts the high-rate runs below detection; a VHR run that overlaps an ICD episode (from 15 s before its detection) is counted only as the ICD episode.
+- **Therapies box:** ATP given and successful, shocks given and successful, lifetime shocks (`set.history.shocks` plus today's). Lines with zero are hidden. A therapy is successful when it is the last one given before the episode ends (device.js `endEpisode`).
+- **Shock impedance:** a row in the leads table, tapped to run a painless test pulse (1.5 s, the result with "normal (20–100 Ω)"). The value is `set.hvImp` from a case, else 40–75 Ω per device; the last visit's is `history.hv` or the same ± 4.
+- **Last charge:** the last charge today (time and energy), else `history.charge`, else a capacitor reform at 40 J (7.6 s).
+- **Episodes screen (per zone):** newest first. Each episode shows its therapies as chips (the successful one green and ticked, an aborted charge dimmed), its cycle length and rate, its duration and the outcome ("Terminated by Scan", "Monitored: therapy withheld", "Ended before a therapy", "Ongoing"). Tapping it opens 6 s EGM clips: the detection (4 s before), each ATP sequence (from 1.5 s before), each shock and each aborted charge (3 s either side). A dashed line marks each event, and a shock also has a solid line through the strip. Clips are taken from the programmer's 32 s buffer as they pass (`icdFeed`, `st.clips`, keyed by the episode's start).
+- **Markers:** the ICD's markers (TP, TD/FD, CE, CD, END, RX-END) now sit under the RV EGM. Before, they went in the atrial marker row. Detection, charge end, shock and end are amber and named at the top of the RV EGM ("TD VT-2", "CD 40 J"), stacked when close, so they no longer cover the beat's own TS/FS label. This applies to the live EGM and the clips.
+- **Report:** titled ICD follow-up, with the shock impedance, each zone's episodes, ATP and shocks, and the last charge.
+
+**Checks**
+- Browser (desktop 1440×900 and iPhone 13): a VT at 320 ms gave a VT-2 episode, Burst 1 failed and Scan 1 terminated it, with clips for detection, Burst and Scan. VF gave one 40 J shock and its clip. The HV test reads 40 Ω (normal). No overflow, no errors.
+- devicecheck 16/16, icdcheck 10/10, parse check clean.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

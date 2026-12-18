@@ -273,6 +273,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 52: ICD detection and therapies in the device (three zones, auto-adjusting sensing, ATP from the measured cycle, charge, confirmation, synchronised shock, aborted charges, episodes); `tools/icdcheck.js` 10/10. Next: the programmer's Tachy tab, Summary and Episodes, an ICD in the simulator's Devices tab, discriminators.
 - Round 53: the programmer's Tachy tab (master switch and header badge, zone graph with dragging, zone panel with therapies, discriminators stored); the ICD card in the Devices tab. Next: Summary (HV impedance test, episodes first) and Episodes with the Therapies line; the discriminators in detection.
 - Round 54: the zone graph with close edges: axis 120–280, number pills in rows when they would overlap (the pills are the handles), tags above the graph for narrow zones.
+- Round 55: the ICD Summary and Episodes: tachy episodes first (per zone, treated and monitored; a VHR run inside an ICD episode counted once), Therapies (ATP and shocks given and successful, lifetime shocks), the leads with the shock impedance and its painless test, the battery with the last charge time; each zone's episodes with their therapies, outcome and EGM clips (detection, each ATP, shock or aborted charge).
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

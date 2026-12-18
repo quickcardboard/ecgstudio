@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-18 (4550db6)">
+<meta name="version" content="2026-12-18 (3760bb7)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1033,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (4550db6).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (3760bb7).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (4550db6).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (3760bb7).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -6565,6 +6565,13 @@ THE SOFTWARE.
 
   // the ICD's Tachy screen (claude/pacemaker round 53; the author's mock-up, docs/PACEMAKER_PLAN.md "ICD programmer")
   const CSS3 = `
+.pg .tz-dot{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:8px}
+.pg .ftag.ok{background:#143524;color:#7fdcaa;border-color:#1f5a3b}
+.pg .ftag.no{color:var(--muted)}
+.pg .epres{display:block;margin-top:2px;font-size:12.5px;color:var(--fg)}
+.pg .clipl{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--fg);margin:10px 2px 6px}
+.pg .clipl small{font-weight:400;color:var(--muted)}
+.pg .clipl:first-child{margin-top:2px}
 .pg{--z1:#f0b429;--z2:#ff8a3d;--z3:#ef4444;--zoff:#56636f}
 .pg .tz-seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
 .pg .tz-seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;color:var(--muted);font-weight:600}
@@ -6716,7 +6723,7 @@ THE SOFTWARE.
   function rng(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
 
   window.ECGProgrammer = function (api) {
-    const st = { open: false, tab: 'Summary', ptab: 'Brady', pIcd: null, tzOpen: null, tzUndo: null, shut: {}, pend: {}, sub: null, rev: null, last: null, eps: [], ahr: [], vhr: [], inAhr: null, inVhr: null, msOn: null,
+    const st = { open: false, tab: 'Summary', ptab: 'Brady', clips: new Map(), icdSeen: new Set(), hv0: null, pIcd: null, tzOpen: null, tzUndo: null, shut: {}, pend: {}, sub: null, rev: null, last: null, eps: [], ahr: [], vhr: [], inAhr: null, inVhr: null, msOn: null,
       session: null, tests: {}, done: {}, test: null, progAt: null, since: null, progLog: [], hist: null, trend: null, lastEv: { A: null, V: null } };
     // ----- the live buffers (32 s at 1 kHz): the EGMs, lead II, the markers -----
     const N = 32768, buf = { A: new Float32Array(N).fill(NaN), L: new Float32Array(N).fill(NaN), V: new Float32Array(N).fill(NaN), II: new Float32Array(N).fill(NaN) };
@@ -6820,7 +6827,7 @@ THE SOFTWARE.
     // a new device (implanted again, a lead moved, the simulation restarted): everything starts over
     function checkRev() {
       const r = api.rev(); if (r === st.rev) return;
-      st.rev = r; st.pend = {}; st.eps = []; st.ahr = []; st.vhr = []; st.inAhr = st.inVhr = null; st.msOn = null; st.last = null;
+      st.rev = r; st.pend = {}; st.eps = []; st.clips = new Map(); st.icdSeen = new Set(); st.hv0 = null; st.ahr = []; st.vhr = []; st.inAhr = st.inVhr = null; st.msOn = null; st.last = null;
       st.tests = {}; st.done = {}; st.progAt = null; st.since = null; st.progLog = []; st.test = null; st.tw = null; st.tws = []; st.histFrom = null; st.session = null; st.hist = { A: { p: new Array(18).fill(0), s: new Array(18).fill(0) }, V: { p: new Array(18).fill(0), s: new Array(18).fill(0) } }; st.lastEv = { A: null, V: null }; st.trend = null; st.seeded = false;
       if (st.sub && st.sub.k === 'test') st.sub = null;
       for (const k in buf) buf[k].fill(NaN); tDev = -1; tII = -1; marks = [];
@@ -6835,13 +6842,37 @@ THE SOFTWARE.
       for (const m of d.m) { marks.push(m); episodes(m); histo(m); if (st.since && !st.test && m.t > st.progAt + 300 && m.code in st.since) st.since[m.code]++; }   // (since the last Program, outside tests: what the clinic grades)
       const cut = tDev - N; while (marks.length && marks[0].t < cut) marks.shift();
       for (const e of st.eps) if (!e.past && !e.strip && tDev >= e.t + 4000) e.strip = grab(e.t - 2000, 6000);
+      if (d.icd) icdFeed(d.icd.episodes);
       if (st.test && st.test.phase === 'run') testStep(d);
       if (st.open && (st._r = (st._r || 0) + 1) % 30 === 0) { if (!st.sub && st.tab !== 'Parameters') render(); else header(); }   // (about twice a second)
     }
     // an LV test (the LV threshold test, the LV vector test): the top row shows the LV EGM in place of the atrial one, with
     // the LV pulses' markers (LVP) under it
     function lvView() { const T = st.test; return !!T && ((T.kind === 'thr' && T.cfg.ch === 'L') || T.kind === 'lvauto'); }
-    const markRow = (m, lv) => m.code[0] === 'V' && !(lv && m.lab === 'LVP') ? 'V' : 'A';
+    // (an ICD's markers: TP, TD/FD, CE, CD, END, RX-END, under the RV EGM; detection, charge and shock amber)
+    const ICDM = /^(TP|TD|FD|CE|CD|END|RX-END)$/, icdAmber = (c) => c !== 'TP' && ICDM.test(c);
+    const markRow = (m, lv) => (m.code[0] === 'V' || ICDM.test(m.code)) && !(lv && m.lab === 'LVP') ? 'V' : 'A';
+    // ICD episodes (claude/pacemaker round 55): the device's own list (drain().icd.episodes), each with EGM clips of 6 s
+    // recorded as they pass: the detection, each therapy (an ATP sequence from 1.5 s before; a shock or an aborted charge 3 s
+    // either side), keyed by the episode's start. A high ventricular rate episode that became an ICD episode is kept only as that
+    function icdWins(ep) {
+      const w = [{ label: (ep.zone === 'VF' ? 'VF' : 'VT') + ' detected', a: ep.t0 - 4000, at: ep.t0 }];
+      for (const r of ep.rx) {
+        if (r.k === 'atp') w.push({ label: `${r.type}${r.charging ? ' while charging' : ` · sequence ${r.seq}`}`, a: r.t - 1500, at: r.t });
+        else if (r.delivered) w.push({ label: `Shock ${r.j} J`, a: r.at - 3000, at: r.at });
+        else if (r.aborted) w.push({ label: 'Charge aborted', a: r.t + r.chargeMs - 3000, at: r.t + r.chargeMs });
+      }
+      return w;
+    }
+    function icdFeed(E) {
+      for (const ep of E) {
+        let C = st.clips.get(ep.t0); if (!C) st.clips.set(ep.t0, (C = []));
+        icdWins(ep).forEach((w, i) => { if (!C[i] && tDev >= w.a + 6000) C[i] = { ...w, strip: w.a > tDev - N + 500 ? grab(w.a, 6000) : null }; });
+      }
+      st.eps = st.eps.filter((e) => !(e.type === 'vhr' && !e.past && E.some((ep) => e.t < (ep.end || tDev) + 1000 && (e.end || tDev) > ep.t0 - 15000)));   // (any overlap: detection comes up to ~10 s after the onset)
+    }
+    // the shock (HV) impedance: the coil's, about 40–75 Ω (a case may set set.hvImp)
+    function hvNow() { const s = L() && L().set; if (s && s.hvImp) return s.hvImp; if (!st.hv0) st.hv0 = 40 + Math.round(rng(77 + (st.rev || 0) * 131)() * 35); return st.hv0; }
     function sample(t, v) { checkRev(); buf.II[t % N] = v; tII = t; }
     function grab(t0, n) { const o = { t0, lv: lvView(), noA: !(dev() && dev().leads.A), L: new Float32Array(n), A: new Float32Array(n), V: new Float32Array(n), II: new Float32Array(n), m: marks.filter((m) => m.t >= t0 && m.t < t0 + n) }; for (let i = 0; i < n; i++) { const j = (((t0 + i) % N) + N) % N; o.A[i] = buf.A[j]; o.L[i] = buf.L[j]; o.V[i] = buf.V[j]; o.II[i] = buf.II[j]; } return o; }
     // episodes, from the markers. High atrial rate: the mean of 5 atrial intervals faster than the AHR rate (170/min;
@@ -6970,14 +7001,15 @@ THE SOFTWARE.
         tag(2, B.y + 2, R.name + (show ? '' : '  off'), '#7d8c99');
       }
       // markers under their EGM: a short line, the label below (refractory senses grey; mode switch and AAI-DDD switches amber)
-      c.textAlign = 'center'; c.font = '600 9.5px ' + mono;
+      c.textAlign = 'center'; c.font = '600 9.5px ' + mono; st.ax = -1e9; st.ay = 0;
       for (const m of marks) {
         if (m.t > now || m.t <= now + gap - span) continue;
         if (lv && m.code[0] !== 'V' && !/^(MS|SW)/.test(m.code)) continue;   // (an LV test: the top row is the LV's, no atrial markers)
         const ch = markRow(m, lv) + 'm', B = rows[ch], x = xOf(m.t), sw = /^(MS|SW)/.test(m.code);
-        c.fillStyle = c.strokeStyle = /R$/.test(m.code) && !sw ? '#7d8c99' : sw ? '#f0b429' : m.lab === 'LVP' ? '#7fdcaa' : ch === 'Am' ? '#8ec0ff' : '#ff9a9a';
+        c.fillStyle = c.strokeStyle = /R$/.test(m.code) && !sw ? '#7d8c99' : sw || icdAmber(m.code) ? '#f0b429' : m.lab === 'LVP' ? '#7fdcaa' : ch === 'Am' ? '#8ec0ff' : '#ff9a9a';
         c.beginPath(); c.moveTo(x + 0.5, B.y); c.lineTo(x + 0.5, B.y + 5); c.stroke();
-        c.fillText(m.lab || MARKLAB[m.code] || m.code, x, B.y + B.h - 1);
+        if (icdAmber(m.code)) { c.textAlign = 'left'; const tx = m.code + (m.lab ? ' ' + m.lab : ''); st.ay = x + 3 < st.ax && x > st.ax - 200 ? st.ay + 1 : 0; st.ax = x + 7 + c.measureText(tx).width; c.fillText(tx, x + 3, rows.V.y + 11 + st.ay * 11); c.textAlign = 'center'; }
+        else c.fillText(m.lab || MARKLAB[m.code] || m.code, x, B.y + B.h - 1);
         const T = st.test;   // (a threshold test: each tested pulse's output beside its marker)
         if (T && T.pv && T.pv.has(m.t)) { c.textAlign = 'left'; c.fillStyle = '#e3eaf0'; c.fillText(T.pv.get(m.t).toFixed(2), x + 9, B.y + B.h - 1); c.textAlign = 'center'; }
       }
@@ -7028,6 +7060,32 @@ THE SOFTWARE.
       const sub = u.adm && Ld && Ld.adm ? ` · in ${Ld.adm.sub}` : '';
       $('pgSub').textContent = `${V.mode}${sub} · ${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min${Ld && Ld.switched ? ' · mode switched' : ''}${st.test && st.test.phase === 'run' ? ' · test running' : ''}`;
     }
+    // ----- the ICD's Summary (claude/pacemaker round 55; docs/PACEMAKER_PLAN.md "ICD programmer"): the tachy episodes first
+    // (each zone's count, treated and monitored; lines with none hidden), the therapies (ATP and shocks given and
+    // successful, lifetime shocks), then the leads with the shock impedance, then the battery with the last charge time
+    function icdStats(d) {
+      const E = (L() && L().icd && L().icd.episodes) || [], rx = E.flatMap((e) => e.rx), h = (L() && L().set && L().set.history) || {};
+      const atp = rx.filter((r) => r.k === 'atp'), sh = rx.filter((r) => r.k === 'shock' && r.delivered), ch = rx.filter((r) => r.k === 'shock' && r.chargeMs).pop();
+      // (no charge today: the last capacitor reform, a full-energy charge the device makes every few months)
+      const charge = ch ? { s: ch.chargeMs / 1000, j: ch.j, lbl: 'today' } : h.charge ? { s: h.charge.s, j: h.charge.j || 40, lbl: h.charge.lbl || 'capacitor reform' } : { s: (window.ECGDevice.ICD.chargeBase + window.ECGDevice.ICD.chargePerJ * 40) / 1000 + 0.1, j: 40, lbl: 'capacitor reform' };
+      return { E, atp: atp.length, atpOk: atp.filter((r) => r.success).length, sh: sh.length, shOk: sh.filter((r) => r.success).length, life: (h.shocks || 0) + sh.length, charge };
+    }
+    const hvLast = () => { const h = L() && L().set && L().set.history; return (h && h.hv) || hvNow() + Math.round((rng(91 + (st.rev || 0))() - 0.5) * 8); };
+    const zoneIdx = (d, id) => Math.max(0, icdProg(d).zones.findIndex((z) => z.id === id));
+    const epTreated = (e) => e.rx.some((r) => r.k === 'atp' || r.delivered);
+    function icdEpsHtml(d, X) {
+      const zs = icdProg(d).zones.slice().reverse(), vhr = st.eps.filter((e) => e.type === 'vhr');
+      const rows = zs.map((z) => {
+        const E = X.E.filter((e) => e.zone === z.id); if (!E.length) return '';
+        const tr = E.filter(epTreated).length, mo = E.filter((e) => e.result === 'monitored').length, on = E.filter((e) => !e.result).length;
+        const sub = [tr ? `${tr} treated` : '', mo ? `${mo} monitored` : '', E.length - tr - mo - on > 0 ? `${E.length - tr - mo - on} ended before therapy` : '', on ? 'one ongoing' : ''].filter(Boolean).join(' · ');
+        return `<tr class="tap" data-iz="${z.id}"><td><i class="tz-dot" style="background:${ZHEX[zoneIdx(d, z.id)]}"></i>${z.id === 'VF' ? 'VF' : z.id}<span class="lng">${sub}</span></td><td class="v">${E.length}</td></tr>`;
+      }).join('') + (vhr.length ? `<tr class="tap" data-ep="vhr"><td>Non-sustained (VHR)<span class="lng">below detection</span></td><td class="v">${vhr.length}</td></tr>` : '');
+      const th = [X.atp ? `<span>ATP</span><span>${X.atp} given · ${X.atpOk} successful</span>` : '', X.sh ? `<span>Shocks</span><span>${X.sh} given · ${X.shOk} successful</span>` : '', X.life ? `<span>Lifetime shocks</span><span>${X.life}</span>` : ''].join('');
+      return `<div class="sect" style="margin-top:0">Tachy episodes</div>
+        ${rows ? `<table><tbody>${rows}</tbody></table><p class="note">Tap a zone to see its episodes and EGMs.</p>` : '<p class="sim">No tachy episodes stored.</p>'}
+        ${th ? `<div class="box"><h3>Therapies</h3><div class="kv">${th}</div></div>` : ''}`;
+    }
     function summary(B, d, V, u) {
       const D = diag(), Ld = L(), up = u.track ? V.upperTrackRate : u.rr ? V.upperSensorRate : null, burden = D ? D.burden : Ld ? Ld.burden * 100 : 0, chs = Object.keys(d.leads);
       const cell = (ch, k) => {
@@ -7039,25 +7097,31 @@ THE SOFTWARE.
       };
       const c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 100) : 0;
       const types = [['vhr', 'High ventricular rate (VHR)'], ['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']].filter(([k]) => k === 'vhr' || d.leads.A);
-      B.innerHTML = `<div class="sum2"><span>Battery</span><b${batt().eri ? ' class="warn"' : ''}>${battTxt()}</b><span>Mode</span><b>${esc(V.mode)}</b>
-          <span>Rates</span><b>${V.lowerRate}${up ? '/' + up : ''} <em>/min</em></b>${d.leads.A ? `<span>AF burden</span><b${D && burden >= 0.05 ? ' class="warn"' : ''}>${burden < 0.05 ? '0' : burden.toFixed(1)}% <em>${D ? 'since last visit' : 'mode switch'}</em></b>` : '<span></span><span></span>'}</div>
-        <table class="ltab"><colgroup><col style="width:${chs.length > 1 ? 32 : 50}%">${chs.map(() => '<col>').join('')}</colgroup><thead><tr><th>Leads</th>${chs.map((ch) => `<th class="v">${CHN[ch]}</th>`).join('')}</tr></thead><tbody>
+      const icd = !!d.cfg.icd, X = icd ? icdStats(d) : null;
+      const topH = `<div class="sum2"><span>Battery</span><b${batt().eri ? ' class="warn"' : ''}>${battTxt()}</b>${icd ? `<span>Last charge</span><b>${X.charge.s.toFixed(1)} s <em>${X.charge.j} J · ${X.charge.lbl}</em></b>` : ''}<span>Mode</span><b>${esc(V.mode)}</b>
+          <span>Rates</span><b>${V.lowerRate}${up ? '/' + up : ''} <em>/min</em></b>${d.leads.A ? `<span>AF burden</span><b${D && burden >= 0.05 ? ' class="warn"' : ''}>${burden < 0.05 ? '0' : burden.toFixed(1)}% <em>${D ? 'since last visit' : 'mode switch'}</em></b>` : icd ? '' : '<span></span><span></span>'}</div>`;
+      const hvM = st.tests.V && st.tests.V.hv;
+      const leadsH = `<table class="ltab"><colgroup><col style="width:${chs.length > 1 ? 32 : 50}%">${chs.map(() => '<col>').join('')}</colgroup><thead><tr><th>Leads</th>${chs.map((ch) => `<th class="v">${CHN[ch]}</th>`).join('')}</tr></thead><tbody>
           <tr class="tap" id="pgPaced"><td>Pacing</td>${chs.map((ch) => `<td class="v">${D ? `${Math.round(D.pct[ch] != null ? D.pct[ch] : D.pct.V)}%<br><small>since last visit</small>` : `${ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS)}%`}</td>`).join('')}</tr>
           ${[['sense', 'Sensing'], ['imp', 'Impedance'], ['thr', 'Threshold']].map(([k, n]) => `<tr class="tap" data-t="${k}"><td>${n}</td>${chs.map((ch) => `<td class="v" data-ch="${ch}">${cell(ch, k)}</td>`).join('')}</tr>`).join('')}
           ${d.leads.L ? `<tr class="tap" id="pgVec"><td>LV vectors</td><td class="v" colspan="${chs.length}">${st.tests.L && st.tests.L.vec ? `${st.tests.L.vec.filter((v) => v.thr !== null).length} of 8 capture${st.tests.L.best ? ` · best ${esc(st.tests.L.best)}` : ''}<br><small>today</small>` : 'Automatic test<br><small>threshold, phrenic, QRS</small>'}</td></tr>
           <tr class="tap" id="pgVVrow"><td>LV–RV timing</td><td class="v" colspan="${chs.length}">${esc(vvLbl(c2vv(cur('vvDelay'))))}<br><small>${esc(vvHint(c2vv(cur('vvDelay'))))} · QRS sweep</small></td></tr>` : ''}
-        </tbody></table><p class="tapnote">Tap a value to begin testing</p>
-        <div class="sect">Episodes</div>
+          ${icd ? `<tr class="tap" id="pgHv"><td>Shock impedance</td><td class="v">${hvM ? hvM.v : hvLast()} Ω<br><small>${hvM ? 'today' : lastLbl()}</small></td></tr>` : ''}
+        </tbody></table><p class="tapnote">Tap a value to begin testing</p>`;
+      const epsH = icd ? icdEpsHtml(d, X) : `<div class="sect">Episodes</div>
         <table><tbody>${types.map(([k, n]) => {
           const E = st.eps.filter((e) => e.type === k), nn = E.filter((e) => !e.seen).length, lg = E.length && k !== 'ms' ? Math.max(...E.map(epLen)) : 0;
           return `<tr class="${E.length ? 'tap' : ''}" data-ep="${k}"><td>${n}${nn ? `<span class="new">${nn} new</span>` : ''}${lg ? `<span class="lng">Longest ${dur(lg)}</span>` : ''}</td><td class="v">${E.length}</td></tr>`;
         }).join('')}</tbody></table>
-        <p class="note">Tap an episode type to see its episodes.</p>
+        <p class="note">Tap an episode type to see its episodes.</p>`;
+      B.innerHTML = (icd ? epsH + '<div class="sect"></div>' + leadsH + '<div class="sect">Device</div>' + topH : topH + leadsH + epsH) + `
         <div class="row2 endr"><button type="button" class="btn" id="pgRep">Export report</button><button type="button" class="btn end" id="pgEnd">End session</button></div>`;
       B.querySelectorAll('tr.tap[data-t]').forEach((r) => { r.onclick = (e) => { const td = e.target.closest('td[data-ch]'); openTest(r.dataset.t, td ? td.dataset.ch : (d.leads.V ? 'V' : chs[0])); }; });
       B.querySelectorAll('tr.tap[data-ep]').forEach((r) => { r.onclick = () => { st.sub = { k: 'eps', type: r.dataset.ep, open: -1 }; render(); $('pgBody').scrollTop = 0; }; });
       $('pgPaced').onclick = () => { st.tab = 'Diagnostics'; render(); $('pgBody').scrollTop = 0; };
       if ($('pgVec')) $('pgVec').onclick = () => openTest('lvauto', 'L');
+      if ($('pgHv')) $('pgHv').onclick = () => openTest('hv', 'V');
+      B.querySelectorAll('[data-iz]').forEach((r) => { r.onclick = () => { st.sub = { k: 'icdeps', zone: r.dataset.iz, open: null }; render(); $('pgBody').scrollTop = 0; }; });
       if ($('pgVVrow')) $('pgVVrow').onclick = () => { openTest('lvauto', 'L'); st.test.vv = { name: String(cur('lvPacePolarity') || 'D1–M2').replace('-', '–'), solo: true }; st.test.phase = 'run'; startTest(); };
       $('pgEnd').onclick = endSession; $('pgRep').onclick = () => { report(); };
     }
@@ -7391,9 +7455,9 @@ THE SOFTWARE.
         Object.assign(cfg, { mode: tm, rate: 90, volts: v0, pw: ch === 'A' ? V.aPw : ch === 'L' ? V.lvPw : V.vPw, step: 0.25, beats: 3, av: ch === 'A' ? 200 : 100, pol: ch === 'A' ? V.aPacePolarity : ch === 'L' ? V.lvPacePolarity : V.vPacePolarity });
       } else if (kind === 'sense') Object.assign(cfg, { mode: d.leads.A ? 'DDD' : 'VVI', rate: 30, av: 300, apol: V.aPolarity, vpol: V.vPolarity });
       else if (kind === 'lvauto') Object.assign(cfg, { volts: 7.5, pw: V.lvPw, rate: 90 });   // (volts: the phrenic check's output)
-      st.test = { kind, phase: kind === 'imp' ? 'run' : 'setup', cfg, t0: tDev };
+      st.test = { kind, phase: kind === 'imp' || kind === 'hv' ? 'run' : 'setup', cfg, t0: tDev };
       st.sub = { k: 'test' };
-      if (kind === 'imp') startTest(); else render();
+      if (kind === 'imp' || kind === 'hv') startTest(); else render();
     }
     function testOpts(kind, k, ch, c) {
       const d = dev();
@@ -7411,7 +7475,7 @@ THE SOFTWARE.
     function startTest() {
       const T = st.test, c = T.cfg, d = dev(), cur0 = (L() && L().set) || d.cfg;
       T.phase = 'run'; T.t0 = tDev; T.amps = { A: [], V: [] }; T.n = 0; T.pulses = []; T.pv = new Map();
-      if (T.kind === 'imp') { T.until = tDev + 1500; setTemp(null); render(); return; }
+      if (T.kind === 'imp' || T.kind === 'hv') { T.until = tDev + 1500; setTemp(null); render(); return; }
       if (T.kind === 'lvauto') { vecStart(d, cur0); return; }
       const t = { mode: c.mode, lowerRate: c.rate, modeSwitch: false };
       if (T.kind === 'thr') {
@@ -7439,6 +7503,7 @@ THE SOFTWARE.
     }
     function testStep(d) {
       const T = st.test, c = T.cfg, chs = testChs();
+      if (T.kind === 'hv') { if (tDev >= T.until) finishTest({ V: { v: hvNow() + Math.round((rng(Math.round(tDev))() - 0.5) * 6) } }); return; }   // (a painless test pulse through the shock coil)
       if (T.kind === 'imp') {
         if (tDev >= T.until) { const R = rng(Math.round(tDev)), per = {}; for (const ch of chs) per[ch] = { v: impNow(d, ch) + Math.round((R() - 0.5) * 24) }; finishTest(per); }
         return;
@@ -7614,7 +7679,7 @@ THE SOFTWARE.
     }
     function testRender(B, d) {
       if (st.test.kind === 'lvauto') return vecRender(B, d);
-      const T = st.test, c = T.cfg, name = { thr: 'Threshold test', sense: 'Sensing test', imp: 'Impedance test' }[T.kind], chs = testChs();
+      const T = st.test, c = T.cfg, name = { thr: 'Threshold test', sense: 'Sensing test', imp: 'Impedance test', hv: 'Shock impedance test' }[T.kind], chs = testChs();
       const wave = (ch) => ch === 'A' ? 'P' : 'R';
       // (round 33, the author: each phase fits a phone screen without scrolling: one header line, the settings as a grid)
       let h = `<div class="thd"><button type="button" class="back" id="pgBack" aria-label="Back to Summary">‹</button><b>${name}${T.kind === 'thr' ? ' · ' + CHN[c.ch] : ''}</b>${T.phase === 'pick' ? '<span>Tap where capture is lost</span>' : ''}</div>`;
@@ -7626,20 +7691,20 @@ THE SOFTWARE.
         if (T.kind === 'thr') h += `<div class="big">${T.volts.toFixed(2)}<small> V</small></div><div class="cap">${c.pw.toFixed(1)} ms · ${esc(c.pol)} · ${c.mode} ${c.rate}/min · step 0.25 V every ${c.beats} pulses</div>
           ${T.atMin ? '<p class="note">The lowest output. Capture lost, or kept down to here?</p>' : ''}<div class="row2">${T.atMin ? `<button class="btn" type="button" id="pgKept">Capture kept at ${T.volts.toFixed(2)} V</button>` : ''}<button class="btn warn" type="button" id="pgLost">Capture lost</button></div>`;
         else if (T.kind === 'sense') h += `<div class="big">${chs.map((ch) => `${wave(ch)} ${T.amps[ch].length ? T.amps[ch][T.amps[ch].length - 1].toFixed(1) : '--'}`).join('<small> mV &nbsp; </small>')}<small> mV</small></div><div class="cap">${c.mode} ${c.rate}/min · ${chs.map((ch) => `${Math.min(3, T.amps[ch].length)} of 3 ${wave(ch)} waves`).join(' · ')}${T.hold ? ' · <b class="warn">pacing suppressed</b>' : ''}</div><div class="row2"><button class="btn" type="button" id="pgStop">Stop</button><button class="btn hold${T.hold ? ' on' : ''}" type="button" id="pgHold">Hold to suppress pacing</button></div>`;
-        else h += `<div class="big">…</div><div class="cap">Measuring the pacing impedance${chs.length > 1 ? 's' : ''}</div>`;
+        else h += `<div class="big">…</div><div class="cap">${T.kind === 'hv' ? 'A painless test pulse through the shock coil' : `Measuring the pacing impedance${chs.length > 1 ? 's' : ''}`}</div>`;
       } else if (T.phase === 'pick') {
         const s = T.cands.find((m) => m.t === T.sel), v = s ? Math.round((T.pv.get(s.t) + c.step) * 100) / 100 : null;
         h += `<canvas class="strip pick" id="pgPick"></canvas>
           <div class="pickres">${s ? `Lost at <b>${T.pv.get(s.t).toFixed(2)} V</b>: threshold <b>${v.toFixed(2)} V @ ${c.pw.toFixed(1)} ms</b>` : (T.cands.length ? 'No pulse chosen yet.' : 'No tested pulses in the last 5 s.')}</div>
           <div class="row2"><button class="btn" type="button" id="pgAgain">Back</button><button class="btn pri" type="button" id="pgUse"${s ? '' : ' disabled'}>Save threshold</button></div>`;
       } else {
-        const unit = { thr: 'V', sense: 'mV', imp: 'Ω' }[T.kind], lab = (ch) => ({ thr: 'Capture threshold', sense: wave(ch) + ' wave', imp: 'Pacing impedance' }[T.kind]);
+        const unit = { thr: 'V', sense: 'mV', imp: 'Ω', hv: 'Ω' }[T.kind], lab = (ch) => ({ thr: 'Capture threshold', sense: wave(ch) + ' wave', imp: 'Pacing impedance', hv: 'Shock impedance' }[T.kind]);
         for (const ch in T.res) {
           const r = T.res[ch];
-          h += r.v !== null ? `<div class="res"><span>${CHN[ch]} · ${lab(ch)}</span><br><b>${T.kind === 'imp' ? r.v : r.v.toFixed(T.kind === 'sense' ? 1 : 2)} ${unit}</b>${T.kind === 'thr' ? ` <span class="cap">@ ${r.pw.toFixed(1)} ms</span>` : ''}</div>`
+          h += r.v !== null ? `<div class="res"><span>${CHN[ch]} · ${lab(ch)}</span><br><b>${T.kind === 'imp' || T.kind === 'hv' ? r.v : r.v.toFixed(T.kind === 'sense' ? 1 : 2)} ${unit}</b>${T.kind === 'thr' ? ` <span class="cap">@ ${r.pw.toFixed(1)} ms</span>` : T.kind === 'hv' ? ` <span class="cap">${r.v >= 20 && r.v <= 100 ? 'normal' : 'out of range'} (20–100 Ω)</span>` : ''}</div>`
             : `<div class="res none">${CHN[ch]} · ${T.kind === 'sense' ? wave(ch) + ' wave: ' : ''}${esc(r.why)}</div>`;
         }
-        h += `${T.kind === 'sense' ? `<div class="row2"><button class="btn hold${T.hold ? ' on' : ''}" type="button" id="pgHold">Hold to suppress pacing</button></div>` : ''}<div class="row2">${T.kind !== 'imp' ? `<button class="btn" type="button" id="pgAgain">${T.kind === 'thr' ? 'Back' : 'Test again'}</button>` : ''}<button class="btn pri" type="button" id="pgDone">Done</button></div>`;
+        h += `${T.kind === 'sense' ? `<div class="row2"><button class="btn hold${T.hold ? ' on' : ''}" type="button" id="pgHold">Hold to suppress pacing</button></div>` : ''}<div class="row2">${T.kind !== 'imp' && T.kind !== 'hv' ? `<button class="btn" type="button" id="pgAgain">${T.kind === 'thr' ? 'Back' : 'Test again'}</button>` : ''}<button class="btn pri" type="button" id="pgDone">Done</button></div>`;
       }
       B.innerHTML = h;
       $('pgBack').onclick = () => { stopTest(); st.sub = null; st.tab = 'Summary'; render(); };
@@ -7683,6 +7748,7 @@ THE SOFTWARE.
       const S = st.sub, names = { vhr: 'High ventricular rate', ahr: 'High atrial rate', ms: 'Mode switch' };
       if (S.k === 'test') return testRender(B, d);
       if (S.k === 'zone') return zoneRender(B, d);
+      if (S.k === 'icdeps') return icdEpsRender(B, d);
       const when = (e) => (e.past ? agoTxt(e.ago) : dur(tDev - e.t) + ' ago'), meta = (e) => `${e.past || e.end ? dur(epLen(e)) : 'ongoing'}${e.max ? ' · max ' + Math.round(e.max) + '/min' : ''}`;
       const box = (e) => `<button type="button" class="repck${e.rep ? ' on' : ''}" data-rep="${st.eps.indexOf(e)}" aria-pressed="${!!e.rep}"><i></i>Report</button>`;
       if (S.k === 'eps') {
@@ -7706,6 +7772,26 @@ THE SOFTWARE.
         const oe = S.open >= 0 && st.eps[S.open]; if (oe && $('pgStrip')) requestAnimationFrame(() => { const c = $('pgStrip'); if (c) drawStrip(c, oe.strip); });
       }
       $('pgBack').onclick = () => { st.sub = null; render(); $('pgBody').scrollTop = 0; };
+    }
+    // an ICD zone's episodes, newest first: the therapies in order (the successful one ticked), the cycle length, the
+    // duration and the outcome; tapped, the episode's EGM clips open in place (detection, then each therapy)
+    function icdEpsRender(B, d) {
+      const S = st.sub, E = ((L() && L().icd && L().icd.episodes) || []).filter((e) => e.zone === S.zone).sort((a, b) => b.t0 - a.t0);
+      const rxName = (r) => (r.k === 'atp' ? `${r.type}${r.charging ? ' while charging' : ''}` : `${r.j} J shock`);
+      const chip = (r) => `<span class="ftag${r.success ? ' ok' : r.aborted ? ' no' : ''}">${r.k === 'atp' ? `${r.type}${r.charging ? ' (charging)' : ' ' + r.seq}` : r.aborted ? `${r.j} J aborted` : r.delivered ? `Shock ${r.j} J` : `Charging ${r.j} J`}${r.success ? ' ✓' : ''}</span>`;
+      const res = (e) => { if (!e.result) return 'Ongoing'; if (e.result === 'monitored') return 'Monitored: therapy withheld'; if (e.result === 'ended') return 'Ended before a therapy'; const ok = e.rx.find((r) => r.success); return ok ? `Terminated by ${rxName(ok)}` : 'Terminated'; };
+      const icon = '<svg class="trc" viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h5l2-6 3 11 3-9 2 4h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+      const row = (e) => {
+        const open = S.open === e.t0, C = (st.clips.get(e.t0) || []).filter(Boolean);
+        return `<tr class="tap${open ? ' open' : ''}" data-t0="${e.t0}" aria-expanded="${open}"><td>${e.rx.length ? e.rx.map(chip).join('') + '<br>' : ''}${dur(tDev - e.t0)} ago<br><small>${e.cl} ms (${Math.round(60000 / e.cl)}/min) · ${e.dur ? dur(e.dur) : 'ongoing'}</small><b class="epres">${res(e)}</b></td><td class="v"><span class="egmic${st.icdSeen.has(e.t0) ? ' seen' : ''}">${icon}</span></td></tr>`
+          + (open ? `<tr class="egmrow"><td colspan="2">${C.length ? C.map((c, i) => `<div class="clipl">${esc(c.label)}${c.strip ? '' : '<small>not stored</small>'}</div>${c.strip ? `<canvas class="strip" data-c="${i}"></canvas>` : ''}`).join('') : '<p class="note">Recording…</p>'}</td></tr>` : '');
+      };
+      B.innerHTML = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0"><span><i class="tz-dot" style="background:${ZHEX[zoneIdx(d, S.zone)]}"></i>${S.zone} · ${E.length}</span></div>
+        <table class="eps"><tbody>${E.map(row).join('')}</tbody></table>
+        <p class="note">Tap an episode to see its EGMs: the detection and each therapy, with the markers (TD/FD detection, TP ATP pulses, CE charge end, CD shock).</p>`;
+      B.querySelectorAll('tr.tap[data-t0]').forEach((r) => { r.onclick = () => { const t0 = +r.dataset.t0; S.open = S.open === t0 ? null : t0; if (S.open === t0) st.icdSeen.add(t0); render(); }; });
+      $('pgBack').onclick = () => { st.sub = null; render(); $('pgBody').scrollTop = 0; };
+      if (S.open !== null) { const C = (st.clips.get(S.open) || []).filter(Boolean); requestAnimationFrame(() => B.querySelectorAll('canvas[data-c]').forEach((c) => { const k = C[+c.dataset.c]; if (k && k.strip) drawStrip(c, k.strip, null, { at: k.at }); })); }
     }
     // a strip: the EGMs with their markers below each (as on the live EGM), then lead II. opt.pv: outputs to write beside
     // the pulses' markers (the threshold test); opt.sel: the pulse ringed; opt.noOnset: no dashed onset line
@@ -7731,21 +7817,23 @@ THE SOFTWARE.
         }
         y += H;
       }
-      g.font = '600 9.5px monospace'; g.lineWidth = 1;
+      g.font = '600 9.5px monospace'; g.lineWidth = 1; st.ax = -1e9; st.ay = 0;
       for (const m of s.m) {
         if (s.lv && m.code[0] !== 'V' && !/^(MS|SW)/.test(m.code)) continue;
         if (!band[markRow(m, s.lv) + 'm']) continue;
         const B = band[markRow(m, s.lv) + 'm'], x = ox + (m.t - s.t0) / n * w, sw = /^(MS|SW)/.test(m.code), on = opt.sel === m.t;
-        const col = on ? '#f0b429' : /R$/.test(m.code) && !sw ? '#7d8c99' : sw ? '#c98a00' : g0 ? '#333' : m.lab === 'LVP' ? '#7fdcaa' : m.code[0] === 'V' ? '#ff9a9a' : '#8ec0ff';
+        const col = on ? '#f0b429' : /R$/.test(m.code) && !sw ? '#7d8c99' : sw || icdAmber(m.code) ? (g0 ? '#c98a00' : '#f0b429') : g0 ? '#333' : m.lab === 'LVP' ? '#7fdcaa' : m.code[0] === 'V' ? '#ff9a9a' : '#8ec0ff';
         g.fillStyle = g.strokeStyle = col; g.beginPath(); g.moveTo(x + 0.5, B.y); g.lineTo(x + 0.5, B.y + 5); g.stroke();
-        g.textAlign = 'center'; g.fillText(m.lab || MARKLAB[m.code] || m.code, x, B.y + B.H - 2);
+        if (icdAmber(m.code) && band.V) { g.textAlign = 'left'; const tx = m.code + (m.lab ? ' ' + m.lab : ''); st.ay = x + 3 < st.ax ? st.ay + 1 : 0; st.ax = x + 7 + g.measureText(tx).width; g.fillText(tx, x + 3, band.V.y + 11 + st.ay * 11); }   // (close events stacked)   // (an ICD event: named at the top of the RV EGM, clear of the beat's own marker)
+        else { g.textAlign = 'center'; g.fillText(m.lab || MARKLAB[m.code] || m.code, x, B.y + B.H - 2); }
+        if (m.code === 'CD') { g.save(); g.globalAlpha = 0.55; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 0.5, oy); g.lineTo(x + 0.5, oy + h); g.stroke(); g.restore(); }   // (a shock: a line through every row)
         const v = opt.pv && opt.pv.get(m.t);
         if (v !== undefined) {
           g.textAlign = 'left'; g.fillStyle = on ? '#f0b429' : '#e3eaf0'; const txt = v.toFixed(2); g.fillText(txt, x + 9, B.y + B.H - 2);
           if (on) { const x0 = x - 11, x1 = x + 12 + g.measureText(txt).width; g.strokeStyle = '#f0b429'; g.lineWidth = 1.5; g.strokeRect(x0, B.y + 1, x1 - x0, B.H - 2); g.lineWidth = 1; }
         }
       }
-      g.textAlign = 'left'; if (opt.noOnset) return; g.setLineDash([4, 4]); g.strokeStyle = '#f0b429'; g.beginPath(); g.moveTo(ox + w / 3, oy); g.lineTo(ox + w / 3, oy + h); g.stroke(); g.setLineDash([]);
+      g.textAlign = 'left'; if (opt.noOnset) return; const xo = opt.at != null ? ox + (opt.at - s.t0) / n * w : ox + w / 3; g.setLineDash([4, 4]); g.strokeStyle = '#f0b429'; g.beginPath(); g.moveTo(xo, oy); g.lineTo(xo, oy + h); g.stroke(); g.setLineDash([]);
     }
     // ----- the report: one page (PNG) shared or saved; the session's changes, the tests, the episodes, the settings -----
     function report() {
@@ -7757,8 +7845,8 @@ THE SOFTWARE.
       let y = pad;
       const line = (txt, font = '400 24px sans-serif', col = '#1d2a36', dy = 36) => { g.font = font; g.fillStyle = col; g.fillText(txt, pad, y); y += dy; };
       const kv = (k, v) => { g.font = '400 23px sans-serif'; g.fillStyle = '#56636f'; g.fillText(k, pad, y); g.fillStyle = '#1d2a36'; g.font = '600 23px monospace'; g.fillText(v, pad + 430, y); y += 34; };
-      line('ECG Studio · pacemaker follow-up (simulated)', '700 36px sans-serif', '#1d2a36', 48);
-      line(`${d.name} pacemaker · ${new Date().toLocaleString()}`, '400 22px sans-serif', '#56636f', 50);
+      line(`ECG Studio · ${d.cfg.icd ? 'ICD' : 'pacemaker'} follow-up (simulated)`, '700 36px sans-serif', '#1d2a36', 48);
+      line(`${d.type === 'icd' ? 'ICD' : d.name + ' pacemaker'} · ${new Date().toLocaleString()}`, '400 22px sans-serif', '#56636f', 50);
       line('Device', '700 26px sans-serif', '#c2304f', 38);
       kv('Mode', V.mode + (Ld && Ld.adm ? ` (in ${Ld.adm.sub})` : '')); kv('Rates', `${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min`); kv('Battery', `${batt().eri ? 'ERI (elective replacement)' : yrsTxt(batt().years, true)}, ${batt().volts.toFixed(2)} V`);
       kv('Pacing', chs.map((ch) => `${SHORT[ch]} ${ch === 'A' ? Math.round(c.AP / Math.max(1, c.AP + c.AS) * 100) : Math.round(c.VP / Math.max(1, c.VP + c.VS) * 100)}%`).join('   '));
@@ -7770,7 +7858,13 @@ THE SOFTWARE.
         kv(`${CHN[ch]}: impedance`, t(`${Math.round(m.imp !== null ? m.imp : m.lastImp)} Ω`, m.imp !== null));
         kv(`${CHN[ch]}: threshold`, t(`${(m.thr !== null ? m.thr : m.lastThr).toFixed(2)} V @ ${(m.thr !== null ? m.thrPw : 0.4).toFixed(1)} ms`, m.thr !== null));
       }
+      if (d.cfg.icd) { const hv = st.tests.V && st.tests.V.hv; kv('Shock impedance', hv ? `${hv.v} Ω` : `${hvLast()} Ω (${lastLbl()})`); }
       y += 10; line('Episodes', '700 26px sans-serif', '#c2304f', 38);
+      if (d.cfg.icd) {
+        const X = icdStats(d);
+        for (const z of icdProg(d).zones.slice().reverse()) { const E = X.E.filter((e) => e.zone === z.id); if (E.length) kv(z.id, `${E.length} (${E.filter(epTreated).length} treated, ${E.filter((e) => e.result === 'monitored').length} monitored)`); }
+        kv('ATP', `${X.atp} given, ${X.atpOk} successful`); kv('Shocks', `${X.sh} given, ${X.shOk} successful; lifetime ${X.life}`); kv('Last charge', `${X.charge.s.toFixed(1)} s (${X.charge.j} J, ${X.charge.lbl})`);
+      }
       for (const [k, n] of [['vhr', 'High ventricular rate'], ['ahr', 'High atrial rate'], ['ms', 'Mode switch']]) { const E = st.eps.filter((e) => e.type === k); kv(n, `${E.length}${E.length && k !== 'ms' ? ', longest ' + dur(Math.max(...E.map(epLen))) : ''}`); }
       y += 10; line('Changes this session', '700 26px sans-serif', '#c2304f', 38);
       const ch = Object.keys(V).filter((k) => String(V[k]) !== String(S0[k]) && DEF[k]);
