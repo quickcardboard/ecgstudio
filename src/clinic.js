@@ -1736,7 +1736,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     else if (k === 'arm' || k === 'cough') {
       const ms = k === 'arm' ? 6000 : 5000; A.sim.setDeviceProvoke(k, ms);
       actLog(k === 'arm' ? 'Arm exercise: pressing the palms together for 6 s' : 'Deep breaths and a cough');
-      const MY = LP.ventricle.myo, hit = k === 'arm' ? MY && (uniV || (MY.bip && (set.vSens || 2.5) < 0.7 * MY.bip)) : (LP.ventricle.ringFx && (set.vPolarity || 'bipolar') !== 'unipolar') || (LP.atrium.ringFx && (set.aPolarity || 'bipolar') !== 'unipolar');
+      const MY = LP.ventricle.myo, hit = k === 'arm' ? MY && (uniV || (MY.bip && (set.vSens || 2.5) < 0.7 * MY.bip)) : (LP.ventricle.ringFx && (set.vPolarity || 'bipolar') !== 'unipolar') || (LP.atrium && LP.atrium.ringFx && (set.aPolarity || 'bipolar') !== 'unipolar');
       V.busy = { k, until: A.sim.t + ms, reply: hit ? (k === 'arm' ? 'That made me feel dizzy, like when I carry the shopping.' : 'I felt my heart skip a few beats then.') : 'Nothing unusual.' };
     } else if (k === 'walk') {
       const base = s.heart.rate || 72, slow = /^Sick sinus/.test(s.patient.indication);   // (a diseased sinus node barely speeds up)
