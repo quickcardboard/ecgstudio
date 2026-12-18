@@ -5879,6 +5879,34 @@ The author: "Yes, start" (the ICD's detection and therapies, after the circuit).
   shock's result in the episode.
 - devicecheck 16/16 (pacemakers unchanged).
 
+## claude/pacemaker round 53: the programmer's Tachy tab; an ICD in the Devices tab (2026-12-18)
+
+The author: "Build Tachy tab" (the mock-up of 2026-12-18, docs/PACEMAKER_PLAN.md "ICD programmer").
+- Devices tab: the ICD card is live (single chamber, RV apex, VVI 40, the zones and therapies of `ICD_NOMINAL`); it is
+  called "ICD", not "ICD pacemaker", in the programmer's header, the generator's label and its popup.
+- Programmer, Parameters: for an ICD a Brady | Tachy switch at the top. Brady is the pacemaker's screen as before.
+  Tachy, as in the mock-up:
+  - Therapies on / Monitor only / Off; when not on, a badge in the programmer header on every screen ("Monitor only",
+    "Tachy therapies off").
+  - The zone graph (100–300/min, ms below): drag an edge (5/min steps, at least 10/min between zones, VT-1 120–280),
+    arrow keys on a focused edge; tap a zone for its panel. A handle is grabbed at its number or a narrow strip along its
+    line, so a narrow zone can still be tapped (found in the browser check: a 33 px zone was covered by the handles).
+    Drawn on it: the discriminators' reach, the patient's fastest own rate counted this session and the device's
+    upper tracking or sensor rate (dashed), the stored episodes as dots (treated / not treated). Warnings when those
+    rates reach VT-1, or the SVT limit is below VT-2.
+  - Zone panel: On / Monitor only / Off; starts at, intervals to detect and to redetect (VF: x of y, ATP while
+    charging); therapies in order: an ATP line opens in a darker block with the zone's colour at its edge (Burst / Ramp
+    / Scan, pulses, coupling %, decrement except Burst, sequences, minimum interval), a shock's energy is tapped (20–40
+    J); x removes a therapy with Undo; + ATP (VT zones), + Shock (up to 6). Every value is set by the scroll wheel.
+  - Discriminators: SVT limit, Sudden onset, R-R stability, A>V count (devices with an atrial lead), Morphology,
+    Sustained rate time-out, each on/off with its value. Stored in `icd.disc`; a note says they are not yet used by
+    detection.
+  - Changes wait in amber with the usual Program / Undo bar (the count is the number of changed values; a removed or
+    added therapy counts once); Program sends the whole ICD setting. The session report logs them as `tachy: [paths]`.
+- Checks: browser, desktop 1440×900 (add the ICD, open the programmer, Tachy, drag VT-1 160→175, open VT-1, expand
+  ATP, remove a shock, Monitor only, Program: the device's feed then reports monitor only; no page errors); iPhone 13
+  (Tachy screen and the VT-2 panel, no horizontal overflow). devicecheck 16/16; icdcheck unchanged.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

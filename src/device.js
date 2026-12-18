@@ -55,6 +55,10 @@
       { id: 'VF', from: 220, mode: 'on', x: 18, y: 24, atpCharging: true, rx: [40, 40, 40, 40, 40, 40].map((j) => ({ t: 'shock', j })) },
     ],
     svtLimit: 200,
+    // (the discriminators, VT zones only, up to svtLimit: stored and programmable, not yet used by detection (next round):
+    // sudden onset %, R-R stability ms, A>V count (a device with an atrial lead), morphology % match, sustained rate
+    // time-out min)
+    disc: { onset: { on: true, v: 75 }, stab: { on: true, v: 40 }, av: { on: true }, morph: { on: true, v: 70 }, timeout: { on: false, v: 3 } },
     sensFloor: 0.3, atpOutput: { volts: 8, pw: 1.5 },
   };
   // (the ICD's own timing: the auto-adjusting threshold starts at autoStart × the last R wave's peak when blanking ends and

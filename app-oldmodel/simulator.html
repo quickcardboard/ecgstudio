@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-18 (51d3292)">
+<meta name="version" content="2026-12-18 (7d44aba)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1033,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (51d3292).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (7d44aba).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (51d3292).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (7d44aba).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -5911,6 +5911,10 @@ THE SOFTWARE.
       { id: 'VF', from: 220, mode: 'on', x: 18, y: 24, atpCharging: true, rx: [40, 40, 40, 40, 40, 40].map((j) => ({ t: 'shock', j })) },
     ],
     svtLimit: 200,
+    // (the discriminators, VT zones only, up to svtLimit: stored and programmable, not yet used by detection (next round):
+    // sudden onset %, R-R stability ms, A>V count (a device with an atrial lead), morphology % match, sustained rate
+    // time-out min)
+    disc: { onset: { on: true, v: 75 }, stab: { on: true, v: 40 }, av: { on: true }, morph: { on: true, v: 70 }, timeout: { on: false, v: 3 } },
     sensFloor: 0.3, atpOutput: { volts: 8, pw: 1.5 },
   };
   // (the ICD's own timing: the auto-adjusting threshold starts at autoStart × the last R wave's peak when blanking ends and
@@ -6558,6 +6562,70 @@ THE SOFTWARE.
 .pg .btn.hold{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}.pg .btn.hold.on{background:#ff9f43;border-color:#ff9f43;color:#10161c}.pg .cap .warn{color:#ff9f43}.pg table.vec tr.best td{background:rgba(63,191,127,.12)}.pg table.vec .warn{color:#ff9f43}.pg table.vec .btn.sm{padding:4px 10px;font-size:12px;min-height:0;height:auto;line-height:1.4}
 @media (max-width:440px){.pg table.c3 td:first-child{font-size:13px}}
 `;
+
+  // the ICD's Tachy screen (claude/pacemaker round 53; the author's mock-up, docs/PACEMAKER_PLAN.md "ICD programmer")
+  const CSS3 = `
+.pg{--z1:#f0b429;--z2:#ff8a3d;--z3:#ef4444;--zoff:#56636f}
+.pg .tz-seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.pg .tz-seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;color:var(--muted);font-weight:600}
+.pg .tz-seg button.on{background:var(--raised);color:var(--fg)}
+.pg .tz-seg.pt{margin-bottom:14px}
+.pg .tz-seg.master button.on[data-v=on]{background:#143524;color:#7fdcaa}
+.pg .tz-seg.master button.on[data-v=monitor]{background:#2b2306;color:#f6c95a}
+.pg .tz-seg.master button.on[data-v=off]{background:#3a1216;color:#ff9a9a}
+.pg .tz-seg button.pend{box-shadow:inset 0 0 0 1px var(--pend)}
+.pg .tz-sect{font-weight:600;font-size:13px;color:var(--muted);margin:18px 2px 8px;display:flex;justify-content:space-between;gap:8px}
+.pg .tz-sect em{font-style:normal;font-weight:400}
+.pg .tz-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pg .tz-graph{padding:10px 6px 4px;touch-action:pan-y}
+.pg .tz-graph svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.pg .tz-graph .hdl{touch-action:none}
+.pg .tz-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 12px 12px;color:var(--muted);font-size:12px}
+.pg .tz-legend span{display:inline-flex;align-items:center;gap:6px}
+.pg .tz-legend i{display:inline-block;width:12px;height:12px;border-radius:6px}
+.pg .tz-warn{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:#2b2306;border:1px solid #5a4710;color:#f6c95a;font-size:13px}
+.pg .tz-warn[hidden]{display:none}
+.pg .tz-kv{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border:0;border-top:1px solid var(--line);background:none;text-align:left;box-sizing:border-box}
+.pg .tz-kv:first-child{border-top:0}
+.pg .tz-kv>span{flex:1;min-width:0}
+.pg .tz-kv>span small{display:block;color:var(--muted);font-size:12px}
+.pg .tz-kv b,.pg .tz-ev{font:600 13.5px var(--mono);padding:6px 10px;border-radius:8px;background:var(--raised);border:1px solid var(--line);min-width:64px;text-align:center;box-sizing:border-box;white-space:nowrap}
+.pg .tz-kv b.dim{opacity:.45}
+.pg .tz-kv b.pend,.pg .tz-ev.pend{background:rgba(240,180,41,.16);color:#f6c95a;border-color:var(--pend)}
+.pg .tz-tg{width:46px;height:28px;border-radius:14px;background:#2a3846;position:relative;flex:none;border:0;padding:0}
+.pg .tz-tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#cfd8df;transition:left .15s}
+.pg .tz-tg.on{background:var(--ok)}.pg .tz-tg.on::after{left:21px}
+.pg .tz-tg.pend{box-shadow:0 0 0 2px var(--pend)}
+.pg .tz-ph{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pg .tz-ph i{width:12px;height:28px;border-radius:4px;flex:none}
+.pg .tz-ph b{flex:1;font:600 17px var(--cond)}
+.pg .tz-done{height:38px;padding:0 16px;border-radius:19px;border:1px solid var(--accent);background:var(--accent);color:#160a0d;font-weight:700}
+.pg .tz-trow{display:flex;align-items:center;border-top:1px solid var(--line);min-height:52px}
+.pg .tz-card>.tz-trow:first-child{border-top:0}
+.pg .tz-trow .tm{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 4px 10px 12px;border:0;background:none;text-align:left}
+.pg .tz-trow .tm b{flex:1;font-weight:600}
+.pg .tz-trow .tm .v{font:600 12.5px var(--mono);color:var(--muted);text-align:right}
+.pg .tz-trow.op{background:#16222c}
+.pg .tz-trow .chev{width:16px;height:16px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;transition:transform .15s}
+.pg .tz-x{width:44px;height:44px;flex:none;border:0;background:none;display:grid;place-items:center;border-radius:22px}
+.pg .tz-x svg{width:16px;height:16px;fill:none;stroke:#7d8c99;stroke-width:2.2;stroke-linecap:round}
+.pg .tz-x:hover svg{stroke:#ff9a9a}
+.pg .tz-xp{background:#0d1821;box-shadow:inset 3px 0 0 var(--zc);border-top:1px solid var(--line)}
+.pg .tz-xp .tz-kv{border-top:1px solid #1d2a36}
+.pg .tz-xp .tz-ty{padding:10px 12px 6px}
+.pg .tz-xp .tz-seg{padding:2px}.pg .tz-xp .tz-seg button{min-height:32px;font-size:13px}
+.pg .tz-add{display:flex;gap:8px;margin-top:10px}
+.pg .tz-add button{flex:1;height:44px;border-radius:12px;border:1px dashed #3a4a59;background:none;color:var(--muted);font-weight:600}
+.pg .tz-add button:disabled{opacity:.4;cursor:default}
+.pg .tz-undo{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);background:#1b1504;color:#f6c95a;font-size:13px}
+.pg .tz-undo button{margin-left:auto;height:32px;padding:0 12px;border-radius:16px;border:1px solid #5a4710;background:none;color:#f6c95a;font-weight:700}
+.pg .tz-badge{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:14px;font-weight:700;font-size:12px;white-space:nowrap;flex:none}
+.pg .tz-badge[hidden]{display:none}
+.pg .tz-badge.off{background:#3a1216;color:#ff9a9a;border:1px solid #6b1f27}
+.pg .tz-badge.monitor{background:#2b2306;color:#f6c95a;border:1px solid #5a4710}
+.pg .tz-note{color:var(--muted);font-size:12px;margin:8px 2px 0}
+@media (prefers-reduced-motion:reduce){.pg .tz-tg::after,.pg .tz-trow .chev{transition:none}}
+`;
   // ----- settings: name, unit, values (the drum's choices) -----
   const range = (a, b, d) => { const r = []; for (let x = a; x <= b + 1e-9; x += d) r.push(Math.round(x * 100) / 100); return r; };
   const VOLTS = range(0.25, 5, 0.25).concat([5.5, 6, 7.5]);
@@ -6593,7 +6661,7 @@ THE SOFTWARE.
     crtPace: ['Ventricular pacing', '', ['Biventricular', 'LV only', 'RV only']],
     pvab: ['PVAB', 'ms', range(50, 300, 10)], vBlankAfterAP: ['V blanking after A pace', 'ms', [12, 16, 20, 24, 28, 30, 32, 36, 40, 44, 48, 52]],
   };
-  const MODES = { dual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'], crtp: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR', 'DOO', 'VOO'] };
+  const MODES = { dual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'], crtp: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR', 'DOO', 'VOO'], icd: ['VVI', 'VVIR'] };
   // the device's settings as the programmer shows them (and back)
   const CRT_PACE = { BiV: 'Biventricular', LV: 'LV only', RV: 'RV only' };
   function view(s) {
@@ -6648,7 +6716,7 @@ THE SOFTWARE.
   function rng(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
 
   window.ECGProgrammer = function (api) {
-    const st = { open: false, tab: 'Summary', shut: {}, pend: {}, sub: null, rev: null, last: null, eps: [], ahr: [], vhr: [], inAhr: null, inVhr: null, msOn: null,
+    const st = { open: false, tab: 'Summary', ptab: 'Brady', pIcd: null, tzOpen: null, tzUndo: null, shut: {}, pend: {}, sub: null, rev: null, last: null, eps: [], ahr: [], vhr: [], inAhr: null, inVhr: null, msOn: null,
       session: null, tests: {}, done: {}, test: null, progAt: null, since: null, progLog: [], hist: null, trend: null, lastEv: { A: null, V: null } };
     // ----- the live buffers (32 s at 1 kHz): the EGMs, lead II, the markers -----
     const N = 32768, buf = { A: new Float32Array(N).fill(NaN), L: new Float32Array(N).fill(NaN), V: new Float32Array(N).fill(NaN), II: new Float32Array(N).fill(NaN) };
@@ -6658,9 +6726,9 @@ THE SOFTWARE.
     const dev = () => api.device();
     const L = () => st.last;
     function build() {
-      const s = document.createElement('style'); s.textContent = CSS + CSS2; document.head.appendChild(s);
+      const s = document.createElement('style'); s.textContent = CSS + CSS2 + CSS3; document.head.appendChild(s);
       el = document.createElement('div'); el.className = 'pg'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Programmer');
-      el.innerHTML = `<div class="phd"><div><b id="pgName">Pacemaker</b><small id="pgSub"></small></div><button type="button" class="pmin" id="pgMin" aria-label="Minimize the session (changes not yet programmed are kept)" title="Minimize"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      el.innerHTML = `<div class="phd"><div><b id="pgName">Pacemaker</b><small id="pgSub"></small></div><span class="tz-badge" id="pgBadge" hidden></span><button type="button" class="pmin" id="pgMin" aria-label="Minimize the session (changes not yet programmed are kept)" title="Minimize"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
         <button type="button" class="pstat" id="pgPat" hidden><span class="pl" id="pgPatL"></span><span class="ps" id="pgPatS"><i></i><em></em></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="egm" id="pgEgm"><canvas id="pgCv"></canvas><button type="button" class="ppause" id="pgPause" aria-label="Pause the simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ir" d="M8 5l11 7-11 7z"/></svg></button></div>
         <div class="pbody" id="pgBody"><div class="pin" id="pgIn"></div></div>
@@ -6672,11 +6740,12 @@ THE SOFTWARE.
       el.querySelector('#pgMin').onclick = hide;
       el.querySelector('#pgPat').onclick = () => { const h = api.patient && api.patient(); if (h) modal(`${h}<div class="mrow"><button class="btn pri" type="button" data-x>Close</button></div>`); };
       el.querySelector('#pgPause').onclick = () => { if (api.pause) { api.pause(!api.paused()); syncPause(); } };
-      el.querySelector('#pgUndo').onclick = () => { st.pend = {}; render(); };
+      el.querySelector('#pgUndo').onclick = () => { st.pend = {}; st.pIcd = null; st.tzUndo = null; render(); };
       el.querySelector('#pgProg').onclick = () => {
         const d = dev(); if (!d) return;
-        const ch = toDevice(st.pend, L() ? L().set : d.cfg); api.program(ch); if (L()) L().set = { ...L().set, ...ch };
-        st.progLog.push({ t: tDev, changes: { ...st.pend } }); st.progAt = tDev; st.since = { AS: 0, AP: 0, VS: 0, VP: 0 }; st.pend = {};
+        const ch = toDevice(st.pend, L() ? L().set : d.cfg); if (st.pIcd) ch.icd = JSON.parse(JSON.stringify(st.pIcd));   // (the ICD's tachy settings: sent whole)
+        api.program(ch); if (L()) L().set = { ...L().set, ...ch };
+        st.progLog.push({ t: tDev, changes: { ...st.pend, ...(st.pIcd ? { tachy: icdDiff(st.pIcd, icdProg(d)) } : {}) } }); st.progAt = tDev; st.since = { AS: 0, AP: 0, VS: 0, VP: 0 }; st.pend = {}; st.pIcd = null; st.tzUndo = null;
         render();
       };
       addEventListener('resize', () => { if (st.open) { place(); render(); } });
@@ -6943,7 +7012,7 @@ THE SOFTWARE.
       else if (st.tab === 'Summary') summary(B, d, V, u);
       else if (st.tab === 'Diagnostics') diagnostics(B, d, u);
       else parameters(B, d);
-      const n = Object.keys(st.pend).length; $('pgBar').hidden = !n || !!st.sub; $('pgCount').textContent = `${n} ${n === 1 ? 'change' : 'changes'} waiting`;
+      const n = pendCount(d); $('pgBar').hidden = !n || !!st.sub; $('pgCount').textContent = `${n} ${n === 1 ? 'change' : 'changes'} waiting`;
       // (the author, 2026-12-16: a test screen, and each of its phases, opens at the top)
       const vk = st.sub && st.sub.k === 'test' && st.test ? `test:${st.test.kind}:${st.test.phase}` : null;
       if (vk && vk !== st.viewKey) { $('pgBody').scrollTop = 0; requestAnimationFrame(() => { $('pgBody').scrollTop = 0; }); }
@@ -6952,7 +7021,10 @@ THE SOFTWARE.
     function header() {
       const d = dev(); if (!d || !el) return;
       const V = view((L() && L().set) || d.cfg), u = uses(V.mode), Ld = L();
-      $('pgName').textContent = d.name + ' pacemaker';
+      $('pgName').textContent = d.type === 'icd' ? 'ICD' : d.name + ' pacemaker';
+      // (an ICD with therapies off or monitor only: a badge on every screen)
+      const ti = d.cfg.icd ? icdProg(d).tachy : 'on', bg = $('pgBadge');
+      bg.hidden = ti === 'on'; bg.className = 'tz-badge ' + ti; bg.textContent = ti === 'off' ? 'Tachy therapies off' : 'Monitor only';
       const sub = u.adm && Ld && Ld.adm ? ` · in ${Ld.adm.sub}` : '';
       $('pgSub').textContent = `${V.mode}${sub} · ${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min${Ld && Ld.switched ? ' · mode switched' : ''}${st.test && st.test.phase === 'run' ? ' · test running' : ''}`;
     }
@@ -7101,6 +7173,7 @@ THE SOFTWARE.
     }
     // ----- parameters -----
     function parameters(B, d) {
+      if (d.cfg.icd && st.ptab === 'Tachy') { tachy(B, d); return; }
       const pu = uses(cur('mode')), A = !!d.leads.A && pu.A, Vv = pu.V, Lv = !!d.leads.L && pu.V;
       const cell = (k, on = true) => on ? `<td class="set" data-k="${k}"><span class="${k in st.pend ? 'pend' : ''}">${esc(fmt(cur(k), DEF[k][1]))}${DEF[k][1] && DEF[k][1] !== '/min' ? ' ' + DEF[k][1] : ''}</span></td>` : '<td></td>';
       // (a CRT-P: a third column, the LV lead's; kl null: nothing for the LV in that row)
@@ -7109,7 +7182,7 @@ THE SOFTWARE.
       const sec = (id, name, what, keys, body) => { const p = keys.some((k) => k in st.pend); return `<div class="psec ${st.shut[id] ? 'shut' : ''}"><button type="button" class="psh" data-sec="${id}"><i>▾</i><b>${name}</b><small>${what}</small>${p ? '<span class="pdot"></span>' : ''}</button><div class="pbd">${body}</div></div>`; };
       const dualAV = pu.dual && pu.m !== 'VDD';
       const crtRow = (k) => `<tr><td>${DEF[k][0]}<br><small>${esc(vvHint(c2vv(cur(k))))}</small></td>${A ? '<td></td>' : ''}<td></td>${cell(k)}</tr>`;
-      B.innerHTML = sec('pace', 'Pacing', 'Mode, output, sensitivity, polarity', ['mode', 'aVolts', 'vVolts', 'aPw', 'vPw', 'aSens', 'vSens', 'aPacePolarity', 'vPacePolarity', 'aPolarity', 'vPolarity', 'lvVolts', 'lvPw', 'lvPacePolarity', 'vvDelay', 'crtPace'],
+      B.innerHTML = ptabs(d) + sec('pace', 'Pacing', 'Mode, output, sensitivity, polarity', ['mode', 'aVolts', 'vVolts', 'aPw', 'vPw', 'aSens', 'vSens', 'aPacePolarity', 'vPacePolarity', 'aPolarity', 'vPolarity', 'lvVolts', 'lvPw', 'lvPacePolarity', 'vvDelay', 'crtPace'],
           `<table><tbody>${one('mode')}${Lv ? one('crtPace') : ''}</tbody></table>
           <table${Lv ? ' class="c3"' : ''}><thead><tr><th></th>${A ? '<th class="v">Atrial</th>' : ''}${Vv ? '<th class="v">RV</th>' : ''}${Lv ? '<th class="v">LV</th>' : ''}</tr></thead><tbody>
           ${two('Amplitude', 'aVolts', 'vVolts', [pu.aPace, pu.vPace], 'lvVolts')}${two('Pulse width', 'aPw', 'vPw', [pu.aPace, pu.vPace], 'lvPw')}${two('Sensitivity', 'aSens', 'vSens', [pu.aSense, pu.vSense])}
@@ -7122,6 +7195,170 @@ THE SOFTWARE.
           `<table><tbody>${one('pav', dualAV)}${one('sav', pu.track)}${one('pvarp', pu.dual && pu.aSense)}${one('pvab', pu.dual && pu.aSense)}${one('vrp', pu.vSense)}${one('arp', pu.aai)}${one('vBlankAfterAP', dualAV)}</tbody></table>`);
       B.querySelectorAll('[data-k]').forEach((td) => { td.onclick = () => picker(td.dataset.k); });
       B.querySelectorAll('[data-sec]').forEach((b) => { b.onclick = () => { st.shut[b.dataset.sec] = !st.shut[b.dataset.sec]; b.parentNode.classList.toggle('shut'); }; });
+      bindPtabs(B);
+    }
+    // ----- the ICD's Tachy screen (claude/pacemaker round 53) -----
+    // the programmed settings (the device's), the ones shown (pending ones when changed), a change (copied to pending first;
+    // back to none when it matches the programmed again)
+    const icdProg = (d) => (L() && L().set && L().set.icd) || d.cfg.icd;
+    const icdCur = (d) => st.pIcd || icdProg(d);
+    const clone = (o) => JSON.parse(JSON.stringify(o));
+    function icdEdit(d, fn, redraw) {
+      if (!st.pIcd) st.pIcd = clone(icdProg(d));
+      fn(st.pIcd);
+      if (JSON.stringify(st.pIcd) === JSON.stringify(icdProg(d))) st.pIcd = null;
+      if (redraw !== false) render();
+    }
+    // (the changes, as lines: what the report and the change count use)
+    function icdDiff(a, b) {
+      const out = [], walk = (x, y, p) => {
+        if (x && typeof x === 'object') { const ks = new Set([...Object.keys(x), ...Object.keys(y && typeof y === 'object' ? y : {})]); if (Array.isArray(x) && Array.isArray(y) && x.length !== y.length && p.endsWith('rx')) { out.push(p); return; } for (const k of ks) walk(x[k], y && y[k], p ? p + '.' + k : k); return; }
+        if (JSON.stringify(x) !== JSON.stringify(y)) out.push(p);
+      };
+      walk(a, b, ''); return out;
+    }
+    function pendCount(d) { return Object.keys(st.pend).length + (st.pIcd && d && d.cfg.icd ? icdDiff(st.pIcd, icdProg(d)).length : 0); }
+    // (a value's path in the settings, e.g. 'zones.0.from': amber when pending)
+    const getP = (o, p) => p.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
+    const isPend = (d, p) => !!st.pIcd && JSON.stringify(getP(st.pIcd, p)) !== JSON.stringify(getP(icdProg(d), p));
+    function ptabs(d) { return d.cfg.icd ? `<div class="tz-seg pt" id="pgPt">${['Brady', 'Tachy'].map((x) => `<button type="button" class="${st.ptab === x ? 'on' : ''}">${x}</button>`).join('')}</div>` : ''; }
+    function bindPtabs(B) { B.querySelectorAll('#pgPt button').forEach((b) => { b.onclick = () => { st.ptab = b.textContent; render(); $('pgBody').scrollTop = 0; }; }); }
+    const ZCOL = ['var(--z1)', 'var(--z2)', 'var(--z3)'], ZHEX = ['#f0b429', '#ff8a3d', '#ef4444'], R0 = 100, R1 = 300;
+    const msOf = (bpm) => Math.round(60000 / bpm);
+    // the patient on the graph: the fastest own rate counted since the session began (the rate histogram), the device's
+    // fastest brady rate (upper tracking or sensor rate), the stored tachy episodes
+    function patientRates(d, I) {
+      const h = st.hist, ch = d.leads.A ? 'A' : 'V'; let fast = null;
+      if (h && h[ch]) for (let i = h[ch].s.length - 1; i >= 0; i--) if (h[ch].s[i]) { fast = 30 + 10 * i + 10; break; }
+      const V = view((L() && L().set) || d.cfg), u = uses(V.mode);
+      const brady = u.track ? ['upper track', V.upperTrackRate] : u.rr ? ['max sensor', V.upperSensorRate] : null;
+      const eps = ((L() && L().icd && L().icd.episodes) || []).map((e) => ({ r: Math.round(60000 / e.cl), k: `${e.zone}${e.rx.length ? ', treated' : ', not treated'}`, z: e.rx.length ? 'treated' : 'below' }));
+      return { fast, brady, eps };
+    }
+    function graphSvg(d, w) {
+      const I = icdCur(d), Z = I.zones, h = 236, Lx = 14, Rr = w - 14, top = 40, bot = 150, X = (r) => Lx + (Math.max(R0, Math.min(R1, r)) - R0) / (R1 - R0) * (Rr - Lx);
+      const act = (z) => I.tachy !== 'off' && z.mode !== 'off', pt = patientRates(d, I);
+      let g = `<svg viewBox="0 0 ${w} ${h}" id="pgZg" role="img" aria-label="Detection zones on a heart-rate axis">`;
+      g += `<defs><pattern id="pgHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#f6c95a" stroke-opacity=".35" stroke-width="2"/></pattern></defs>`;
+      g += `<rect x="${Lx}" y="${top}" width="${X(Z[0].from) - Lx}" height="${bot - top}" fill="#16222c"/><text x="${Lx + 6}" y="${top + 18}" fill="#56636f" font-size="12">no detection</text>`;
+      Z.forEach((z, i) => {
+        const a = X(z.from), b = i < 2 ? X(Z[i + 1].from) : Rr, on = act(z), mon = on && (z.mode === 'monitor' || I.tachy === 'monitor');
+        g += `<rect class="zb" data-z="${i}" x="${a}" y="${top}" width="${b - a}" height="${bot - top}" fill="${on ? ZHEX[i] : '#56636f'}" fill-opacity="${on ? (mon ? 0.16 : 0.3) : 0.12}" style="cursor:pointer"/>`;
+        if (mon) g += `<rect x="${a}" y="${top}" width="${b - a}" height="${bot - top}" fill="url(#pgHatch)" pointer-events="none"/>`;
+        g += `<text x="${(a + b) / 2}" y="${top + 18}" text-anchor="middle" fill="${on ? ZHEX[i] : '#7d8c99'}" font-size="13" font-weight="700" pointer-events="none">${z.id}</text>`;
+        if (b - a >= 76) g += `<text x="${(a + b) / 2}" y="${top + 33}" text-anchor="middle" fill="#93a3b1" font-size="11" pointer-events="none">${!on ? 'off' : mon ? 'monitor' : z.rx.some((t) => t.t === 'atp') ? 'ATP, shock' : z.rx.length ? 'shock' : 'no therapy'}</text>`;
+      });
+      const s0 = X(Z[0].from), s1 = X(Math.min(I.svtLimit, R1));
+      if (s1 > s0) g += `<path d="M${s0} ${top - 6}v-8H${s1}v8" fill="none" stroke="#8ec0ff" stroke-width="1.5"/><text x="${(s0 + s1) / 2}" y="${top - 18}" text-anchor="middle" fill="#8ec0ff" font-size="11">discriminators up to ${I.svtLimit}/min</text>`;
+      const lines = []; if (pt.fast) lines.push([pt.fast, '#7fdcaa', `fastest own ${pt.fast}`]); if (pt.brady) lines.push([pt.brady[1], '#cfd8df', `${pt.brady[0]} ${pt.brady[1]}`]);
+      lines.forEach(([r, c]) => { g += `<line x1="${X(r)}" x2="${X(r)}" y1="${top}" y2="${bot}" stroke="${c}" stroke-dasharray="4 4" stroke-width="1.5" pointer-events="none"/>`; });
+      if (w >= 520 && lines.length) { const xl = Math.min(...lines.map((l) => X(l[0]))) - 5; lines.forEach(([, c, t], j) => { g += `<text x="${xl}" y="${bot - 8 - 14 * (lines.length - 1 - j)}" text-anchor="end" fill="${c}" font-size="11" pointer-events="none">${t}</text>`; }); }
+      pt.eps.slice(-12).forEach((e, j) => { const y = top + 52 + (j % 3) * 17, col = e.z === 'treated' ? '#ff9a9a' : '#f6c95a'; g += `<circle cx="${X(e.r)}" cy="${y}" r="6" fill="${col}" stroke="#0b131a" stroke-width="2" pointer-events="none"><title>${esc(e.k)}, ${e.r}/min</title></circle>`; });
+      Z.forEach((z, i) => {
+        const x = X(z.from), pd = isPend(d, `zones.${i}.from`);
+        g += `<g class="hdl" data-h="${i}" style="cursor:ew-resize" tabindex="0" role="slider" aria-label="${z.id} starts at" aria-valuenow="${z.from}" aria-valuemin="${R0}" aria-valuemax="${R1}"><rect x="${x - 7}" y="${top}" width="14" height="${bot - top}" fill="transparent"/><rect x="${x - 24}" y="${bot}" width="48" height="36" fill="transparent"/><line x1="${x}" x2="${x}" y1="${top}" y2="${bot + 8}" stroke="#e3eaf0" stroke-width="2"/><rect x="${x - 21}" y="${bot + 8}" width="42" height="22" rx="11" fill="${pd ? '#3a2e0b' : '#1b2834'}" stroke="${pd ? '#f0b429' : ZHEX[i]}" stroke-width="1.5"/><text x="${x}" y="${bot + 23}" text-anchor="middle" fill="${pd ? '#f6c95a' : '#e3eaf0'}" font-size="12" font-weight="700" font-family="ui-monospace,monospace">${z.from}</text></g>`;
+      });
+      for (let r = R0; r <= R1; r += w < 520 ? 50 : 25) { const x = X(r); g += `<line x1="${x}" x2="${x}" y1="${bot + 36}" y2="${bot + 41}" stroke="#56636f"/><text x="${x}" y="${bot + 54}" text-anchor="middle" fill="#93a3b1" font-size="11" font-family="ui-monospace,monospace">${r}</text><text x="${x}" y="${bot + 70}" text-anchor="middle" fill="#56636f" font-size="10.5" font-family="ui-monospace,monospace">${msOf(r)}</text>`; }
+      g += `<text x="${Rr}" y="${bot + 84}" text-anchor="end" fill="#56636f" font-size="10.5">/min above · ms below</text>`;
+      return g + '</svg>';
+    }
+    function warnings(d) {
+      const I = icdCur(d), z1 = I.zones[0], pt = patientRates(d, I), w = [];
+      if (z1.mode !== 'off' && pt.fast && pt.fast >= z1.from) w.push(`The patient's fastest own rate (${pt.fast}/min) reaches the ${z1.id} zone: exercise could be treated as VT unless the discriminators withhold it.`);
+      if (z1.mode !== 'off' && pt.brady && pt.brady[1] >= z1.from) w.push(`The ${pt.brady[0] === 'upper track' ? 'upper tracking' : 'maximum sensor'} rate (${pt.brady[1]}/min) reaches ${z1.id} (from ${z1.from}/min): paced beats at that rate could be counted as VT.`);
+      if (I.svtLimit < I.zones[1].from && I.zones[1].mode !== 'off') w.push(`The discriminators stop at ${I.svtLimit}/min, below the start of VT-2.`);
+      return w;
+    }
+    const clampZ = (I, i, r) => { const lo = i ? I.zones[i - 1].from + 10 : 120, hi = i < 2 ? I.zones[i + 1].from - 10 : 280; return Math.max(lo, Math.min(hi, Math.round(r / 5) * 5)); };
+    const DISC = [['onset', 'Sudden onset', '%', range(50, 100, 5)], ['stab', 'R-R stability', 'ms', range(20, 120, 10)], ['av', 'A>V count', null, null], ['morph', 'Morphology', '%', range(50, 95, 5)], ['timeout', 'Sustained rate time-out', 'min', [1, 2, 3, 5, 10, 15, 20, 30]]];
+    function tachy(B, d) {
+      const I = icdCur(d), gw = Math.max(300, Math.min(760, (B.clientWidth || 360) - 14));
+      const discRow = ([k, n, u]) => {
+        const x = I.disc[k], pv = isPend(d, `disc.${k}.v`), po = isPend(d, `disc.${k}.on`);
+        return `<div class="tz-kv"><span>${n}</span>${'v' in x ? `<b class="${x.on ? '' : 'dim'}${pv ? ' pend' : ''}" data-dv="${k}" role="button" tabindex="0">${x.v}${u === '%' ? '%' : ' ' + u}</b>` : ''}<button type="button" class="tz-tg ${x.on ? 'on' : ''}${po ? ' pend' : ''}" data-dt="${k}" aria-pressed="${x.on}" aria-label="${n}"></button></div>`;
+      };
+      const pt = patientRates(d, I), ws = warnings(d);
+      B.innerHTML = ptabs(d)
+        + `<div class="tz-seg master" id="pgMaster">${[['on', 'Therapies on'], ['monitor', 'Monitor only'], ['off', 'Off']].map(([v, n]) => `<button type="button" data-v="${v}" class="${I.tachy === v ? 'on' : ''}${I.tachy === v && isPend(d, 'tachy') ? ' pend' : ''}">${n}</button>`).join('')}</div>`
+        + `<div class="tz-sect">Zones<em>drag an edge, or tap a zone</em></div>`
+        + `<div class="tz-card"><div class="tz-graph" id="pgGw">${graphSvg(d, gw)}</div><div class="tz-legend">${pt.eps.length ? '<span><i style="background:#ff9a9a"></i>treated episode</span><span><i style="background:#f6c95a"></i>not treated</span>' : ''}${pt.fast ? `<span><i style="border:1.5px dashed #7fdcaa"></i>fastest own rate ${pt.fast}</span>` : ''}${pt.brady ? `<span><i style="border:1.5px dashed #cfd8df"></i>${pt.brady[0]} ${pt.brady[1]}</span>` : ''}</div></div>`
+        + `<p class="tz-warn" id="pgGwarn"${ws.length ? '' : ' hidden'}>${ws.map(esc).join('<br>')}</p>`
+        + `<div class="tz-sect">Discriminators<em>VT zones only</em></div><div class="tz-card"><button type="button" class="tz-kv" data-svt><span>SVT limit</span><b class="${isPend(d, 'svtLimit') ? 'pend' : ''}">${I.svtLimit}/min</b></button>${DISC.filter(([k]) => k !== 'av' || d.leads.A).map(discRow).join('')}</div>`
+        + `<p class="tz-note">The discriminators are stored but not yet used by the device's detection.</p>`;
+      bindPtabs(B);
+      B.querySelectorAll('#pgMaster button').forEach((b) => { b.onclick = () => icdEdit(d, (P) => { P.tachy = b.dataset.v; }); });
+      const sv = B.querySelector('[data-svt]'); sv.onclick = () => drum('SVT limit', '/min', range(150, 260, 5), I.svtLimit, icdProg(d).svtLimit, (v) => icdEdit(d, (P) => { P.svtLimit = v; }));
+      B.querySelectorAll('[data-dt]').forEach((b) => { b.onclick = () => icdEdit(d, (P) => { P.disc[b.dataset.dt].on = !P.disc[b.dataset.dt].on; }); });
+      B.querySelectorAll('[data-dv]').forEach((b) => { b.onclick = () => { const [k, n, u, vals] = DISC.find((x) => x[0] === b.dataset.dv); drum(n, u, vals, I.disc[k].v, icdProg(d).disc[k].v, (v) => icdEdit(d, (P) => { P.disc[k].v = v; })); }; });
+      // (the graph: a drag is caught by its wrapper, which stays while the drawing inside is redrawn at each 5/min step; a
+      // handle is grabbed at its pill or a narrow strip along its line, so a narrow zone can still be tapped)
+      const gwr = $('pgGw'); let drag = null;
+      const toRate = (cx) => { const bb = $('pgZg').getBoundingClientRect(), x = (cx - bb.left) / bb.width * gw; return R0 + (x - 14) / (gw - 28) * (R1 - R0); };
+      const redraw = () => { gwr.innerHTML = graphSvg(d, gw); const w2 = warnings(d), e = $('pgGwarn'); e.hidden = !w2.length; e.innerHTML = w2.map(esc).join('<br>'); const n = pendCount(d); $('pgBar').hidden = !n; $('pgCount').textContent = `${n} ${n === 1 ? 'change' : 'changes'} waiting`; };
+      gwr.onpointerdown = (e) => { const h = e.target.closest('.hdl'); if (!h) return; e.preventDefault(); drag = +h.dataset.h; gwr.setPointerCapture(e.pointerId); };
+      gwr.onpointermove = (e) => { if (drag === null) return; const I2 = icdCur(d), v = clampZ(I2, drag, toRate(e.clientX)); if (v !== I2.zones[drag].from) { icdEdit(d, (P) => { P.zones[drag].from = v; }, false); redraw(); } };
+      gwr.onpointerup = gwr.onpointercancel = () => { if (drag !== null) { drag = null; render(); } };
+      gwr.onclick = (e) => { const z = e.target.closest('.zb'); if (z) { st.sub = { k: 'zone', i: +z.dataset.z }; st.tzOpen = null; st.tzUndo = null; render(); $('pgBody').scrollTop = 0; } };
+      gwr.onkeydown = (e) => { const h = e.target.closest('.hdl'); if (!h) return; const i = +h.dataset.h, dd = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 5 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -5 : 0; if (dd) { e.preventDefault(); icdEdit(d, (P) => { P.zones[i].from = clampZ(P, i, P.zones[i].from + dd); }, false); redraw(); gwr.querySelector(`.hdl[data-h="${i}"]`).focus(); } };
+    }
+    // the zone panel (tap a zone): its mode, detection, therapies in order (an ATP line opens in a darker block; a shock's
+    // energy is tapped; x removes, with Undo), + ATP, + Shock
+    function zoneRender(B, d) {
+      const i = st.sub.i, I = icdCur(d), z = I.zones[i], zc = ZCOL[i], pz = `zones.${i}`;
+      const kv = (id, name, sub, val, path) => `<button type="button" class="tz-kv" data-w="${id}"><span>${name}${sub ? `<small>${sub}</small>` : ''}</span><b class="${path && isPend(d, path) ? 'pend' : ''}">${val}</b></button>`;
+      const to = i < 2 ? I.zones[i + 1].from - 1 : null;
+      let h = `<div class="tz-ph"><i style="background:${zc}"></i><b>${z.id} zone</b><button type="button" class="tz-done" id="pgZdone">Done</button></div>`;
+      h += `<div class="tz-seg" id="pgZmode">${['on', 'monitor', 'off'].map((m) => `<button type="button" data-m="${m}" class="${z.mode === m ? 'on' : ''}${z.mode === m && isPend(d, pz + '.mode') ? ' pend' : ''}">${m === 'on' ? 'On' : m === 'monitor' ? 'Monitor only' : 'Off'}</button>`).join('')}</div>`;
+      h += `<div class="tz-sect">Detection</div><div class="tz-card">`
+        + kv('from', 'Starts at', `${msOf(z.from)} ms · ${to ? 'up to ' + to + '/min' : 'and faster'}`, `${z.from}/min`, pz + '.from')
+        + (z.id === 'VF' ? kv('x', 'Intervals to detect', `of the last ${z.y}`, `${z.x}/${z.y}`, pz + '.x')
+          : kv('nid', 'Intervals to detect', 'in a row, faster than the zone', z.nid, pz + '.nid') + kv('rnid', 'Intervals to redetect', 'after a therapy', z.rnid, pz + '.rnid'))
+        + (z.id === 'VF' ? `<div class="tz-kv"><span>ATP while charging<small>one burst as the capacitors charge, for a cycle of 240 ms or longer</small></span><button type="button" class="tz-tg ${z.atpCharging ? 'on' : ''}${isPend(d, pz + '.atpCharging') ? ' pend' : ''}" id="pgZchg" aria-pressed="${!!z.atpCharging}" aria-label="ATP while charging"></button></div>` : '')
+        + `</div>`;
+      h += `<div class="tz-sect">Therapies<em>given in this order</em></div><div class="tz-card">`;
+      const sum = (t) => `${t.pulses} · ${t.cl}%${t.type === 'Burst' ? '' : ` · −${t.dec}`} · ×${t.seq}`;
+      const x = (k) => `<button type="button" class="tz-x" data-rm="${k}" aria-label="Remove therapy ${k + 1}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+      const pr = icdProg(d).zones[i].rx, same = st.pIcd ? JSON.stringify(z.rx) === JSON.stringify(pr) : true;
+      z.rx.forEach((t, k) => {
+        const tp = !same && JSON.stringify(t) !== JSON.stringify(pr[k]);
+        if (t.t === 'shock') { h += `<div class="tz-trow"><span class="tm"><b>${k + 1}. Shock</b></span><button type="button" class="tz-ev${tp ? ' pend' : ''}" data-w="r${k}.j">${t.j} J</button>${x(k)}</div>`; return; }
+        const open = st.tzOpen === k;
+        h += `<div class="tz-trow${open ? ' op' : ''}"><button type="button" class="tm" data-op="${k}" aria-expanded="${open}"><b>${k + 1}. ATP ${t.type}</b><span class="v"${tp ? ' style="color:#f6c95a"' : ''}>${sum(t)}</span><svg class="chev" viewBox="0 0 24 24" style="transform:rotate(${open ? 90 : 0}deg)"><path d="M9 6l6 6-6 6"/></svg></button>${x(k)}</div>`;
+        if (!open) return;
+        const pk = (f) => `${pz}.rx.${k}.${f}`;
+        h += `<div class="tz-xp" style="--zc:${zc}"><div class="tz-ty"><div class="tz-seg" data-ty="${k}">${['Burst', 'Ramp', 'Scan'].map((y) => `<button type="button" class="${t.type === y ? 'on' : ''}">${y}</button>`).join('')}</div></div>`
+          + kv(`r${k}.pulses`, 'Pulses per sequence', '', t.pulses, same ? null : pk('pulses'))
+          + kv(`r${k}.cl`, 'Coupling interval', 'percent of the VT cycle length', `${t.cl}%`, same ? null : pk('cl'))
+          + (t.type === 'Burst' ? '' : kv(`r${k}.dec`, t.type === 'Ramp' ? 'Decrement within a sequence' : 'Decrement between sequences', '', `${t.dec} ms`, same ? null : pk('dec')))
+          + kv(`r${k}.seq`, 'Sequences', '', t.seq, same ? null : pk('seq'))
+          + kv(`r${k}.min`, 'Minimum interval', '', `${t.min} ms`, same ? null : pk('min')) + '</div>';
+      });
+      if (!z.rx.length) h += `<div class="tz-kv"><span style="color:var(--muted)">No therapy: detected and stored only</span></div>`;
+      if (st.tzUndo && st.tzUndo.z === i) h += `<div class="tz-undo">Therapy ${st.tzUndo.k + 1} removed<button type="button" id="pgZundo">Undo</button></div>`;
+      const nS = z.rx.filter((t) => t.t === 'shock').length;
+      h += `</div><div class="tz-add">${z.id !== 'VF' ? '<button type="button" id="pgAddA">+ ATP</button>' : ''}<button type="button" id="pgAddS"${nS >= 6 ? ' disabled' : ''}>+ Shock</button></div>`;
+      B.innerHTML = h;
+      const ed = (fn) => icdEdit(d, (P) => fn(P.zones[i]));
+      $('pgZdone').onclick = () => { st.sub = null; st.tzUndo = null; st.tzOpen = null; render(); };
+      B.querySelectorAll('#pgZmode button').forEach((b) => { b.onclick = () => ed((Z) => { Z.mode = b.dataset.m; }); });
+      if ($('pgZchg')) $('pgZchg').onclick = () => ed((Z) => { Z.atpCharging = !Z.atpCharging; });
+      B.querySelectorAll('[data-ty]').forEach((sg) => sg.querySelectorAll('button').forEach((b) => { b.onclick = () => ed((Z) => { Z.rx[+sg.dataset.ty].type = b.textContent; }); }));
+      if ($('pgZundo')) $('pgZundo').onclick = () => { const u = st.tzUndo; st.tzUndo = null; ed((Z) => { Z.rx.splice(u.k, 0, u.t); }); };
+      B.querySelectorAll('[data-op]').forEach((b) => { b.onclick = () => { const k = +b.dataset.op; st.tzOpen = st.tzOpen === k ? null : k; render(); }; });
+      B.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { const k = +b.dataset.rm; st.tzUndo = { z: i, k, t: clone(z.rx[k]) }; st.tzOpen = null; ed((Z) => { Z.rx.splice(k, 1); }); }; });
+      if ($('pgAddA')) $('pgAddA').onclick = () => ed((Z) => { const n = Z.rx.findIndex((t) => t.t === 'shock'); Z.rx.splice(n < 0 ? Z.rx.length : n, 0, { t: 'atp', type: 'Burst', pulses: 8, cl: 84, dec: 10, seq: 1, min: 200 }); });
+      $('pgAddS').onclick = () => ed((Z) => { if (Z.rx.filter((t) => t.t === 'shock').length < 6) Z.rx.push({ t: 'shock', j: 40 }); });
+      B.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => zoneWheel(d, i, b.dataset.w); });
+    }
+    function zoneWheel(d, i, w) {
+      const I = icdCur(d), z = I.zones[i], P0 = icdProg(d).zones[i], ed = (fn) => icdEdit(d, (P) => fn(P.zones[i]));
+      if (w === 'from') { const lo = i ? I.zones[i - 1].from + 10 : 120, hi = i < 2 ? I.zones[i + 1].from - 10 : 280; return drum(`${z.id} starts at`, '/min', range(lo, hi, 5), z.from, P0.from, (v) => ed((Z) => { Z.from = v; })); }
+      if (w === 'nid') return drum('Intervals to detect', '', range(8, 60, 2), z.nid, P0.nid, (v) => ed((Z) => { Z.nid = v; }));
+      if (w === 'rnid') return drum('Intervals to redetect', '', range(6, 30, 2), z.rnid, P0.rnid, (v) => ed((Z) => { Z.rnid = v; }));
+      if (w === 'x') return drum(`Intervals to detect, of ${z.y}`, '', range(12, z.y, 1), z.x, P0.x, (v) => ed((Z) => { Z.x = v; }));
+      const m = w.match(/^r(\d+)\.(\w+)$/), k = +m[1], f = m[2], t = z.rx[k], pt = P0.rx[k];
+      const o = { pulses: [range(2, 20, 1), '', 'Pulses per sequence'], cl: [range(50, 97, 1), '%', 'Coupling interval'], dec: [range(0, 40, 5), 'ms', 'Decrement'], seq: [range(1, 10, 1), '', 'Sequences'], min: [range(150, 400, 10), 'ms', 'Minimum interval'], j: [range(20, 40, 1), 'J', 'Shock energy'] }[f];
+      drum(o[2], o[1], o[0], t[f], pt && pt.t === t.t ? pt[f] : null, (v) => ed((Z) => { Z.rx[k][f] = v; }));
     }
     // ----- the tests: set up by hand, then Start; the device runs at temporary settings until the test ends -----
     // sensing and impedance test both leads at once (the author, round 21); the threshold test one chamber
@@ -7428,6 +7665,7 @@ THE SOFTWARE.
     function subRender(B, d) {
       const S = st.sub, names = { vhr: 'High ventricular rate', ahr: 'High atrial rate', ms: 'Mode switch' };
       if (S.k === 'test') return testRender(B, d);
+      if (S.k === 'zone') return zoneRender(B, d);
       const when = (e) => (e.past ? agoTxt(e.ago) : dur(tDev - e.t) + ' ago'), meta = (e) => `${e.past || e.end ? dur(epLen(e)) : 'ongoing'}${e.max ? ' · max ' + Math.round(e.max) + '/min' : ''}`;
       const box = (e) => `<button type="button" class="repck${e.rep ? ' on' : ''}" data-rep="${st.eps.indexOf(e)}" aria-pressed="${!!e.rep}"><i></i>Report</button>`;
       if (S.k === 'eps') {
@@ -8429,7 +8667,8 @@ THE SOFTWARE.
   // ---- pacemaker hardware (pacemaker module): the generator as a fixed icon (genIcon), the leads in the heart from the SVC
   // into the RA and RV (their course: M.leadPath, through the blood). ui.device:
   // null, or { type, leads: { A: site, V: site } } with sites of M.leadSites(). A lead's tip can be dragged to another site.
-  const DEV_TYPES = { single: { name: 'Single chamber', leads: { V: 'rvApex' } }, dual: { name: 'Dual chamber', leads: { A: 'ra', V: 'rvApex' } }, crtp: { name: 'CRT-P', leads: { A: 'ra', V: 'rvApex', L: 'lvLateral' } } };   // (CRT-P: claude/pacemaker round 44)
+  const DEV_TYPES = { single: { name: 'Single chamber', leads: { V: 'rvApex' } }, dual: { name: 'Dual chamber', leads: { A: 'ra', V: 'rvApex' } }, crtp: { name: 'CRT-P', leads: { A: 'ra', V: 'rvApex', L: 'lvLateral' } }, icd: { name: 'ICD', leads: { V: 'rvApex' } } };   // (ICD: single chamber, claude/pacemaker round 53)   // (CRT-P: claude/pacemaker round 44)
+  const devName = (d) => d.type === 'icd' ? 'ICD' : DEV_TYPES[d.type].name + ' pacemaker';   // (an ICD is not called a pacemaker)
   const DEV_SITES = { A: ['ra', 'raLateral', 'raLowSeptal'], V: ['rvApex', 'rvSeptum'], L: ['lvAnterior', 'lvAnterolateral', 'lvLateral', 'lvPosterolateral', 'lvInferior', 'lvLateralApical', 'lvLateralBasal'] };
   const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b, L: 0x3fbf7f };
   function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
@@ -8440,7 +8679,8 @@ THE SOFTWARE.
   }
   // the device in the simulation (nominal settings; src/device.js steps with the engine)
   // (CRT-P: DDD with short AV delays, so the paced beat comes before the patient's own conduction)
-  const devCfg = (d) => ({ mode: d.type === 'single' ? 'VVI' : 'DDD', ...(d.type === 'crtp' ? { sav: 100, pav: 130 } : {}), ...(d.set || {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
+  // (ICD: VVI 40 and the ICD's zones and therapies, src/device.js ICD_NOMINAL)
+  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' ? { sav: 100, pav: 130 } : {}), ...(d.type === 'icd' ? { lowerRate: 40, icd: JSON.parse(JSON.stringify(window.ECGDevice.ICD_NOMINAL)) } : {}), ...(d.set || {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
   // the programmer's Program button: the settings kept with the device (a lead moved or the simulation restarted keeps them)
   function programDevice(changes) {
     if (!changes || !Object.keys(changes).length) return;
@@ -8451,10 +8691,10 @@ THE SOFTWARE.
   }
   function applyDevice() { ui.devRev = (ui.devRev || 0) + 1; if (S) S.setDevice(ui.device ? devCfg(ui.device) : null); }
   // the Devices tab (desktop): the device cards, the leads, the nominal settings; the programmer is the app's
-  const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Pacemaker'], ['icd', 'ICD', 'Later'], ['crtd', 'CRT-D', 'Later'], ['sicd', 'S-ICD', 'Later']];
+  const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Pacemaker'], ['icd', 'ICD', 'Defibrillator'], ['crtd', 'CRT-D', 'Later'], ['sicd', 'S-ICD', 'Later']];
   function renderDevices() {
     const box = $('devCards'); if (!box) return; const d = ui.device;
-    const mb = $('mDev'); if (mb) { mb.classList.toggle('on', !!d); $('mDevMode').textContent = d ? devCfg(d).mode : ''; mb.setAttribute('aria-label', d ? `Pacemaker: ${DEV_TYPES[d.type].name.toLowerCase()}, ${devCfg(d).mode}. Devices` : 'Pacemaker: none. Add a device'); }
+    const mb = $('mDev'); if (mb) { mb.classList.toggle('on', !!d); $('mDevMode').textContent = d ? devCfg(d).mode : ''; mb.setAttribute('aria-label', d ? `${d.type === 'icd' ? 'ICD' : 'Pacemaker: ' + DEV_TYPES[d.type].name.toLowerCase()}, ${devCfg(d).mode}. Devices` : 'Pacemaker: none. Add a device'); }
     box.innerHTML = DEV_CARDS.map(([id, n, sub]) => `<button type="button" data-dev="${id}" aria-pressed="${!!d && d.type === id}"${DEV_TYPES[id] ? '' : ' disabled'}>${n}<small>${sub}</small></button>`).join('');
     box.querySelectorAll('button[data-dev]').forEach((b) => b.addEventListener('click', () => setDevice(ui.device && ui.device.type === b.dataset.dev ? null : { type: b.dataset.dev })));
     const L = $('devLeads'); L.hidden = !d; $('devApp').hidden = !d || !!PG;
@@ -8473,7 +8713,7 @@ THE SOFTWARE.
     g3.devTips = {};
     const d = ui.device, b = $('genIcon'); if (b) { b.hidden = !d; $('genPop').hidden = true; }
     if (!d || !g3.inner) return;
-    if (b) { b.setAttribute('aria-label', DEV_TYPES[d.type].name + ' pacemaker: programmer'); b.title = DEV_TYPES[d.type].name + ' pacemaker'; }
+    if (b) { b.setAttribute('aria-label', devName(d) + ': programmer'); b.title = devName(d); }
     g3.devLeads = new THREE.Group(); g3.inner.add(g3.devLeads);
     for (const ch of Object.keys(d.leads)) buildLead(ch);
     buildGen(Object.keys(d.leads));
@@ -8635,7 +8875,7 @@ THE SOFTWARE.
       if (PG && ui.device) { PG.show(); return; }
       const d = ui.device; if (!d) return;
       const names = Object.values(d.leads).map((k) => M.leadSites()[k].name).join(', ');
-      pop.innerHTML = `<b>${DEV_TYPES[d.type].name} pacemaker</b>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal settings'}<br>Leads: ${names}<br><span style="opacity:.7">The programmer is in the app.</span>`;
+      pop.innerHTML = `<b>${devName(d)}</b>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal settings'}<br>Leads: ${names}<br><span style="opacity:.7">The programmer is in the app.</span>`;
       pop.hidden = !pop.hidden;
     });
     document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !b.contains(e.target)) pop.hidden = true; }, true);

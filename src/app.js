@@ -765,7 +765,8 @@
   // ---- pacemaker hardware (pacemaker module): the generator as a fixed icon (genIcon), the leads in the heart from the SVC
   // into the RA and RV (their course: M.leadPath, through the blood). ui.device:
   // null, or { type, leads: { A: site, V: site } } with sites of M.leadSites(). A lead's tip can be dragged to another site.
-  const DEV_TYPES = { single: { name: 'Single chamber', leads: { V: 'rvApex' } }, dual: { name: 'Dual chamber', leads: { A: 'ra', V: 'rvApex' } }, crtp: { name: 'CRT-P', leads: { A: 'ra', V: 'rvApex', L: 'lvLateral' } } };   // (CRT-P: claude/pacemaker round 44)
+  const DEV_TYPES = { single: { name: 'Single chamber', leads: { V: 'rvApex' } }, dual: { name: 'Dual chamber', leads: { A: 'ra', V: 'rvApex' } }, crtp: { name: 'CRT-P', leads: { A: 'ra', V: 'rvApex', L: 'lvLateral' } }, icd: { name: 'ICD', leads: { V: 'rvApex' } } };   // (ICD: single chamber, claude/pacemaker round 53)   // (CRT-P: claude/pacemaker round 44)
+  const devName = (d) => d.type === 'icd' ? 'ICD' : DEV_TYPES[d.type].name + ' pacemaker';   // (an ICD is not called a pacemaker)
   const DEV_SITES = { A: ['ra', 'raLateral', 'raLowSeptal'], V: ['rvApex', 'rvSeptum'], L: ['lvAnterior', 'lvAnterolateral', 'lvLateral', 'lvPosterolateral', 'lvInferior', 'lvLateralApical', 'lvLateralBasal'] };
   const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b, L: 0x3fbf7f };
   function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
@@ -776,7 +777,8 @@
   }
   // the device in the simulation (nominal settings; src/device.js steps with the engine)
   // (CRT-P: DDD with short AV delays, so the paced beat comes before the patient's own conduction)
-  const devCfg = (d) => ({ mode: d.type === 'single' ? 'VVI' : 'DDD', ...(d.type === 'crtp' ? { sav: 100, pav: 130 } : {}), ...(d.set || {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
+  // (ICD: VVI 40 and the ICD's zones and therapies, src/device.js ICD_NOMINAL)
+  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' ? { sav: 100, pav: 130 } : {}), ...(d.type === 'icd' ? { lowerRate: 40, icd: JSON.parse(JSON.stringify(window.ECGDevice.ICD_NOMINAL)) } : {}), ...(d.set || {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
   // the programmer's Program button: the settings kept with the device (a lead moved or the simulation restarted keeps them)
   function programDevice(changes) {
     if (!changes || !Object.keys(changes).length) return;
@@ -787,10 +789,10 @@
   }
   function applyDevice() { ui.devRev = (ui.devRev || 0) + 1; if (S) S.setDevice(ui.device ? devCfg(ui.device) : null); }
   // the Devices tab (desktop): the device cards, the leads, the nominal settings; the programmer is the app's
-  const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Pacemaker'], ['icd', 'ICD', 'Later'], ['crtd', 'CRT-D', 'Later'], ['sicd', 'S-ICD', 'Later']];
+  const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Pacemaker'], ['icd', 'ICD', 'Defibrillator'], ['crtd', 'CRT-D', 'Later'], ['sicd', 'S-ICD', 'Later']];
   function renderDevices() {
     const box = $('devCards'); if (!box) return; const d = ui.device;
-    const mb = $('mDev'); if (mb) { mb.classList.toggle('on', !!d); $('mDevMode').textContent = d ? devCfg(d).mode : ''; mb.setAttribute('aria-label', d ? `Pacemaker: ${DEV_TYPES[d.type].name.toLowerCase()}, ${devCfg(d).mode}. Devices` : 'Pacemaker: none. Add a device'); }
+    const mb = $('mDev'); if (mb) { mb.classList.toggle('on', !!d); $('mDevMode').textContent = d ? devCfg(d).mode : ''; mb.setAttribute('aria-label', d ? `${d.type === 'icd' ? 'ICD' : 'Pacemaker: ' + DEV_TYPES[d.type].name.toLowerCase()}, ${devCfg(d).mode}. Devices` : 'Pacemaker: none. Add a device'); }
     box.innerHTML = DEV_CARDS.map(([id, n, sub]) => `<button type="button" data-dev="${id}" aria-pressed="${!!d && d.type === id}"${DEV_TYPES[id] ? '' : ' disabled'}>${n}<small>${sub}</small></button>`).join('');
     box.querySelectorAll('button[data-dev]').forEach((b) => b.addEventListener('click', () => setDevice(ui.device && ui.device.type === b.dataset.dev ? null : { type: b.dataset.dev })));
     const L = $('devLeads'); L.hidden = !d; $('devApp').hidden = !d || !!PG;
@@ -809,7 +811,7 @@
     g3.devTips = {};
     const d = ui.device, b = $('genIcon'); if (b) { b.hidden = !d; $('genPop').hidden = true; }
     if (!d || !g3.inner) return;
-    if (b) { b.setAttribute('aria-label', DEV_TYPES[d.type].name + ' pacemaker: programmer'); b.title = DEV_TYPES[d.type].name + ' pacemaker'; }
+    if (b) { b.setAttribute('aria-label', devName(d) + ': programmer'); b.title = devName(d); }
     g3.devLeads = new THREE.Group(); g3.inner.add(g3.devLeads);
     for (const ch of Object.keys(d.leads)) buildLead(ch);
     buildGen(Object.keys(d.leads));
@@ -971,7 +973,7 @@
       if (PG && ui.device) { PG.show(); return; }
       const d = ui.device; if (!d) return;
       const names = Object.values(d.leads).map((k) => M.leadSites()[k].name).join(', ');
-      pop.innerHTML = `<b>${DEV_TYPES[d.type].name} pacemaker</b>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal settings'}<br>Leads: ${names}<br><span style="opacity:.7">The programmer is in the app.</span>`;
+      pop.innerHTML = `<b>${devName(d)}</b>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal settings'}<br>Leads: ${names}<br><span style="opacity:.7">The programmer is in the app.</span>`;
       pop.hidden = !pop.hidden;
     });
     document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !b.contains(e.target)) pop.hidden = true; }, true);
