@@ -60,9 +60,17 @@
     ffr: 'Far-field R-wave oversensing (false mode switches)',
     pns: 'Phrenic nerve stimulation',
     lvLoc: 'Loss of LV capture',
+    bivLow: 'Biventricular pacing below 98%',
+    longAv: 'AV delays too long for CRT',
+    utrLow: 'Upper tracking rate too low',
+    pvcs: 'Frequent PVCs',
+    modeOld: 'Mode left over from an earlier problem',
+    pms: 'Pacemaker syndrome',
+    battLow: 'Battery nearing replacement',
   };
   const STEPS = {
     fu12: 'Routine follow-up in 12 months',
+    fu6: 'Recheck in 6 months',
     fu3: 'Recheck in 3 months',
     remote: 'Remote monitoring between visits',
     cxr: 'Chest X-ray for lead position',
@@ -75,6 +83,8 @@
     referInf: 'Refer urgently to the implanting centre',
     reconnect: 'Refer to reconnect the leads at the header',
     referVT: 'Tell the cardiologist about the VT (LV function, ICD)',
+    upgrade: 'Refer for an upgrade to a dual chamber pacemaker',
+    referCard: 'Refer to the cardiologist (rhythm, medication or ablation)',
   };
 
   // ------------------------------------------------------------------ the cases (level 1). make(r): one variation.
@@ -144,21 +154,35 @@
     const pc = (ch) => Math.round(H[ch].p.reduce((a, b) => a + b, 0) * 10) / 10;
     return { days: o.days, pct: { A: pc('A'), V: pc('V') }, hist: H, burden: Math.round(burden * 1000) / 10, eps };
   }
+  // (variety, the author 2026-12-18: the reasons for a pacemaker in an AV block case; conducts: some P waves still conduct,
+  // so the patient is never pacing dependent)
+  function avInd(r) {
+    return pick(r, [
+      { indication: 'Complete heart block', blocks: { AVN: 'complete' } },
+      { indication: 'Complete heart block', blocks: { AVN: 'complete' } },
+      { indication: 'Complete heart block after aortic valve replacement (TAVI)', blocks: { AVN: 'complete' } },
+      { indication: 'Second-degree AV block, Mobitz II, with dizzy spells', blocks: { HIS: 'mobitz2' }, conducts: true },
+      { indication: '2:1 AV block with breathlessness', blocks: { AVN: 'two-to-one' }, conducts: true },
+      { indication: 'Syncope with bifascicular block (intermittent complete heart block)', blocks: { AVN: 'complete', RBB: 'complete' } },
+    ]);
+  }
+  // (variety: one patient in four with a faster own sinus rate, 90–104/min: a threshold test must pace faster than that)
+  const sinusRate = (r, lo = 64, hi = 82) => (r() < 0.25 ? step(r, 90, 104, 2) : step(r, lo, hi, 2));
   const CASES = [
     {
       id: 'routine', level: 1, name: 'Routine follow-up',
       make(r) {
-        const dep = r() < 0.35, j = dep ? 0 : step(r, 36, 48, 2), months = step(r, 14, 84, 1), bat = battery(r, months);
+        const ind = avInd(r), dep = !ind.conducts && r() < 0.35, j = dep ? 0 : step(r, 36, 48, 2), months = step(r, 14, 84, 1), bat = battery(r, months);
         const thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 820, 10);
         return {
-          patient: { indication: 'Complete heart block', months, reason: 'Routine yearly check. Feels well.' },
-          heart: { rate: step(r, 64, 82, 2), blocks: { AVN: 'complete' }, esc: { j, v: dep ? 0 : 30 } },
+          patient: { indication: ind.indication, months, reason: 'Routine yearly check. Feels well.' },
+          heart: { rate: sinusRate(r), blocks: ind.blocks, esc: { j, v: dep ? 0 : 30 } },
           set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
             history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
               diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [56, 120], aPaced: step(r, 0.02, 0.12, 0.01), vPaced: 0.998 }) } },
           findings: { ok: ['normal'].concat(dep ? ['depend'] : []) }, steps: { ok: ['fu12'], neutral: ['remote'] },
-          truth: `Complete heart block, ${dep ? 'with no escape rhythm: pacing dependent' : `with a junctional escape at ${j}/min`}. Leads normal (thresholds A ${thrA.toFixed(2)} V, RV ${thrV.toFixed(2)} V at 0.4 ms). Nothing needed changing.`,
+          truth: `${ind.conducts ? `${ind.indication.replace(/ with .*/, '')}: some P waves still conduct, so the patient is not pacing dependent` : `${ind.indication.replace(/ \(.*/, '')}, ${dep ? 'with no escape rhythm: pacing dependent' : `with a junctional escape at ${j}/min`}`}. Leads normal (thresholds A ${thrA.toFixed(2)} V, RV ${thrV.toFixed(2)} V at 0.4 ms). Nothing needed changing.`,
           goal: (f) => goalAvBlock(f),
         };
       },
@@ -825,6 +849,175 @@
         };
       },
     },
+
+    // ---- round 47 (the author, 2026-12-18): CRT with low biventricular pacing, modes, VVI pacemakers, the battery
+    {
+      id: 'crtAv', level: 1, name: 'Low BiV pacing: long AV delays',
+      make(r) {
+        const months = step(r, 8, 48, 1), c = crtSpec(r, months, {}), sav = step(r, 170, 200, 10), pav = sav + 40, biv = step(r, 15, 45, 1);
+        Object.assign(c.spec.set, { sav, pav }); c.spec.set.history.diag.pct.V = biv;
+        return {
+          ...c.spec,
+          patient: { indication: `Heart failure (LVEF ${c.ef}%) with left bundle branch block`, months, reason: 'More breathless over the last few months. The AV delays were lengthened at another clinic to cut down "unnecessary pacing".' },
+          findings: { ok: ['bivLow', 'longAv'] }, steps: { ok: ['fu3'], neutral: ['remote', 'echo'] },
+          truth: `Biventricular pacing only ${biv}%: the AV delays had been lengthened to ${sav}/${pav} ms (sensed/paced), as one would to avoid RV pacing in an ordinary pacemaker. In CRT it lets the patient's own conduction (the LBBB) reach the ventricles first, so most beats are sensed, not resynchronised. Shorten the AV delays (sensed about 100, paced about 130 ms) so every beat is biventricular.`,
+          goal: (f) => {
+            const g = goalCrt(f); if (!g.ok) return g;
+            return (f.sav || 150) <= 130 && (f.pav || 180) <= 170 ? { ok: true, why: `AV delays ${f.sav}/${f.pav} ms: the biventricular pulse comes before the own conduction.` } : { ok: false, why: `AV delays ${f.sav}/${f.pav} ms: still long enough for the own (LBBB) conduction to come first on some beats.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'crtUtr', level: 1, name: 'Low BiV pacing on exertion',
+      make(r) {
+        const months = step(r, 8, 48, 1), utr = pick(r, [100, 105, 110]), c = crtSpec(r, months, { rate: step(r, 80, 88, 2) }), biv = step(r, 84, 93, 1);
+        c.spec.set.upperTrackRate = utr; c.spec.set.history.diag.pct.V = biv;
+        return {
+          ...c.spec, slowSens: false, walkSay: (set) => (set.upperTrackRate < 125 ? 'I had to stop: as soon as I walk faster I get very short of breath.' : null),
+          patient: { indication: `Heart failure (LVEF ${c.ef}%) with left bundle branch block`, months, reason: 'Fine at rest, but breathless as soon as walking briskly or on stairs. Has been doing more since the CRT.' },
+          findings: { ok: ['bivLow', 'utrLow'] }, steps: { ok: ['fu3'], neutral: ['remote', 'echo'] },
+          truth: `Biventricular pacing ${biv}%, lost on exertion: the upper tracking rate was ${utr}/min. On the walk the sinus rate rose above it, so the device could not track every P wave in time (upper-rate behaviour) and the patient's own LBBB conduction took over: no resynchronisation exactly when it is needed. Raise the upper tracking rate (about 130/min, or above the sinus rate on exertion).`,
+          goal: (f) => {
+            const g = goalCrt(f); if (!g.ok) return g;
+            return f.upperTrackRate >= 125 ? { ok: true, why: `Upper tracking rate ${f.upperTrackRate}/min: above the sinus rate on exertion.` } : { ok: false, why: `Upper tracking rate ${f.upperTrackRate}/min: the sinus rate on the walk still goes above it.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'crtPvc', level: 1, name: 'Low BiV pacing: PVCs',
+      make(r) {
+        const months = step(r, 8, 48, 1), c = crtSpec(r, months, {}), biv = step(r, 82, 91, 1);
+        c.spec.heart.pvcEvery = [2200, 4500]; c.spec.set.history.diag.pct.V = biv;
+        return {
+          ...c.spec,
+          patient: { indication: `Heart failure (LVEF ${c.ef}%) with left bundle branch block`, months, reason: 'Not as well as after the CRT was put in. Feels skipped beats most of the day.' },
+          findings: { ok: ['bivLow', 'pvcs'] }, steps: { ok: ['referCard', 'holter'], neutral: ['echo', 'fu3', 'remote'] },
+          truth: `Biventricular pacing ${biv}%: frequent premature ventricular beats (PVCs) come before the device can pace, and each one is a beat without resynchronisation. Programming cannot fix it (the settings are right); a Holter counts the PVC burden and the cardiologist treats them (medication, or ablation) to bring biventricular pacing back above 98%.`,
+          goal: (f) => goalCrt(f),
+        };
+      },
+    },
+    {
+      id: 'crtAf', level: 1, name: 'Low BiV pacing: AF',
+      make(r) {
+        const months = step(r, 8, 48, 1), c = crtSpec(r, months, {}), biv = step(r, 25, 50, 1), wk = step(r, 6, 14, 1);
+        c.spec.heart = { ...c.spec.heart, rhythm: 'af' }; c.spec.set.modeSwitch = true;
+        const H = c.spec.set.history; H.diag = diagFor(r, { days: step(r, 150, 300, 1), sinus: [58, 100], aPaced: 0.05, vPaced: 0.98, af: { n: 3, chb: false, long: [wk * 7 * 86400 - 86400, wk * 7 * 86400] } }); H.diag.pct.V = biv;
+        return {
+          ...c.spec, skip: ['thrA'], pmSyn: false,
+          patient: { indication: `Heart failure (LVEF ${c.ef}%) with left bundle branch block`, months, reason: `Breathless and tired again for about ${wk} weeks, an irregular pulse.` },
+          findings: { ok: ['bivLow', 'ahre'] }, steps: { ok: ['referCard', 'anticoag'], neutral: ['echo', 'fu3', 'remote', 'holter'] },
+          truth: `Atrial fibrillation for about ${wk} weeks, conducted fast and irregularly through the AV node: the device mode-switched, but most beats are the patient's own (LBBB) conduction, so biventricular pacing fell to ${biv}%. Leave mode switch on (tracking AF would pace at the upper rate). The cardiologist needs to know: anticoagulation, and rate or rhythm control (cardioversion, or AV node ablation) to get biventricular pacing back above 98%.`,
+          goal: (f) => {
+            const m = baseMode(f.mode);
+            if (f.crtPace === 'RV') return { ok: false, why: 'RV-only pacing gives up the resynchronisation.' };
+            if ((m === 'DDD' || m === 'VDD') && f.modeSwitch === false) return { ok: false, harm: true, why: `${f.mode} with mode switch off: the AF is tracked to the upper rate.` };
+            return /^(DDD|DDI|VDD|VVI)$/.test(m) ? { ok: true, why: `${f.mode}${m === 'DDD' || m === 'VDD' ? ' with mode switch' : ''}: the AF is not tracked.` } : { ok: false, why: `${f.mode} does not pace both ventricles.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'ddiBack', level: 1, name: 'Back in sinus rhythm',
+      make(r) {
+        const q = std(r, 0), months = step(r, 30, 90, 1), bat = battery(r, months), yrs = step(r, 1, 2, 1);
+        return {
+          pmSyn: true,
+          patient: { indication: 'Complete heart block; paroxysmal atrial fibrillation', months, reason: `Tired, a pulsing in the neck at times. Switched to DDI ${yrs === 1 ? 'a year' : 'two years'} ago at another clinic during frequent AF; in sinus rhythm since an ablation.` },
+          heart: { rate: sinusRate(r, 70, 84), blocks: { AVN: 'complete' }, esc: { j: step(r, 38, 46, 2), v: 30 } },
+          set: { mode: 'DDI', lowerRate: 60, upperTrackRate: 130, modeSwitch: false, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV } },
+            history: { batt: bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 300, 380, 1), sinus: [62, 112], aPaced: step(r, 0.02, 0.08, 0.01), vPaced: 0.998 }) } },
+          findings: { ok: ['modeOld'] }, steps: { ok: ['fu12'], neutral: ['remote', 'anticoag'] },
+          truth: `DDI was programmed during frequent AF so the device would not track it. The AF has gone (no atrial high-rate episodes since the last visit), but DDI still does not track the sinus P waves: in complete heart block the ventricles are paced at the lower rate, out of step with the atria (the pulsing in the neck), and the rate never rises with exercise. Program DDD with mode switch on: the sinus rhythm is tracked again, and any AF that returns is handled by the mode switch.`,
+          goal: (f) => {
+            const m = baseMode(f.mode);
+            if (!AV_SYNC.includes(m)) return { ok: false, why: `${f.mode} still does not track the sinus P waves: no AV synchrony.` };
+            return f.modeSwitch === false ? { ok: false, why: `${f.mode} with mode switch off: if the AF comes back it will be tracked to the upper rate.` } : { ok: true, why: `${f.mode} with mode switch: tracking the sinus rhythm, protected if AF returns.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'sssMvp', level: 1, name: 'Sick sinus: AAI-DDD',
+      make(r) {
+        const q = std(r, 0), months = step(r, 14, 72, 1), bat = battery(r, months);
+        return {
+          patient: { indication: pick(r, ['Sick sinus syndrome (symptomatic sinus bradycardia)', 'Sick sinus syndrome (sinus pauses with dizzy spells)']), months, reason: 'Routine yearly check. Feels well.' },
+          heart: { rate: step(r, 44, 52, 2) },
+          set: { mode: 'AAI-DDD', lowerRate: 60, upperTrackRate: 130, modeSwitch: true, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV } },
+            history: { batt: bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [44, 96], aPaced: step(r, 0.7, 0.9, 0.01), vPaced: step(r, 0.002, 0.02, 0.001) }) } },
+          findings: { ok: ['normal'] }, steps: { ok: ['fu12'], neutral: ['remote'] },
+          truth: 'Sick sinus syndrome with normal AV conduction, in AAI-DDD: the atria are paced at the lower rate and the patient\'s own conduction reaches the ventricles (AP–VS), so the RV is almost never paced; the device would switch to DDD if AV block appeared. Leads and battery normal. Nothing needed changing.',
+          goal: (f) => { const m = baseMode(f.mode); return m === 'VVI' || m === 'VOO' ? { ok: false, why: `${f.mode} gives up atrial pacing and AV synchrony in a patient paced for a slow sinus node.` } : m === 'DDD' || m === 'DDI' ? { ok: true, why: `${f.mode} works, but paces the RV on many beats a patient with normal conduction does not need: AAI-DDD avoids it.` } : { ok: true, why: 'Nothing needed changing.' }; },
+        };
+      },
+    },
+    {
+      id: 'vviAf', level: 1, name: 'VVI in permanent AF',
+      make(r) {
+        const months = step(r, 14, 84, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 820, 10), j = step(r, 34, 42, 2), rr = r() < 0.5;
+        return {
+          type: 'single', leads: { V: 'rvApex' }, pmSyn: false,
+          patient: { indication: 'Permanent atrial fibrillation with slow ventricular rates (pauses, dizzy spells)', months, reason: 'Routine yearly check. Feels well; on anticoagulation.' },
+          heart: { rhythm: 'af', blocks: { AVN: 'complete' }, esc: { j, v: 30 } },
+          set: { mode: rr ? 'VVIR' : 'VVI', lowerRate: rr ? 60 : 70, vOutput: { volts: outV, pw: 0.4 }, battery: bat.set,
+            leadProps: { ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { V: thrV }, imp: { V: impV + step(r, -30, 30, 10) },
+              diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [40, 90], lower: rr ? 60 : 70, aPaced: 0, vPaced: step(r, 0.8, 0.95, 0.01) }) } },
+          findings: { ok: ['normal'], neutral: ['permAF'] }, steps: { ok: ['fu12'], neutral: ['remote', 'anticoag'] },
+          truth: `Permanent atrial fibrillation with a slow, mostly blocked ventricular response (escape about ${j}/min): a single chamber pacemaker in ${rr ? 'VVIR (the rate rises with activity)' : 'VVI'} is the usual choice, since the atria cannot be paced or tracked. Lead and battery normal. Nothing needed changing.`,
+          goal: (f) => { const m = baseMode(f.mode); return m === 'VVI' ? { ok: true, why: 'Nothing needed changing.' } : { ok: false, why: `${f.mode}: a single RV lead needs VVI(R).` }; },
+        };
+      },
+    },
+    {
+      id: 'vviPms', level: 1, name: 'VVI pacemaker syndrome',
+      make(r) {
+        const months = step(r, 6, 36, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 820, 10), rate = step(r, 54, 62, 2);
+        return {
+          type: 'single', leads: { V: 'rvApex' }, pmSyn: true, slowSens: false,
+          patient: { indication: 'Sick sinus syndrome (sinus pauses up to 5 s with a faint)', months, reason: 'Since the pacemaker: tired, a pounding in the neck, light-headed when standing. Worse than before, apart from the faints, which stopped.' },
+          heart: { rate, esc: { j: 40, v: 30 } },
+          set: { mode: 'VVI', lowerRate: 70, vOutput: { volts: outV, pw: 0.4 }, battery: bat.set,
+            leadProps: { ventricle: { threshold: thrV, impedance: impV } },
+            history: { label: 'at implant', batt: bat.last, thr: { V: thrV }, imp: { V: impV + 50 },
+              diag: diagFor(r, { days: step(r, 150, 300, 1), sinus: [50, 96], lower: 70, aPaced: 0, vPaced: step(r, 0.88, 0.96, 0.01) }) } },
+          findings: { ok: ['pms'] }, steps: { ok: ['upgrade'], neutral: ['fu3', 'remote', 'holter'] },
+          truth: `Pacemaker syndrome. The sinus node works most of the time (${rate}/min) but the VVI lower rate is 70/min, so the RV is paced on nearly every beat, out of step with the atria: the atria contract against closed valves (the pounding in the neck) and the blood pressure falls. Lower the rate to about 50/min so the patient's own sinus rhythm leads and the pacemaker only steps in for the pauses, and refer for an upgrade to a dual chamber pacemaker.`,
+          goal: (f) => { const m = baseMode(f.mode); if (m !== 'VVI') return { ok: false, why: `${f.mode}: a single RV lead needs VVI.` }; return f.lowerRate <= 50 ? { ok: true, why: `VVI ${f.lowerRate}/min: the own sinus rhythm leads, pacing only in the pauses.` } : { ok: false, why: `VVI ${f.lowerRate}/min: still above the sinus rate (${rate}/min) much of the time, so the pacing stays out of step with the atria.` }; },
+        };
+      },
+    },
+    {
+      id: 'battYear', level: 1, name: 'Battery: about a year left',
+      make(r) {
+        const p = plainSpec(r, { months: step(r, 96, 120, 1), reason: 'Routine check. Feels well.', days: [170, 200] }), volts = step(r, 2.69, 2.72, 0.01);
+        p.set.battery = { years: 1, volts }; p.set.history.batt = Math.round((volts + step(r, 0.04, 0.07, 0.01)) * 100) / 100; delete p.set.history.label;
+        return {
+          ...p, findings: { ok: ['battLow'] }, steps: { ok: ['fu6'], neutral: ['remote'] },
+          truth: `The battery has about a year left (${volts.toFixed(2)} V): not yet at replacement, but too close for a yearly check. See the patient again in 6 months (and follow the remote reports), then book the replacement when it reaches ERI. Leads normal.`,
+          goal: (f) => goalAvBlock(f),
+        };
+      },
+    },
+    {
+      id: 'batt6', level: 1, name: 'Battery: about 6 months left',
+      make(r) {
+        const p = plainSpec(r, { months: step(r, 100, 126, 1), reason: 'Routine check. Feels well.', days: [170, 200] }), volts = step(r, 2.64, 2.67, 0.01);
+        p.set.battery = { years: 0.5, volts }; p.set.history.batt = Math.round((volts + step(r, 0.05, 0.08, 0.01)) * 100) / 100; delete p.set.history.label;
+        return {
+          ...p, findings: { ok: ['battLow'] }, steps: { ok: ['fu3'], neutral: ['remote', 'replace'] },
+          truth: `The battery has about 6 months left (${volts.toFixed(2)} V), near the replacement indicator. Recheck in 3 months (with remote monitoring in between) so the replacement is booked as soon as it reaches ERI. Leads normal.`,
+          goal: (f) => goalAvBlock(f),
+        };
+      },
+    },
   ];
   // (a CRT-P patient: o.site (the LV lead's vein), o.out (LV output), o.thr (LV threshold at D1), o.vec (the programmed vector))
   function crtSpec(r, months, o) {
@@ -833,8 +1026,8 @@
     return {
       ef, thr: thrL, thrL: tv, out, biv, vecName: vec.replace('-', '–'),
       spec: {
-        type: 'crtp', leads: { L: o.site },
-        heart: { rate: step(r, 62, 78, 2), blocks: { LBB: 'complete' }, esc: null, hf: true },
+        type: 'crtp', leads: { L: o.site || pick(r, ['lvLateral', 'lvPosterolateral', 'lvLateralBasal']) },
+        heart: { rate: o.rate || sinusRate(r, 62, 78), blocks: { LBB: 'complete' }, esc: null, hf: true },
         set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, sav: 100, pav: 130, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 },
           lvOutput: { volts: out, pw: 0.4 }, lvPacePolarity: vec, crtPace: 'BiV', vvDelay: 0, battery: q.bat.set,
           leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV }, lv: { threshold: thrL, impedance: impL, pns: [null, null, null, null] } },
@@ -853,11 +1046,11 @@
   }
   // (a patient with complete heart block and a normal device, for the wound cases)
   function plainSpec(r, o) {
-    const dep = r() < 0.3, j = dep ? 0 : step(r, 36, 48, 2), bat = battery(r, o.months);
+    const ind = avInd(r), dep = !ind.conducts && r() < 0.3, j = dep ? 0 : step(r, 36, 48, 2), bat = battery(r, o.months);
     const thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 820, 10);
     return {
-      patient: { indication: 'Complete heart block', months: o.months, reason: o.reason },
-      heart: { rate: step(r, 64, 82, 2), blocks: { AVN: 'complete' }, esc: { j, v: dep ? 0 : 30 } },
+      patient: { indication: ind.indication, months: o.months, reason: o.reason },
+      heart: { rate: sinusRate(r), blocks: ind.blocks, esc: { j, v: dep ? 0 : 30 } },
       set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
         leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
         history: { label: 'at implant', batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + 40, V: impV + 60 },
@@ -879,7 +1072,7 @@
   };
   const PAIRS = [['eri', 'ahre'], ['eri', 'aUnder'], ['eri', 'myo'], ['eri', 'rvFx'], ['eri', 'msOff'], ['eri', 'msRate'], ['battDrop', 'ahre'], ['battDrop', 'aUnder'], ['battDrop', 'msOff'],
     ['ahre', 'myo'], ['ahre', 'rvFx'], ['ahre', 'aUnder'], ['aUnder', 'myo'], ['aUnder', 'rvFx'], ['msOff', 'myo'], ['msOff', 'aUnder'], ['msRate', 'myo'], ['msRate', 'rvFx']];
-  const FU = ['fu12', 'fu3'];   // (the follow-up: the sooner one wins)
+  const FU = ['fu12', 'fu6', 'fu3'];   // (the follow-up: the sooner one wins)
   function combo(ida, idb) {
     const ca = CASES.find((x) => x.id === ida), cb = CASES.find((x) => x.id === idb); if (!ca || !cb) return null;
     return {
@@ -899,7 +1092,7 @@
         m.skip = [...new Set([...(a.skip || []), ...(b.skip || [])])];
         const join = (ka, kb) => { const ok = [...new Set([...ka.ok, ...kb.ok])].filter((x) => x !== 'normal'), neu = [...new Set([...(ka.neutral || []), ...(kb.neutral || [])])].filter((x) => !ok.includes(x)); return { ok, neutral: neu }; };
         m.findings = join(a.findings, b.findings); m.steps = join(a.steps, b.steps);
-        if (m.steps.ok.includes('fu3') && m.steps.ok.includes('fu12')) { m.steps.ok = m.steps.ok.filter((x) => x !== 'fu12'); m.steps.neutral.push('fu12'); }
+        { const fu = FU.filter((x) => m.steps.ok.includes(x)); if (fu.length > 1) { const keep = fu[fu.length - 1]; m.steps.ok = m.steps.ok.filter((x) => !FU.includes(x) || x === keep); m.steps.neutral.push(...fu.filter((x) => x !== keep)); } }
         if (m.steps.ok.includes('replace') || m.steps.ok.includes('revise')) { m.steps.ok = m.steps.ok.filter((x) => !FU.includes(x)); m.steps.neutral.push(...FU); }
         const calm = (t) => t.replace(/\s*(Routine (yearly )?check\.|Feels well\.)/g, '').trim();
         const why = [calm(a.patient.reason), calm(b.patient.reason)].filter(Boolean);
@@ -1206,12 +1399,12 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       <dl class="pt"><dt>Findings</dt><dd>${s.findings.ok.map((x) => esc(FINDINGS[x])).join('; ')}${(s.findings.neutral || []).length ? `<br><small class="muted">also fine: ${s.findings.neutral.map((x) => esc(FINDINGS[x])).join('; ')}</small>` : ''}</dd>
       <dt>Next steps</dt><dd>${s.steps.ok.map((x) => esc(STEPS[x])).join('; ')}${(s.steps.neutral || []).length ? `<br><small class="muted">also fine: ${s.steps.neutral.map((x) => esc(STEPS[x])).join('; ')}</small>` : ''}</dd>
       <dt>Thresholds</dt><dd>A ${f(LP.atrium && LP.atrium.threshold)} V, RV ${f(LP.ventricle && LP.ventricle.threshold)} V at 0.4 ms</dd>
-      <dt>Outputs</dt><dd>A ${f(s.set.aOutput.volts)} V, RV ${f(s.set.vOutput.volts)} V</dd>
+      <dt>Outputs</dt><dd>A ${f(s.set.aOutput && s.set.aOutput.volts)} V, RV ${f(s.set.vOutput.volts)} V${s.set.lvOutput ? `, LV ${f(s.set.lvOutput.volts)} V on ${esc(s.set.lvPacePolarity)} (LV threshold at D1 ${f(LP.lv.threshold)} V)` : ''}</dd>
       <dt>Impedance</dt><dd>A ${f(LP.atrium && LP.atrium.impedance, 0)} Ω, RV ${f(LP.ventricle && LP.ventricle.impedance, 0)} Ω</dd>
       <dt>P / R</dt><dd>${amp.A ? f(amp.A, 1) + ' mV' : 'as the heart gives'} / ${amp.V ? f(amp.V, 1) + ' mV' : 'as the heart gives'}</dd>
       <dt>Traits</dt><dd>${[s.pmSyn ? 'pacemaker syndrome when AV synchrony is lost' : '', s.slowSens ? 'sensitive to slow rates (under 50/min)' : ''].filter(Boolean).join('; ') || 'none'}</dd>
       <dt>Heart</dt><dd>${esc(JSON.stringify(s.heart))}</dd>
-      <dt>Programmed</dt><dd>${esc(s.set.mode)} ${s.set.lowerRate}/${s.set.upperTrackRate}${s.set.aSens ? `, A sens ${s.set.aSens}` : ''}${s.set.vSens ? `, RV sens ${s.set.vSens}` : ''}${s.set.vPolarity ? `, RV ${s.set.vPolarity}` : ''}${s.set.pvarp ? `, PVARP ${s.set.pvarp}` : ''}</dd></dl></details>`;
+      <dt>Programmed</dt><dd>${esc(s.set.mode)} ${s.set.lowerRate}/${s.set.upperTrackRate}${s.set.aSens ? `, A sens ${s.set.aSens}` : ''}${s.set.vSens ? `, RV sens ${s.set.vSens}` : ''}${s.set.vPolarity ? `, RV ${s.set.vPolarity}` : ''}${s.set.pvarp ? `, PVARP ${s.set.pvarp}` : ''}${s.set.sav ? `, AV ${s.set.sav}/${s.set.pav} ms` : ''}${s.set.battery ? `, battery ${s.set.battery.eri ? 'ERI' : s.set.battery.years + ' y'}` : ''}</dd></dl></details>`;
   }
   if (INAPP) window.ECGInApp.listen('ents', (d) => { if (d && d.dev && !DEV.on) { DEV.on = true; if (screen === 'home') home(); } });
   function newPatient(force) {
@@ -1241,7 +1434,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     { const r3 = rng(seed ^ 0x7171); r3();
       if (spec.pmSyn === undefined) spec.pmSyn = spec.heart.rhythm !== 'af' && r3() < 0.35;
       if (spec.slowSens === undefined) spec.slowSens = spec.type === 'crtp' || r3() < (age >= 80 ? 0.45 : 0.25); }
-    spec.patient = { ...spec.patient, age, sex, device: spec.type === 'crtp' ? 'CRT pacemaker (CRT-P)' : 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };
+    spec.patient = { ...spec.patient, age, sex, device: spec.type === 'crtp' ? 'CRT pacemaker (CRT-P)' : spec.type === 'single' ? 'Single chamber pacemaker (RV lead)' : 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };
     // the answers offered: the right ones, the case's neutral ones, and a few others, mixed
     const offer = (key, POOL) => shuffle(r, [...new Set([...key.ok, ...(key.neutral || []), ...shuffle(r, Object.keys(POOL).filter((x) => !key.ok.includes(x) && !(key.neutral || []).includes(x))).slice(0, 3)])]);
     V = { case: c, spec, seed, dev: !!pickId, opts: { findings: offer(spec.findings, FINDINGS), steps: offer(spec.steps, STEPS) }, picks: { findings: [], steps: [] }, res: null };
@@ -1253,8 +1446,10 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   }
   function patientDl() {
     const p = V.spec.patient;
-    return `<dl class="pt"><dt>Patient</dt><dd>${p.age}-year-old ${p.sex}</dd><dt>Device</dt><dd>${esc(p.device)}, implanted ${p.implanted}</dd><dt>Indication</dt><dd>${esc(p.indication)}</dd><dt>Today</dt><dd>${esc(p.reason)}</dd></dl>`;
+    return `<dl class="pt"><dt>Patient</dt><dd>${p.age}-year-old ${p.sex}</dd><dt>Device</dt><dd>${esc(p.device)}, implanted ${p.implanted}</dd><dt>Indication</dt><dd>${esc(p.indication)}</dd><dt>Today</dt><dd>${esc(p.reason)}</dd>${says() ? `<dt>Says</dt><dd><q>${esc(says())}</q></dd>` : ''}</dl>`;
   }
+  // (the patient's own words, on the card: "Ask about symptoms" went, the author 2026-12-18)
+  function says() { return V.spec.say || V.case.id.split('+').map((id) => SAY[id]).filter(Boolean).join(' '); }
 
   // ------------------------------------------------------------------ the patient's status during the visit
   // From the heart itself: the time since the last ventricular activation (any beat: own, escape or captured) and the
@@ -1365,21 +1560,25 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     crtPns: 'I have had hiccups since the operation. They never stop, and they are worse when I lie down.',
     crtLoc: 'I was better after the operation, but this last month the breathlessness is back and my ankles are swelling.',
     nsvt: 'Once last month my heart pounded fast for a few seconds and I felt light-headed.',
+    crtAv: 'I was so much better after the operation, but for a few months now I get breathless again with the housework.',
+    crtUtr: 'Sitting down I am fine. But walking briskly or on the stairs I run out of breath, worse than I expected.',
+    crtPvc: 'My heart keeps skipping and thumping, most of the day. And I am more tired again.',
+    crtAf: 'My pulse is all over the place and I am breathless with everything for weeks now.',
+    ddiBack: 'I feel a pulsing in my neck at times, and I tire easily. The palpitations I had before have gone since the ablation.',
+    vviPms: 'Since the pacemaker I feel worse: a pounding in my neck, tired, light-headed when I stand up. At least I have not fainted again.',
   };
   const WOUND = {
     healed: 'A well-healed scar. The device sits comfortably under the skin: no redness, swelling or tenderness.',
     healing: 'Healing well: the scar is closed and dry, with no redness, swelling or tenderness.',
   };
-  const ACTS = [['ask', 'Ask about symptoms'], ['arm', 'Arm exercise'], ['cough', 'Deep breath and cough'], ['walk', 'Walk in the corridor'], ['wound', 'Check the wound']];
+  const ACTS = [['arm', 'Arm exercise'], ['cough', 'Deep breath and cough'], ['walk', 'Walk in the corridor'], ['wound', 'Check the wound']];
   const nowSet = () => { const P = A && A.clinic.programmer, d = P && P._st && P._st.last; return (d && d.set) || V.spec.set; };
   function actLog(text, say) { const M = V.mon; M.log.push({ t: A.sim.t - M.t0, lv: 'a', text, say }); }
   function act(k) {
     if (!V || screen !== 'visit' || !V.mon || V.busy) return;
     const s = V.spec, LP = s.set.leadProps, set = nowSet(), uniV = set.vPolarity === 'unipolar';
     V.acts = V.acts || {}; V.acts[k] = true;
-    if (k === 'ask' && V.mon.sym && Object.keys(V.mon.sym).length) actLog('Asked about symptoms', Object.keys(V.mon.sym).map((x) => SYM[x][2]).join(' '));
-    else if (k === 'ask') actLog('Asked about symptoms', s.say || V.case.id.split('+').map((id) => SAY[id]).filter(Boolean).join(' ') || 'I feel well, no complaints.');
-    else if (k === 'wound') actLog('Checked the wound', s.wound || (s.patient.months <= 3 ? WOUND.healing : WOUND.healed));
+    if (k === 'wound') actLog('Checked the wound', s.wound || (s.patient.months <= 3 ? WOUND.healing : WOUND.healed));
     else if (k === 'arm' || k === 'cough') {
       const ms = k === 'arm' ? 6000 : 5000; A.sim.setDeviceProvoke(k, ms);
       actLog(k === 'arm' ? 'Arm exercise: pressing the palms together for 6 s' : 'Deep breaths and a cough');
@@ -1392,6 +1591,10 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       actLog('Walking in the corridor (about 40 s)');
       V.busy = { k, until: A.sim.t + 40000, base, peak: 0 };
     }
+    // (the author, 2026-12-18: an action given, the patient card closes so the EGM shows; the patient bar says what the
+    // patient is doing, then their answer. The wound check stays open: its finding is read on the card)
+    V.said = null;
+    if (k !== 'wound') { const mo = document.querySelector('.pg #pgModal'); if (mo && mo.querySelector('.ptc')) mo.hidden = true; }
     refreshPat();
   }
   // (each monitor tick: the walk's peak rate, and the end of an action)
@@ -1401,8 +1604,9 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     if (t < B.until) return;
     if (B.k === 'walk') {
       if (!V.spec.heart.rhythm) A.sim.setRate(B.base); A.sim.setDeviceActivity(0);
-      actLog(`Back from the walk: the pulse reached about ${B.peak}/min`, B.peak < 85 ? 'I had to slow down: out of breath, and my legs felt heavy.' : 'That was fine, no trouble.');
-    } else { A.sim.setDeviceProvoke(null); actLog('Done', B.reply); }
+      const say = (V.spec.walkSay && V.spec.walkSay(nowSet())) || (B.peak < 85 ? 'I had to slow down: out of breath, and my legs felt heavy.' : 'That was fine, no trouble.');
+      actLog(`Back from the walk: the pulse reached about ${B.peak}/min`, say); V.said = { txt: say, until: t + 8000 };
+    } else { A.sim.setDeviceProvoke(null); actLog('Done', B.reply); V.said = { txt: B.reply, until: t + 8000 }; }
     V.busy = null; refreshPat();
   }
   // (the patient sheet, when open, follows the visit: status, log and the actions)
@@ -1453,8 +1657,11 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     if (!V || screen !== 'visit' || !V.mon) return null;
     const M = V.mon, p = V.spec.patient;
     const sk = !M.level && M.sym ? ['pms', 'pns', 'sob'].find((k) => M.sym[k]) : null;
-    if (sk) return { line: `${p.age}-year-old ${p.sex}`, label: (V.busy && V.busy.k === 'walk' && sk !== 'sob' ? 'Walking · ' : '') + SYM[sk][0], level: 1 };
-    return { line: `${p.age}-year-old ${p.sex}`, label: M.recovering && M.level ? (Math.max(M.level, M.peak || 0) === 3 ? 'Coming round' : 'Recovering') : !M.level && V.busy && V.busy.k === 'walk' ? 'Walking' : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
+    // (an action under way: what the patient is doing; just done: their answer, for 8 s)
+    const B = V.busy, doing = B ? (B.k === 'walk' ? `Walking · ${Math.max(0, Math.ceil((B.until - A.sim.t) / 1000))} s` : B.k === 'arm' ? 'Arm exercise' : 'Breath and cough') : null;
+    const said = !B && V.said && A.sim.t < V.said.until ? `“${V.said.txt}”` : null;
+    if (sk) return { line: `${p.age}-year-old ${p.sex}`, label: (doing && sk !== 'sob' ? doing + ' · ' : '') + SYM[sk][0], level: 1 };
+    return { line: `${p.age}-year-old ${p.sex}`, label: M.recovering && M.level ? (Math.max(M.level, M.peak || 0) === 3 ? 'Coming round' : 'Recovering') : !M.level && doing ? doing : !M.level && said ? said : STATUS[M.level], level: M.recovering && M.level ? 1 : M.level };
   }
 
   function interrogate() {

@@ -44,7 +44,7 @@
   const LEADS = {
     atrium: { threshold: 0.75, chronaxie: 0.3, impedance: 550 },
     ventricle: { threshold: 0.75, chronaxie: 0.3, impedance: 650 },
-    lv: { threshold: 1.0, chronaxie: 0.3, impedance: 750 },   // (a coronary-sinus lead: higher thresholds than an endocardial one)
+    lv: { threshold: 1.0, chronaxie: 0.3, impedance: 750, gain: 0.3 },   // (gain: the epicardial EGM as computed, 30–40 mV, brought to a usual 10–12 mV)   // (a coronary-sinus lead: higher thresholds than an endocardial one)
   };
   // the LV pacing vectors (claude/pacemaker round 44): the cathode's pole (0 D1 … 3 P4), its threshold factor (the proximal
   // poles lie where the vein is wider and touch less muscle) and the vector's impedance (Ω, added to the lead's own)
@@ -70,6 +70,8 @@
     // AAI with ventricular sensing that switches to DDD when a P wave is not conducted (the author, 2026-12-15; generic name):
     // see admAtrial
     'AAI-DDD': { pace: 'AV', sense: 'AV', track: true },
+    // sensing only, no pacing: the programmer's "hold to suppress pacing" in the sensing test (claude/pacemaker round 47)
+    ODO: { pace: '', sense: 'AV', track: false }, OVO: { pace: '', sense: 'V', track: false },
   };
   // AAI-DDD: the conduction checks after a switch to DDD: first after 1 min, then each interval doubled up to 16 h while
   // conduction stays absent; a check runs one atrial cycle in AAI
@@ -82,7 +84,7 @@
       // (a case's leads, the Device clinic: threshold, chronaxie, impedance per lead, set in place of the typical values)
       if (settings.leadProps) for (const k of Object.keys(settings.leadProps)) if (this.leads[k]) Object.assign(this.leads[k], settings.leadProps[k]);
       this.activity = 0; this.markers = []; this.counters = { AS: 0, AP: 0, VS: 0, VP: 0, AR: 0, VR: 0, PNS: 0 };
-      this.out = { t0: sim.t, A: [], V: [], m: [], amp: [] }; this.amps = { A: [], V: [] }; this.msMs = 0; this.ms0 = sim.t;
+      this.out = { t0: sim.t, A: [], V: [], L: [], m: [], amp: [] }; this.amps = { A: [], V: [] }; this.msMs = 0; this.ms0 = sim.t;
       this.reset();
     }
     reset() {
@@ -90,7 +92,7 @@
       this.lastA = t; this.lastV = t;           // last atrial / ventricular event (either chamber starts its cycle now)
       this.aKind = null;                        // the last atrial event: 'AS' or 'AP'
       this.vDue = null;                         // a ventricular pulse scheduled (end of the AV delay, or tracking)
-      this.egm = { A: this.channel('A'), V: this.channel('V') };
+      this.egm = this.channels();
       this.aRefUntil = -1e9; this.aBlankUntil = -1e9; this.vRefUntil = -1e9; this.vBlankUntil = -1e9;
       this.aSenses = []; this.switched = false; // mode switch: recent atrial sensed intervals
       this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 };
@@ -101,18 +103,20 @@
       const newMode = 'mode' in changes && changes.mode !== this.set.mode;
       Object.assign(this.set, changes);
       if (newMode) { this.switched = false; this.aSenses = []; this.vDue = null; this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 }; }
-      if ('aLead' in changes || 'vLead' in changes || 'aPolarity' in changes || 'vPolarity' in changes) this.egm = { A: this.channel('A'), V: this.channel('V') };
+      if ('aLead' in changes || 'vLead' in changes || 'lvLead' in changes || 'aPolarity' in changes || 'vPolarity' in changes) this.egm = this.channels();
     }
     // an EGM channel: the lead's weights (cached on the model per lead and polarity) and the filter's state
+    // (a CRT-P: the LV lead's EGM too, D1 to M2, claude/pacemaker round 47: shown during the LV tests; the LV paces only)
+    channels() { const e = { A: this.channel('A'), V: this.channel('V') }; if (this.set.lvLead) e.L = this.channel('L'); return e; }
     channel(ch) {
-      const M = this.S.M, lead = ch === 'A' ? this.set.aLead : this.set.vLead, uni = (ch === 'A' ? this.set.aPolarity : this.set.vPolarity) === 'unipolar';
+      const M = this.S.M, lead = ch === 'A' ? this.set.aLead : ch === 'L' ? this.set.lvLead : this.set.vLead, uni = ch !== 'L' && (ch === 'A' ? this.set.aPolarity : this.set.vPolarity) === 'unipolar';
       const key = lead + (uni ? ':uni' : ':bi'), cache = M._egmCache || (M._egmCache = {});
       if (!cache[key]) { const e = M.egmLeadPoints(lead, M.P.egmTipMm); cache[key] = M.egmWeights(e.tip, uni ? null : e.ring, EGM_RADIUS); }
       return { w: cache[key], raw: 0, f: 0, x1: 0, h1: 0, h2: 0, d: 0, dh: 0, shown: 0, pulseAt: -1e9, art: 0, blankUntil: -1e9 };
     }
     // one EGM sample through the sense filter (1 kHz)
     sample(ch, t) {
-      const c = this.egm[ch]; c.ts = t; const x = this.S.egmSample(c.w, t) * (this.leads[ch === 'A' ? 'atrium' : 'ventricle'].gain || 1) + this.noise(ch, t),   // (gain: a case's lead that picks up smaller signals, the Device clinic)
+      const c = this.egm[ch]; c.ts = t; const x = this.S.egmSample(c.w, t) * (this.leads[ch === 'A' ? 'atrium' : ch === 'L' ? 'lv' : 'ventricle'].gain || 1) + (ch === 'L' ? 0 : this.noise(ch, t)),   // (gain: a case's lead that picks up smaller signals, the Device clinic)
         a = 1 / (1 + 2 * Math.PI * FILTER.hp / 1000), b = 1 - Math.exp(-2 * Math.PI * FILTER.lp / 1000);
       const h1 = a * (c.h1 + x - c.raw), h2 = a * (c.h2 + h1 - c.h1);
       const ad = 1 / (1 + 2 * Math.PI * DISPLAY.hp / 1000), bd = 1 - Math.exp(-2 * Math.PI * DISPLAY.lp / 1000), dh = ad * (c.dh + x - c.raw);
@@ -141,7 +145,9 @@
       return 60000 / r;
     }
     uri() { return 60000 / this.set.upperTrackRate; }
-    mark(t, code) { this.out.m.push({ t, code }); this.markers.push({ t, code }); if (this.markers.length > 400) this.markers.shift(); if (this.counters[code] !== undefined) this.counters[code]++; }
+    // (lab: the label shown when it differs from the code: a CRT-P's ventricular pulse is BP (both ventricles) or LVP (the LV
+    // only); the code stays VP for the timing and the counters)
+    mark(t, code, lab) { const m = lab ? { t, code, lab } : { t, code }; this.out.m.push(m); this.markers.push(m); if (this.markers.length > 400) this.markers.shift(); if (this.counters[code] !== undefined) this.counters[code]++; }
     // capture: the output above the lead's threshold at this pulse width (strength–duration: threshold × (1 + c/pw) relative
     // to 0.4 ms)
     // (the Device clinic's lead problems) noise on a channel: a ring-conductor fracture (lead.ringFx, sensing bipolar:
@@ -232,7 +238,7 @@
       this.egm[ch].blankUntil = t + (ch === 'A' ? this.set.aPaceBlank : this.set.vPaceBlank);
       this.egm[ch].pulseAt = t; this.egm[ch].art = (ch === 'A' ? 10 : 30) * o.volts / 2;   // (mV: well above the signals, clipped on screen)
       if (ch === 'A') { this.mark(t, 'AP'); this.atrialEvent(t, 'AP'); }
-      else { this.mark(t, 'VP'); this.ventricularEvent(t); }
+      else { this.mark(t, 'VP', crt ? (who.length > 1 ? 'BP' : who[0] === 'L' ? 'LVP' : null) : null); this.ventricularEvent(t); }
     }
     // sensing: the filtered EGM reaching the sensitivity, outside blanking (the amplifier's own after a sensed event or a
     // pulse, and the other chamber's: PVAB, ventricular blanking after an atrial pulse); in a refractory period it is marked
@@ -293,8 +299,8 @@
     drain() {
       const adm = this.baseMode() === 'AAI-DDD' ? { sub: this.adm.sub, toDDD: this.adm.toDDD, inDDD: this.adm.inDDD, nextCheck: this.adm.sub === 'DDD' ? this.adm.nextCheck : null } : null;
       const o = this.out, med = (a) => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
-      this.out = { t0: this.S.t, A: [], V: [], m: [], amp: [] };
-      return { t0: o.t0, A: Float32Array.from(o.A), V: Float32Array.from(o.V), m: o.m, counters: { ...this.counters }, switched: this.switched,
+      this.out = { t0: this.S.t, A: [], V: [], L: [], m: [], amp: [] };
+      return { t0: o.t0, A: Float32Array.from(o.A), V: Float32Array.from(o.V), L: this.egm.L ? Float32Array.from(o.L) : null, m: o.m, counters: { ...this.counters }, switched: this.switched,
         mode: this.mode(), adm, amps: o.amp, t: this.S.t, amp: { A: med(this.amps.A), V: med(this.amps.V) }, burden: this.msMs / Math.max(1, this.S.t - this.ms0), set: this.set, leads: this.leads,
         // (the last complete ventricular beat's activation time, the paced QRS for the LV vector test; the LV test's numbers)
         qrs: (() => { const vs = this.S.log && this.S.log.vent; if (!vs) return null; for (let i = vs.length - 1; i >= 0 && i >= vs.length - 4; i--) if (vs[i].on < this.S.t - 300) return { on: vs[i].on, dur: Math.round(vs[i].last - vs[i].on) }; return null; })(),
@@ -305,8 +311,9 @@
       // the programmer's EGMs: every channel, whatever the mode senses (a channel the mode does not sense is sampled for the
       // display only), without the pulses' spikes (the author, round 21–22)
       for (const ch of ['A', 'V']) if (this.egm[ch].ts !== t) this.sample(ch, t);
-      this.out.A.push(this.egm.A.d); this.out.V.push(this.egm.V.d);
-      if (this.out.A.length > 5000) { this.out.A.splice(0, 1000); this.out.V.splice(0, 1000); this.out.t0 += 1000; }   // (nobody reading)
+      if (this.egm.L) this.sample('L', t);
+      this.out.A.push(this.egm.A.d); this.out.V.push(this.egm.V.d); this.out.L.push(this.egm.L ? this.egm.L.d : 0);
+      if (this.out.A.length > 5000) { this.out.A.splice(0, 1000); this.out.V.splice(0, 1000); this.out.L.splice(0, 1000); this.out.t0 += 1000; }   // (nobody reading)
       if (this.switched) this.msMs++;
     }
     _tick(t) {

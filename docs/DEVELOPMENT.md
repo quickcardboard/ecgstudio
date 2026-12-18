@@ -5687,6 +5687,54 @@ Shown as the status while they last, and logged once in 30 s. "Ask about symptom
     - Checked: the vector test picks M3–P4 at 1.0 V; QRS 159 → 124 ms.
 - Checks: parse ok; devicecheck 16/16; the vector table fits an iPhone 13.
 
+## claude/pacemaker round 47: CRT display and timing, sensing hold, more case variety (2026-12-18)
+
+The author's list after round 46.
+
+Device (`src/device.js`)
+- An LV EGM channel (`egm.L`, bipolar on the LV lead, gain 0.3: the computed epicardial EGM is 30–40 mV, shown 10–12 mV);
+  `drain()` returns `L`.
+- Marker labels: a ventricular pace on a CRT device is marked `VP` with `lab` 'BP' (both ventricles) or 'LVP' (LV only).
+- Modes ODO and OVO (sense only, no pacing) for the programmer's hold to suppress pacing.
+
+Programmer (`src/programmer.js`)
+- During the LV threshold test and the LV vector test the top row is the LV EGM (green) in place of the atrial EGM, with
+  the LVP markers under it (the live EGM and the capture-loss strip). Labels show `m.lab` (BP, LVP) everywhere.
+- Checked: during the LV threshold test only the LV is paced (`crtPace: 'LV'`). The RV activity after LV capture is lost is
+  the patient's own conducted (LBBB) beat: the CRT patients have intact AV conduction. The LV row now makes that visible.
+- LV–RV timing: the values are +80 to −80 ms in 10 ms steps (+: the LV first), with a hint under the name ("RV 40 ms after
+  LV", "LV and RV together"). A Summary row "LV–RV timing" runs the QRS sweep on its own, on the programmed vector; the
+  sweep is +80, +40, +20, 0, −20, −40, −80 ms. Use no longer shows a toast.
+- The vector test's threshold column shows the pulse width ("1.00 V @ 0.40 ms").
+- Sensing test: "Hold to suppress pacing" (press and hold: ODO, or OVO without an atrial lead; release: the test settings
+  again), to see the patient's own rhythm; also on the results screen (the test itself takes only a few beats).
+- Fixed: the LV vector test and the V-V sweep ran every step after the first in VVI (the feed's data has no `leads`): a
+  patient with a sinus rate above the test rate then showed only own beats.
+- Episode dates with the year, without "N days ago". Battery under 2 years shown in months.
+- The trends are not cached before the device's lead data arrive (a race that left the LV "last visit" threshold
+  undefined and broke the Summary).
+- The patient bar: the status text may shrink with an ellipsis.
+
+Clinic (`src/clinic.js`)
+- "Ask about symptoms" removed; the patient's own words are on the card ("Says"), when the case has any.
+- A patient action (arm exercise, cough, walk) closes the patient card at once so the EGM is visible; the patient bar shows
+  what they are doing ("Walking · 32 s"), then their answer for 8 s. The wound check keeps the card open (its finding is
+  read there).
+- Indications (`avInd`): complete heart block, complete heart block after TAVI, Mobitz II, 2:1 AV block, syncope with
+  bifascicular block; with sick sinus (bradycardia, pauses, tachy-brady), heart failure with LBBB (CRT) and permanent AF
+  with slow ventricular rates (VVI). Mobitz II and 2:1 patients are never pacing dependent.
+- One patient in four (routine, the plain cases, CRT) has a sinus rate of 90–104/min: the threshold test must pace faster.
+- New findings (low BiV pacing, AV delays too long for CRT, upper tracking rate too low, frequent PVCs, mode left over,
+  pacemaker syndrome, battery nearing replacement) and steps (recheck in 6 months, upgrade to dual chamber, refer to the
+  cardiologist). The follow-up interval: the soonest wins in a combination.
+- New cases: crtAv (AV delays 170–200 ms: the own LBBB conduction comes first), crtUtr (upper tracking rate 100–110: lost
+  on the walk), crtPvc, crtAf (AF conducted fast, mode switch on), ddiBack (DDI left from AF, now sinus: back to DDD with
+  mode switch), sssMvp (AAI-DDD, normal), vviAf (single chamber, VVI/VVIR in permanent AF), vviPms (VVI 70 in a patient with
+  sinus 54–62: lower the rate, refer for an upgrade), battYear (about a year: recheck in 6 months), batt6 (about 6 months:
+  recheck in 3 months).
+- Checked in the browser: crtAv all VS at rest; crtUtr BP at rest, VS on the walk (118/min); crtPvc BP with VS; crtAf VS
+  about 107/min; ddiBack AS VP with "Pounding in the neck"; vviPms VP throughout with "Pounding in the neck"; vviAf VP 70.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
