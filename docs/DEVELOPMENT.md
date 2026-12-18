@@ -5938,6 +5938,43 @@ The author asked for the ICD's Summary and Episodes, as planned in docs/PACEMAKE
 - Browser (desktop 1440×900 and iPhone 13): a VT at 320 ms gave a VT-2 episode, Burst 1 failed and Scan 1 terminated it, with clips for detection, Burst and Scan. VF gave one 40 J shock and its clip. The HV test reads 40 Ω (normal). No overflow, no errors.
 - devicecheck 16/16, icdcheck 10/10, parse check clean.
 
+## claude/pacemaker round 56: the discriminators in detection; Summary rows on one line (2026-12-18)
+
+The author asked for each tachy episode row on one line (same colours and font), "No tachy episodes monitored" when every row
+is hidden, and then the discriminators.
+
+- **Summary:** a zone row reads "● VT-1   1 treated · 1 withheld   1" on one line (`tr.one`). The VHR row is "Non-sustained (VHR)" alone. With no rows: "No tachy episodes monitored". The Therapies box adds "Withheld (SVT)".
+- **Discriminators (device.js `discVerdict`, `discriminate`, `icdMorph`; constants `DISC`):**
+  - When they apply: in a VT zone below the SVT limit, at the first detection (not at redetection after a therapy). Therapy is withheld when any one that is on says SVT.
+  - **Onset:** the mean of the first 4 fast intervals as a % of the 4 before them. Above the setting (75%) means a gradual rise.
+  - **Stability:** the mean change between successive intervals over the last 12. Above the setting (40 ms) means unstable.
+  - **Morphology:** each sensed beat's RV EGM (30 ms before to 50 ms after its peak, shifted ±8 ms for the best fit), scaled to its own peak, is compared with a template. The template is averaged from beats slower than 100/min outside episodes and needs 3 beats. Match = 100 × (1 − Σ|beat − template| / Σ|template|). SVT when 6 of the last 8 beats match the setting (70%) or more.
+  - **A>V:** not used. It needs an atrial lead, and its row stays hidden on this single-chamber ICD.
+  - **Withheld:** the episode is stored as an SVT (`svt`, `disc` with each reading, marker "SVT withheld"). The discriminators are re-checked each beat, so a VT that starts during it is treated. The time-out (off by default), when on, ends the withholding after its minutes (`timeout`, `td`). The episode ends after 8 slow intervals with the result "withheld".
+  - A treated episode keeps the readings at its detection too.
+- **Programmer:**
+  - The episodes list shows an SVT chip, "SVT: therapy withheld", and the readings ("Onset 40% · Stability 2 ms · Morphology 8/8 match"), with the ones that said SVT in amber.
+  - The clips start with "SVT: therapy withheld", plus "VT detected" when it was treated later.
+  - The Tachy tab's note now says how the discriminators are used.
+- **What they read on the app's heart** (`node tools/disccheck.js`, 7 of 7):
+
+| Rhythm | Onset | Stability | Morphology | Result |
+|---|---|---|---|---|
+| Sinus rising gradually to 180/min | 96% (gradual) | 0 ms | 8/8, 88% | withheld |
+| Atrial tachycardia, sudden 180/min | 42% | 0 ms | 8/8, 90% | withheld (morphology) |
+| AF, fast response ~175/min (VT-1 from 150) | 88% (gradual) | 20 ms | 8/8, 93% | withheld |
+| Flutter 2:1 145/min (VT-1 from 140) | 60% | 2 ms | 8/8, 92% | withheld (morphology) |
+| Same flutter, morphology off | 60% | 4 ms | – | treated: repeated bursts (inappropriate) |
+| VT 167/min and 188/min | 47%, 42% | 0 ms | 0/8, 0% | treated |
+| AF with a 1 min time-out | | | | withheld, then treated |
+
+  - Fast AF in this model is not very irregular (20 ms), so stability alone would miss it; morphology catches it.
+  - Flutter 2:1 (145/min) and the AF setting's default response stay below the nominal VT-1 zone (160), so they need a lower VT-1 edge to be detected at all.
+
+**Checks**
+- disccheck 7/7, icdcheck 10/10, devicecheck 16/16.
+- Browser: a sudden sinus rate of 180/min was withheld, with no errors and no overflow (desktop and iPhone 13).
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

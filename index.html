@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-18 (3760bb7)">
+<meta name="version" content="2026-12-18 (4d1d13a)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1033,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (3760bb7).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (4d1d13a).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (3760bb7).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (4d1d13a).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -5909,7 +5909,7 @@ THE SOFTWARE.
       { id: 'VF', from: 220, mode: 'on', x: 18, y: 24, atpCharging: true, rx: [40, 40, 40, 40, 40, 40].map((j) => ({ t: 'shock', j })) },
     ],
     svtLimit: 200,
-    // (the discriminators, VT zones only, up to svtLimit: stored and programmable, not yet used by detection (next round):
+    // (the discriminators, VT zones only, up to svtLimit: used at the first detection (round 56; A>V not yet: no atrial lead):
     // sudden onset %, R-R stability ms, A>V count (a device with an atrial lead), morphology % match, sustained rate
     // time-out min)
     disc: { onset: { on: true, v: 75 }, stab: { on: true, v: 40 }, av: { on: true }, morph: { on: true, v: 70 }, timeout: { on: false, v: 3 } },
@@ -5919,6 +5919,12 @@ THE SOFTWARE.
   // decays with autoTau ms (after a pulse: from autoPaced mV); a shock's charge takes chargeBase + chargePerJ × J ms; at
   // its end the tachycardia must still be there: at least 3 beats in the last confirmWin ms, all but one faster than the
   // lowest zone + confirmMs; it is then delivered on the next sensed beat (syncMs at most); an episode ends after termN slow intervals)
+  // (the discriminators, claude/pacemaker round 56: morphology compares each sensed beat's RV EGM (morphW ms around its
+  // peak, shifted up to morphShift ms for the best fit) with a template averaged from beats slower than tplRate/min; a beat
+  // matches at disc.morph.v % or more; SVT when morphN of the last morphOf beats match. Stability: the mean change between
+  // successive intervals over the last stabN. Onset: the mean of the first onsetN fast intervals as a % of the mean of the
+  // onsetN before them; above disc.onset.v % is gradual)
+  const DISC = { morphPre: 30, morphPost: 50, morphShift: 8, tplRate: 100, tplMin: 3, morphN: 6, morphOf: 8, stabN: 12, onsetN: 4 };
   const ICD = { autoStart: 0.5, autoTau: 400, autoPaced: 6, chargeBase: 1500, chargePerJ: 150, confirmWin: 1500, confirmMs: 60, syncMs: 2000, termN: 8, atpChargingMinCl: 240, atpChargingCl: 88 };
   // the implanted leads (set, not programmable): capture threshold at 0.4 ms, chronaxie (strength–duration), pacing impedance.
   // Typical values (the author: thresholds 0.5–1.0 V at 0.4 ms, 400–1000 Ω). The sensed P and R come from the EGM
@@ -5979,7 +5985,7 @@ THE SOFTWARE.
       this.aRefUntil = -1e9; this.aBlankUntil = -1e9; this.vRefUntil = -1e9; this.vBlankUntil = -1e9;
       this.aSenses = []; this.switched = false; // mode switch: recent atrial sensed intervals
       this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 };
-      this.icdS = { iv: [], ivT: [], lastV: null, cnt: 0, slow: 0, state: 'idle', ep: null, atp: null, charge: null, ptr: {} };
+      this.icdS = { iv: [], ivT: [], lastV: null, cnt: 0, slow: 0, state: 'idle', ep: null, atp: null, charge: null, ptr: {}, ring: new Float32Array(1024), tpl: null, tplN: 0, pend: [], morph: [], base: null, first: [] };
     }
     program(changes) {
       // (a mode sent again unchanged, e.g. a test's temporary program at each output step, keeps the timing: only a new
@@ -6005,6 +6011,7 @@ THE SOFTWARE.
       const h1 = a * (c.h1 + x - c.raw), h2 = a * (c.h2 + h1 - c.h1);
       const ad = 1 / (1 + 2 * Math.PI * DISPLAY.hp / 1000), bd = 1 - Math.exp(-2 * Math.PI * DISPLAY.lp / 1000), dh = ad * (c.dh + x - c.raw);
       c.raw = x; c.h1 = h1; c.h2 = h2; c.f += b * (h2 - c.f); c.dh = dh; c.d += bd * (dh - c.d);
+      if (ch === 'V' && this.icdS) this.icdS.ring[t & 1023] = c.d;   // (an ICD: the RV EGM kept 1 s for the morphology)
       // shown: the display with the pulse's artifact, a sharp spike and its small recharge (the display only: sensing is blanked)
       const k = t - c.pulseAt; c.shown = c.d + (k === 1 ? c.art : k === 2 ? -0.25 * c.art : 0);
       if (c.pkUntil) {
@@ -6293,7 +6300,10 @@ THE SOFTWARE.
       const low = zs.length ? Math.max(...zs.map((z) => this.tdi(z))) : 0, iv = I.lastV === null ? null : t - I.lastV;
       I.lastV = t;
       if (iv === null) return;
-      if (sensed) { I.iv.push(iv); if (I.iv.length > 24) I.iv.shift(); I.ivT.push([t, iv]); if (I.ivT.length > 24) I.ivT.shift(); }
+      if (sensed) { I.iv.push(iv); if (I.iv.length > 24) I.iv.shift(); I.ivT.push([t, iv]); if (I.ivT.length > 24) I.ivT.shift(); I.pend.push({ t, slow: iv >= 60000 / DISC.tplRate }); }
+      // (onset: the intervals before the first fast one, and the first fast ones)
+      if (sensed && iv < low && I.cnt === 0) { const pre = I.iv.slice(-1 - DISC.onsetN, -1); I.base = pre.length ? pre.reduce((a, b) => a + b, 0) / pre.length : null; I.first = []; }
+      if (sensed && iv < low && I.first.length < DISC.onsetN) I.first.push(iv);
       if (sensed && iv < low) { I.cnt++; I.slow = 0; } else { I.cnt = 0; I.slow++; }
       if (set.tachy === 'off' || !zs.length) return;
       if (I.state === 'charging' || I.state === 'sync') { if (I.state === 'sync' && sensed) this.deliver(t); return; }
@@ -6301,18 +6311,73 @@ THE SOFTWARE.
       // termination: termN slow intervals in a row after a detection
       if (I.ep && I.slow >= ICD.termN) return this.endEpisode(t);
       const vf = zs.find((z) => z.id === 'VF'), fdi = vf ? this.tdi(vf) : 0;
-      const after = I.state !== 'idle', vx = after ? 12 : vf ? vf.x : 0, vy = after ? 16 : vf ? vf.y : 0;   // (VF: x of y; redetection 12 of 16)
+      const after = I.state !== 'idle' && I.state !== 'withheld', vx = after ? 12 : vf ? vf.x : 0, vy = after ? 16 : vf ? vf.y : 0;   // (VF: x of y; redetection 12 of 16)
       const nVf = vf ? I.iv.slice(-vy).filter((x) => x < fdi).length : 0;
       let z = null;
       if (vf && nVf >= vx) z = vf;
       else { const zz = this.zoneOf(this.mean4()); if (zz && zz.id !== 'VF' && I.cnt >= (after ? zz.rnid : zz.nid)) z = zz; }
       if (!z) return;
       if (I.state === 'monitor' || I.state === 'exhausted') { if (z.mode !== 'on' || set.tachy !== 'on' || I.state === 'exhausted' && I.ep.zone === z.id) return; }
+      // the discriminators: VT zones, below the SVT limit, at the first detection (and each beat while withheld)
+      if (!after && z.id !== 'VF' && 60000 / this.mean4() < set.svtLimit && this.discriminate(t, z)) return;
       this.detect(t, z, after);
+    }
+    // the discriminators' verdict now (null: none on or none applies): { svt, onset, stab, morph } with each one's measure
+    discVerdict() {
+      const I = this.icdS, D = this.set.icd.disc, out = { svt: false };
+      if (D.onset.on && I.base && I.first.length) {
+        const pct = Math.round(I.first.reduce((a, b) => a + b, 0) / I.first.length / I.base * 100);
+        out.onset = { pct, svt: pct > D.onset.v };   // (gradual: the rate rose by less than 100 − v %)
+      }
+      if (D.stab.on) {
+        const a = I.iv.slice(-DISC.stabN); let sum = 0; for (let i = 1; i < a.length; i++) sum += Math.abs(a[i] - a[i - 1]);
+        const ms = a.length > 1 ? Math.round(sum / (a.length - 1)) : 0; out.stab = { ms, svt: ms > D.stab.v };
+      }
+      if (D.morph.on && I.tplN >= DISC.tplMin && I.morph.length >= DISC.morphOf) {
+        const m = I.morph.slice(-DISC.morphOf), n = m.filter((x) => x >= D.morph.v).length;
+        out.morph = { n, of: DISC.morphOf, pct: Math.round(m.reduce((a, b) => a + b, 0) / m.length), svt: n >= DISC.morphN };
+      }
+      out.svt = !!((out.onset && out.onset.svt) || (out.stab && out.stab.svt) || (out.morph && out.morph.svt));
+      return out;
+    }
+    // true: therapy withheld (an SVT); the episode is stored as withheld, re-checked each beat, and treated when the
+    // discriminators say VT or the sustained rate time-out ends
+    discriminate(t, z) {
+      const I = this.icdS, D = this.set.icd.disc, v = this.discVerdict();
+      const out = I.state === 'withheld' && D.timeout.on && t - I.ep.t0 >= D.timeout.v * 60000;
+      if (!v.svt || out) { if (I.ep) { I.ep.disc = v; if (out) I.ep.timeout = true; I.ep.td = t; } else I.discAt = v; return false; }
+      if (I.state !== 'withheld') {
+        I.ep = { t0: t, zone: z.id, cl: Math.round(this.mean4()), rx: [], zones: [z.id], result: null, svt: true, disc: v };
+        this.icdEpisodes.push(I.ep); if (this.icdEpisodes.length > 50) this.icdEpisodes.shift();
+        I.state = 'withheld'; this.mark(t, 'SVT', 'withheld');
+      } else I.ep.disc = v;
+      return true;
+    }
+    // each sensed beat's morphology, once its EGM has passed: the template (slow beats, outside an episode) or a match %
+    icdMorph(t) {
+      const I = this.icdS; if (!I.pend.length || t < I.pend[0].t + DISC.morphPost + DISC.morphShift + 30) return;
+      const b = I.pend.shift(), R = I.ring, W = DISC.morphPre + DISC.morphPost;
+      let pk = b.t, pv = 0; for (let k = b.t - 10; k <= b.t + 40; k++) { const x = Math.abs(R[k & 1023]); if (x > pv) { pv = x; pk = k; } }
+      if (!(pv > 0)) return;
+      const seg = (s) => { const o = new Float32Array(W); for (let i = 0; i < W; i++) o[i] = R[(s + i) & 1023] / pv; return o; };
+      if (b.slow && !I.ep && I.state === 'idle') {   // (the template: the mean of the slow beats, updated slowly)
+        const x = seg(pk - DISC.morphPre);
+        if (!I.tpl) I.tpl = x; else { const k = Math.max(1 / 8, 1 / (I.tplN + 1)); for (let i = 0; i < W; i++) I.tpl[i] += k * (x[i] - I.tpl[i]); }
+        I.tplN++; return;
+      }
+      if (I.tplN < DISC.tplMin) return;
+      const T = I.tpl; let ta = 0; for (let i = 0; i < W; i++) ta += Math.abs(T[i]);
+      let best = 0;
+      for (let sh = -DISC.morphShift; sh <= DISC.morphShift; sh++) {
+        const x = seg(pk - DISC.morphPre + sh); let d = 0; for (let i = 0; i < W; i++) d += Math.abs(x[i] - T[i]);
+        best = Math.max(best, 100 * (1 - d / ta));
+      }
+      I.morph.push(Math.round(best)); if (I.morph.length > 16) I.morph.shift();
     }
     detect(t, z, re) {
       const I = this.icdS, set = this.set.icd;
-      if (!I.ep) { I.ep = { t0: t, zone: z.id, cl: Math.round(this.mean4()), rx: [], zones: [z.id], result: null }; this.icdEpisodes.push(I.ep); if (this.icdEpisodes.length > 50) this.icdEpisodes.shift(); }
+      if (!I.ep) { I.ep = { t0: t, zone: z.id, cl: Math.round(this.mean4()), rx: [], zones: [z.id], result: null, disc: I.discAt || null }; this.icdEpisodes.push(I.ep); if (this.icdEpisodes.length > 50) this.icdEpisodes.shift(); }
+      I.discAt = null; if (I.ep.svt && !I.ep.td) I.ep.td = t;
       else if (!I.ep.zones.includes(z.id)) I.ep.zones.push(z.id);
       if (z.id === 'VF' || I.ep.zone !== 'VF') I.ep.zone = z.id;   // (the episode's zone: the fastest reached)
       this.mark(t, z.id === 'VF' ? 'FD' : 'TD', z.id);   // (detection: VT or VF, with the zone)
@@ -6371,13 +6436,14 @@ THE SOFTWARE.
       const I = this.icdS, ep = I.ep;
       ep.end = t; ep.dur = Math.round(t - ep.t0);
       const given = ep.rx.filter((r) => r.k === 'atp' || r.delivered);
-      ep.result = I.state === 'monitor' ? 'monitored' : given.length ? 'terminated' : 'ended';   // (ended: stopped before a therapy, e.g. a shock aborted)
+      ep.result = I.state === 'withheld' ? 'withheld' : I.state === 'monitor' ? 'monitored' : given.length ? 'terminated' : 'ended';   // (ended: stopped before a therapy, e.g. a shock aborted)
       if (given.length) given[given.length - 1].success = true;
       this.mark(t, 'END');
       I.ep = null; I.state = 'idle'; I.ptr = {}; I.cnt = 0; I.slow = 0; I.atp = null; I.charge = null;
     }
     icdTick(t) {
       const I = this.icdS;
+      this.icdMorph(t);
       if (I.atp && t >= I.atp.times[I.atp.i]) {
         this.pace('V', t, true); I.atp.i++;
         if (I.atp.i >= I.atp.times.length) { I.atp = null; I.lastV = t; I.cnt = 0; I.slow = 0; if (I.state === 'atp') { I.state = 'redetect'; I.iv = []; I.ivT = []; } }   // (redetection on the beats after the sequence)
@@ -6386,7 +6452,7 @@ THE SOFTWARE.
       if (I.state === 'sync' && t >= I.charge.syncBy) this.deliver(t);   // (no beat sensed in time: delivered unsynchronised)
     }
   }
-  Device.NOMINAL = NOMINAL; Device.ICD_NOMINAL = ICD_NOMINAL; Device.ICD = ICD; Device.LEADS = LEADS; Device.MODES = MODES; Device.LV_VECTORS = LV_VECTORS;
+  Device.NOMINAL = NOMINAL; Device.ICD_NOMINAL = ICD_NOMINAL; Device.ICD = ICD; Device.DISC = DISC; Device.LEADS = LEADS; Device.MODES = MODES; Device.LV_VECTORS = LV_VECTORS;
   if (typeof module !== 'undefined' && module.exports) module.exports = Device; else root.ECGDevice = Device;
 })(typeof self !== 'undefined' ? self : this);
 
@@ -6564,6 +6630,10 @@ THE SOFTWARE.
   // the ICD's Tachy screen (claude/pacemaker round 53; the author's mock-up, docs/PACEMAKER_PLAN.md "ICD programmer")
   const CSS3 = `
 .pg .tz-dot{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:8px}
+.pg tr.one td:first-child{white-space:nowrap}
+.pg tr.one .lng{display:inline;margin-left:10px}
+.pg .discl{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+.pg .discl i{font-style:normal;color:#f6c95a}
 .pg .ftag.ok{background:#143524;color:#7fdcaa;border-color:#1f5a3b}
 .pg .ftag.no{color:var(--muted)}
 .pg .epres{display:block;margin-top:2px;font-size:12.5px;color:var(--fg)}
@@ -6848,13 +6918,14 @@ THE SOFTWARE.
     // the LV pulses' markers (LVP) under it
     function lvView() { const T = st.test; return !!T && ((T.kind === 'thr' && T.cfg.ch === 'L') || T.kind === 'lvauto'); }
     // (an ICD's markers: TP, TD/FD, CE, CD, END, RX-END, under the RV EGM; detection, charge and shock amber)
-    const ICDM = /^(TP|TD|FD|CE|CD|END|RX-END)$/, icdAmber = (c) => c !== 'TP' && ICDM.test(c);
+    const ICDM = /^(TP|TD|FD|SVT|CE|CD|END|RX-END)$/, icdAmber = (c) => c !== 'TP' && ICDM.test(c);
     const markRow = (m, lv) => (m.code[0] === 'V' || ICDM.test(m.code)) && !(lv && m.lab === 'LVP') ? 'V' : 'A';
     // ICD episodes (claude/pacemaker round 55): the device's own list (drain().icd.episodes), each with EGM clips of 6 s
     // recorded as they pass: the detection, each therapy (an ATP sequence from 1.5 s before; a shock or an aborted charge 3 s
     // either side), keyed by the episode's start. A high ventricular rate episode that became an ICD episode is kept only as that
     function icdWins(ep) {
-      const w = [{ label: (ep.zone === 'VF' ? 'VF' : 'VT') + ' detected', a: ep.t0 - 4000, at: ep.t0 }];
+      const w = [{ label: ep.svt ? 'SVT: therapy withheld' : (ep.zone === 'VF' ? 'VF' : 'VT') + ' detected', a: ep.t0 - 4000, at: ep.t0 }];
+      if (ep.svt && ep.td) w.push({ label: (ep.timeout ? 'Time-out: ' : '') + (ep.zone === 'VF' ? 'VF' : 'VT') + ' detected', a: ep.td - 4000, at: ep.td });
       for (const r of ep.rx) {
         if (r.k === 'atp') w.push({ label: `${r.type}${r.charging ? ' while charging' : ` · sequence ${r.seq}`}`, a: r.t - 1500, at: r.t });
         else if (r.delivered) w.push({ label: `Shock ${r.j} J`, a: r.at - 3000, at: r.at });
@@ -7075,13 +7146,14 @@ THE SOFTWARE.
       const zs = icdProg(d).zones.slice().reverse(), vhr = st.eps.filter((e) => e.type === 'vhr');
       const rows = zs.map((z) => {
         const E = X.E.filter((e) => e.zone === z.id); if (!E.length) return '';
-        const tr = E.filter(epTreated).length, mo = E.filter((e) => e.result === 'monitored').length, on = E.filter((e) => !e.result).length;
-        const sub = [tr ? `${tr} treated` : '', mo ? `${mo} monitored` : '', E.length - tr - mo - on > 0 ? `${E.length - tr - mo - on} ended before therapy` : '', on ? 'one ongoing' : ''].filter(Boolean).join(' · ');
-        return `<tr class="tap" data-iz="${z.id}"><td><i class="tz-dot" style="background:${ZHEX[zoneIdx(d, z.id)]}"></i>${z.id === 'VF' ? 'VF' : z.id}<span class="lng">${sub}</span></td><td class="v">${E.length}</td></tr>`;
-      }).join('') + (vhr.length ? `<tr class="tap" data-ep="vhr"><td>Non-sustained (VHR)<span class="lng">below detection</span></td><td class="v">${vhr.length}</td></tr>` : '');
-      const th = [X.atp ? `<span>ATP</span><span>${X.atp} given · ${X.atpOk} successful</span>` : '', X.sh ? `<span>Shocks</span><span>${X.sh} given · ${X.shOk} successful</span>` : '', X.life ? `<span>Lifetime shocks</span><span>${X.life}</span>` : ''].join('');
+        const tr = E.filter(epTreated).length, wh = E.filter((e) => e.svt && !epTreated(e)).length, mo = E.filter((e) => e.result === 'monitored').length, on = E.filter((e) => !e.result && !e.svt).length;
+        const sub = [tr ? `${tr} treated` : '', wh ? `${wh} withheld` : '', mo ? `${mo} monitored` : '', E.length - tr - wh - mo - on > 0 ? `${E.length - tr - wh - mo - on} untreated` : '', on ? 'ongoing' : ''].filter(Boolean).join(' · ');
+        return `<tr class="tap one" data-iz="${z.id}"><td><i class="tz-dot" style="background:${ZHEX[zoneIdx(d, z.id)]}"></i>${z.id === 'VF' ? 'VF' : z.id}<span class="lng">${sub}</span></td><td class="v">${E.length}</td></tr>`;
+      }).join('') + (vhr.length ? `<tr class="tap one" data-ep="vhr"><td>Non-sustained (VHR)</td><td class="v">${vhr.length}</td></tr>` : '');
+      const nw = X.E.filter((e) => e.svt).length;
+      const th = [nw ? `<span>Withheld (SVT)</span><span>${nw}</span>` : '', X.atp ? `<span>ATP</span><span>${X.atp} given · ${X.atpOk} successful</span>` : '', X.sh ? `<span>Shocks</span><span>${X.sh} given · ${X.shOk} successful</span>` : '', X.life ? `<span>Lifetime shocks</span><span>${X.life}</span>` : ''].join('');
       return `<div class="sect" style="margin-top:0">Tachy episodes</div>
-        ${rows ? `<table><tbody>${rows}</tbody></table><p class="note">Tap a zone to see its episodes and EGMs.</p>` : '<p class="sim">No tachy episodes stored.</p>'}
+        ${rows ? `<table><tbody>${rows}</tbody></table><p class="note">Tap a zone to see its episodes and EGMs.</p>` : '<p class="sim">No tachy episodes monitored</p>'}
         ${th ? `<div class="box"><h3>Therapies</h3><div class="kv">${th}</div></div>` : ''}`;
     }
     function summary(B, d, V, u) {
@@ -7363,7 +7435,7 @@ THE SOFTWARE.
         + `<div class="tz-card"><div class="tz-graph" id="pgGw">${graphSvg(d, gw)}</div><div class="tz-legend">${pt.eps.length ? '<span><i style="background:#ff9a9a"></i>treated episode</span><span><i style="background:#f6c95a"></i>not treated</span>' : ''}${pt.fast ? `<span><i style="border:1.5px dashed #7fdcaa"></i>fastest own rate ${pt.fast}</span>` : ''}${pt.brady ? `<span><i style="border:1.5px dashed #cfd8df"></i>${pt.brady[0]} ${pt.brady[1]}</span>` : ''}</div></div>`
         + `<p class="tz-warn" id="pgGwarn"${ws.length ? '' : ' hidden'}>${ws.map(esc).join('<br>')}</p>`
         + `<div class="tz-sect">Discriminators<em>VT zones only</em></div><div class="tz-card"><button type="button" class="tz-kv" data-svt><span>SVT limit</span><b class="${isPend(d, 'svtLimit') ? 'pend' : ''}">${I.svtLimit}/min</b></button>${DISC.filter(([k]) => k !== 'av' || d.leads.A).map(discRow).join('')}</div>`
-        + `<p class="tz-note">The discriminators are stored but not yet used by the device's detection.</p>`;
+        + `<p class="tz-note">Used at the first detection in the VT zones, below the SVT limit: therapy is withheld when one of them says SVT.</p>`;
       bindPtabs(B);
       B.querySelectorAll('#pgMaster button').forEach((b) => { b.onclick = () => icdEdit(d, (P) => { P.tachy = b.dataset.v; }); });
       const sv = B.querySelector('[data-svt]'); sv.onclick = () => drum('SVT limit', '/min', range(150, 260, 5), I.svtLimit, icdProg(d).svtLimit, (v) => icdEdit(d, (P) => { P.svtLimit = v; }));
@@ -7777,16 +7849,18 @@ THE SOFTWARE.
       const S = st.sub, E = ((L() && L().icd && L().icd.episodes) || []).filter((e) => e.zone === S.zone).sort((a, b) => b.t0 - a.t0);
       const rxName = (r) => (r.k === 'atp' ? `${r.type}${r.charging ? ' while charging' : ''}` : `${r.j} J shock`);
       const chip = (r) => `<span class="ftag${r.success ? ' ok' : r.aborted ? ' no' : ''}">${r.k === 'atp' ? `${r.type}${r.charging ? ' (charging)' : ' ' + r.seq}` : r.aborted ? `${r.j} J aborted` : r.delivered ? `Shock ${r.j} J` : `Charging ${r.j} J`}${r.success ? ' ✓' : ''}</span>`;
-      const res = (e) => { if (!e.result) return 'Ongoing'; if (e.result === 'monitored') return 'Monitored: therapy withheld'; if (e.result === 'ended') return 'Ended before a therapy'; const ok = e.rx.find((r) => r.success); return ok ? `Terminated by ${rxName(ok)}` : 'Terminated'; };
+      const res = (e) => { if (!e.result) return 'Ongoing'; if (e.svt && !e.result) return e.td ? 'Ongoing' : 'SVT: therapy withheld, ongoing'; if (e.result === 'withheld') return 'SVT: therapy withheld'; if (e.result === 'monitored') return 'Monitored: therapy withheld'; if (e.result === 'ended') return 'Ended before a therapy'; const ok = e.rx.find((r) => r.success); return ok ? `Terminated by ${rxName(ok)}` : 'Terminated'; };
       const icon = '<svg class="trc" viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h5l2-6 3 11 3-9 2 4h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+      // (the discriminators' readings at the decision; the ones that said SVT in amber)
+      const discTxt = (x) => { if (!x) return ''; const p = (o, t) => (o ? (o.svt ? `<i>${t}</i>` : t) : ''); return [p(x.onset, x.onset && `Onset ${x.onset.pct}%`), p(x.stab, x.stab && `Stability ${x.stab.ms} ms`), p(x.morph, x.morph && `Morphology ${x.morph.n}/${x.morph.of} match`)].filter(Boolean).join(' · '); };
       const row = (e) => {
         const open = S.open === e.t0, C = (st.clips.get(e.t0) || []).filter(Boolean);
-        return `<tr class="tap${open ? ' open' : ''}" data-t0="${e.t0}" aria-expanded="${open}"><td>${e.rx.length ? e.rx.map(chip).join('') + '<br>' : ''}${dur(tDev - e.t0)} ago<br><small>${e.cl} ms (${Math.round(60000 / e.cl)}/min) · ${e.dur ? dur(e.dur) : 'ongoing'}</small><b class="epres">${res(e)}</b></td><td class="v"><span class="egmic${st.icdSeen.has(e.t0) ? ' seen' : ''}">${icon}</span></td></tr>`
+        return `<tr class="tap${open ? ' open' : ''}" data-t0="${e.t0}" aria-expanded="${open}"><td>${e.svt || e.rx.length ? (e.svt ? '<span class="ftag no">SVT</span>' : '') + e.rx.map(chip).join('') + '<br>' : ''}${dur(tDev - e.t0)} ago<br><small>${e.cl} ms (${Math.round(60000 / e.cl)}/min) · ${e.dur ? dur(e.dur) : 'ongoing'}</small><b class="epres">${res(e)}${e.timeout ? ' (time-out)' : ''}</b>${e.disc ? `<span class="discl">${discTxt(e.disc)}</span>` : ''}</td><td class="v"><span class="egmic${st.icdSeen.has(e.t0) ? ' seen' : ''}">${icon}</span></td></tr>`
           + (open ? `<tr class="egmrow"><td colspan="2">${C.length ? C.map((c, i) => `<div class="clipl">${esc(c.label)}${c.strip ? '' : '<small>not stored</small>'}</div>${c.strip ? `<canvas class="strip" data-c="${i}"></canvas>` : ''}`).join('') : '<p class="note">Recording…</p>'}</td></tr>` : '');
       };
       B.innerHTML = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0"><span><i class="tz-dot" style="background:${ZHEX[zoneIdx(d, S.zone)]}"></i>${S.zone} · ${E.length}</span></div>
         <table class="eps"><tbody>${E.map(row).join('')}</tbody></table>
-        <p class="note">Tap an episode to see its EGMs: the detection and each therapy, with the markers (TD/FD detection, TP ATP pulses, CE charge end, CD shock).</p>`;
+        <p class="note">Tap an episode to see its EGMs: the detection and each therapy, with the markers (TD/FD detection, SVT withheld, TP ATP pulses, CE charge end, CD shock).</p>`;
       B.querySelectorAll('tr.tap[data-t0]').forEach((r) => { r.onclick = () => { const t0 = +r.dataset.t0; S.open = S.open === t0 ? null : t0; if (S.open === t0) st.icdSeen.add(t0); render(); }; });
       $('pgBack').onclick = () => { st.sub = null; render(); $('pgBody').scrollTop = 0; };
       if (S.open !== null) { const C = (st.clips.get(S.open) || []).filter(Boolean); requestAnimationFrame(() => B.querySelectorAll('canvas[data-c]').forEach((c) => { const k = C[+c.dataset.c]; if (k && k.strip) drawStrip(c, k.strip, null, { at: k.at }); })); }
@@ -7860,7 +7934,7 @@ THE SOFTWARE.
       y += 10; line('Episodes', '700 26px sans-serif', '#c2304f', 38);
       if (d.cfg.icd) {
         const X = icdStats(d);
-        for (const z of icdProg(d).zones.slice().reverse()) { const E = X.E.filter((e) => e.zone === z.id); if (E.length) kv(z.id, `${E.length} (${E.filter(epTreated).length} treated, ${E.filter((e) => e.result === 'monitored').length} monitored)`); }
+        for (const z of icdProg(d).zones.slice().reverse()) { const E = X.E.filter((e) => e.zone === z.id); if (E.length) kv(z.id, `${E.length} (${E.filter(epTreated).length} treated, ${E.filter((e) => e.svt && !epTreated(e)).length} withheld as SVT, ${E.filter((e) => e.result === 'monitored').length} monitored)`); }
         kv('ATP', `${X.atp} given, ${X.atpOk} successful`); kv('Shocks', `${X.sh} given, ${X.shOk} successful; lifetime ${X.life}`); kv('Last charge', `${X.charge.s.toFixed(1)} s (${X.charge.j} J, ${X.charge.lbl})`);
       }
       for (const [k, n] of [['vhr', 'High ventricular rate'], ['ahr', 'High atrial rate'], ['ms', 'Mode switch']]) { const E = st.eps.filter((e) => e.type === k); kv(n, `${E.length}${E.length && k !== 'ms' ? ', longest ' + dur(Math.max(...E.map(epLen))) : ''}`); }

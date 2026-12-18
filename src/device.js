@@ -55,7 +55,7 @@
       { id: 'VF', from: 220, mode: 'on', x: 18, y: 24, atpCharging: true, rx: [40, 40, 40, 40, 40, 40].map((j) => ({ t: 'shock', j })) },
     ],
     svtLimit: 200,
-    // (the discriminators, VT zones only, up to svtLimit: stored and programmable, not yet used by detection (next round):
+    // (the discriminators, VT zones only, up to svtLimit: used at the first detection (round 56; A>V not yet: no atrial lead):
     // sudden onset %, R-R stability ms, A>V count (a device with an atrial lead), morphology % match, sustained rate
     // time-out min)
     disc: { onset: { on: true, v: 75 }, stab: { on: true, v: 40 }, av: { on: true }, morph: { on: true, v: 70 }, timeout: { on: false, v: 3 } },
@@ -65,6 +65,12 @@
   // decays with autoTau ms (after a pulse: from autoPaced mV); a shock's charge takes chargeBase + chargePerJ × J ms; at
   // its end the tachycardia must still be there: at least 3 beats in the last confirmWin ms, all but one faster than the
   // lowest zone + confirmMs; it is then delivered on the next sensed beat (syncMs at most); an episode ends after termN slow intervals)
+  // (the discriminators, claude/pacemaker round 56: morphology compares each sensed beat's RV EGM (morphW ms around its
+  // peak, shifted up to morphShift ms for the best fit) with a template averaged from beats slower than tplRate/min; a beat
+  // matches at disc.morph.v % or more; SVT when morphN of the last morphOf beats match. Stability: the mean change between
+  // successive intervals over the last stabN. Onset: the mean of the first onsetN fast intervals as a % of the mean of the
+  // onsetN before them; above disc.onset.v % is gradual)
+  const DISC = { morphPre: 30, morphPost: 50, morphShift: 8, tplRate: 100, tplMin: 3, morphN: 6, morphOf: 8, stabN: 12, onsetN: 4 };
   const ICD = { autoStart: 0.5, autoTau: 400, autoPaced: 6, chargeBase: 1500, chargePerJ: 150, confirmWin: 1500, confirmMs: 60, syncMs: 2000, termN: 8, atpChargingMinCl: 240, atpChargingCl: 88 };
   // the implanted leads (set, not programmable): capture threshold at 0.4 ms, chronaxie (strength–duration), pacing impedance.
   // Typical values (the author: thresholds 0.5–1.0 V at 0.4 ms, 400–1000 Ω). The sensed P and R come from the EGM
@@ -125,7 +131,7 @@
       this.aRefUntil = -1e9; this.aBlankUntil = -1e9; this.vRefUntil = -1e9; this.vBlankUntil = -1e9;
       this.aSenses = []; this.switched = false; // mode switch: recent atrial sensed intervals
       this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 };
-      this.icdS = { iv: [], ivT: [], lastV: null, cnt: 0, slow: 0, state: 'idle', ep: null, atp: null, charge: null, ptr: {} };
+      this.icdS = { iv: [], ivT: [], lastV: null, cnt: 0, slow: 0, state: 'idle', ep: null, atp: null, charge: null, ptr: {}, ring: new Float32Array(1024), tpl: null, tplN: 0, pend: [], morph: [], base: null, first: [] };
     }
     program(changes) {
       // (a mode sent again unchanged, e.g. a test's temporary program at each output step, keeps the timing: only a new
@@ -151,6 +157,7 @@
       const h1 = a * (c.h1 + x - c.raw), h2 = a * (c.h2 + h1 - c.h1);
       const ad = 1 / (1 + 2 * Math.PI * DISPLAY.hp / 1000), bd = 1 - Math.exp(-2 * Math.PI * DISPLAY.lp / 1000), dh = ad * (c.dh + x - c.raw);
       c.raw = x; c.h1 = h1; c.h2 = h2; c.f += b * (h2 - c.f); c.dh = dh; c.d += bd * (dh - c.d);
+      if (ch === 'V' && this.icdS) this.icdS.ring[t & 1023] = c.d;   // (an ICD: the RV EGM kept 1 s for the morphology)
       // shown: the display with the pulse's artifact, a sharp spike and its small recharge (the display only: sensing is blanked)
       const k = t - c.pulseAt; c.shown = c.d + (k === 1 ? c.art : k === 2 ? -0.25 * c.art : 0);
       if (c.pkUntil) {
@@ -439,7 +446,10 @@
       const low = zs.length ? Math.max(...zs.map((z) => this.tdi(z))) : 0, iv = I.lastV === null ? null : t - I.lastV;
       I.lastV = t;
       if (iv === null) return;
-      if (sensed) { I.iv.push(iv); if (I.iv.length > 24) I.iv.shift(); I.ivT.push([t, iv]); if (I.ivT.length > 24) I.ivT.shift(); }
+      if (sensed) { I.iv.push(iv); if (I.iv.length > 24) I.iv.shift(); I.ivT.push([t, iv]); if (I.ivT.length > 24) I.ivT.shift(); I.pend.push({ t, slow: iv >= 60000 / DISC.tplRate }); }
+      // (onset: the intervals before the first fast one, and the first fast ones)
+      if (sensed && iv < low && I.cnt === 0) { const pre = I.iv.slice(-1 - DISC.onsetN, -1); I.base = pre.length ? pre.reduce((a, b) => a + b, 0) / pre.length : null; I.first = []; }
+      if (sensed && iv < low && I.first.length < DISC.onsetN) I.first.push(iv);
       if (sensed && iv < low) { I.cnt++; I.slow = 0; } else { I.cnt = 0; I.slow++; }
       if (set.tachy === 'off' || !zs.length) return;
       if (I.state === 'charging' || I.state === 'sync') { if (I.state === 'sync' && sensed) this.deliver(t); return; }
@@ -447,18 +457,73 @@
       // termination: termN slow intervals in a row after a detection
       if (I.ep && I.slow >= ICD.termN) return this.endEpisode(t);
       const vf = zs.find((z) => z.id === 'VF'), fdi = vf ? this.tdi(vf) : 0;
-      const after = I.state !== 'idle', vx = after ? 12 : vf ? vf.x : 0, vy = after ? 16 : vf ? vf.y : 0;   // (VF: x of y; redetection 12 of 16)
+      const after = I.state !== 'idle' && I.state !== 'withheld', vx = after ? 12 : vf ? vf.x : 0, vy = after ? 16 : vf ? vf.y : 0;   // (VF: x of y; redetection 12 of 16)
       const nVf = vf ? I.iv.slice(-vy).filter((x) => x < fdi).length : 0;
       let z = null;
       if (vf && nVf >= vx) z = vf;
       else { const zz = this.zoneOf(this.mean4()); if (zz && zz.id !== 'VF' && I.cnt >= (after ? zz.rnid : zz.nid)) z = zz; }
       if (!z) return;
       if (I.state === 'monitor' || I.state === 'exhausted') { if (z.mode !== 'on' || set.tachy !== 'on' || I.state === 'exhausted' && I.ep.zone === z.id) return; }
+      // the discriminators: VT zones, below the SVT limit, at the first detection (and each beat while withheld)
+      if (!after && z.id !== 'VF' && 60000 / this.mean4() < set.svtLimit && this.discriminate(t, z)) return;
       this.detect(t, z, after);
+    }
+    // the discriminators' verdict now (null: none on or none applies): { svt, onset, stab, morph } with each one's measure
+    discVerdict() {
+      const I = this.icdS, D = this.set.icd.disc, out = { svt: false };
+      if (D.onset.on && I.base && I.first.length) {
+        const pct = Math.round(I.first.reduce((a, b) => a + b, 0) / I.first.length / I.base * 100);
+        out.onset = { pct, svt: pct > D.onset.v };   // (gradual: the rate rose by less than 100 − v %)
+      }
+      if (D.stab.on) {
+        const a = I.iv.slice(-DISC.stabN); let sum = 0; for (let i = 1; i < a.length; i++) sum += Math.abs(a[i] - a[i - 1]);
+        const ms = a.length > 1 ? Math.round(sum / (a.length - 1)) : 0; out.stab = { ms, svt: ms > D.stab.v };
+      }
+      if (D.morph.on && I.tplN >= DISC.tplMin && I.morph.length >= DISC.morphOf) {
+        const m = I.morph.slice(-DISC.morphOf), n = m.filter((x) => x >= D.morph.v).length;
+        out.morph = { n, of: DISC.morphOf, pct: Math.round(m.reduce((a, b) => a + b, 0) / m.length), svt: n >= DISC.morphN };
+      }
+      out.svt = !!((out.onset && out.onset.svt) || (out.stab && out.stab.svt) || (out.morph && out.morph.svt));
+      return out;
+    }
+    // true: therapy withheld (an SVT); the episode is stored as withheld, re-checked each beat, and treated when the
+    // discriminators say VT or the sustained rate time-out ends
+    discriminate(t, z) {
+      const I = this.icdS, D = this.set.icd.disc, v = this.discVerdict();
+      const out = I.state === 'withheld' && D.timeout.on && t - I.ep.t0 >= D.timeout.v * 60000;
+      if (!v.svt || out) { if (I.ep) { I.ep.disc = v; if (out) I.ep.timeout = true; I.ep.td = t; } else I.discAt = v; return false; }
+      if (I.state !== 'withheld') {
+        I.ep = { t0: t, zone: z.id, cl: Math.round(this.mean4()), rx: [], zones: [z.id], result: null, svt: true, disc: v };
+        this.icdEpisodes.push(I.ep); if (this.icdEpisodes.length > 50) this.icdEpisodes.shift();
+        I.state = 'withheld'; this.mark(t, 'SVT', 'withheld');
+      } else I.ep.disc = v;
+      return true;
+    }
+    // each sensed beat's morphology, once its EGM has passed: the template (slow beats, outside an episode) or a match %
+    icdMorph(t) {
+      const I = this.icdS; if (!I.pend.length || t < I.pend[0].t + DISC.morphPost + DISC.morphShift + 30) return;
+      const b = I.pend.shift(), R = I.ring, W = DISC.morphPre + DISC.morphPost;
+      let pk = b.t, pv = 0; for (let k = b.t - 10; k <= b.t + 40; k++) { const x = Math.abs(R[k & 1023]); if (x > pv) { pv = x; pk = k; } }
+      if (!(pv > 0)) return;
+      const seg = (s) => { const o = new Float32Array(W); for (let i = 0; i < W; i++) o[i] = R[(s + i) & 1023] / pv; return o; };
+      if (b.slow && !I.ep && I.state === 'idle') {   // (the template: the mean of the slow beats, updated slowly)
+        const x = seg(pk - DISC.morphPre);
+        if (!I.tpl) I.tpl = x; else { const k = Math.max(1 / 8, 1 / (I.tplN + 1)); for (let i = 0; i < W; i++) I.tpl[i] += k * (x[i] - I.tpl[i]); }
+        I.tplN++; return;
+      }
+      if (I.tplN < DISC.tplMin) return;
+      const T = I.tpl; let ta = 0; for (let i = 0; i < W; i++) ta += Math.abs(T[i]);
+      let best = 0;
+      for (let sh = -DISC.morphShift; sh <= DISC.morphShift; sh++) {
+        const x = seg(pk - DISC.morphPre + sh); let d = 0; for (let i = 0; i < W; i++) d += Math.abs(x[i] - T[i]);
+        best = Math.max(best, 100 * (1 - d / ta));
+      }
+      I.morph.push(Math.round(best)); if (I.morph.length > 16) I.morph.shift();
     }
     detect(t, z, re) {
       const I = this.icdS, set = this.set.icd;
-      if (!I.ep) { I.ep = { t0: t, zone: z.id, cl: Math.round(this.mean4()), rx: [], zones: [z.id], result: null }; this.icdEpisodes.push(I.ep); if (this.icdEpisodes.length > 50) this.icdEpisodes.shift(); }
+      if (!I.ep) { I.ep = { t0: t, zone: z.id, cl: Math.round(this.mean4()), rx: [], zones: [z.id], result: null, disc: I.discAt || null }; this.icdEpisodes.push(I.ep); if (this.icdEpisodes.length > 50) this.icdEpisodes.shift(); }
+      I.discAt = null; if (I.ep.svt && !I.ep.td) I.ep.td = t;
       else if (!I.ep.zones.includes(z.id)) I.ep.zones.push(z.id);
       if (z.id === 'VF' || I.ep.zone !== 'VF') I.ep.zone = z.id;   // (the episode's zone: the fastest reached)
       this.mark(t, z.id === 'VF' ? 'FD' : 'TD', z.id);   // (detection: VT or VF, with the zone)
@@ -517,13 +582,14 @@
       const I = this.icdS, ep = I.ep;
       ep.end = t; ep.dur = Math.round(t - ep.t0);
       const given = ep.rx.filter((r) => r.k === 'atp' || r.delivered);
-      ep.result = I.state === 'monitor' ? 'monitored' : given.length ? 'terminated' : 'ended';   // (ended: stopped before a therapy, e.g. a shock aborted)
+      ep.result = I.state === 'withheld' ? 'withheld' : I.state === 'monitor' ? 'monitored' : given.length ? 'terminated' : 'ended';   // (ended: stopped before a therapy, e.g. a shock aborted)
       if (given.length) given[given.length - 1].success = true;
       this.mark(t, 'END');
       I.ep = null; I.state = 'idle'; I.ptr = {}; I.cnt = 0; I.slow = 0; I.atp = null; I.charge = null;
     }
     icdTick(t) {
       const I = this.icdS;
+      this.icdMorph(t);
       if (I.atp && t >= I.atp.times[I.atp.i]) {
         this.pace('V', t, true); I.atp.i++;
         if (I.atp.i >= I.atp.times.length) { I.atp = null; I.lastV = t; I.cnt = 0; I.slow = 0; if (I.state === 'atp') { I.state = 'redetect'; I.iv = []; I.ivT = []; } }   // (redetection on the beats after the sequence)
@@ -532,6 +598,6 @@
       if (I.state === 'sync' && t >= I.charge.syncBy) this.deliver(t);   // (no beat sensed in time: delivered unsynchronised)
     }
   }
-  Device.NOMINAL = NOMINAL; Device.ICD_NOMINAL = ICD_NOMINAL; Device.ICD = ICD; Device.LEADS = LEADS; Device.MODES = MODES; Device.LV_VECTORS = LV_VECTORS;
+  Device.NOMINAL = NOMINAL; Device.ICD_NOMINAL = ICD_NOMINAL; Device.ICD = ICD; Device.DISC = DISC; Device.LEADS = LEADS; Device.MODES = MODES; Device.LV_VECTORS = LV_VECTORS;
   if (typeof module !== 'undefined' && module.exports) module.exports = Device; else root.ECGDevice = Device;
 })(typeof self !== 'undefined' ? self : this);
