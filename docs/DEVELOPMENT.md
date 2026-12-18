@@ -5735,6 +5735,32 @@ Clinic (`src/clinic.js`)
 - Checked in the browser: crtAv all VS at rest; crtUtr BP at rest, VS on the walk (118/min); crtPvc BP with VS; crtAf VS
   about 107/min; ddiBack AS VP with "Pounding in the neck"; vviPms VP throughout with "Pounding in the neck"; vviAf VP 70.
 
+## claude/pacemaker round 48: more episode recordings, incidental episodes, bipolar muscle noise (2026-12-18)
+
+The author: muscle noise also on bipolar leads (raise the sensitivity value and test); more SVT variety; NSVT in VVI;
+crtAf's own recording; normal high-rate episodes attached to scenarios more often, most needing no action.
+
+- `tools/clinic_episodes.js` records, three takes each: svt (160, 190, 220/min, about 6.5 beats: no mode switch), afs
+  (AF for 3.5–5.5 s), flt (flutter for 4–6 s), nsvt (cycle 300–380 ms, 2.5–4.5 s), each also `-chb` (complete heart block,
+  DDD tracking); nsvt-vvi (a VVI device); af-crt (AF onset in a CRT-P patient with LBBB and heart failure: conducted fast,
+  BP markers); myob (bipolar RV at 1.0 mV, noise of 3.5/4/4.5 mV). Markers keep their label (BP) as a third element.
+  `src/clinic_episodes.json` grows accordingly.
+- Device: `lead.myo.bip` (mV) is the muscle noise that reaches a bipolar lead. Measured (Node, complete heart block,
+  noise every 3 s): it is sensed up to about 0.6–0.7 × bip (bip 3: sensed at 2.0 mV, not at 2.5; bip 4: a few at 2.5, none
+  at 3.0; bip 5: none at 3.5).
+- Clinic: `incidental()`: half the patients whose case has no episodes of its own and no arrhythmia during the visit get
+  one or two kinds of brief true episodes (1–4 each), chosen to match the patient (intact conduction, complete heart
+  block, VVI, CRT). Their findings (atrial tachycardia, AHRE, NSVT) and steps (Holter, cardiologist, anticoagulation) are
+  neutral; the answer key says they need no change.
+- New cases: myoBip (bipolar, RV sensitivity 0.9 or 1.2 mV: dizzy with arm use; the fix is a value of at least 2.8–3.5 mV
+  and no more than half the R wave of 9–13 mV, checked with the arm exercise); vviNsvt (VVIR in permanent AF after a heart
+  attack: refer). crtAf uses the af-crt recording.
+- Programmer: a single chamber device's episode strips have no atrial rows.
+- The patient's answer to the arm exercise follows the bipolar noise too (dizzy while the RV sensitivity value is under
+  0.7 × the noise).
+- Checked in the browser: myoBip arm exercise at 0.9 mV: VS 13, VR 11 (noise, pauses); at 3.5 mV: VP only. vviNsvt and
+  crtAf strips; incidental episodes on 4 of 6 routine patients (svt-chb, nsvt-chb, afs-chb).
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

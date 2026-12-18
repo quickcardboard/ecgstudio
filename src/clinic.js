@@ -126,7 +126,7 @@
     // short atrial tachycardia runs (AHR, too short to switch modes; o.svt: { n }) and high ventricular rate episodes
     // (o.vhr: { n, kind: 'nsvt' a run of VT, 'myo' muscle noise sensed as fast R waves })
     if (o.svt) { const base = step(r, 0, 3, 1); for (let i = 0; i < o.svt.n; i++) eps.push({ type: 'ahr', ago: step(r, 1, Math.max(2, o.days - 1), 1), len: step(r, 2, 9, 1) * 1000, max: step(r, 176, 214, 2), clip: { kind: 'svt', base } }); }
-    if (o.vhr) { const base = step(r, 0, 3, 1), myo = o.vhr.kind === 'myo'; for (let i = 0; i < o.vhr.n; i++) eps.push({ type: 'vhr', ago: step(r, 1, Math.max(2, o.days - 1), 1), len: step(r, myo ? 1 : 3, myo ? 4 : 12, 1) * 1000, max: myo ? step(r, 300, 480, 10) : step(r, 164, 200, 2), clip: { kind: o.vhr.kind, base } }); }
+    if (o.vhr) { const base = step(r, 0, 3, 1), myo = /^myo/.test(o.vhr.kind); for (let i = 0; i < o.vhr.n; i++) eps.push({ type: 'vhr', ago: step(r, 1, Math.max(2, o.days - 1), 1), len: step(r, myo ? 1 : 3, myo ? 4 : 12, 1) * 1000, max: myo ? step(r, 300, 480, 10) : step(r, 164, 200, 2), clip: { kind: o.vhr.kind, base } }); }
     // (o.noiseA: { n }: make-break noise from a broken atrial conductor sensed as a fast atrial rate, false AHR episodes)
     // (the author, 2026-12-17: the noise also switches modes: about half are false mode switch episodes, lasting until the
     // noise stops)
@@ -904,7 +904,7 @@
       make(r) {
         const months = step(r, 8, 48, 1), c = crtSpec(r, months, {}), biv = step(r, 25, 50, 1), wk = step(r, 6, 14, 1);
         c.spec.heart = { ...c.spec.heart, rhythm: 'af' }; c.spec.set.modeSwitch = true;
-        const H = c.spec.set.history; H.diag = diagFor(r, { days: step(r, 150, 300, 1), sinus: [58, 100], aPaced: 0.05, vPaced: 0.98, af: { n: 3, chb: false, long: [wk * 7 * 86400 - 86400, wk * 7 * 86400] } }); H.diag.pct.V = biv;
+        const H = c.spec.set.history; H.diag = diagFor(r, { days: step(r, 150, 300, 1), sinus: [58, 100], aPaced: 0.05, vPaced: 0.98, af: { n: 3, chb: false, kind: 'af-crt', long: [wk * 7 * 86400 - 86400, wk * 7 * 86400] } }); H.diag.pct.V = biv;
         return {
           ...c.spec, skip: ['thrA'], pmSyn: false,
           patient: { indication: `Heart failure (LVEF ${c.ef}%) with left bundle branch block`, months, reason: `Breathless and tired again for about ${wk} weeks, an irregular pulse.` },
@@ -1015,6 +1015,51 @@
           ...p, findings: { ok: ['battLow'] }, steps: { ok: ['fu3'], neutral: ['remote', 'replace'] },
           truth: `The battery has about 6 months left (${volts.toFixed(2)} V), near the replacement indicator. Recheck in 3 months (with remote monitoring in between) so the replacement is booked as soon as it reaches ERI. Leads normal.`,
           goal: (f) => goalAvBlock(f),
+        };
+      },
+    },
+
+    // ---- round 48 (the author, 2026-12-18)
+    {
+      id: 'myoBip', level: 1, name: 'Muscle noise, bipolar lead',
+      make(r) {
+        const q = std(r, 0), months = step(r, 14, 72, 1), bat = battery(r, months), k = Math.floor(r() * 3), bip = [3.5, 4, 4.5][k], vs = pick(r, [0.9, 1.2]), Ramp = step(r, 9, 13, 0.5);
+        const need = [2.8, 3.5, 3.5][k];   // (measured: the noise is no longer sensed from this value; tools/clinic_episodes.js myob)
+        return {
+          patient: { indication: 'Complete heart block', months, reason: `Dizzy spells when using the arms: vacuuming, carrying bags. The RV sensitivity was set to ${vs} mV at the last visit, after a report of small R waves.` },
+          heart: { rate: step(r, 64, 78, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 40, 46, 2), v: 30 } },
+          set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, vSens: vs, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: bat.set,
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV, gain: Ramp / 12, myo: { every: step(r, 6000, 9000, 500), len: step(r, 700, 1000, 100), bip } } },
+            history: { batt: bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) }, amp: { V: Ramp },
+              diag: diagFor(r, { days: step(r, 150, 300, 1), sinus: [56, 112], aPaced: step(r, 0.03, 0.12, 0.01), vPaced: 0.98, vhr: { n: step(r, 4, 10, 1), kind: 'myob' } }) } },
+          findings: { ok: ['myo'] }, steps: { ok: ['fu3'], neutral: ['remote', 'fu12'] },
+          truth: `Myopotential oversensing on a bipolar lead. Bipolar sensing picks up much less of the pectoral muscle than unipolar, but at ${vs} mV the RV channel was sensitive enough to count the muscle noise (up to about ${(bip * 0.6).toFixed(1)} mV) as R waves, holding back pacing during arm use (pauses until the escape rhythm, the dizzy spells). The R wave is ${Ramp} mV. Make the RV sensitivity less sensitive (a higher value, about ${need} mV or more) while keeping it below half the R wave, and test it with the arm exercise: the noise should no longer be sensed.`,
+          goal: (f) => {
+            const g = goalAvBlock(f); if (!g.ok) return g;
+            if (f.vPolarity === 'unipolar') return { ok: false, why: 'RV sensing changed to unipolar: that picks up far more muscle noise.' };
+            if (f.vSens < need) return { ok: false, why: `RV sensitivity ${f.vSens} mV: the arm exercise still brings muscle noise above it (it needs about ${need} mV).` };
+            if (f.vSens > Ramp / 2) return { ok: false, why: `RV sensitivity ${f.vSens} mV: more than half the ${Ramp} mV R wave, too little margin to sense the patient's own beats.` };
+            return { ok: true, why: `RV sensitivity ${f.vSens} mV: above the muscle noise, with a 2× margin to the ${Ramp} mV R wave.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'vviNsvt', level: 1, name: 'VVI: non-sustained VT',
+      make(r) {
+        const months = step(r, 14, 84, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 820, 10), n = step(r, 2, 6, 1);
+        const diag = diagFor(r, { days: step(r, 170, 390, 1), sinus: [40, 90], lower: 60, aPaced: 0, vPaced: step(r, 0.6, 0.9, 0.01), vhr: { n, kind: 'nsvt-vvi' } });
+        const longest = Math.max(...diag.eps.map((e) => e.len)) / 1000;
+        return {
+          type: 'single', leads: { V: 'rvApex' }, pmSyn: false,
+          patient: { indication: 'Permanent atrial fibrillation with slow ventricular rates', months, reason: 'Routine check. A heart attack 5 years ago. Once or twice a racing heartbeat for a few seconds, a little light-headed.' },
+          heart: { rhythm: 'af', blocks: { AVN: 'complete' }, esc: { j: step(r, 36, 44, 2), v: 30 } },
+          set: { mode: 'VVIR', lowerRate: 60, vOutput: { volts: outV, pw: 0.4 }, battery: bat.set,
+            leadProps: { ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { V: thrV }, imp: { V: impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['nsvt'], neutral: ['permAF'] }, steps: { ok: ['referVT'], neutral: ['echo', 'holter', 'remote', 'fu3', 'anticoag'] },
+          truth: `${n} high ventricular rate episodes, the longest ${longest} s: the stored EGMs show non-sustained ventricular tachycardia (fast, regular, broad RV signals at about 160–200/min, starting on their own, not after a pacing problem). The pacemaker cannot treat VT. After a heart attack, NSVT needs the cardiologist: LV function (echo) and whether an ICD is needed. The pacing itself is fine; nothing to change.`,
+          goal: (f) => { const m = baseMode(f.mode); return m === 'VVI' ? { ok: true, why: 'Nothing needed changing.' } : { ok: false, why: `${f.mode}: a single RV lead needs VVI(R).` }; },
         };
       },
     },
@@ -1407,6 +1452,36 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       <dt>Programmed</dt><dd>${esc(s.set.mode)} ${s.set.lowerRate}/${s.set.upperTrackRate}${s.set.aSens ? `, A sens ${s.set.aSens}` : ''}${s.set.vSens ? `, RV sens ${s.set.vSens}` : ''}${s.set.vPolarity ? `, RV ${s.set.vPolarity}` : ''}${s.set.pvarp ? `, PVARP ${s.set.pvarp}` : ''}${s.set.sav ? `, AV ${s.set.sav}/${s.set.pav} ms` : ''}${s.set.battery ? `, battery ${s.set.battery.eri ? 'ERI' : s.set.battery.years + ' y'}` : ''}</dd></dl></details>`;
   }
   if (INAPP) window.ECGInApp.listen('ents', (d) => { if (d && d.dev && !DEV.on) { DEV.on = true; if (screen === 'home') home(); } });
+  // ---- incidental episodes (the author, 2026-12-18): about half the patients have a few short, true high-rate episodes
+  // stored (atrial tachycardia, a short run of AF or flutter, a few beats of VT) that need no action: the tech confirms them
+  // on the EGM and moves on. Only on a case with no episodes of its own and no arrhythmia during the visit. The recording
+  // matches the patient: AV conduction intact, complete heart block (-chb: paced, tracked), a VVI device (-vvi), CRT (af-crt).
+  const BENIGN = {
+    av: ['svt', 'afs', 'flt', 'nsvt'], chb: ['svt-chb', 'afs-chb', 'flt-chb', 'nsvt-chb'], vvi: ['nsvt-vvi'], crt: ['af-crt'],
+  };
+  function incidental(spec, seed, cid) {
+    const H = spec.set.history, D = H && H.diag; if (!D || D.eps.length || spec.heart.rhythm || spec.noIncidental) return;
+    const r = rng(seed ^ 0x2b2b); r(); if (r() >= 0.5) return;
+    const b = spec.heart.blocks || {}, chb = b.AVN === 'complete' || b.HIS === 'complete' || b.HIS === 'mobitz2' || b.AVN === 'two-to-one';
+    const ctx = spec.type === 'single' ? 'vvi' : spec.type === 'crtp' ? 'crt' : chb ? 'chb' : 'av';
+    const m = baseMode(spec.set.mode || 'DDD'), msOn = (m === 'DDD' || m === 'VDD' || m === 'AAI-DDD') && spec.set.modeSwitch !== false;
+    const kinds = [...new Set([pick(r, BENIGN[ctx]), ...(r() < 0.35 ? [pick(r, BENIGN[ctx])] : [])])], said = [];
+    for (const kind of kinds) {
+      const k = kind.replace(/-(chb|vvi)$/, ''), n = step(r, 1, 4, 1), base = step(r, 0, 3, 1);
+      for (let i = 0; i < n; i++) {
+        const ago = step(r, 1, Math.max(2, D.days - 1), 1);
+        if (k === 'nsvt') D.eps.push({ type: 'vhr', ago, len: step(r, 2, 6, 1) * 1000, max: step(r, 162, 196, 2), clip: { kind, base } });
+        else if (k === 'svt') D.eps.push({ type: 'ahr', ago, len: step(r, 2, 12, 1) * 1000, max: step(r, 152, 224, 2), clip: { kind, base } });
+        else { const len = step(r, 3, 90, 1) * 1000; D.eps.push({ type: len >= 8000 && msOn ? 'ms' : 'ahr', ago, len, max: k === 'flt' ? step(r, 240, 300, 4) : step(r, 300, 420, 5), clip: { kind, base } }); }
+      }
+      const nm = { nsvt: 'non-sustained VT (a few seconds)', svt: 'short runs of atrial tachycardia', afs: 'short runs of AF', flt: 'short runs of atrial flutter', 'af-crt': 'short runs of AF' }[k];
+      said.push(`${n} ${nm}`);
+      const F = spec.findings, S = spec.steps; F.neutral = F.neutral || []; S.neutral = S.neutral || [];
+      F.neutral.push(k === 'nsvt' ? 'nsvt' : k === 'svt' ? 'svt' : 'ahre'); S.neutral.push('holter', ...(k === 'nsvt' ? ['referVT'] : k === 'svt' ? [] : ['anticoag']));
+    }
+    D.eps.sort((a, b2) => b2.ago - a.ago);
+    spec.truth += ` Incidental stored episodes: ${said.join('; ')}. True arrhythmias, brief and infrequent: confirmed on the EGMs, they need no change (mention them in the report).`;
+  }
   function newPatient(force) {
     // (?clinic&case=rvThr: one case, for previews and checks; &seed=N: the same patient again, as in a problem report)
     const pickId = typeof force === 'string' ? force : null;   // (the developer console's choice: always new random values)
@@ -1419,6 +1494,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const any = store.visits.length >= 3 && r() < 0.25 && pairs.length ? combo(...pick(r, pairs)) : pick(r, pool.length ? pool : CASES.filter((x) => x.level === 1));
     const c = cp || CASES.find((x) => x.id === qc) || any, spec = c.make(r);
     spec.type = spec.type || 'dual';
+    incidental(spec, seed, c.id);
     if (spec.set.history) spec.set.history.months = spec.patient.months;   // (the trends' time axis: implant to today)
     // (the author, 2026-12-17: the sensed P and R vary from patient to patient, down to the usual lower limits: P 1.5–4 mV,
     // R 5–15 mV; a case that sets its own lead gain keeps it. The engine's heart gives about P 2.1 mV, R 12 mV at the RV apex
@@ -1582,7 +1658,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     else if (k === 'arm' || k === 'cough') {
       const ms = k === 'arm' ? 6000 : 5000; A.sim.setDeviceProvoke(k, ms);
       actLog(k === 'arm' ? 'Arm exercise: pressing the palms together for 6 s' : 'Deep breaths and a cough');
-      const hit = k === 'arm' ? LP.ventricle.myo && uniV : (LP.ventricle.ringFx && (set.vPolarity || 'bipolar') !== 'unipolar') || (LP.atrium.ringFx && (set.aPolarity || 'bipolar') !== 'unipolar');
+      const MY = LP.ventricle.myo, hit = k === 'arm' ? MY && (uniV || (MY.bip && (set.vSens || 2.5) < 0.7 * MY.bip)) : (LP.ventricle.ringFx && (set.vPolarity || 'bipolar') !== 'unipolar') || (LP.atrium.ringFx && (set.aPolarity || 'bipolar') !== 'unipolar');
       V.busy = { k, until: A.sim.t + ms, reply: hit ? (k === 'arm' ? 'That made me feel dizzy, like when I carry the shopping.' : 'I felt my heart skip a few beats then.') : 'Nothing unusual.' };
     } else if (k === 'walk') {
       const base = s.heart.rate || 72, slow = /^Sick sinus/.test(s.patient.indication);   // (a diseased sinus node barely speeds up)

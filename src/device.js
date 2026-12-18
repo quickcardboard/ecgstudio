@@ -161,7 +161,9 @@
       // every 1.5 s; a deep breath and cough flexes the broken conductor every 0.7 s)
       const pv = this.S.deviceProvoke && t < this.S.deviceProvoke.until ? this.S.deviceProvoke.kind : null;
       if (L.ringFx && !uni && (burst(L.ringFx.every || 3500, L.ringFx.len || 140, 1.7) || (pv === 'cough' && burst(700, 140, 2.3)))) return (L.ringFx.mv || 7) * hn(t * 1.31);
-      if (L.myo && uni && (burst(L.myo.every || 7000, L.myo.len || 800, 3.1) || (pv === 'arm' && burst(1500, 600, 4.1)))) return (L.myo.mv || 6) * hn(t * 0.73) * (0.6 + 0.4 * Math.sin(t / 37));
+      // (myo.bip: the noise that still reaches a bipolar lead, mV, smaller (the author, 2026-12-18: oversensed at a sensitive
+      // setting; the fix is a less sensitive value, tested with the arm exercise))
+      if (L.myo && (uni || L.myo.bip) && (burst(L.myo.every || 7000, L.myo.len || 800, 3.1) || (pv === 'arm' && burst(1500, 600, 4.1)))) return (uni ? L.myo.mv || 6 : L.myo.bip) * hn(t * 0.73) * (0.6 + 0.4 * Math.sin(t / 37));
       return 0;
     }
     // the tissue under the lead tip (the simulator: an occlusion whose territory reaches the lead, atrial fibrosis): the

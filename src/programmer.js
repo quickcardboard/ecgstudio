@@ -382,7 +382,7 @@
     function lvView() { const T = st.test; return !!T && ((T.kind === 'thr' && T.cfg.ch === 'L') || T.kind === 'lvauto'); }
     const markRow = (m, lv) => m.code[0] === 'V' && !(lv && m.lab === 'LVP') ? 'V' : 'A';
     function sample(t, v) { checkRev(); buf.II[t % N] = v; tII = t; }
-    function grab(t0, n) { const o = { t0, lv: lvView(), L: new Float32Array(n), A: new Float32Array(n), V: new Float32Array(n), II: new Float32Array(n), m: marks.filter((m) => m.t >= t0 && m.t < t0 + n) }; for (let i = 0; i < n; i++) { const j = (((t0 + i) % N) + N) % N; o.A[i] = buf.A[j]; o.L[i] = buf.L[j]; o.V[i] = buf.V[j]; o.II[i] = buf.II[j]; } return o; }
+    function grab(t0, n) { const o = { t0, lv: lvView(), noA: !(dev() && dev().leads.A), L: new Float32Array(n), A: new Float32Array(n), V: new Float32Array(n), II: new Float32Array(n), m: marks.filter((m) => m.t >= t0 && m.t < t0 + n) }; for (let i = 0; i < n; i++) { const j = (((t0 + i) % N) + N) % N; o.A[i] = buf.A[j]; o.L[i] = buf.L[j]; o.V[i] = buf.V[j]; o.II[i] = buf.II[j]; } return o; }
     // episodes, from the markers. High atrial rate: the mean of 5 atrial intervals faster than the AHR rate (170/min;
     // refractory senses included), recorded in any mode with an atrial lead; mode switch: the device's own (8 intervals faster
     // than its rate, 170/min, tracking modes only), so a short atrial run counts as AHR without a mode switch. High
@@ -422,7 +422,7 @@
       const e0 = L0[clip.i % L0.length], c = e0[type] || e0[type === 'ms' ? 'ms' : 'ahr']; if (!c) return null;   // (vhr: an NSVT or noise strip)
       const dec = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return Float32Array.from(new Int16Array(u.buffer), (x) => x / 1000); };
       const A = dec(c.A), II = c.II ? dec(c.II) : (() => { const q = dec(c.II4), o = new Float32Array(A.length); for (let i = 0; i < o.length; i++) { const x = i / 4, j = Math.min(q.length - 1, Math.floor(x)), k = Math.min(q.length - 1, j + 1); o[i] = q[j] + (q[k] - q[j]) * (x - j); } return o; })();
-      return { t0: 0, A, V: dec(c.V), II, m: c.m.map(([t, code]) => ({ t, code })) };
+      return { t0: 0, noA: !(dev() && dev().leads.A), A, V: dec(c.V), II, m: c.m.map(([t, code, lab]) => (lab ? { t, code, lab } : { t, code })) };
     }
     function seedPast() {
       const D = diag(); if (!D) return;
@@ -1066,8 +1066,10 @@
       const ox = g0 ? g0.x : 0, oy = g0 ? g0.y : 0, n = s.A.length;
       const rows = [s.lv ? ['L', 8, g0 ? '#1d7a4c' : '#3fbf7f', 0.24, 'LV EGM'] : ['A', 2.5, '#5aa2ff', 0.24, 'A EGM'], ['Am', 0, '', 0.09], ['V', 8, '#ff6b6b', 0.24, 'RV EGM'], ['Vm', 0, '', 0.09], ['II', 1.6, g0 ? '#222' : '#cfd8df', 0.34, 'II']];
       const band = {}; let y = oy;
-      for (const [k, mv, col, f, name] of rows) {
-        const H = h * f; band[k] = { y, H };
+      // (a single chamber device: no atrial rows; the others share the height)
+      const rws = s.noA && !s.lv ? rows.filter((x) => x[0] !== 'A' && x[0] !== 'Am') : rows, fs = rws.reduce((a, x) => a + x[3], 0);
+      for (const [k, mv, col, f, name] of rws) {
+        const H = h * f / fs; band[k] = { y, H };
         if (mv) {
           const mid = y + H / 2, kk = (H / 2 - 2) / mv; g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); let up = true;
           for (let px = 0; px < w; px++) {
@@ -1082,6 +1084,7 @@
       g.font = '600 9.5px monospace'; g.lineWidth = 1;
       for (const m of s.m) {
         if (s.lv && m.code[0] !== 'V' && !/^(MS|SW)/.test(m.code)) continue;
+        if (!band[markRow(m, s.lv) + 'm']) continue;
         const B = band[markRow(m, s.lv) + 'm'], x = ox + (m.t - s.t0) / n * w, sw = /^(MS|SW)/.test(m.code), on = opt.sel === m.t;
         const col = on ? '#f0b429' : /R$/.test(m.code) && !sw ? '#7d8c99' : sw ? '#c98a00' : g0 ? '#333' : m.lab === 'LVP' ? '#7fdcaa' : m.code[0] === 'V' ? '#ff9a9a' : '#8ec0ff';
         g.fillStyle = g.strokeStyle = col; g.beginPath(); g.moveTo(x + 0.5, B.y); g.lineTo(x + 0.5, B.y + 5); g.stroke();
