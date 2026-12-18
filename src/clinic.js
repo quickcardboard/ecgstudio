@@ -1105,46 +1105,119 @@
   // ---- combinations (the author, 2026-12-16): two simpler problems in one patient. Each combinable case names what it owns
   // (settings, a lead, the battery, the device's memory, the heart); the second case's owned parts go onto the first's
   // patient. Only pairs that make clinical sense and own different parts.
+  // (round 49, the author 2026-12-18: more combinations.) Each combinable case also says which patients it fits (fam: 'chb'
+  // dual chamber in AV block, 'sss' dual chamber with the patient's own conduction, '*' any patient: the battery and the
+  // wound, whose own goal is only "keep pacing" and is left to the other case; 'own': only with a '*' case, its goal or
+  // heart does not mix) and when (phase 'early': the first weeks after implant; 'late': years in, or a history that says
+  // so). Parts: set (settings), lead (a lead's properties), leads (a lead's position), batt, wound, diag (the counters and
+  // histograms since the last visit), eps (its stored episodes, added to the other's), heart (the whole heart), pvc
+  // (premature beats), rate (the own sinus rate), flags (patient traits), asense (how the atrium is sensed: an atrial
+  // tachycardia that must be tracked does not go with an atrial sensing problem).
   const OWN = {
-    ahre: { set: ['modeSwitch'], diag: true },
-    eri: { batt: true },
-    battDrop: { batt: true, set: ['vOutput'], lead: ['V'] },
-    aUnder: { set: ['aSens'], lead: ['A'] },
-    msOff: { set: ['modeSwitch'], diag: true },
-    msRate: { set: ['modeSwitch', 'modeSwitchRate', 'ahrRate'], diag: true, heart: true },
-    rvFx: { lead: ['V'] },
-    myo: { set: ['vPolarity', 'vPacePolarity'], lead: ['V'] },
+    ahre: { fam: 'chb', set: ['modeSwitch'], diag: true },
+    msOff: { fam: 'chb', set: ['modeSwitch'], diag: true },
+    msRate: { fam: 'chb', set: ['modeSwitch', 'modeSwitchRate', 'ahrRate'], diag: true, heart: true, asense: true },
+    aUnder: { fam: 'chb', set: ['aSens'], lead: ['A'], asense: true },
+    rvFx: { fam: 'chb', phase: 'late', lead: ['V'] },
+    myo: { fam: 'chb', phase: 'late', set: ['vPolarity', 'vPacePolarity'], lead: ['V'], eps: true },
+    myoBip: { fam: 'chb', phase: 'late', set: ['vSens'], lead: ['V'], eps: true },
+    aFx: { fam: 'chb', phase: 'late', set: ['modeSwitch'], lead: ['A'], eps: true, asense: true },
+    ffr: { fam: 'chb', phase: 'late', set: ['modeSwitch', 'aSens', 'pvab'], lead: ['A'], eps: true, asense: true },
+    battDrop: { fam: 'chb', phase: 'late', batt: true, set: ['vOutput'], lead: ['V'] },
+    ddiBack: { fam: 'chb', phase: 'late', set: ['mode', 'modeSwitch'], flags: ['pmSyn'] },
+    rvThr: { fam: 'chb', phase: 'early', set: ['vOutput'], lead: ['V'] },
+    highOut: { fam: 'chb', phase: 'early', set: ['aOutput', 'vOutput'], lead: ['A', 'V'] },
+    perf: { fam: 'chb', phase: 'early', set: ['vOutput'], lead: ['V'], leads: ['V'] },
+    vDislodge: { fam: 'chb', phase: 'early', set: ['vOutput'], lead: ['V'], leads: ['V'], flags: ['pmSyn', 'slowSens'] },
+    rvPace: { fam: 'sss', set: ['pav', 'sav'], diag: true },
+    lowRate: { fam: 'sss', phase: 'late', set: ['lowerRate'], diag: true, rate: true },
+    raThr: { fam: 'sss', set: ['aOutput'], lead: ['A'] },
+    pmt: { fam: 'sss', set: ['pvarp'], pvc: true, diag: true },
+    vUnder: { fam: 'sss', set: ['vSens'], lead: ['V'], pvc: true, diag: true },
+    chrono: { fam: 'sss', set: ['upperSensorRate'], diag: true },
+    svt: { fam: 'sss', eps: true },
+    nsvt: { fam: 'sss', eps: true },
+    aDislodge: { fam: 'own', phase: 'early' }, swap: { fam: 'own', phase: 'early' }, crtPns: { fam: 'own', phase: 'early' },
+    permAF: { fam: 'own', phase: 'late' }, crtAv: { fam: 'own', phase: 'late' },
+    crtLoc: { fam: 'own' }, crtUtr: { fam: 'own' }, crtPvc: { fam: 'own' }, crtAf: { fam: 'own' }, vviPms: { fam: 'own' }, vviNsvt: { fam: 'own' },
+    eri: { fam: '*', phase: 'late', batt: true, goal: false },
+    battYear: { fam: '*', phase: 'late', batt: true, goal: false },
+    batt6: { fam: '*', phase: 'late', batt: true, goal: false },
+    haematoma: { fam: '*', phase: 'early', wound: true, goal: false },
+    pocketInf: { fam: '*', phase: 'early', wound: true, goal: false },
   };
-  const PAIRS = [['eri', 'ahre'], ['eri', 'aUnder'], ['eri', 'myo'], ['eri', 'rvFx'], ['eri', 'msOff'], ['eri', 'msRate'], ['battDrop', 'ahre'], ['battDrop', 'aUnder'], ['battDrop', 'msOff'],
-    ['ahre', 'myo'], ['ahre', 'rvFx'], ['ahre', 'aUnder'], ['aUnder', 'myo'], ['aUnder', 'rvFx'], ['msOff', 'myo'], ['msOff', 'aUnder'], ['msRate', 'myo'], ['msRate', 'rvFx']];
+  const partsOf = (o) => [...(o.set || []).map((x) => 's:' + x), ...(o.lead || []).map((x) => 'l:' + x), ...['batt', 'wound', 'diag', 'heart', 'pvc', 'rate', 'asense'].filter((k) => o[k])]
+    .concat(o.heart ? ['pvc', 'rate'] : []);
+  // (which of two goes first: the patient is built from it, the other's parts go on top)
+  const baseRank = (o) => (o.fam !== '*' ? 8 : 0) + (o.phase === 'early' ? 4 : 0) + (o.heart ? 2 : 0) + (o.diag ? 1 : 0);
+  function pairOk(ia, ib) {
+    const a = OWN[ia], b = OWN[ib];
+    if (a.fam === '*' && b.fam === '*') return false;
+    if (a.fam !== '*' && b.fam !== '*' && (a.fam !== b.fam || a.fam === 'own')) return false;
+    if ((a.phase === 'early' && b.phase === 'late') || (a.phase === 'late' && b.phase === 'early')) return false;
+    // (an early problem sets the visit in the first weeks: the other may not bring a year of counters, nor be early-only itself on a later patient)
+    if (b.phase === 'early' && a.phase !== 'early') return false;
+    if (a.phase === 'early' && b.diag) return false;
+    const pa = partsOf(a), pb = partsOf(b); return !pa.some((x) => pb.includes(x));
+  }
+  const PAIRS = (() => {
+    const ids = CASES.map((c) => c.id).filter((id) => OWN[id]), out = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      let [x, y] = [ids[i], ids[j]]; if (baseRank(OWN[y]) > baseRank(OWN[x])) [x, y] = [y, x];
+      if (pairOk(x, y)) out.push([x, y]);
+    }
+    return out;
+  })();
   const FU = ['fu12', 'fu6', 'fu3'];   // (the follow-up: the sooner one wins)
   function combo(ida, idb) {
     const ca = CASES.find((x) => x.id === ida), cb = CASES.find((x) => x.id === idb); if (!ca || !cb) return null;
     return {
       id: `${ida}+${idb}`, level: 2, name: `${ca.name} + ${cb.name}`,
       make(r) {
-        const a = ca.make(r), b = cb.make(r), o = OWN[idb] || {}, m = JSON.parse(JSON.stringify({ ...a, goal: null }));
-        const LK = { A: 'atrium', V: 'ventricle' }, ha = m.set.history, hb = b.set.history;
-        for (const k of o.set || []) m.set[k] = b.set[k];
+        const a = ca.make(r), b = cb.make(r), oa = OWN[ida] || {}, o = OWN[idb] || {}, m = JSON.parse(JSON.stringify({ ...a, goal: null, walkSay: null }));
+        if (a.walkSay) m.walkSay = a.walkSay;
+        const LK = { A: 'atrium', V: 'ventricle', L: 'lv' }, ha = m.set.history, hb = b.set.history;
+        for (const k of o.set || []) { if (b.set[k] === undefined) delete m.set[k]; else m.set[k] = JSON.parse(JSON.stringify(b.set[k])); }
         for (const ch of o.lead || []) {
           m.set.leadProps[LK[ch]] = b.set.leadProps[LK[ch]];
-          ha.thr[ch] = hb.thr[ch]; ha.imp[ch] = hb.imp[ch]; if (hb.amp) ha.amp = { ...(ha.amp || {}), ...hb.amp };
+          ha.thr[ch] = hb.thr[ch]; ha.imp[ch] = hb.imp[ch];
+          if (hb.amp) for (const k of [ch, ch + '0']) if (hb.amp[k] !== undefined) ha.amp = { ...(ha.amp || {}), [k]: hb.amp[k] };
         }
+        for (const ch of o.leads || []) m.leads = { ...(m.leads || {}), [ch]: b.leads[ch] };
         if (o.batt) { m.set.battery = b.set.battery; ha.batt = hb.batt; }
-        if (o.diag) ha.diag = hb.diag;
-        if (o.heart) m.heart = b.heart;
+        if (o.wound) { m.wound = b.wound; }
+        if (o.heart) { m.heart = b.heart; for (const k of ['pmSyn', 'slowSens']) if (b[k] !== undefined) m[k] = b[k]; }
+        if (o.pvc && b.heart.pvcEvery) m.heart.pvcEvery = b.heart.pvcEvery;
+        if (o.rate && b.heart.rate) m.heart.rate = b.heart.rate;
+        for (const k of o.flags || []) if (b[k] !== undefined) m[k] = b[k];
+        // (the counters: one side's whole memory; the stored episodes of a side that owns them are added, spread over the same days)
+        {
+          const fit = (eps, from, to) => eps.map((e) => ({ ...e, ago: Math.max(1, Math.min(to.days - 1, Math.round(e.ago * to.days / from.days))) }));
+          let D = ha.diag;
+          if (o.diag) { D = JSON.parse(JSON.stringify(hb.diag)); if (oa.eps && ha.diag) D.eps.push(...fit(ha.diag.eps, ha.diag, D)); }
+          else if (o.eps && hb.diag) { D = JSON.parse(JSON.stringify(ha.diag)); D.eps.push(...fit(hb.diag.eps, hb.diag, D)); }
+          if (D) { D.eps.sort((x, y) => y.ago - x.ago); ha.diag = D; }
+        }
         for (const k of ['pAmp', 'atRate']) if (b[k] !== undefined) m[k] = b[k];
         m.skip = [...new Set([...(a.skip || []), ...(b.skip || [])])];
+        // (a battery or wound case made its own patient: its "pacing dependent" belongs to that heart, not this one)
+        const bf = o.heart ? b.findings : { ...b.findings, ok: b.findings.ok.filter((x) => x !== 'depend') };
         const join = (ka, kb) => { const ok = [...new Set([...ka.ok, ...kb.ok])].filter((x) => x !== 'normal'), neu = [...new Set([...(ka.neutral || []), ...(kb.neutral || [])])].filter((x) => !ok.includes(x)); return { ok, neutral: neu }; };
-        m.findings = join(a.findings, b.findings); m.steps = join(a.steps, b.steps);
+        m.findings = join(a.findings, bf); m.steps = join(a.steps, b.steps);
         { const fu = FU.filter((x) => m.steps.ok.includes(x)); if (fu.length > 1) { const keep = fu[fu.length - 1]; m.steps.ok = m.steps.ok.filter((x) => !FU.includes(x) || x === keep); m.steps.neutral.push(...fu.filter((x) => x !== keep)); } }
         if (m.steps.ok.includes('replace') || m.steps.ok.includes('revise')) { m.steps.ok = m.steps.ok.filter((x) => !FU.includes(x)); m.steps.neutral.push(...FU); }
         const calm = (t) => t.replace(/\s*(Routine (yearly )?check\.|Feels well\.)/g, '').trim();
         const why = [calm(a.patient.reason), calm(b.patient.reason)].filter(Boolean);
-        m.patient = { ...a.patient, months: Math.max(a.patient.months, b.patient.months), reason: why.length ? why.join(' ') : 'Routine check. Feels well.' };
-        m.truth = `Two problems. 1) ${a.truth} 2) ${b.truth}`;
+        const early = oa.phase === 'early' || o.phase === 'early';
+        m.patient = { ...a.patient, months: early ? Math.min(a.patient.months, b.patient.months) : Math.max(a.patient.months, b.patient.months), reason: why.length ? why.join(' ') : 'Routine check. Feels well.' };
+        if (a.say || b.say) m.say = [a.say || SAY[ida], b.say || SAY[idb]].filter(Boolean).join(' ');
+        // (and its "leads normal, nothing to reprogram" is about that patient: the other problem says otherwise)
+        let bt = o.heart ? b.truth : String(b.truth).replace(/; the patient is pacing dependent[^.]*/, '');
+        if (o.fam === '*') bt = bt.replace(/ The device and leads (were|still worked) normal[^.]*\./, '').replace(/ Leads normal\./, '').replace(/; the leads are fine and stay/, '');
+        m.truth = `Two problems. 1) ${a.truth} 2) ${bt}`;
         m.goal = (f, res) => {
-          const g1 = a.goal(f, res), g2 = b.goal(f, res);
+          const g1 = a.goal(f, res); if (o.goal === false) return g1;
+          const g2 = b.goal(f, res);
           return { ok: g1.ok && g2.ok, harm: g1.harm || g2.harm, why: `${g1.ok ? '✓' : '✗'} ${g1.why} ${g2.ok ? '✓' : '✗'} ${g2.why}` };
         };
         return m;
@@ -1432,7 +1505,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     show(`<div class="ch"><button type="button" class="back" id="cBack">‹ Clinic</button><h2>Developer console</h2></div>
       <p class="muted">Each case with new random values. The answer key is on the patient card; these visits are not counted.</p>
       <h3>Cases</h3><div class="devl">${CASES.map((c) => row(c.id, c.name, c.id)).join('')}</div>
-      <h3>Combinations</h3><div class="devl">${PAIRS.map(([a, b]) => { const ca = CASES.find((x) => x.id === a), cb = CASES.find((x) => x.id === b); return row(`${a}+${b}`, `${ca.name} + ${cb.name}`, `${a}+${b}`); }).join('')}</div>`);
+      ${[['chb', 'Combinations: AV block'], ['sss', 'Combinations: sinus node disease'], ['own', 'Combinations: CRT, VVI, AF, early lead problems']].map(([fam, h]) => `<h3>${h}</h3><div class="devl">${PAIRS.filter(([a]) => OWN[a].fam === fam).map(([a, b]) => { const ca = CASES.find((x) => x.id === a), cb = CASES.find((x) => x.id === b); return row(`${a}+${b}`, `${ca.name} + ${cb.name}`, `${a}+${b}`); }).join('')}</div>`).join('')}`);
     on('cBack', home);
     root.querySelectorAll('[data-case]').forEach((b) => { b.onclick = () => newPatient(b.dataset.case); });
   }
@@ -1491,7 +1564,9 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     // (one patient in four is a combination of two simpler problems, once three visits are done; ?case=eri+ahre picks one)
     const qc = (pickId || q.get('case') || '').trim(), cp = /[+ ]/.test(qc) ? combo(...qc.split(/[+ ]+/)) : null;   // (a '+' in a link arrives as a space)
     const pairs = PAIRS.filter((p) => !recent.includes(p.join('+')));
-    const any = store.visits.length >= 3 && r() < 0.25 && pairs.length ? combo(...pick(r, pairs)) : pick(r, pool.length ? pool : CASES.filter((x) => x.level === 1));
+    // (a battery or wound problem goes with almost anything: those pairs at half weight, so they do not crowd out the rest)
+    const wpick = (a) => { const w = a.map((p) => (OWN[p[1]].fam === '*' ? 0.5 : 1)); let x = r() * w.reduce((s, v) => s + v, 0); for (let i = 0; i < a.length; i++) { x -= w[i]; if (x < 0) return a[i]; } return a[a.length - 1]; };
+    const any = store.visits.length >= 3 && r() < 0.25 && pairs.length ? combo(...wpick(pairs)) : pick(r, pool.length ? pool : CASES.filter((x) => x.level === 1));
     const c = cp || CASES.find((x) => x.id === qc) || any, spec = c.make(r);
     spec.type = spec.type || 'dual';
     incidental(spec, seed, c.id);

@@ -5769,6 +5769,20 @@ threshold, vector test, episodes, every drum, end and grade):
   waits and asks "The lowest output. Capture lost, or kept down to here?", with a button "Capture kept at X V".
 - The patient's symptom after a slow-rate episode (slow-sensing patients) now says "with a heart rate under 40/min",
   not "after 1 s without a heartbeat".
+- **More combinations** (the author: "add more combinations"): 18 hand-picked pairs among 8 cases become 144 pairs among
+  39 cases (all but the four "nothing wrong" ones), generated from `OWN`. Each combinable case says which patients it fits (`fam`: `chb` dual chamber in AV block,
+  `sss` dual chamber with the patient's own conduction, `*` any patient: the battery and wound cases, whose own goal is only
+  "keep pacing" and is left to the other case; `own`: CRT, VVI, permanent AF, a dislodged atrial lead, swapped leads, only
+  with a `*` case) and when (`phase` `early`: the first weeks after implant; `late`: years in). A pair is made when the
+  families match, the phases do not clash (an early problem only with an early patient, and then not with a year of
+  counters), and they own different parts: settings, a lead's properties or position, the battery, the wound, the counters
+  (`diag`), premature beats, the own rate, how the atrium is sensed. Stored episodes (`eps`: muscle noise, atrial noise,
+  far-field mode switches, short atrial runs, NSVT) are added to the other case's, spread over its days. The patient
+  takes the earlier problem's months when one is early, the later otherwise. A battery or wound case's "pacing dependent"
+  and "leads normal, nothing to reprogram" are dropped (they were about its own patient). Pairs with a battery or wound
+  case are drawn at half weight. Left out on purpose: a tracked atrial tachycardia with an atrial sensing problem; two
+  problems on one lead or one setting; anything early with a battery near replacement or a lead fracture.
+  The developer console groups them: AV block (72), sinus node disease (42), CRT/VVI/AF/early lead problems (30).
 
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
