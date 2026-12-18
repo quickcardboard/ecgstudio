@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-18 (cb1a3f0)">
+<meta name="version" content="2026-12-18 (730396c)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1033,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (cb1a3f0).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (730396c).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (cb1a3f0).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (730396c).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -2433,7 +2433,7 @@ THE SOFTWARE.
     // refractoriness that varies from cell to cell (×(1 ± fibHet)), so AF wavefronts break into wavelets
     // instead of sweeping the atria as one; in sinus rhythm the P wave is broader.
     fibCv: 1, fibHet: 0.45,
-    afAvnTopJitter: 150, afRrScale: 0.8, afRrGain: 0.06, afLongShort: 0.55, afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2,   // AF ventricular response: mean rate, ±fraction of RR
+    afAvnTopJitter: 150, afRrScale: 0.8, afRrGain: 0.15, afLongShort: 0.55, afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2.5, afRrAvg: 0.15, afSMin: 0.05, afJitterExp: 1.5,   // AF ventricular response: mean rate, ±fraction of RR
     afQtGap: -100, afQtJitter: 80, afJoinToQrs: 40,   // AF: the next conducted QRS no earlier than the last beat's T end (qtEnd) plus afQtGap and a random 0–afQtJitter (on the T's last tail at most, as in fast AF); the lower AV node to QRS onset (ms)
     flutterRingSlow: 1.1, flutterIsthmusSlow: 2.8, flutterGateTol: 0.03, flutterRadius: 25, flutterBachmannSlow: 40,
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
@@ -5368,15 +5368,20 @@ THE SOFTWARE.
       const avnJoin = this.M.avn[this.M.avn.length - 2];
       // (and at the top of the node: each impulse that enters leaves it refractory a random while longer, so it does
       // not fire on its own recovery clock and the response is not whole multiples of one cycle)
-      if (P.afAvnTopJitter && (c === this.M.avn[0] || c === (this.M.avnSlow || [])[0]) && this.arrhythmia && this.arrhythmia.type === 'af') this.refEnd[c] += P.afAvnTopJitter * Math.min(1, 60000 / (this.vResponse || P.afDefaultRate) / 600) * this.rand();   // (less at fast rates, so a rapid response is reachable)
+      if (P.afAvnTopJitter && (c === this.M.avn[0] || c === (this.M.avnSlow || [])[0]) && this.arrhythmia && this.arrhythmia.type === 'af') this.refEnd[c] += P.afAvnTopJitter * Math.pow(Math.min(1, 60000 / (this.vResponse || P.afDefaultRate) / 600), P.afJitterExp) * this.rand();   // (less at fast rates, so a rapid response is reachable)
       if (c === avnJoin && this.arrhythmia && this.arrhythmia.type === 'af') {
         // the mean rate meets the setting: the gate's wait is scaled by _afS (from afRrScale), which follows the beats
         // conducted, eased toward the setting a little each beat (afRrGain), since the wait for the next wave after the
         // gate reopens differs with the rate and the atria
         const target = 60000 / (this.vResponse || P.afDefaultRate);
-        if (this._afS === undefined || this._afTarget !== target) { if (this._afS === undefined) this._afS = P.afRrScale; this._afTarget = target; this._afJoin = null; }
+        if (this._afS === undefined || this._afTarget !== target) { if (this._afS === undefined) this._afS = P.afRrScale; this._afTarget = target; this._afJoin = null; this._afM = 0; }
         let lastRR = 0;
-        if (this._afJoin !== null && this._afJoin !== undefined) { const got = ta - this._afJoin; lastRR = got; if (got > 0 && got < 3 * target) this._afS = Math.max(0.3, Math.min(1.3, this._afS * Math.pow(target / got, P.afRrGain))); }
+        if (this._afJoin !== null && this._afJoin !== undefined) { const got = ta - this._afJoin; lastRR = got; if (got > 0 && got < 3 * target) {
+          // (claude/pacemaker round 58: corrected on the running mean of the intervals (afRrAvg), not each one, so the
+          // irregular intervals do not jerk it; the arithmetic mean meets the setting; floor afSMin)
+          this._afM = this._afM ? this._afM + P.afRrAvg * (got - this._afM) : got;
+          this._afS = Math.max(P.afSMin, Math.min(1.3, this._afS * Math.pow(target / this._afM, P.afRrGain)));
+        } }
         this._afJoin = ta;
         const rr = target * this._afS;
         // (no very short interval straight after a long one, at least afLongShort of it: a long-short pair at fast rates
@@ -6317,7 +6322,7 @@ THE SOFTWARE.
       const nVf = vf ? I.iv.slice(-vy).filter((x) => x < fdi).length : 0;
       let z = null;
       if (vf && nVf >= vx) z = vf;
-      else { const zz = this.zoneOf(this.mean4()); if (zz && zz.id !== 'VF' && I.cnt >= (after ? zz.rnid : zz.nid)) z = zz; }
+      else { const zz = this.zoneOf(this.mean4()); if (zz && zz.id !== 'VF' && (I.cnt >= (after ? zz.rnid : zz.nid) || I.state === 'withheld')) z = zz; }   // (withheld: re-checked at every beat while the rate stays in a VT zone, so the time-out and a VT starting during it are seen)
       if (!z) return;
       if (I.state === 'monitor' || I.state === 'exhausted') { if (z.mode !== 'on' || set.tachy !== 'on' || I.state === 'exhausted' && I.ep.zone === z.id) return; }
       // the discriminators: VT zones, below the SVT limit, at the first detection (and each beat while withheld)

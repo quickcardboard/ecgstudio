@@ -12,13 +12,13 @@ const svt = (r) => r.eps.length >= 1 && r.eps.every((e) => e.svt && e.rx.length 
 const CASES = [
   { name: 'Sinus tachycardia rising gradually to 180/min: withheld (onset)', ramp: [100, 180], ms: 40000, expect: svt },
   { name: 'Atrial tachycardia, sudden onset at 180/min: withheld (morphology)', at: 180, ms: 30000, expect: svt },
-  { name: 'AF, fast response about 175/min (VT-1 from 150): withheld', af: 240, vt1: 150, ms: 40000, expect: svt },
+  { name: 'AF set to 180/min: withheld when detected', af: 180, ms: 40000, expect: svt },
   { name: 'Atrial flutter 2:1, 145/min (VT-1 from 140): withheld (morphology)', flutter: 170, vt1: 140, ms: 30000, expect: svt },
   { name: 'Atrial flutter 2:1, 145/min (VT-1 from 140), morphology off: treated as VT (inappropriate ATP)', flutter: 170, vt1: 140, disc: { morph: { on: false, v: 70 } }, ms: 30000,
     expect: (r) => r.eps.length >= 1 && r.eps[0].rx.length >= 1 },
   { name: 'VT 167/min: treated (sudden, stable, morphology differs)', vt: { cl: 360, ...easy }, ms: 30000, expect: (r) => r.eps.length === 1 && !r.eps[0].svt && r.eps[0].result === 'terminated' },
   { name: 'VT 188/min: treated', vt: { cl: 320, ...easy }, ms: 30000, expect: (r) => r.eps.length === 1 && !r.eps[0].svt && r.eps[0].result === 'terminated' },
-  { name: 'AF about 175/min (VT-1 from 150), time-out 1 min: withheld, then treated', af: 240, vt1: 150, disc: { timeout: { on: true, v: 1 } }, ms: 90000,
+  { name: 'AF set to 180/min, time-out 1 min: withheld, then treated', af: 180, disc: { timeout: { on: true, v: 1 } }, ms: 120000,
     expect: (r) => r.eps.length >= 1 && r.eps[0].svt && r.eps[0].timeout && r.eps[0].rx.length >= 1 },
 ];
 function run(cs) {

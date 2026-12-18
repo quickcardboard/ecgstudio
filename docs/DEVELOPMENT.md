@@ -5999,6 +5999,46 @@ The author's notes on round 56:
 - devicecheck 16/16, icdcheck 10/10.
 - Browser (desktop 1440×900, iPhone 13): AF set to 180 for 45 s gave one VHR episode; the End session sheet works; no overflow, no errors.
 
+## claude/pacemaker round 58: AF's ventricular rate meets its setting; withheld rhythms re-checked each beat (2026-12-18)
+
+The author asked whether the new VT start is in the simulator and whether it gives more VT shapes, and to fix the AF rate gap.
+
+- **VT:** the simulator's VT (Rhythm menu, tutorial unit 6) has used the re-entry circuit since round 51 (`circuit: true`). That circuit changes how VT answers pacing and shocks, not its shape. The QRS shape comes from the exit site, and the Rhythm menu always starts from the same one: the first LV lateral epicardial cell at mid height (app.js, `phi < −2.2`, `zuvc` 0.35–0.45). So it gives no new shapes. A choice of exit sites is proposed to the author.
+- **AF rate:** measured by counting every beat for 60 s on the app's heart. My first measure averaged only the last seconds of the engine's beat log, which is capped; it was replaced.
+  - Before:
+    - 150 wandered from 129 to 152/min with the correction still drifting after a minute;
+    - 180 gave 160–168;
+    - above that the correction hit its floor of 0.3, so the AV node's random extra delay (`afAvnTopJitter`) capped the rate.
+  - Changes (engine.js, the AF gate at the AV node):
+    - the correction follows the running mean of the intervals (`afRrAvg` 0.15) and steers the arithmetic mean to the setting;
+    - stronger correction (`afRrGain` 0.06 → 0.15);
+    - floor `afSMin` 0.05;
+    - the node's refractoriness falls faster at fast settings (`afAvnRvrExp` 2 → 2.5);
+    - its random extra delay falls faster above 100/min (`afJitterExp` 1.5).
+  - After (whole minute, seeds 3 and 4):
+
+    | Setting | Result | Beat-to-beat spread |
+    |---|---|---|
+    | 50 | 47–56/min | |
+    | 80 | ~78 | |
+    | 100 | ~98 | |
+    | 120 | ~118 | ±32% |
+    | 140 | ~139 | ±31% |
+    | 160 | ~162 | ±18% |
+    | 170 | ~170 | ±14% |
+    | 180 | 174–177 | ±10% |
+
+    The default AF (no setting, 110/min) is unchanged: 100–117, ±30%. The response is less irregular at the fastest settings, as in real AF with a rapid response.
+  - Before/after lead II strips, 10 s after 30 s of AF: 180 gave 168/min before and 180/min after.
+- **The withheld state** (device.js `icdBeat`): while a rhythm is withheld as SVT, the discriminators are now re-checked at every beat whose last-4 mean is in a VT zone. Before, they waited for another 30 fast beats in a row, which irregular AF rarely gives, so the time-out was hardly ever checked.
+- **disccheck:** the AF cases now use the setting of 180 with the nominal zones. AF at 180 reaches detection (30 fast beats in a row) at 32 s and is withheld by morphology (8/8 match, 91%). With a 1 min time-out it is treated after the minute (test lengthened to 120 s).
+
+**Checks**
+- arrhythmia.js: only AF's 6 s default-rate line changed (103 → 91/min on 9–10 beats; over 60 s the default is unchanged).
+- reader 55/57 (unchanged).
+- disccheck 8/8, icdcheck 10/10, devicecheck 16/16, parse check clean.
+- Browser: AF at 180 with the ICD for 60 s gave one VHR episode, no detection yet (detection depends on a run of 30), no errors.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

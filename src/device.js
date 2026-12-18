@@ -461,7 +461,7 @@
       const nVf = vf ? I.iv.slice(-vy).filter((x) => x < fdi).length : 0;
       let z = null;
       if (vf && nVf >= vx) z = vf;
-      else { const zz = this.zoneOf(this.mean4()); if (zz && zz.id !== 'VF' && I.cnt >= (after ? zz.rnid : zz.nid)) z = zz; }
+      else { const zz = this.zoneOf(this.mean4()); if (zz && zz.id !== 'VF' && (I.cnt >= (after ? zz.rnid : zz.nid) || I.state === 'withheld')) z = zz; }   // (withheld: re-checked at every beat while the rate stays in a VT zone, so the time-out and a VT starting during it are seen)
       if (!z) return;
       if (I.state === 'monitor' || I.state === 'exhausted') { if (z.mode !== 'on' || set.tachy !== 'on' || I.state === 'exhausted' && I.ep.zone === z.id) return; }
       // the discriminators: VT zones, below the SVT limit, at the first detection (and each beat while withheld)
