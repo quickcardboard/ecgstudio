@@ -789,7 +789,7 @@
   }
   function applyDevice() { ui.devRev = (ui.devRev || 0) + 1; if (S) S.setDevice(ui.device ? devCfg(ui.device) : null); }
   // the Devices tab (desktop): the device cards, the leads, the nominal settings; the programmer is the app's
-  const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Pacemaker'], ['icd', 'ICD', 'Defibrillator'], ['crtd', 'CRT-D', 'Later'], ['sicd', 'S-ICD', 'Later']];
+  const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Pacemaker'], ['icd', 'ICD', 'Defibrillator'], ['crtd', 'CRT-D', 'Later']];   // (S-ICD dropped, the author 2026-12-18)
   function renderDevices() {
     const box = $('devCards'); if (!box) return; const d = ui.device;
     const mb = $('mDev'); if (mb) { mb.classList.toggle('on', !!d); $('mDevMode').textContent = d ? devCfg(d).mode : ''; mb.setAttribute('aria-label', d ? `${d.type === 'icd' ? 'ICD' : 'Pacemaker: ' + DEV_TYPES[d.type].name.toLowerCase()}, ${devCfg(d).mode}. Devices` : 'Pacemaker: none. Add a device'); }

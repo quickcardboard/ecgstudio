@@ -6065,6 +6065,11 @@ model in training").
   activate).
 - Checks: devicecheck 16/16, icdcheck 10/10, disccheck 8/8, parse check clean.
 
+## claude/pacemaker round 60
+
+S-ICD dropped from the device list (the author, 2026-12-18): its card is gone from the Devices tab and the plan; the
+torso computation it needed is no longer planned.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

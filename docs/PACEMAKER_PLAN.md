@@ -5,7 +5,7 @@ clinical content in the checklist at the end.
 
 ## Scope the author wants before release
 
-- Devices: single chamber, dual chamber, CRT-P, ICD, CRT-D, S-ICD.
+- Devices: single chamber, dual chamber, CRT-P, ICD (single and dual chamber), CRT-D. (S-ICD dropped by the author, 2026-12-18.)
 - A generic 3D model of the generators and leads, including LV leads on the coronary sinus and multiple pacing
   configurations on quadripolar leads.
 - Pacing sites: apical, septal, and conduction system (His, left bundle branch area).
@@ -278,6 +278,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 57: ICD Summary: device first (charge time beside the battery), the Therapies box removed (each episode keeps every attempt); End session in the tab bar (export and end, or end); a high-rate run that hovers at the rate kept as one episode.
 - Round 58: AF's ventricular rate meets its setting up to 180 (engine: steadier rate control, faster AV node at fast settings); a withheld rhythm re-checked every beat (the time-out works for AF). VT shape: one fixed exit site in the simulator (a choice of sites proposed).
 - Round 59: VT exit sites (eight named sites, a menu in the simulator, random in Training) and scar-related VT (a stimulus on the T wave after a healed infarct starts VT from the scar's border).
+- Round 60: S-ICD dropped from the device list (the author); next: ICD, dual-chamber ICD and CRT-D clinic cases (brainstorm).
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.
@@ -313,7 +314,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 2. **Conduction system pacing and CRT-P:** His and left bundle area pacing; the coronary sinus lead; quadripolar vectors;
    LV timing.
 3. **ICD and CRT-D:** zones, discriminators, ATP, shocks, the episode log with stored EGMs.
-4. **S-ICD:** after the torso computation.
+4. ~~S-ICD~~: dropped (the author, 2026-12-18).
 5. **Scenarios and grading.**
 
 ## Nominal values (the author, 2026-12-14; single and dual chamber)
