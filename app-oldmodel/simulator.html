@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-18 (730396c)">
+<meta name="version" content="2026-12-18 (c860e3f)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -395,6 +395,7 @@ body.m #controls .rlist button { padding: 12px 10px; font-size: 14.5px; }
 @media (prefers-reduced-motion: reduce) { .flash::before { animation: none; } }
 
 #controls select { font: 500 12.5px/1.2 var(--font-ui); color: var(--viewport-fg); background: rgba(255,255,255,0.06); border: 1px solid var(--panel-line); border-radius: 6px; padding: 6px 8px; }
+#vtExit { width: 100%; margin-top: 6px; }
 #controls select option { color: #e7eef4; background: #16222c; }   /* (the drop-down list is dark: color-scheme dark) */
 
 /* overlay toggles */
@@ -820,6 +821,10 @@ body.upr .upright-sim { display: flex; }
               <div class="row"><span class="lab" id="rateLab">Sinus rate</span><span class="val" id="rateVal">72 bpm</span></div>
               <input id="rate" type="range" min="30" max="180" step="1" value="72" aria-label="Sinus rate">
             </div>
+            <div class="ctl" id="vtExitCtl" hidden>
+              <div class="row"><span class="lab">VT exit site</span><span class="val" id="vtExitVal"></span></div>
+              <select id="vtExit" aria-label="VT exit site"></select>
+            </div>
             <div class="ctl" id="escCtl" hidden>
               <div class="row" id="junRow"><span class="lab">Junctional escape</span><span class="val" id="junVal">48 bpm</span></div>
               <input id="junRate" type="range" min="18" max="140" step="2" value="48" aria-label="Junctional escape rate; far left: off">
@@ -1033,7 +1038,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (730396c).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (c860e3f).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1083,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (730396c).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (c860e3f).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -2310,6 +2315,18 @@ THE SOFTWARE.
   // Tissue labels (from tools/build_anatomy.py)
   // ---------------------------------------------------------------------------
   const LAB = { LV: 1, RV: 2, LA: 3, RA: 4, AO: 5, PA: 6, MV: 7, TV: 8, AOV: 9, PUV: 10, VEIN: 11 };
+  // VT exit sites (claude/pacemaker round 59; tools/vtsites.js measures them on the app's heart): an endocardial cell at height
+  // z (apex 0, base 1) and angle phi around the ventricle (0 septum, + anterior, − inferior, ±π lateral). Measured:
+  //   infbasal  RBBB-like, axis about −90°, positive precordial concordance     lateral  RBBB-like, about −125°, negative V4–V6
+  //   antlat    RBBB-like, about +150° (I negative)                              apical   RBBB-like, about −105°, negative V3–V6
+  //   septal    LBBB-like, about −35°, transition V5                             lvot     LBBB-like, about +80°, transition V3
+  //   rvot      LBBB-like, about +95°, transition V4                             rvapex   LBBB-like, about −70°, transition V5
+  const VT_EXITS = {
+    infbasal: { name: 'Inferior-basal LV', lab: 1, z: 0.8, phi: -2 }, lateral: { name: 'Lateral LV', lab: 1, z: 0.5, phi: -3 },
+    antlat: { name: 'Anterolateral LV', lab: 1, z: 0.5, phi: 2 }, apical: { name: 'LV apex', lab: 1, z: 0.2, phi: 2 },
+    septal: { name: 'LV septum', lab: 1, z: 0.5, phi: 0 }, lvot: { name: 'Anterior-basal septum (LV outflow)', lab: 1, z: 0.8, phi: 1 },
+    rvot: { name: 'RV outflow (RVOT)', lab: 2, z: 0.95, phi: 2 }, rvapex: { name: 'RV apex', lab: 2, z: 0.3, phi: -2 },
+  };
 
   // Cell kinds. Voxel cells are myocardium; the rest are "overlay" nodes of the
   // specialised conduction system, which is electrically insulated from the
@@ -2438,6 +2455,10 @@ THE SOFTWARE.
     flutterRingSlow: 1.1, flutterIsthmusSlow: 2.8, flutterGateTol: 0.03, flutterRadius: 25, flutterBachmannSlow: 40,
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
     vtCl: 330,
+    // scar-related VT (claude/pacemaker round 59): once an occlusion's infarct has healed (ischaemia time above scarVtH hours),
+    // a ventricular extrastimulus on the T wave starts a reentrant VT that exits at the scar's border (a living cell next to
+    // the scar, chosen at random: one infarct can give several VTs), at a cycle length of scarVtClMin–Max ms
+    scarVtH: 48, scarVtClMin: 300, scarVtClMax: 400,
     // reentrant VT (ICD module, the author 2026-12-18: ATP must work on a real circuit). The circuit is abstract (its loop is
     // not drawn in the voxels): it exits at one ventricular cell every cycle length (CL). A wave from outside (a paced or a
     // conducted beat) that reaches that cell, timed from the circuit's last wave:
@@ -4983,9 +5004,12 @@ THE SOFTWARE.
       this.stimLog.push(rec); if (this.stimLog.length > 40) this.stimLog.shift();
       if (this.blocked[c] || t < this.refEnd[c]) return rec;      // refractory: no capture
       this.schedule(c, t); this._pendingStim = rec;
-      if (k === KIND.VENT && this.vulnerable()) {
+      if (k === KIND.VENT && (this.vulnerable() || (!this.arrhythmia && this.scarSubstrate()))) {
         const vb = this.log.vent[this.log.vent.length - 1];
-        if (vb && t > vb.on + 0.6 * (vb.repEnd - vb.on) && t < vb.repEnd + 20) { this._pendingRonT = c; rec.ronT = true; }
+        if (vb && t > vb.on + 0.6 * (vb.repEnd - vb.on) && t < vb.repEnd + 20) {
+          if (this.vulnerable()) { this._pendingRonT = c; rec.ronT = true; }
+          else { this._pendingScarVt = c; rec.ronT = true; rec.scarVt = true; }   // (healed scar: VT from its border)
+        }
       }
       return rec;
     }
@@ -5082,12 +5106,42 @@ THE SOFTWARE.
         } else for (const c of pick(vent, P.vfFoci)) this.drivers.push({ kind: 'focus', cell: c, next: this.t + r() * 120, cl: rand(P.vfClMin, P.vfClMax) });
       } else throw new Error('unknown arrhythmia ' + type);
       this.arrhythmia = { type, t: this.t, cell: opts.cell, clockwise: !!opts.clockwise };
+      if (opts.exit) this.arrhythmia.exit = opts.exit;   // (VT: its exit site, a VT_EXITS key or 'scar')
       this.rhythmChangedAt = this.t;
       if (type === 'vt' || type === 'vf' || type === 'tdp') { this._ventArr = true; this._applyAvn(); }
     }
     // substrate for R-on-T ventricular fibrillation: acute ischaemia (minutes
     // to ~2 days after onset)
     vulnerable() { return this.insults.length > 0 && this.ischemiaHours >= 0.1 && this.ischemiaHours <= 48; }
+    // a healed infarct (an occlusion, ischaemia time above scarVtH) with scar in it: the substrate for scar-related VT
+    scarSubstrate() { return this.ischemiaHours > this.P.scarVtH && this.nDead > 0 && this.insults.some((x) => x.kind === 'occlusion'); }
+    // the scar's border: living ventricular cells next to a healed infarct's scar (the LV endocardial ones when there are
+    // any: the exit of most scar VTs); scarExitCell(u), u in [0, 1), picks one (the sim's rand when omitted)
+    scarBorderCells() {
+      const M = this.M, A = M.A, ph = this.phantom, all = [], endo = [];
+      if (!ph) return all;
+      if (!this.scarSubstrate()) return all;
+      for (let c = 0; c < M.nVox; c++) {   // (any living cell next to the scar: a salvaged rim can sit inside or outside the territory)
+        if (M.kind[c] !== KIND.VENT || ph[c] || this.blocked[c]) continue;
+        let edge = false; for (let e = M.start[c]; e < M.start[c + 1]; e++) if (ph[M.nbr[e]]) { edge = true; break; }
+        // (off the septum: next to the Purkinje-rich septal endocardium the VT spreads too fast, a QRS under 120 ms on the
+        // app's heart (round 59); nor at the very apex, where the angle around the ventricle has no meaning)
+        if (edge) { all.push(c); if (A.endo[c] && A.label[c] === LAB.LV && Math.abs(A.phi[c]) > 0.6 && A.zuvc[c] > 0.1) endo.push(c); }
+      }
+      return endo.length >= 8 ? endo : all;   // (the LV's inner border: most scar VTs exit there; an RV-only scar uses its own border)
+    }
+    scarExitCell(u) { const b = this.scarBorderCells(); return b.length ? b[Math.min(b.length - 1, Math.floor((u === undefined ? this.rand() : u) * b.length))] : -1; }
+    // the cell of a named VT exit site (VT_EXITS)
+    vtExitCell(key) {
+      const x = VT_EXITS[key], M = this.M, A = M.A; if (!x) return -1;
+      let best = -1, bd = Infinity;
+      for (let c = 0; c < M.nVox; c++) {
+        if (M.kind[c] !== KIND.VENT || A.label[c] !== x.lab || !A.endo[c]) continue;
+        const dp = Math.atan2(Math.sin(A.phi[c] - x.phi), Math.cos(A.phi[c] - x.phi)), d = (A.zuvc[c] - x.z) ** 2 + 0.25 * dp * dp;
+        if (d < bd) { bd = d; best = c; }
+      }
+      return best;
+    }
 
     // the end of the last beat's T wave, in ms after its QRS onset: 90% of the ventricular myocardium that beat activated has
     // finished repolarising (each cell's repolarisation window is centred on its APD, repW wide). Cached per beat once the
@@ -5397,6 +5451,11 @@ THE SOFTWARE.
       // vulnerable period: a ventricular stimulus captured on the T wave of an
       // ischaemic heart degenerates into ventricular fibrillation
       if (this._pendingRonT && c === this._pendingRonT) { this._pendingRonT = null; this.startArrhythmia('vf'); this.arrhythmia.trigger = 'R-on-T'; }
+      // (a healed scar: the extrastimulus starts a reentrant VT exiting at the scar's border)
+      if (this._pendingScarVt && c === this._pendingScarVt) {
+        this._pendingScarVt = null; const x = this.scarExitCell(), P = this.P;
+        if (x >= 0) { this.startArrhythmia('vt', { cell: x, circuit: true, cl: P.scarVtClMin + (P.scarVtClMax - P.scarVtClMin) * this.rand(), exit: 'scar' }); this.arrhythmia.trigger = 'scar'; }
+      }
       // accessory pathway: fast, non-decremental, conducts both ways
       const ap = this.ap;
       if (ap && (c === ap.a || (c === ap.v && !ap.antegradeOnly)) && ta >= ap.refEnd) {   // (antegradeOnly: no retrograde conduction)
@@ -5850,7 +5909,7 @@ THE SOFTWARE.
     lpfb: { lpfTerrLo: -2.9, lpfTerrHi: 1.2, purkCrossSlow: 10, lsfTie: 'LPF', lsfTieDelay: 3, septalTerrHalf: 0.2, lpfApexZ: 0.2, lvSourceGain: 0.6, lpfPhi: -1.8, lpfZ: 0.4, fascConnectFrac: 0.35, cvVentLong: 0.45, rvSourceGain: 0.7, purkCrossFastPhi: null },
   };
 
-  const api = { hypertrophyOptions, BLOCK_PRESETS, Anatomy, Model, Sim, DEFAULTS, LAB, KIND, SEG, SEG_NAME, PHASE, LEADS, rng, setDefaultTorso, setDefaultTorso2, lvThickenWeight, rvThickenWeight };
+  const api = { hypertrophyOptions, BLOCK_PRESETS, VT_EXITS, Anatomy, Model, Sim, DEFAULTS, LAB, KIND, SEG, SEG_NAME, PHASE, LEADS, rng, setDefaultTorso, setDefaultTorso2, lvThickenWeight, rvThickenWeight };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ECGStudio = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -8047,7 +8106,7 @@ THE SOFTWARE.
     ta.set(S.tAct); ap.set(S.apd);
     const vent = S.log.vent.map((v) => ({ on: v.on, last: v.last, n: v.n, repEnd: v.repEnd, origin: v.origin, ends: S.beatEnds(v) }));
     const atrial = S.log.atrial.map((a) => ({ on: a.on, last: a.last, n: a.n }));
-    const arr = S.arrhythmia ? { type: S.arrhythmia.type, trigger: S.arrhythmia.trigger, clockwise: S.arrhythmia.clockwise } : null;
+    const arr = S.arrhythmia ? { type: S.arrhythmia.type, trigger: S.arrhythmia.trigger, clockwise: S.arrhythmia.clockwise, exit: S.arrhythmia.exit, cell: S.arrhythmia.cell } : null;
     const d = S.drivers && S.drivers[0];
     const snap = {
       type: 'snap', simId, t: S.t, ms, owed, tAct: ta, apd: ap, samples: samples.slice(0, nS * 12), sT0, nS,
@@ -10376,6 +10435,19 @@ THE SOFTWARE.
     else if (ui.antiPath) { ui.antiPath = false; S.setAccessoryPathway(ui.struct.ap ? 'left-lateral' : null); }
     placeAPMarker();
   }
+  // VT exit site (claude/pacemaker round 59): the Exit site menu under the rhythm while VT runs. Auto: from the scar's border
+  // after a healed infarct (engine scarSubstrate), otherwise one of the named sites (engine VT_EXITS) at random
+  function vtExitPick() {
+    const sel = ui.vtExit || 'auto', keys = Object.keys(LH.VT_EXITS);
+    if (sel === 'scar' || (sel === 'auto' && S.scarSubstrate())) { const c = S.scarExitCell(Math.random()); if (c >= 0) return { key: 'scar', cell: c }; }
+    const key = LH.VT_EXITS[sel] ? sel : keys[Math.floor(Math.random() * keys.length)];
+    return { key, cell: S.vtExitCell(key) };
+  }
+  function vtExitName(k) { return k === 'scar' ? 'Scar border' : LH.VT_EXITS[k] ? LH.VT_EXITS[k].name : ''; }
+  function initVtExit() {
+    $('vtExit').innerHTML = `<option value="auto">Auto</option><option value="scar">Scar border (old infarct)</option>` + Object.keys(LH.VT_EXITS).map((k) => `<option value="${k}">${esc(LH.VT_EXITS[k].name)}</option>`).join('');
+    $('vtExit').addEventListener('change', (e) => { ui.vtExit = e.target.value; if (currentRhythm() === 'vt') startRhythm('vt'); });
+  }
   function currentRhythm() {
     const arr = S.arrhythmia && S.arrhythmia.type;
     if (arr) return arr;
@@ -10389,9 +10461,11 @@ THE SOFTWARE.
     return 'sinus';
   }
   function syncRhythmUI() {
-    const cur = currentRhythm();
-    if (cur === ui.rhythmShown) return;
-    ui.rhythmShown = cur;
+    const cur0 = currentRhythm(), ex = cur0 === 'vt' && S.arrhythmia ? S.arrhythmia.exit || '' : '', cur = cur0;
+    if (cur + ex === ui.rhythmShown) return;
+    ui.rhythmShown = cur + ex;
+    $('vtExitCtl').hidden = cur !== 'vt'; $('vtExitVal').textContent = vtExitName(ex);
+    if ($('vtExit').value !== (ui.vtExit || 'auto')) $('vtExit').value = ui.vtExit || 'auto';
     $('rhythmCur').textContent = RHYTHMS.find((r) => r[0] === cur)[1];
     $('rateCtl').hidden = !RATE_RHYTHMS.includes(cur);
     for (const b of $('rhythmList').querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.arr === cur));
@@ -10483,7 +10557,7 @@ THE SOFTWARE.
       return;
     }
     if (type === 'af' && !ui.struct.fib) { setCondition('fib', true); toast('Condition: Atrial fibrosis added'); }
-    if (type === 'vt') { let best = -1; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.epi[c] && A.zuvc[c] > 0.35 && A.zuvc[c] < 0.45 && A.phi[c] < -2.2) { best = c; break; } S.startArrhythmia('vt', { cell: best, circuit: true }); return; }   // (a reentrant circuit: pacing can reset or end it, engine vtcErpOMin)
+    if (type === 'vt') { const x = vtExitPick(); S.startArrhythmia('vt', { cell: x.cell, circuit: true, exit: x.key }); ui.rhythmShown = null; syncRhythmUI(); return; }   // (a reentrant circuit: pacing can reset or end it, engine vtcErpOMin)
     if (type === 'mat') { ui.preAtrRate = ui.preAtrRate || ui.rate; ui.rateMode = ''; }   // WAP/MAT starts at the current rate (below 100: wandering atrial pacemaker); the slider sets it
     S.startArrhythmia(type, type === 'tdp' ? { runs: true } : {});   // (torsades in self-ending runs that recur)
     syncRate();
@@ -10852,7 +10926,7 @@ THE SOFTWARE.
     antidromic: { t: 'Antidromic AVRT', f: ['Regular wide-complex tachycardia, often 150–250 bpm, with a fully pre-excited QRS: the ventricles are activated down the accessory pathway and the impulse returns to the atria up the AV node.', 'The QRS looks like a maximally pre-excited sinus beat; P waves are hidden or follow the QRS.'], p: ['On a single ECG it cannot be told from VT: treat a regular wide-complex tachycardia as VT until proven otherwise.', 'Here: a pathway that conducts only from atrium to ventricle, the circuit started by a ventricular premature beat.'] },
     avrt: { t: 'Orthodromic AVRT', f: ['Regular narrow-complex tachycardia, typically faster than AVNRT (often above 200 bpm); retrograde P after the QRS with RP > 70 ms (the impulse returns up the accessory pathway).', 'In sinus rhythm the same patient may show pre-excitation (short PR, delta wave).'], p: ['A rate above 200 bpm and RP > 70 ms favour AVRT over typical AVNRT (140–180 bpm, the P hidden in the QRS).'] },
     tdp: { t: 'Torsades de pointes', f: ['Polymorphic VT (often 200–250/min) whose QRS axis twists around the baseline: the complexes grow, shrink and change polarity in spindles every 5–20 beats.', 'It arises on a long QT (congenital, drugs, low potassium or magnesium, bradycardia), typically after a short–long–short sequence of beats.', 'Here: one ventricular focus that moves a step every beat around the left ventricle, between apex and base, so the activation direction turns through a full circle.'], p: ['Treatment differs from monomorphic VT: magnesium, raise the heart rate (pacing, isoprenaline), correct potassium, stop QT-prolonging drugs; defibrillate if it does not stop.', 'Runs often stop on their own and recur; it can degenerate into VF.'] },
-    vt: { t: 'Ventricular tachycardia', f: ['Regular broad-complex tachycardia (QRS ≥ 120 ms), rate > 100.', 'AV dissociation: P waves march through at their own slower rate; capture and fusion beats prove it.', 'Concordance (all chest leads positive or all negative) and extreme axis favour VT.'], p: ['A broad regular tachycardia is VT until proven otherwise, even if the patient looks well.'] },
+    vt: { t: 'Ventricular tachycardia', f: ['Regular broad-complex tachycardia (QRS ≥ 120 ms), rate > 100.', 'The QRS shape points to the exit: RBBB-like (V1 positive) from the LV free wall, LBBB-like from the RV or the septum; an inferior axis from the outflow tracts, a superior one from the inferior wall or apex. After an old infarct, VT usually exits at the scar\'s border.', 'AV dissociation: P waves march through at their own slower rate; capture and fusion beats prove it.', 'Concordance (all chest leads positive or all negative) and extreme axis favour VT.'], p: ['A broad regular tachycardia is VT until proven otherwise, even if the patient looks well.'] },
     vf: { t: 'Ventricular fibrillation', f: ['Chaotic, irregular deflections of varying amplitude; no identifiable QRS, P or T waves.'], p: ['Check leads and the patient: artefact can mimic VF, but if pulseless, defibrillate now.'] },
     first: { t: '1st-degree AV block', f: ['PR > 200 ms and constant; every P is followed by a QRS.'], p: [] },
     wenckebach: { t: 'Mobitz I (Wenckebach)', f: ['PR lengthens beat by beat until a P is not conducted (dropped QRS); the cycle repeats.', 'The longest PR is before the drop, the shortest just after; RR intervals shorten through the cycle (grouped beating).'], p: ['Usually AV-nodal and benign; compare with Mobitz II, where the PR does not change before the drop.'] },
@@ -11333,6 +11407,7 @@ THE SOFTWARE.
     q.set('r', ui.rate);
     const arr = S.arrhythmia && S.arrhythmia.type;
     if (arr && ARR_TYPES.includes(arr)) q.set('a', arr);
+    if (arr === 'vt' && S.arrhythmia.exit) q.set('vx', S.arrhythmia.exit);   // (VT exit site)
     else if (ui.avnrt || (S.retroLog || []).filter((x) => x.t > S.t - 3000).length >= 4) q.set('a', 'avnrt');
     if (arr && (arr === 'af' || arr === 'flutter') && S.vResponse) q.set('v', Math.round(S.vResponse));
     if (arr === 'flutter' && S.vVariable) q.set('fv', S.vVariable.join('-'));
@@ -11366,7 +11441,7 @@ THE SOFTWARE.
     if (LH.BLOCK_PRESETS && Object.prototype.hasOwnProperty.call(LH.BLOCK_PRESETS, q.get('lp'))) ui.preset = q.get('lp');                                // links made when WPW had a site option (ap=left-lateral)
     const a = q.get('a'), v = +q.get('v'), h = +q.get('h');
     return {
-      arr: ARR_TYPES.includes(a) ? a : null, vRate: v >= 30 && v <= 180 ? Math.round(v) : null, fVar: (q.get('fv') || '').split('-').map(Number).filter((x) => x >= 2 && x <= 6), sar: (q.get('sar') || '').split('-').map(Number),
+      arr: ARR_TYPES.includes(a) ? a : null, vx: q.get('vx') === 'scar' || Object.prototype.hasOwnProperty.call(LH.VT_EXITS, q.get('vx')) ? q.get('vx') : null, vRate: v >= 30 && v <= 180 ? Math.round(v) : null, fVar: (q.get('fv') || '').split('-').map(Number).filter((x) => x >= 2 && x <= 6), sar: (q.get('sar') || '').split('-').map(Number),
       blocks: (q.get('b') || '').split(',').map((x) => x.split('.')).filter(([site, type]) => BLOCK_MENU[site] && (BLOCK_MENU[site].some((m) => m[0] === type) || ((site === 'AVN' || site === 'HIS') && /^s\d{1,3}$/.test(type)))),
       esc: ['je', 've'].map((k) => (q.has(k) && isFinite(+q.get(k)) ? Math.max(0, Math.min(140, Math.round(+q.get(k)))) : null)),
       occ: ints('o'), nar: ints('n'), nsev: +q.get('ns') || 1, legacyCor: q.get('c') !== CORONARY_VERSION, sub: ints('se'), h: isFinite(h) && h > 0 ? ISCH_STOPS[stopOf(h)][0] : 1,
@@ -11395,6 +11470,7 @@ THE SOFTWARE.
       if (sc.vRate) ui.vRate = sc.vRate;
       ui.fVar = sc.arr === 'flutter' && sc.fVar.length ? sc.fVar : null;
       const r = ui.rate;
+      if (sc.arr === 'vt') { ui.vtExit = sc.vx || 'auto'; }
       startRhythm(sc.arr);
       if (sc.arr === 'mat' || sc.arr === 'ectopic') { ui.rate = r; S.setRate(r); }
       syncRate();
@@ -12784,7 +12860,7 @@ body.only .chips { margin-top: 0; }
     $('btnPause').addEventListener('click', () => setPaused(!ui.paused));
     // Reset: normal sinus rhythm at 72 bpm with no abnormalities
     $('btnReset').addEventListener('click', async () => {
-      ui.avnrt = null; ui.pendingRhythm = null; ui.preAtrRate = null; ui.vRate = null; ui.fVar = null; ui.rateHeld = false;
+      ui.avnrt = null; ui.pendingRhythm = null; ui.preAtrRate = null; ui.vRate = null; ui.fVar = null; ui.rateHeld = false; ui.vtExit = 'auto'; $('vtExit').value = 'auto';
       S.setSinusArrhythmia(null);
       ui.rate = 72; $('rate').value = 72;
       ui.esc = { ...ESC_DEF }; applyEscape();
@@ -12812,7 +12888,7 @@ body.only .chips { margin-top: 0; }
       $(id).addEventListener('input', (e) => { ui.esc[k] = escRate(k, +e.target.value); applyEscape(); markChange(); });
       $(id).addEventListener('change', () => interpret(true));
     }
-    initRhythmMenu();
+    initVtExit(); initRhythmMenu();
     $('btnAdeno').addEventListener('click', () => { S.giveAdenosine(); ui.adenoFrom = S.t; });
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();

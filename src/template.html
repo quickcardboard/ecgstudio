@@ -220,6 +220,7 @@ body.m #controls .rlist button { padding: 12px 10px; font-size: 14.5px; }
 @media (prefers-reduced-motion: reduce) { .flash::before { animation: none; } }
 
 #controls select { font: 500 12.5px/1.2 var(--font-ui); color: var(--viewport-fg); background: rgba(255,255,255,0.06); border: 1px solid var(--panel-line); border-radius: 6px; padding: 6px 8px; }
+#vtExit { width: 100%; margin-top: 6px; }
 #controls select option { color: #e7eef4; background: #16222c; }   /* (the drop-down list is dark: color-scheme dark) */
 
 /* overlay toggles */
@@ -642,6 +643,10 @@ body.upr .upright-sim { display: flex; }
             <div class="ctl" id="rateCtl">
               <div class="row"><span class="lab" id="rateLab">Sinus rate</span><span class="val" id="rateVal">72 bpm</span></div>
               <input id="rate" type="range" min="30" max="180" step="1" value="72" aria-label="Sinus rate">
+            </div>
+            <div class="ctl" id="vtExitCtl" hidden>
+              <div class="row"><span class="lab">VT exit site</span><span class="val" id="vtExitVal"></span></div>
+              <select id="vtExit" aria-label="VT exit site"></select>
             </div>
             <div class="ctl" id="escCtl" hidden>
               <div class="row" id="junRow"><span class="lab">Junctional escape</span><span class="val" id="junVal">48 bpm</span></div>

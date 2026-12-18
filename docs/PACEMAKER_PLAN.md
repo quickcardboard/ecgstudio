@@ -277,6 +277,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 56: the discriminators in detection (onset, stability, morphology, time-out; A>V waits for an atrial lead): SVT episodes withheld and stored with the readings; tools/disccheck.js. Summary: one line per zone; "No tachy episodes monitored" when none.
 - Round 57: ICD Summary: device first (charge time beside the battery), the Therapies box removed (each episode keeps every attempt); End session in the tab bar (export and end, or end); a high-rate run that hovers at the rate kept as one episode.
 - Round 58: AF's ventricular rate meets its setting up to 180 (engine: steadier rate control, faster AV node at fast settings); a withheld rhythm re-checked every beat (the time-out works for AF). VT shape: one fixed exit site in the simulator (a choice of sites proposed).
+- Round 59: VT exit sites (eight named sites, a menu in the simulator, random in Training) and scar-related VT (a stimulus on the T wave after a healed infarct starts VT from the scar's border).
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

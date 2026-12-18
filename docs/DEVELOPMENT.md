@@ -6039,6 +6039,32 @@ The author asked whether the new VT start is in the simulator and whether it giv
 - disccheck 8/8, icdcheck 10/10, devicecheck 16/16, parse check clean.
 - Browser: AF at 180 with the ICD for 60 s gave one VHR episode, no detection yet (detection depends on a run of 30), no errors.
 
+## claude/pacemaker round 59
+
+VT exit sites and scar-related VT (the author: "do they all look the same? consider more VT exit sites"; "use the new VT
+model in training").
+- Before: every VT exited from one LV lateral mid epicardial cell (one shape); R on T only started VF (acute ischaemia,
+  0.1–48 h); a healed infarct started nothing.
+- Engine: `VT_EXITS` (exported), eight named endocardial exit sites measured on the app's heart with `tools/vtsites.js`:
+  inferior-basal LV (RBBB-like, ~−90°, positive concordance), lateral LV (RBBB-like, ~−125°), anterolateral LV (RBBB-like,
+  ~+150°), LV apex (RBBB-like, ~−105°, negative V3–V6), LV septum (LBBB-like, ~−35°), anterior-basal septum / LV outflow
+  (LBBB-like, ~+80°), RVOT (LBBB-like, ~+95°, transition V4), RV apex (LBBB-like, ~−70°). `vtExitCell(key)`.
+- Scar VT: `scarSubstrate()` (an occlusion, ischaemia time > `scarVtH` 48 h, scar present); a ventricular stimulus in the
+  T-wave window then starts a reentrant (circuit) VT at a scar-border cell (`scarBorderCells`, `scarExitCell(u)`: LV
+  endocardial cells next to the scar, off the septum and the very apex), CL `scarVtClMin–Max` 300–400 ms;
+  `arrhythmia.exit` 'scar', trigger 'scar'. Acute ischaemia keeps R-on-T → VF. `tools/scarvt.js [sites] [hours]` checks it:
+  mLAD, dLAD, pRCA, dRCA, pLCx and OM1 at 720 h all start VT whose shape follows the scar (anterior: LBBB-like inferior
+  axis or apical superior; inferior: superior axis; lateral: RBBB-like); at 1 h, VF.
+- Simulator: a "VT exit site" menu under the rhythm while VT runs (Auto: the scar border after a healed infarct,
+  otherwise a named site at random; Scar border; the eight sites); the site in use is shown; share links `vx=`; Reset
+  returns it to Auto. The VT info card adds one line on reading the exit site.
+- Training: each VT item draws a named exit site (`rec.vx`), started as the same circuit VT; its link carries `vx=`. VT
+  items carry no other findings, so no scar exit there. All eight sites build, key "VT". (The blind rhythm reader, a
+  development read shown only in dev mode, reads some of them as SVT; the key comes from the engine.)
+- Limitation: a proximal-RCA scar's inferior exits can give a QRS of 110–120 ms (the large scar leaves less muscle to
+  activate).
+- Checks: devicecheck 16/16, icdcheck 10/10, disccheck 8/8, parse check clean.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

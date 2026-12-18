@@ -2273,6 +2273,19 @@
     else if (ui.antiPath) { ui.antiPath = false; S.setAccessoryPathway(ui.struct.ap ? 'left-lateral' : null); }
     placeAPMarker();
   }
+  // VT exit site (claude/pacemaker round 59): the Exit site menu under the rhythm while VT runs. Auto: from the scar's border
+  // after a healed infarct (engine scarSubstrate), otherwise one of the named sites (engine VT_EXITS) at random
+  function vtExitPick() {
+    const sel = ui.vtExit || 'auto', keys = Object.keys(LH.VT_EXITS);
+    if (sel === 'scar' || (sel === 'auto' && S.scarSubstrate())) { const c = S.scarExitCell(Math.random()); if (c >= 0) return { key: 'scar', cell: c }; }
+    const key = LH.VT_EXITS[sel] ? sel : keys[Math.floor(Math.random() * keys.length)];
+    return { key, cell: S.vtExitCell(key) };
+  }
+  function vtExitName(k) { return k === 'scar' ? 'Scar border' : LH.VT_EXITS[k] ? LH.VT_EXITS[k].name : ''; }
+  function initVtExit() {
+    $('vtExit').innerHTML = `<option value="auto">Auto</option><option value="scar">Scar border (old infarct)</option>` + Object.keys(LH.VT_EXITS).map((k) => `<option value="${k}">${esc(LH.VT_EXITS[k].name)}</option>`).join('');
+    $('vtExit').addEventListener('change', (e) => { ui.vtExit = e.target.value; if (currentRhythm() === 'vt') startRhythm('vt'); });
+  }
   function currentRhythm() {
     const arr = S.arrhythmia && S.arrhythmia.type;
     if (arr) return arr;
@@ -2286,9 +2299,11 @@
     return 'sinus';
   }
   function syncRhythmUI() {
-    const cur = currentRhythm();
-    if (cur === ui.rhythmShown) return;
-    ui.rhythmShown = cur;
+    const cur0 = currentRhythm(), ex = cur0 === 'vt' && S.arrhythmia ? S.arrhythmia.exit || '' : '', cur = cur0;
+    if (cur + ex === ui.rhythmShown) return;
+    ui.rhythmShown = cur + ex;
+    $('vtExitCtl').hidden = cur !== 'vt'; $('vtExitVal').textContent = vtExitName(ex);
+    if ($('vtExit').value !== (ui.vtExit || 'auto')) $('vtExit').value = ui.vtExit || 'auto';
     $('rhythmCur').textContent = RHYTHMS.find((r) => r[0] === cur)[1];
     $('rateCtl').hidden = !RATE_RHYTHMS.includes(cur);
     for (const b of $('rhythmList').querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.arr === cur));
@@ -2380,7 +2395,7 @@
       return;
     }
     if (type === 'af' && !ui.struct.fib) { setCondition('fib', true); toast('Condition: Atrial fibrosis added'); }
-    if (type === 'vt') { let best = -1; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.epi[c] && A.zuvc[c] > 0.35 && A.zuvc[c] < 0.45 && A.phi[c] < -2.2) { best = c; break; } S.startArrhythmia('vt', { cell: best, circuit: true }); return; }   // (a reentrant circuit: pacing can reset or end it, engine vtcErpOMin)
+    if (type === 'vt') { const x = vtExitPick(); S.startArrhythmia('vt', { cell: x.cell, circuit: true, exit: x.key }); ui.rhythmShown = null; syncRhythmUI(); return; }   // (a reentrant circuit: pacing can reset or end it, engine vtcErpOMin)
     if (type === 'mat') { ui.preAtrRate = ui.preAtrRate || ui.rate; ui.rateMode = ''; }   // WAP/MAT starts at the current rate (below 100: wandering atrial pacemaker); the slider sets it
     S.startArrhythmia(type, type === 'tdp' ? { runs: true } : {});   // (torsades in self-ending runs that recur)
     syncRate();
@@ -2749,7 +2764,7 @@
     antidromic: { t: 'Antidromic AVRT', f: ['Regular wide-complex tachycardia, often 150–250 bpm, with a fully pre-excited QRS: the ventricles are activated down the accessory pathway and the impulse returns to the atria up the AV node.', 'The QRS looks like a maximally pre-excited sinus beat; P waves are hidden or follow the QRS.'], p: ['On a single ECG it cannot be told from VT: treat a regular wide-complex tachycardia as VT until proven otherwise.', 'Here: a pathway that conducts only from atrium to ventricle, the circuit started by a ventricular premature beat.'] },
     avrt: { t: 'Orthodromic AVRT', f: ['Regular narrow-complex tachycardia, typically faster than AVNRT (often above 200 bpm); retrograde P after the QRS with RP > 70 ms (the impulse returns up the accessory pathway).', 'In sinus rhythm the same patient may show pre-excitation (short PR, delta wave).'], p: ['A rate above 200 bpm and RP > 70 ms favour AVRT over typical AVNRT (140–180 bpm, the P hidden in the QRS).'] },
     tdp: { t: 'Torsades de pointes', f: ['Polymorphic VT (often 200–250/min) whose QRS axis twists around the baseline: the complexes grow, shrink and change polarity in spindles every 5–20 beats.', 'It arises on a long QT (congenital, drugs, low potassium or magnesium, bradycardia), typically after a short–long–short sequence of beats.', 'Here: one ventricular focus that moves a step every beat around the left ventricle, between apex and base, so the activation direction turns through a full circle.'], p: ['Treatment differs from monomorphic VT: magnesium, raise the heart rate (pacing, isoprenaline), correct potassium, stop QT-prolonging drugs; defibrillate if it does not stop.', 'Runs often stop on their own and recur; it can degenerate into VF.'] },
-    vt: { t: 'Ventricular tachycardia', f: ['Regular broad-complex tachycardia (QRS ≥ 120 ms), rate > 100.', 'AV dissociation: P waves march through at their own slower rate; capture and fusion beats prove it.', 'Concordance (all chest leads positive or all negative) and extreme axis favour VT.'], p: ['A broad regular tachycardia is VT until proven otherwise, even if the patient looks well.'] },
+    vt: { t: 'Ventricular tachycardia', f: ['Regular broad-complex tachycardia (QRS ≥ 120 ms), rate > 100.', 'The QRS shape points to the exit: RBBB-like (V1 positive) from the LV free wall, LBBB-like from the RV or the septum; an inferior axis from the outflow tracts, a superior one from the inferior wall or apex. After an old infarct, VT usually exits at the scar\'s border.', 'AV dissociation: P waves march through at their own slower rate; capture and fusion beats prove it.', 'Concordance (all chest leads positive or all negative) and extreme axis favour VT.'], p: ['A broad regular tachycardia is VT until proven otherwise, even if the patient looks well.'] },
     vf: { t: 'Ventricular fibrillation', f: ['Chaotic, irregular deflections of varying amplitude; no identifiable QRS, P or T waves.'], p: ['Check leads and the patient: artefact can mimic VF, but if pulseless, defibrillate now.'] },
     first: { t: '1st-degree AV block', f: ['PR > 200 ms and constant; every P is followed by a QRS.'], p: [] },
     wenckebach: { t: 'Mobitz I (Wenckebach)', f: ['PR lengthens beat by beat until a P is not conducted (dropped QRS); the cycle repeats.', 'The longest PR is before the drop, the shortest just after; RR intervals shorten through the cycle (grouped beating).'], p: ['Usually AV-nodal and benign; compare with Mobitz II, where the PR does not change before the drop.'] },
@@ -3230,6 +3245,7 @@
     q.set('r', ui.rate);
     const arr = S.arrhythmia && S.arrhythmia.type;
     if (arr && ARR_TYPES.includes(arr)) q.set('a', arr);
+    if (arr === 'vt' && S.arrhythmia.exit) q.set('vx', S.arrhythmia.exit);   // (VT exit site)
     else if (ui.avnrt || (S.retroLog || []).filter((x) => x.t > S.t - 3000).length >= 4) q.set('a', 'avnrt');
     if (arr && (arr === 'af' || arr === 'flutter') && S.vResponse) q.set('v', Math.round(S.vResponse));
     if (arr === 'flutter' && S.vVariable) q.set('fv', S.vVariable.join('-'));
@@ -3263,7 +3279,7 @@
     if (LH.BLOCK_PRESETS && Object.prototype.hasOwnProperty.call(LH.BLOCK_PRESETS, q.get('lp'))) ui.preset = q.get('lp');                                // links made when WPW had a site option (ap=left-lateral)
     const a = q.get('a'), v = +q.get('v'), h = +q.get('h');
     return {
-      arr: ARR_TYPES.includes(a) ? a : null, vRate: v >= 30 && v <= 180 ? Math.round(v) : null, fVar: (q.get('fv') || '').split('-').map(Number).filter((x) => x >= 2 && x <= 6), sar: (q.get('sar') || '').split('-').map(Number),
+      arr: ARR_TYPES.includes(a) ? a : null, vx: q.get('vx') === 'scar' || Object.prototype.hasOwnProperty.call(LH.VT_EXITS, q.get('vx')) ? q.get('vx') : null, vRate: v >= 30 && v <= 180 ? Math.round(v) : null, fVar: (q.get('fv') || '').split('-').map(Number).filter((x) => x >= 2 && x <= 6), sar: (q.get('sar') || '').split('-').map(Number),
       blocks: (q.get('b') || '').split(',').map((x) => x.split('.')).filter(([site, type]) => BLOCK_MENU[site] && (BLOCK_MENU[site].some((m) => m[0] === type) || ((site === 'AVN' || site === 'HIS') && /^s\d{1,3}$/.test(type)))),
       esc: ['je', 've'].map((k) => (q.has(k) && isFinite(+q.get(k)) ? Math.max(0, Math.min(140, Math.round(+q.get(k)))) : null)),
       occ: ints('o'), nar: ints('n'), nsev: +q.get('ns') || 1, legacyCor: q.get('c') !== CORONARY_VERSION, sub: ints('se'), h: isFinite(h) && h > 0 ? ISCH_STOPS[stopOf(h)][0] : 1,
@@ -3292,6 +3308,7 @@
       if (sc.vRate) ui.vRate = sc.vRate;
       ui.fVar = sc.arr === 'flutter' && sc.fVar.length ? sc.fVar : null;
       const r = ui.rate;
+      if (sc.arr === 'vt') { ui.vtExit = sc.vx || 'auto'; }
       startRhythm(sc.arr);
       if (sc.arr === 'mat' || sc.arr === 'ectopic') { ui.rate = r; S.setRate(r); }
       syncRate();
@@ -4681,7 +4698,7 @@ body.only .chips { margin-top: 0; }
     $('btnPause').addEventListener('click', () => setPaused(!ui.paused));
     // Reset: normal sinus rhythm at 72 bpm with no abnormalities
     $('btnReset').addEventListener('click', async () => {
-      ui.avnrt = null; ui.pendingRhythm = null; ui.preAtrRate = null; ui.vRate = null; ui.fVar = null; ui.rateHeld = false;
+      ui.avnrt = null; ui.pendingRhythm = null; ui.preAtrRate = null; ui.vRate = null; ui.fVar = null; ui.rateHeld = false; ui.vtExit = 'auto'; $('vtExit').value = 'auto';
       S.setSinusArrhythmia(null);
       ui.rate = 72; $('rate').value = 72;
       ui.esc = { ...ESC_DEF }; applyEscape();
@@ -4709,7 +4726,7 @@ body.only .chips { margin-top: 0; }
       $(id).addEventListener('input', (e) => { ui.esc[k] = escRate(k, +e.target.value); applyEscape(); markChange(); });
       $(id).addEventListener('change', () => interpret(true));
     }
-    initRhythmMenu();
+    initVtExit(); initRhythmMenu();
     $('btnAdeno').addEventListener('click', () => { S.giveAdenosine(); ui.adenoFrom = S.t; });
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
