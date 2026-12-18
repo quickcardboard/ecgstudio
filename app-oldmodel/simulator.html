@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-18 (4d1d13a)">
+<meta name="version" content="2026-12-18 (cb1a3f0)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1033,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (4d1d13a).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (cb1a3f0).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (4d1d13a).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (cb1a3f0).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -6505,6 +6505,7 @@ THE SOFTWARE.
 .pg .ptabs{display:flex;flex:none;background:var(--surface);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right,0px) max(env(safe-area-inset-bottom,0px),6px) env(safe-area-inset-left,0px)}
 .pg .ptabs button{flex:1;height:52px;border:0;background:none;font-size:13px;color:var(--muted);font-weight:500}
 .pg .ptabs button.on{color:var(--fg);box-shadow:inset 0 2px 0 var(--accent)}
+.pg .ptabs button.endb{flex:none;align-self:center;height:34px;margin:0 10px 0 4px;padding:0 14px;border:1px solid var(--line);border-radius:17px;background:var(--raised);color:var(--fg);font-size:12.5px;font-weight:600}
 .pg .sum2{font-size:14px;line-height:1.6;margin:0 2px 14px;display:grid;grid-template-columns:auto 1fr auto auto;gap:0 8px;align-items:baseline}
 .pg .sum2 span{color:var(--muted)}
 .pg .sum2 b{font:600 13.5px var(--mono)}
@@ -6579,6 +6580,7 @@ THE SOFTWARE.
 .pg .pmin{width:38px;height:38px;border-radius:19px;border:1px solid var(--line);background:var(--raised);flex:none;display:grid;place-items:center;padding:0}
 .pg .pmin svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 .pg .endr{margin-top:22px}
+.pg .mcol{display:flex;flex-direction:column;gap:8px;margin:14px 16px 0}.pg .mcol .btn{flex:none;width:100%}
 .pg .btn.end{background:#d63a45;border-color:#d63a45;color:#fff}
 .pg .strip.pick{height:min(210px,34vh);cursor:pointer}
 .pg .thd{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;min-height:32px}
@@ -6874,6 +6876,11 @@ THE SOFTWARE.
       st.open = false; el.hidden = true; $('pgModal').hidden = true; cancelAnimationFrame(raf);
       if (api.onShow) api.onShow(false);
     }
+    // the End session button (the tab bar's right, the author 2026-12-18): export the report and end, or end only
+    function endAsk() {
+      modal(`<h3>End session</h3><p class="now">Export the session report before ending?</p><div class="mcol"><button class="btn pri" type="button" data-ex>Export report and end</button><button class="btn" type="button" data-en>End session</button><button class="btn" type="button" data-x>Cancel</button></div>`,
+        (box) => { box.querySelector('[data-ex]').onclick = () => { closeModal(); report().then(endSession); }; box.querySelector('[data-en]').onclick = () => { closeModal(); endSession(); }; });
+    }
     // end the session (the report is its own button): the session's state (new episodes seen, tests to do again next time)
     function endSession() {
       const n = Object.keys(st.pend).length;
@@ -6959,9 +6966,16 @@ THE SOFTWARE.
         // time, as the markers come in batches after the test has ended. One event, one episode (the author, 2026-12-17):
         // no AHR during a mode switch, no VHR during an atrial episode)
         const busy = type === 'ahr' ? !!st.msOn : !!(st.msOn || st.inAhr);
-        if (mean < lim && !st[key] && !busy && !inTest(arr[0]) && !inTest(t) && !(st.test && st.test.phase === 'run')) { st[key] = { type, t: arr[0], max: rate }; st.eps.push(st[key]); }
-        else if (st[key] && mean < lim) st[key].max = Math.max(st[key].max, rate);
-        else if (st[key] && mean > lim) { st[key].end = t; st[key] = null; }
+        if (mean < lim && !st[key] && !busy && !inTest(arr[0]) && !inTest(t) && !(st.test && st.test.phase === 'run')) {
+          // (a run starting within 20 s of the last one's end continues it: one episode for a rhythm that hovers at the rate)
+          const p = st.eps.filter((e) => e.type === type && !e.past).pop();
+          if (p && p.end && arr[0] - p.end < 20000) { p.end = undefined; p.below = 0; p.max = Math.max(p.max, rate); st[key] = p; }
+          else { st[key] = { type, t: arr[0], max: rate }; st.eps.push(st[key]); }
+        }
+        else if (st[key] && mean < lim) { st[key].max = Math.max(st[key].max, rate); st[key].below = 0; }
+        // (the episode ends after 8 beats in a row below the rate, from the first of them: a rhythm hovering around the rate,
+        // e.g. AF, is one episode, not several; the author, 2026-12-18)
+        else if (st[key] && mean > lim) { const e = st[key]; if (!e.below) e.endAt = t; e.below = (e.below || 0) + 1; if (e.below >= 8) { e.end = e.endAt; st[key] = null; } }
       };
       const set = (L() && L().set) || {};
       if (m.code === 'AS' || m.code === 'AR') run(st.ahr, 5, m.t, 60000 / (set.ahrRate || 170), 'inAhr', 'ahr');
@@ -7108,8 +7122,9 @@ THE SOFTWARE.
       const d = dev(); if (!d) { st.session = null; hide(); return; }
       const V = view((L() && L().set) || d.cfg), u = uses(V.mode);
       header();
-      $('pgTabs').innerHTML = ['Summary', 'Diagnostics', 'Parameters'].map((x) => `<button type="button" class="${x === st.tab && !(st.sub && st.sub.k === 'test') ? 'on' : ''}">${x}</button>`).join('');
-      $('pgTabs').querySelectorAll('button').forEach((b) => { b.onclick = () => { if (st.test && st.test.phase === 'run') stopTest(); st.tab = b.textContent; st.sub = null; render(); $('pgBody').scrollTop = 0; }; });
+      $('pgTabs').innerHTML = ['Summary', 'Diagnostics', 'Parameters'].map((x) => `<button type="button" class="${x === st.tab && !(st.sub && st.sub.k === 'test') ? 'on' : ''}">${x}</button>`).join('') + '<button type="button" class="endb" id="pgEndB">End session</button>';
+      $('pgEndB').onclick = endAsk;
+      $('pgTabs').querySelectorAll('button:not(.endb)').forEach((b) => { b.onclick = () => { if (st.test && st.test.phase === 'run') stopTest(); st.tab = b.textContent; st.sub = null; render(); $('pgBody').scrollTop = 0; }; });
       const B = $('pgIn');
       if (st.sub) subRender(B, d);
       else if (st.tab === 'Summary') summary(B, d, V, u);
@@ -7151,12 +7166,10 @@ THE SOFTWARE.
         const tr = E.filter(epTreated).length, wh = E.filter((e) => e.svt && !epTreated(e)).length, mo = E.filter((e) => e.result === 'monitored').length, on = E.filter((e) => !e.result && !e.svt).length;
         const sub = [tr ? `${tr} treated` : '', wh ? `${wh} withheld` : '', mo ? `${mo} monitored` : '', E.length - tr - wh - mo - on > 0 ? `${E.length - tr - wh - mo - on} untreated` : '', on ? 'ongoing' : ''].filter(Boolean).join(' · ');
         return `<tr class="tap one" data-iz="${z.id}"><td><i class="tz-dot" style="background:${ZHEX[zoneIdx(d, z.id)]}"></i>${z.id === 'VF' ? 'VF' : z.id}<span class="lng">${sub}</span></td><td class="v">${E.length}</td></tr>`;
-      }).join('') + (vhr.length ? `<tr class="tap one" data-ep="vhr"><td>Non-sustained (VHR)</td><td class="v">${vhr.length}</td></tr>` : '');
-      const nw = X.E.filter((e) => e.svt).length;
-      const th = [nw ? `<span>Withheld (SVT)</span><span>${nw}</span>` : '', X.atp ? `<span>ATP</span><span>${X.atp} given · ${X.atpOk} successful</span>` : '', X.sh ? `<span>Shocks</span><span>${X.sh} given · ${X.shOk} successful</span>` : '', X.life ? `<span>Lifetime shocks</span><span>${X.life}</span>` : ''].join('');
-      return `<div class="sect" style="margin-top:0">Tachy episodes</div>
-        ${rows ? `<table><tbody>${rows}</tbody></table><p class="note">Tap a zone to see its episodes and EGMs.</p>` : '<p class="sim">No tachy episodes monitored</p>'}
-        ${th ? `<div class="box"><h3>Therapies</h3><div class="kv">${th}</div></div>` : ''}`;
+      }).join('') + (vhr.length ? `<tr class="tap one" data-ep="vhr"><td>High ventricular rate (VHR)</td><td class="v">${vhr.length}</td></tr>` : '');
+      return `<div class="sect">Tachy episodes</div>
+        ${rows ? `<table><tbody>${rows}</tbody></table><p class="note">Tap a row to see its episodes and EGMs.</p>` : '<p class="sim">No tachy episodes monitored</p>'}
+`;
     }
     function summary(B, d, V, u) {
       const D = diag(), Ld = L(), up = u.track ? V.upperTrackRate : u.rr ? V.upperSensorRate : null, burden = D ? D.burden : Ld ? Ld.burden * 100 : 0, chs = Object.keys(d.leads);
@@ -7170,8 +7183,8 @@ THE SOFTWARE.
       const c = Ld ? Ld.counters : { AS: 0, AP: 0, VS: 0, VP: 0 }, pc = (x, n) => n ? Math.round(x / n * 100) : 0;
       const types = [['vhr', 'High ventricular rate (VHR)'], ['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']].filter(([k]) => k === 'vhr' || d.leads.A);
       const icd = !!d.cfg.icd, X = icd ? icdStats(d) : null;
-      const topH = `<div class="sum2"><span>Battery</span><b${batt().eri ? ' class="warn"' : ''}>${battTxt()}</b>${icd ? `<span>Last charge</span><b>${X.charge.s.toFixed(1)} s <em>${X.charge.j} J · ${X.charge.lbl}</em></b>` : ''}<span>Mode</span><b>${esc(V.mode)}</b>
-          <span>Rates</span><b>${V.lowerRate}${up ? '/' + up : ''} <em>/min</em></b>${d.leads.A ? `<span>AF burden</span><b${D && burden >= 0.05 ? ' class="warn"' : ''}>${burden < 0.05 ? '0' : burden.toFixed(1)}% <em>${D ? 'since last visit' : 'mode switch'}</em></b>` : icd ? '' : '<span></span><span></span>'}</div>`;
+      const topH = `<div class="sum2"><span>Battery</span><b${batt().eri ? ' class="warn"' : ''}>${battTxt()}${icd ? ` <em>charge ${X.charge.s.toFixed(1)} s</em>` : ''}</b><span>Mode</span><b>${esc(V.mode)}</b>
+          <span>Rates</span><b>${V.lowerRate}${up ? '/' + up : ''} <em>/min</em></b>${d.leads.A ? `<span>AF burden</span><b${D && burden >= 0.05 ? ' class="warn"' : ''}>${burden < 0.05 ? '0' : burden.toFixed(1)}% <em>${D ? 'since last visit' : 'mode switch'}</em></b>` : '<span></span><span></span>'}</div>`;
       const hvM = st.tests.V && st.tests.V.hv;
       const leadsH = `<table class="ltab"><colgroup><col style="width:${chs.length > 1 ? 32 : 50}%">${chs.map(() => '<col>').join('')}</colgroup><thead><tr><th>Leads</th>${chs.map((ch) => `<th class="v">${CHN[ch]}</th>`).join('')}</tr></thead><tbody>
           <tr class="tap" id="pgPaced"><td>Pacing</td>${chs.map((ch) => `<td class="v">${D ? `${Math.round(D.pct[ch] != null ? D.pct[ch] : D.pct.V)}%<br><small>since last visit</small>` : `${ch === 'A' ? pc(c.AP, c.AP + c.AS) : pc(c.VP, c.VP + c.VS)}%`}</td>`).join('')}</tr>
@@ -7186,8 +7199,7 @@ THE SOFTWARE.
           return `<tr class="${E.length ? 'tap' : ''}" data-ep="${k}"><td>${n}${nn ? `<span class="new">${nn} new</span>` : ''}${lg ? `<span class="lng">Longest ${dur(lg)}</span>` : ''}</td><td class="v">${E.length}</td></tr>`;
         }).join('')}</tbody></table>
         <p class="note">Tap an episode type to see its episodes.</p>`;
-      B.innerHTML = (icd ? epsH + '<div class="sect"></div>' + leadsH + '<div class="sect">Device</div>' + topH : topH + leadsH + epsH) + `
-        <div class="row2 endr"><button type="button" class="btn" id="pgRep">Export report</button><button type="button" class="btn end" id="pgEnd">End session</button></div>`;
+      B.innerHTML = icd ? topH + epsH + '<div class="sect"></div>' + leadsH : topH + leadsH + epsH;
       B.querySelectorAll('tr.tap[data-t]').forEach((r) => { r.onclick = (e) => { const td = e.target.closest('td[data-ch]'); openTest(r.dataset.t, td ? td.dataset.ch : (d.leads.V ? 'V' : chs[0])); }; });
       B.querySelectorAll('tr.tap[data-ep]').forEach((r) => { r.onclick = () => { st.sub = { k: 'eps', type: r.dataset.ep, open: -1 }; render(); $('pgBody').scrollTop = 0; }; });
       $('pgPaced').onclick = () => { st.tab = 'Diagnostics'; render(); $('pgBody').scrollTop = 0; };
@@ -7195,7 +7207,6 @@ THE SOFTWARE.
       if ($('pgHv')) $('pgHv').onclick = () => openTest('hv', 'V');
       B.querySelectorAll('[data-iz]').forEach((r) => { r.onclick = () => { st.sub = { k: 'icdeps', zone: r.dataset.iz, open: null }; render(); $('pgBody').scrollTop = 0; }; });
       if ($('pgVVrow')) $('pgVVrow').onclick = () => { openTest('lvauto', 'L'); st.test.vv = { name: String(cur('lvPacePolarity') || 'D1–M2').replace('-', '–'), solo: true }; st.test.phase = 'run'; startTest(); };
-      $('pgEnd').onclick = endSession; $('pgRep').onclick = () => { report(); };
     }
     // ----- diagnostics: pacing, rate histograms, trends -----
     // the trends from implant to the last visit, on a real time axis (the author, 2026-12-16): a clinic case gives the

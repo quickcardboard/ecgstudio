@@ -5975,6 +5975,30 @@ is hidden, and then the discriminators.
 - disccheck 7/7, icdcheck 10/10, devicecheck 16/16.
 - Browser: a sudden sinus rate of 180/min was withheld, with no errors and no overflow (desktop and iPhone 13).
 
+## claude/pacemaker round 57: Summary layout, End session in the tab bar, one VHR episode for a hovering rate (2026-12-18)
+
+The author's notes on round 56:
+- **The Therapies box:** not needed; removed from the Summary. Every attempt stays saved in its episode: failed ATP and shocks as plain chips, the successful one green and ticked, aborted charges dimmed. The report keeps the ATP and shock totals.
+- **Device information on top:** the ICD's Summary is again device, then tachy episodes, then leads. The charge time sits beside the battery ("10.5 y  charge 7.6 s"), and the AF burden slot is kept as before.
+- **End session:** a small button at the right of the tab bar (Summary, Diagnostics, Parameters), for every device. It opens a sheet with "Export report and end", "End session" and "Cancel". Changes not yet programmed still ask first (`endSession`). The Export report / End session row at the foot of the Summary is gone.
+- **"A continuous AF at 180 recorded a few VHR events; I expected a single episode, withheld by the SVT discriminators."** Measured on the app's heart (60 s each):
+
+  | AF setting | Mean ventricular rate | Intervals faster than 160/min | Longest run (detection needs 30) |
+  |---|---|---|---|
+  | 150 | 144/min | 58% | 7 |
+  | 180 | 160/min | 66% | 13 |
+  | 210 | 169/min | 75% | 22 |
+
+  - So the AF never met VT detection: the counter restarts at each interval slower than the zone, as in real ICDs. No ICD episode was stored, and the discriminators never ran; that part was correct.
+  - The VHR log split the run because its 8-beat mean kept dipping under 160/min.
+  - Fix (programmer `episodes`): a high-rate episode (VHR or AHR) ends only after 8 beats in a row below the rate, timed from the first of them. A run starting within 20 s of the last one's end continues it. The same AF is now one VHR episode (45 s in the browser: 1, before: 3).
+  - The ICD's VHR row is named "High ventricular rate (VHR)", and the note reads "Tap a row".
+  - Also seen: the simulator's AF ventricular-rate setting runs about 20/min under its number at fast settings (180 gives a mean of 160). Not changed here.
+
+**Checks**
+- devicecheck 16/16, icdcheck 10/10.
+- Browser (desktop 1440×900, iPhone 13): AF set to 180 for 45 s gave one VHR episode; the End session sheet works; no overflow, no errors.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
