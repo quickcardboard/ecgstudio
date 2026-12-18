@@ -67,6 +67,12 @@
     modeOld: 'Mode left over from an earlier problem',
     pms: 'Pacemaker syndrome',
     battLow: 'Battery nearing replacement',
+    inapp: 'Inappropriate shock (the rhythm was not ventricular)',
+    discOff: 'SVT discriminators turned off',
+    vtSlow: 'VT zone set below the patient\'s own fast rates',
+    afFast: 'Atrial fibrillation with a fast ventricular response',
+    sinusTachy: 'Sinus tachycardia on exertion',
+    rxOk: 'Appropriate therapy for ventricular tachycardia',
   };
   const STEPS = {
     fu12: 'Routine follow-up in 12 months',
@@ -85,6 +91,9 @@
     referVT: 'Tell the cardiologist about the VT (LV function, ICD)',
     upgrade: 'Refer for an upgrade to a dual chamber pacemaker',
     referCard: 'Refer to the cardiologist (rhythm, medication or ablation)',
+    rateMeds: 'Discuss rate-control medication with the cardiologist',
+    referIcd: 'Refer urgently for a new defibrillator lead',
+    reassure: 'Explain the shocks to the patient and reassure',
   };
 
   // ------------------------------------------------------------------ the cases (level 1). make(r): one variation.
@@ -133,6 +142,11 @@
     if (o.noiseA) { const base = step(r, 0, 3, 1); for (let i = 0; i < o.noiseA.n; i++) { const ms = r() < 0.5; eps.push({ type: ms ? 'ms' : 'ahr', ago: step(r, 1, Math.max(2, o.days - 1), 1), len: ms ? step(r, 6, 60, 1) * 1000 : step(r, 1, 3, 1) * 1000, max: step(r, 340, 520, 10), clip: { kind: 'afx', base } }); } }
     // (o.ffr: { n }: far-field R waves counted as P waves on exertion: false mode switch episodes, at twice the sinus rate)
     if (o.ffr) { const base = step(r, 0, 3, 1); for (let i = 0; i < o.ffr.n; i++) eps.push({ type: 'ms', ago: step(r, 1, Math.max(2, o.days - 1), 1), len: step(r, 20, 600, 10) * 1000, max: step(r, 180, 236, 2), clip: { kind: 'ffr', base } }); }
+    // (the ICD episodes the device stored, claude/pacemaker round 61: o.icdEps = { kind, n, base }, a recording of
+    // tools/clinic_icd.js (src/clinic_icd.json) per episode; the programmer shows them with their EGMs)
+    const icdEps = [];
+    if (o.icdEps) for (let i = 0; i < o.icdEps.n; i++) icdEps.push({ ago: step(r, 1, Math.max(2, o.days - 1), 1), kind: o.icdEps.kind, i: (o.icdEps.base || 0) + i });
+    icdEps.sort((a, b) => b.ago - a.ago);
     eps.sort((a, b) => b.ago - a.ago);
     const afMs = eps.filter((e) => e.af).reduce((a, e) => a + e.len, 0), burden = o.af && o.af.perm ? 1 : Math.min(0.5, afMs / (o.days * DAY));
     const add = (h, x, w) => { h[HBIN(x)] += w; };
@@ -152,7 +166,7 @@
     if (o.at) { for (const ch of ['A', 'V']) for (const q of ['p', 's']) H[ch][q] = H[ch][q].map((v) => v * (1 - o.at.frac)); add(H.A.s, o.at.rate, o.at.frac * o.at.rate); add(H.V.p, o.at.upper, o.at.frac * o.at.upper); }
     for (const ch of ['A', 'V']) { const n = H[ch].p.concat(H[ch].s).reduce((a, b) => a + b, 0); for (const q of ['p', 's']) H[ch][q] = H[ch][q].map((v) => Math.round(v / n * 1000) / 10); }
     const pc = (ch) => Math.round(H[ch].p.reduce((a, b) => a + b, 0) * 10) / 10;
-    return { days: o.days, pct: { A: pc('A'), V: pc('V') }, hist: H, burden: Math.round(burden * 1000) / 10, eps };
+    return { days: o.days, pct: { A: pc('A'), V: pc('V') }, hist: H, burden: Math.round(burden * 1000) / 10, eps, icdEps };
   }
   // (variety, the author 2026-12-18: the reasons for a pacemaker in an AV block case; conducts: some P waves still conduct,
   // so the patient is never pacing dependent)
@@ -1063,6 +1077,105 @@
         };
       },
     },
+    // ---------------- ICD: inappropriate shocks (claude/pacemaker round 61, the author: batch 2) ----------------
+    // A single chamber ICD that treated something that was not ventricular tachycardia. The learner reads the stored
+    // episodes and their EGMs, finds why the device was fooled, and programs the fix; the episodes themselves were
+    // recorded from the real device (tools/clinic_icd.js).
+    // (icdSet: an ICD's programming for a case: the nominal settings with the case's mistake in them)
+    {
+      id: 'icdAf', level: 1, name: 'ICD: shocked for atrial fibrillation',
+      make(r) {
+        const months = step(r, 12, 60, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 800, 10), n = step(r, 1, 3, 1);
+        const diag = diagFor(r, { days: step(r, 60, 200, 1), sinus: [55, 130], lower: 40, aPaced: 0, vPaced: step(r, 0.01, 0.05, 0.01), icdEps: { kind: 'af-shock', n, base: step(r, 0, 2, 1) } });
+        return {
+          type: 'icd', leads: { V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
+          patient: { indication: 'Dilated cardiomyopathy, ejection fraction 28%: ICD for primary prevention', months, reason: `A shock out of hospital${n > 1 ? ', and others before it' : ''}. Awake each time, with a racing, irregular heartbeat beforehand. Frightened of the next one.` },
+          heart: { rhythm: 'af', esc: { j: 40, v: 30 } },
+          set: { mode: 'VVI', lowerRate: 40, vOutput: { volts: outV, pw: 0.4 }, battery: bat.set,
+            icd: { disc: { onset: { on: false, v: 75 }, stab: { on: false, v: 40 }, av: { on: true }, morph: { on: false, v: 70 }, timeout: { on: false, v: 3 } } },
+            leadProps: { ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { V: thrV }, imp: { V: impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['inapp', 'discOff', 'afFast'], neutral: ['normal'] }, steps: { ok: ['rateMeds'], neutral: ['referCard', 'fu3', 'remote', 'reassure', 'anticoag'] },
+          truth: `${n} episode${n > 1 ? 's, each' : ''} in the VT zones, treated with ATP and then a shock: the stored EGMs show an irregular, fast ventricular rhythm whose beats look exactly like the patient's own (the same RV signal), with no sudden onset — atrial fibrillation conducting fast, not ventricular tachycardia. The SVT discriminators were all turned off, so the device judged on rate alone. The leads and the shock coil are normal. The fix is to turn the discriminators back on (morphology above all) and to treat the AF itself: rate control, and anticoagulation with the cardiologist.`,
+          goal: (f) => {
+            const d = (f.icd && f.icd.disc) || {};
+            if (f.icd && f.icd.tachy === 'off') return { ok: false, harm: true, why: 'Therapy off leaves this patient without protection from the ventricular tachycardia the ICD was implanted for.' };
+            if (!d.morph || !d.morph.on) return { ok: false, why: 'The morphology discriminator is still off: the next fast AF will be treated in the same way.' };
+            return { ok: true, why: 'Morphology discrimination on: a fast rhythm whose beats look like the patient\'s own is no longer treated.' };
+          },
+        };
+      },
+    },
+    {
+      id: 'icdSinus', level: 1, name: 'ICD: shocked for sinus tachycardia',
+      make(r) {
+        const months = step(r, 10, 48, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 800, 10), n = step(r, 1, 2, 1);
+        const base = step(r, 0, 2, 1), zone1 = [140, 145, 140][base % 3];
+        const diag = diagFor(r, { days: step(r, 60, 240, 1), sinus: [58, 150], lower: 40, aPaced: 0, vPaced: 0.01, icdEps: { kind: 'st-shock', n, base } });
+        return {
+          type: 'icd', leads: { V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
+          patient: { indication: 'Hypertrophic cardiomyopathy with a family history of sudden death: ICD for primary prevention', months, reason: 'Shocked while running up the stairs, fully awake. Has stopped exercising since.' },
+          heart: { rate: step(r, 70, 84, 2), esc: { j: 42, v: 30 } },
+          set: { mode: 'VVI', lowerRate: 40, vOutput: { volts: outV, pw: 0.4 }, battery: bat.set,
+            icd: { zones: [{ from: zone1 }, {}, {}], disc: { onset: { on: false, v: 75 }, stab: { on: false, v: 40 }, av: { on: true }, morph: { on: false, v: 70 }, timeout: { on: false, v: 3 } } },
+            leadProps: { ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { V: thrV }, imp: { V: impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['inapp', 'vtSlow', 'sinusTachy'], neutral: ['discOff', 'normal'] }, steps: { ok: ['reassure'], neutral: ['fu3', 'remote', 'referCard', 'holter'] },
+          truth: `The slowest VT zone was set at ${zone1}/min, inside the rates this patient reaches walking upstairs. The stored EGMs show a regular rhythm that sped up gradually, with beats shaped exactly like the patient's own: sinus tachycardia, treated with ATP and then a shock. The rate histogram shows the same rates reached often. The leads are normal. The fix is to move the first VT zone above the patient's own fast rates (about 170–180/min) and to turn the discriminators on.`,
+          goal: (f) => {
+            const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
+            if (f.icd && f.icd.tachy === 'off') return { ok: false, harm: true, why: 'Therapy off leaves this patient unprotected.' };
+            if (!z1 || z1 < 170) return { ok: false, why: `The first VT zone is still ${z1 || zone1}/min: the patient's own sinus tachycardia reaches that on exertion and will be treated again.` };
+            return { ok: true, why: `The first VT zone at ${z1}/min is above the patient's own fast rates.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'icdFx', level: 1, name: 'ICD: shocked by lead noise',
+      make(r) {
+        const months = step(r, 24, 72, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), n = step(r, 2, 4, 1);
+        const impV = step(r, 1800, 3200, 50), last = step(r, 520, 700, 10);   // a fractured conductor: the pacing impedance has jumped
+        const diag = diagFor(r, { days: step(r, 30, 120, 1), sinus: [55, 105], lower: 40, aPaced: 0, vPaced: 0.02, icdEps: { kind: 'fx-shock', n, base: step(r, 0, 2, 1) } });
+        return {
+          type: 'icd', leads: { V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
+          patient: { indication: 'Ventricular fibrillation arrest, ICD for secondary prevention', months, reason: 'Shocks in one evening, sitting still and feeling well, with a whining noise from the device in between. Terrified.' },
+          heart: { rate: step(r, 64, 80, 2), esc: { j: 42, v: 30 } },
+          set: { mode: 'VVI', lowerRate: 40, vOutput: { volts: outV, pw: 0.4 }, battery: bat.set,
+            leadProps: { ventricle: { threshold: thrV, impedance: impV, ringFx: { imp: impV, every: step(r, 24000, 40000, 1000), len: step(r, 800, 1200, 100) } } },
+            history: { batt: bat.last, thr: { V: thrV }, imp: { V: last }, diag } },
+          findings: { ok: ['inapp', 'fracture'], neutral: [] }, steps: { ok: ['referIcd'], neutral: ['cxr', 'remote', 'reassure'] },
+          truth: `${n} episodes in the VF zone, some shocked and some where the charge was aborted, all with the patient at rest. The stored EGMs show bursts of spiky, make-break noise on the RV channel with intervals far shorter than any heart can beat (under 150 ms), and the patient's own beats still marching through underneath: the lead is sensing its own fracture, not a rhythm. The pacing impedance has risen from ${last} Ω to about ${impV} Ω, which confirms it. Nothing is wrong with the heart. The lead must be replaced; until then, turning tachy therapy off stops more shocks (the patient should not be left alone and unmonitored).`,
+          goal: (f) => {
+            if (!f.icd || f.icd.tachy === 'on') return { ok: false, why: 'Tachy therapy is still on: the broken lead will shock the patient again before it is replaced.' };
+            return { ok: true, why: `Therapy ${f.icd.tachy === 'monitor' ? 'set to monitor only' : 'off'} until the lead is replaced: no more shocks from the noise.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'icdMyo', level: 1, name: 'ICD: shocked by muscle noise',
+      make(r) {
+        const months = step(r, 8, 40, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 760, 10), n = step(r, 1, 2, 1);
+        const diag = diagFor(r, { days: step(r, 40, 180, 1), sinus: [55, 110], lower: 40, aPaced: 0, vPaced: 0.02, icdEps: { kind: 'myo-shock', n, base: step(r, 0, 2, 1) } });
+        return {
+          type: 'icd', leads: { V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
+          patient: { indication: 'Ischaemic cardiomyopathy, ejection fraction 25%: ICD for primary prevention', months, reason: 'A shock while lifting boxes at work, wide awake. It happened once before while doing press-ups.' },
+          heart: { rate: step(r, 62, 78, 2), esc: { j: 42, v: 30 } },
+          set: { mode: 'VVI', lowerRate: 40, vOutput: { volts: outV, pw: 0.4 }, vPolarity: 'unipolar', battery: bat.set,
+            leadProps: { ventricle: { threshold: thrV, impedance: impV, myo: { mv: step(r, 6, 8, 1), every: step(r, 30000, 45000, 1000), len: step(r, 4500, 5500, 500) } } },
+            history: { batt: bat.last, thr: { V: thrV }, imp: { V: impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['inapp', 'myo'], neutral: ['normal'] }, steps: { ok: ['reassure'], neutral: ['fu3', 'remote', 'referCard'] },
+          truth: `${n} episode${n > 1 ? 's' : ''} in the VF zone with a shock, both while the patient was using the arms. The stored EGMs show continuous low, ragged noise on the RV channel, with the patient's own beats visible through it — pectoral myopotentials, picked up because RV sensing is programmed unipolar (the lead itself is normal: impedance ${impV} Ω, threshold ${thrV.toFixed(2)} V). Asking the patient to press the palms together reproduces it on the live EGM. The fix is bipolar RV sensing, then provoke again to confirm the noise is gone.`,
+          goal: (f) => {
+            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy off leaves a patient who needs the ICD unprotected: the noise, not the device, was the problem.' };
+            return String(f.vPolarity).toLowerCase() === 'bipolar'
+              ? { ok: true, why: 'RV sensing bipolar: the pectoral muscle is no longer in the sensing circuit.' }
+              : { ok: false, why: 'RV sensing is still unipolar: the next time the patient uses the arms, the noise will be counted as VF again.' };
+          },
+        };
+      },
+    },
   ];
   // (a CRT-P patient: o.site (the LV lead's vein), o.out (LV output), o.thr (LV threshold at D1), o.vec (the programmed vector))
   function crtSpec(r, months, o) {
@@ -1539,7 +1652,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const H = spec.set.history, D = H && H.diag; if (!D || D.eps.length || spec.heart.rhythm || spec.noIncidental) return;
     const r = rng(seed ^ 0x2b2b); r(); if (r() >= 0.5) return;
     const b = spec.heart.blocks || {}, chb = b.AVN === 'complete' || b.HIS === 'complete' || b.HIS === 'mobitz2' || b.AVN === 'two-to-one';
-    const ctx = spec.type === 'single' ? 'vvi' : spec.type === 'crtp' ? 'crt' : chb ? 'chb' : 'av';
+    const ctx = spec.type === 'single' || spec.type === 'icd' ? 'vvi' : spec.type === 'crtp' ? 'crt' : chb ? 'chb' : 'av';
     const m = baseMode(spec.set.mode || 'DDD'), msOn = (m === 'DDD' || m === 'VDD' || m === 'AAI-DDD') && spec.set.modeSwitch !== false;
     const kinds = [...new Set([pick(r, BENIGN[ctx]), ...(r() < 0.35 ? [pick(r, BENIGN[ctx])] : [])])], said = [];
     for (const kind of kinds) {
@@ -1588,7 +1701,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     { const r3 = rng(seed ^ 0x7171); r3();
       if (spec.pmSyn === undefined) spec.pmSyn = spec.heart.rhythm !== 'af' && r3() < 0.35;
       if (spec.slowSens === undefined) spec.slowSens = spec.type === 'crtp' || r3() < (age >= 80 ? 0.45 : 0.25); }
-    spec.patient = { ...spec.patient, age, sex, device: spec.type === 'crtp' ? 'CRT pacemaker (CRT-P)' : spec.type === 'single' ? 'Single chamber pacemaker (RV lead)' : 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };
+    spec.patient = { ...spec.patient, age, sex, device: spec.type === 'crtp' ? 'CRT pacemaker (CRT-P)' : spec.type === 'icd' ? 'Single chamber ICD (RV defibrillation lead)' : spec.type === 'single' ? 'Single chamber pacemaker (RV lead)' : 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };
     // the answers offered: the right ones, the case's neutral ones, and a few others, mixed
     const offer = (key, POOL) => shuffle(r, [...new Set([...key.ok, ...(key.neutral || []), ...shuffle(r, Object.keys(POOL).filter((x) => !key.ok.includes(x) && !(key.neutral || []).includes(x))).slice(0, 3)])]);
     V = { case: c, spec, seed, dev: !!pickId, opts: { findings: offer(spec.findings, FINDINGS), steps: offer(spec.steps, STEPS) }, picks: { findings: [], steps: [] }, res: null };

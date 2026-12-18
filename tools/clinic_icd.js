@@ -1,0 +1,104 @@
+// The Device clinic's stored ICD episodes (claude/pacemaker round 61): a real ICD keeps, for every tachycardia it detected
+// since the last visit, the episode (zone, cycle length, the therapies it gave, how it ended) and the EGMs around the
+// detection and each therapy. They are recorded here, by running the real ICD (src/device.js) on the app's heart, and
+// shipped as src/clinic_icd.json; the clinic's cases name a kind and the programmer shows what the device stored.
+//   node tools/clinic_icd.js [kinds]        (~1 min a run)
+// Each window: 6 s at 1 kHz (the atrial and RV EGMs as the programmer shows them, and lead II, in µV, base64 Int16) with
+// the device's markers, the event (detection, a therapy) at 2 s or, for a shock, 3 s in. Lead II is kept at 250 Hz ('II4',
+// a quarter of the samples; the programmer interpolates it back).
+// The kinds are the clinic's inappropriate-shock cases (batch 2, the author 2026-12-18): each is a rhythm that is not VT,
+// treated by a device programmed in a way that lets it through.
+//   af-shock    atrial fibrillation with a fast ventricular response, morphology off: ATP, then a shock
+//   st-shock    sinus tachycardia on exertion with VT-1 set too slow: treated
+//   fx-shock    an RV lead conductor fracture: make-break noise counted as a very fast rhythm, a shock out of the blue
+//   tw-shock    T-wave oversensing at rest (a small R wave): every beat counted twice, a shock at a normal heart rate
+//   myo-shock   myopotentials on the RV lead (pressing the arms): noise counted as VF, a shock
+// and the appropriate ones they are told apart from:
+//   vt-atp      monomorphic VT ended by the first burst
+//   vf-shock    VF, charge, one shock
+const fs = require('fs'), path = require('path'), R = path.resolve(__dirname, '..') + '/';
+const LH = require(R + 'src/engine.js'), Device = require(R + 'src/device.js');
+const ho = LH.hypertrophyOptions({}); const A = new LH.Anatomy(JSON.parse(fs.readFileSync(R + 'src/anatomy.json')), ho.anatomy);
+const M = new LH.Model(A, ho.params), II = LH.LEADS.indexOf('II');
+const exitCell = (key) => { const S0 = new LH.Sim(M, { seed: 1 }); return S0.vtExitCell(key); };
+// off: the discriminators a case has turned off; a zone override replaces that zone's keys
+const RUNS = [
+  { kind: 'af-shock', seed: 45, rate: 72, af: 193, slowAt: 95000, off: ['morph', 'onset', 'stab'], ms: 110000 },
+  { kind: 'af-shock', seed: 9, rate: 66, af: 190, slowAt: 95000, off: ['morph', 'onset', 'stab'], ms: 110000 },
+  { kind: 'af-shock', seed: 21, rate: 74, af: 192, slowAt: 95000, off: ['morph', 'onset', 'stab'], ms: 110000 },
+  { kind: 'st-shock', seed: 5, rate: 150, zone0: { from: 140 }, off: ['morph', 'onset', 'stab'], slowAt: 72000, ms: 115000 },
+  { kind: 'st-shock', seed: 13, rate: 158, zone0: { from: 145 }, off: ['morph', 'onset', 'stab'], slowAt: 72000, ms: 115000 },
+  { kind: 'st-shock', seed: 27, rate: 146, zone0: { from: 140 }, off: ['morph', 'onset', 'stab'], slowAt: 72000, ms: 115000 },
+  { kind: 'fx-shock', seed: 7, rate: 72, ringFx: { mv: 9, every: 2600, len: 900 }, quietAt: 25000, ms: 60000 },
+  { kind: 'fx-shock', seed: 15, rate: 66, ringFx: { mv: 8, every: 2400, len: 1100 }, quietAt: 25000, ms: 60000 },
+  { kind: 'fx-shock', seed: 29, rate: 78, ringFx: { mv: 10, every: 2800, len: 800 }, quietAt: 25000, ms: 60000 },
+  { kind: 'myo-shock', seed: 11, rate: 70, myo: { mv: 7, every: 12000, len: 5000 }, uni: true, quietAt: 28000, ms: 60000 },
+  { kind: 'myo-shock', seed: 19, rate: 64, myo: { mv: 6, every: 11000, len: 5500 }, uni: true, quietAt: 28000, ms: 60000 },
+  { kind: 'myo-shock', seed: 33, rate: 76, myo: { mv: 8, every: 13000, len: 4500 }, uni: true, quietAt: 28000, ms: 60000 },
+  { kind: 'vt-atp', seed: 3, rate: 70, vt: { cl: 360, erpO: 0.9, win: 0.14, pEnd: 1 }, ms: 40000 },
+  { kind: 'vt-atp', seed: 13, rate: 66, vt: { cl: 345, erpO: 0.9, win: 0.14, pEnd: 1 }, exit: 'infbasal', ms: 40000 },
+  { kind: 'vt-atp', seed: 25, rate: 74, vt: { cl: 350, erpO: 0.9, win: 0.14, pEnd: 1 }, exit: 'apical', ms: 40000 },
+  { kind: 'vf-shock', seed: 5, rate: 70, vf: true, dft: 10, ms: 35000 },
+  { kind: 'vf-shock', seed: 17, rate: 64, vf: true, dft: 15, ms: 35000 },
+  { kind: 'vf-shock', seed: 23, rate: 76, vf: true, dft: 12, ms: 35000 },
+];
+const b64 = (a) => Buffer.from(new Int16Array(Array.from(a, (x) => Math.max(-32000, Math.min(32000, Math.round(x * 1000))))).buffer).toString('base64');
+const ONLY = process.argv[2] ? process.argv[2].split(',') : null;
+const out = ONLY && fs.existsSync(R + 'src/clinic_icd.json') ? JSON.parse(fs.readFileSync(R + 'src/clinic_icd.json')) : {};
+if (ONLY) for (const k of ONLY) delete out[k];
+for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
+  const S = new LH.Sim(M, { seed: run.seed }); S.setRate(run.rate); S.run(1500);
+  if (run.dft) S.dftJ = run.dft;
+  const icd = { disc: JSON.parse(JSON.stringify(Device.ICD_NOMINAL.disc)) };   // (the device merges icd shallowly: send the whole disc)
+  for (const k of run.off || []) icd.disc[k].on = false;
+  if (run.zone0) icd.zones = Device.ICD_NOMINAL.zones.map((z, i) => Object.assign(JSON.parse(JSON.stringify(z)), i === 0 ? run.zone0 : {}));
+  const leadProps = { ventricle: { ...(run.ringFx ? { ringFx: run.ringFx } : {}), ...(run.myo ? { myo: run.myo } : {}) } };
+  const dev = new Device(S, { mode: 'VVI', lowerRate: 40, icd, ...(run.uni ? { vPolarity: 'unipolar' } : {}), leadProps });
+  S.device = dev; S.run(2500);
+  const t0 = S.t, n = run.ms, rec = { A: new Float32Array(n), V: new Float32Array(n), II: new Float32Array(n) };
+  let i = 0;
+  S.onSample((t, v) => { if (i < n && t >= t0) { rec.A[i] = dev.egm.A.shown; rec.V[i] = dev.egm.V.shown; rec.II[i] = v[II]; i++; } });
+  S.run(3000);
+  if (run.af) { S.startArrhythmia('af'); S.setVentricularResponse(run.af); }
+  if (run.vt) S.startArrhythmia('vt', { circuit: true, cell: exitCell(run.exit || 'lateral'), ...run.vt });
+  if (run.vf) S.startArrhythmia('vf');
+  // (quietAt: the noise stops (the arm is put down, the conductor settles), so the device closes the episode: a stored
+  // episode is one that has ended)
+  while (S.t < t0 + n) {
+    S.step();
+    const el = Math.round(S.t - t0);
+    if (run.slowAt && el === run.slowAt) { if (run.af) S.setVentricularResponse(95); else S.setRate(95); }
+    if (run.quietAt && el === run.quietAt) { dev.leads.ventricle.ringFx = null; dev.leads.ventricle.myo = null; }
+  }
+  const ep = dev.icdEpisodes[0];
+  if (!ep) { console.log(run.kind, run.seed, '— nothing detected, skipped'); continue; }
+  const mk = dev.markers.filter((m) => m.t >= t0 && m.t < t0 + n).map((m) => (m.lab ? [Math.round(m.t - t0), m.code, m.lab] : [Math.round(m.t - t0), m.code]));
+  const cut = (at, label, lead) => {
+    const a = Math.max(0, Math.min(n - 6000, Math.round(at - t0) - lead)), b = a + 6000;
+    return { label, at: lead, A: b64(rec.A.slice(a, b)), V: b64(rec.V.slice(a, b)), II4: b64(rec.II.slice(a, b).filter((x, k) => k % 4 === 0)), m: mk.filter((m) => m[0] >= a && m[0] < b).map((m) => [m[0] - a, m[1], m[2]].filter((x) => x !== undefined)) };
+  };
+  const wins = [cut(ep.t0, ep.svt ? 'SVT: therapy withheld' : (ep.zone === 'VF' ? 'VF' : 'VT') + ' detected', 4000)];
+  for (const r of ep.rx) {
+    if (r.k === 'atp') wins.push(cut(r.t, `${r.type}${r.charging ? ' while charging' : ` · sequence ${r.seq}`}`, 1500));
+    else if (r.delivered) wins.push(cut(r.at, `Shock ${r.j} J`, 3000));
+    else if (r.aborted) wins.push(cut(r.t + r.chargeMs, 'Charge aborted', 3000));
+  }
+  // (the page carries these strips: at most four windows an episode, the detection, the first ATP sequence and the last
+  // two therapies (the shock, and an aborted charge beside it); a long run of ATP sequences would add megabytes)
+  if (wins.length > 4) {
+    const keep = [0], atp = wins.findIndex((x, i) => i > 0 && !/^Shock|^Charge/.test(x.label));
+    if (atp > 0) keep.push(atp);
+    for (let i = Math.max(1, wins.length - 2); i < wins.length; i++) if (!keep.includes(i)) keep.push(i);
+    const k4 = keep.sort((a, b) => a - b).slice(0, 4).map((i) => wins[i]);
+    wins.length = 0; wins.push(...k4);
+  }
+  // the episode as the device stored it, with its times relative to its own start (the clinic gives it a date)
+  const E = JSON.parse(JSON.stringify(ep)), shift = (x) => (typeof x === 'number' ? Math.round(x - ep.t0) : x);
+  E.dur = Math.round((ep.end || S.t) - ep.t0); E.td = shift(E.td); E.end = shift(E.end);
+  for (const r of E.rx) { r.t = shift(r.t); if (r.at !== undefined) r.at = shift(r.at); }
+  E.t0 = 0;
+  (out[run.kind] = out[run.kind] || []).push({ ep: E, wins });
+  console.log(`${run.kind} seed ${run.seed}: ${E.zone} cl ${E.cl} ms, ${E.rx.map((r) => (r.k === 'atp' ? r.type : `${r.j} J${r.delivered ? '' : ' aborted'}`)).join(', ') || 'no therapy'} → ${E.result}, ${wins.length} EGM windows`);
+}
+fs.writeFileSync(R + 'src/clinic_icd.json', JSON.stringify(out));
+console.log('kinds:', Object.keys(out).map((k) => `${k} ${out[k].length}`).join(', '));

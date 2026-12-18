@@ -6070,6 +6070,38 @@ model in training").
 S-ICD dropped from the device list (the author, 2026-12-18): its card is gone from the Devices tab and the plan; the
 torso computation it needed is no longer planned.
 
+## claude/pacemaker round 61
+
+ICD clinic cases, batch 2: inappropriate shocks (the author: "start with batch 2").
+
+**Stored ICD episodes.** A real ICD keeps, for every tachycardia since the last visit, the episode and the EGMs around the
+detection and each therapy. `tools/clinic_icd.js` records them by running the real ICD (`src/device.js`) on the app's heart
+and writes `src/clinic_icd.json` (shipped in the page as `#clinic-icd`, `/*__ICDEPS__*/`): at most four 6 s windows an
+episode (detection, the first ATP sequence, the last two therapies), the EGMs at 1 kHz and lead II at 250 Hz, with the
+device's markers. Six kinds: `af-shock`, `st-shock`, `fx-shock`, `myo-shock` (the inappropriate ones) and `vt-atp`,
+`vf-shock` (appropriate, for batches 1 and 3). A clinic case asks for them with `diagFor(r, { icdEps: { kind, n, base } })`;
+the programmer (`icdStored`, `icdPastClips`, `icdAll`) shows them beside today's own, dated, with their EGMs.
+
+**The four cases** (single chamber ICD, `type: 'icd'`):
+- `icdAf` — AF with a fast ventricular response, every discriminator off: ATP then a shock. Fix: morphology back on.
+- `icdSinus` — the first VT zone at 140–145/min, inside the patient's exertional sinus rates: ATP then shocks on the
+  stairs. Fix: the zone above 170/min.
+- `icdFx` — an RV conductor fracture: make-break noise at intervals no heart can reach, pacing impedance up from ~600 Ω to
+  2–3 kΩ. Fix: therapy off (or monitor) and an urgent lead replacement.
+- `icdMyo` — pectoral myopotentials on unipolar RV sensing, shocked while lifting; the arm provocation reproduces it. Fix:
+  bipolar RV sensing (therapy must stay on).
+New findings (`inapp`, `discOff`, `vtSlow`, `afFast`, `sinusTachy`, `rxOk`) and steps (`rateMeds`, `referIcd`, `reassure`).
+
+Also: `icdCfg` in `src/app.js` merges a case's partial ICD settings into the nominal ones (zones by position, the
+discriminators key by key), the clinic knows the `icd` type (patient card, incidental episodes), and the ICD cases skip the
+atrial threshold.
+
+**Not built:** T-wave oversensing. The device's auto-adjusting threshold never falls below the T wave in this model (tried
+with a small R wave, a lower sensitivity floor and hyperkalaemia's tall T), so that case needs a device change first.
+
+Checks: devicecheck 16/16, icdcheck 10/10, disccheck 8/8, parse check clean; a full visit of each case played through in
+Chromium (stored episodes, EGMs, findings, grading).
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

@@ -778,7 +778,18 @@
   // the device in the simulation (nominal settings; src/device.js steps with the engine)
   // (CRT-P: DDD with short AV delays, so the paced beat comes before the patient's own conduction)
   // (ICD: VVI 40 and the ICD's zones and therapies, src/device.js ICD_NOMINAL)
-  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' ? { sav: 100, pav: 130 } : {}), ...(d.type === 'icd' ? { lowerRate: 40, icd: JSON.parse(JSON.stringify(window.ECGDevice.ICD_NOMINAL)) } : {}), ...(d.set || {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
+  // (an ICD: the nominal settings with a case's own merged into them, zones by position; d.set.icd is usually partial,
+  // e.g. only the discriminators a Device clinic case turned off: claude/pacemaker round 61)
+  function icdCfg(set) {
+    const I = JSON.parse(JSON.stringify(window.ECGDevice.ICD_NOMINAL)); if (!set) return I;
+    for (const k of Object.keys(set)) {
+      if (k === 'zones') set.zones.forEach((z, i) => { if (z && I.zones[i]) Object.assign(I.zones[i], z); });
+      else if (k === 'disc') for (const q of Object.keys(set.disc)) I.disc[q] = { ...I.disc[q], ...set.disc[q] };
+      else I[k] = set[k];
+    }
+    return I;
+  }
+  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' ? { sav: 100, pav: 130 } : {}), ...(d.type === 'icd' ? { lowerRate: 40 } : {}), ...(d.set || {}), ...(d.type === 'icd' ? { icd: icdCfg(d.set && d.set.icd) } : {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
   // the programmer's Program button: the settings kept with the device (a lead moved or the simulation restarted keeps them)
   function programDevice(changes) {
     if (!changes || !Object.keys(changes).length) return;

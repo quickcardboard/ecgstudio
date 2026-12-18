@@ -279,6 +279,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 58: AF's ventricular rate meets its setting up to 180 (engine: steadier rate control, faster AV node at fast settings); a withheld rhythm re-checked every beat (the time-out works for AF). VT shape: one fixed exit site in the simulator (a choice of sites proposed).
 - Round 59: VT exit sites (eight named sites, a menu in the simulator, random in Training) and scar-related VT (a stimulus on the T wave after a healed infarct starts VT from the scar's border).
 - Round 60: S-ICD dropped from the device list (the author); next: ICD, dual-chamber ICD and CRT-D clinic cases (brainstorm).
+- Round 61: the ICD clinic's stored episodes (tools/clinic_icd.js, src/clinic_icd.json) and batch 2, the four inappropriate-shock cases (AF, sinus tachycardia, lead fracture, myopotentials). Next: batch 1 (appropriate therapy) and batch 3 (dual chamber ICD and CRT-D, including VT zones set too high with no therapy delivered).
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.
