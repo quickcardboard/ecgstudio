@@ -39,6 +39,29 @@
     // (lvPacePolarity: the quadripolar LV lead's pacing vector, cathode-anode: D1 (the tip), M2, M3, P4 up the vein, RV the RV
     // lead's ring; the cathode paces, at its own site: LV_POLES)
   };
+  // ICD (claude/pacemaker round 52; the author's defaults 2026-12-18, docs/PACEMAKER_PLAN.md "ICD programmer"): a device
+  // whose settings have icd (a copy of ICD_NOMINAL, changed per key) detects ventricular tachycardia in three zones and
+  // treats it. tachy: 'on' (therapies), 'monitor' (detects and stores only), 'off'. Each zone: from (/min), mode ('on',
+  // 'monitor', 'off'), detection (VT zones: nid consecutive intervals faster than the lowest active zone, the zone by the mean of
+  // the last 4; after a therapy rnid; VF: x of the last y intervals), and therapies in order: ATP (type Burst, Ramp or
+  // Scan; pulses; cl: the first interval, % of the VT cycle; dec: ms less per pulse (Ramp) or per sequence (Scan); seq:
+  // sequences; min: the shortest interval) and shocks (j, J). VF: atpCharging, one burst while charging when the cycle is
+  // 240 ms or longer. sensFloor: the sensitivity (mV) the auto-adjusting threshold decays to; atpOutput: the ATP pulses
+  const ICD_NOMINAL = {
+    tachy: 'on',
+    zones: [
+      { id: 'VT-1', from: 160, mode: 'on', nid: 30, rnid: 12, rx: [{ t: 'atp', type: 'Burst', pulses: 8, cl: 84, dec: 10, seq: 3, min: 220 }, { t: 'atp', type: 'Ramp', pulses: 8, cl: 81, dec: 10, seq: 2, min: 220 }, { t: 'shock', j: 30 }, { t: 'shock', j: 40 }, { t: 'shock', j: 40 }] },
+      { id: 'VT-2', from: 185, mode: 'on', nid: 24, rnid: 12, rx: [{ t: 'atp', type: 'Burst', pulses: 8, cl: 84, dec: 10, seq: 1, min: 200 }, { t: 'atp', type: 'Scan', pulses: 8, cl: 81, dec: 10, seq: 2, min: 200 }, { t: 'shock', j: 35 }, { t: 'shock', j: 40 }, { t: 'shock', j: 40 }] },
+      { id: 'VF', from: 220, mode: 'on', x: 18, y: 24, atpCharging: true, rx: [40, 40, 40, 40, 40, 40].map((j) => ({ t: 'shock', j })) },
+    ],
+    svtLimit: 200,
+    sensFloor: 0.3, atpOutput: { volts: 8, pw: 1.5 },
+  };
+  // (the ICD's own timing: the auto-adjusting threshold starts at autoStart × the last R wave's peak when blanking ends and
+  // decays with autoTau ms (after a pulse: from autoPaced mV); a shock's charge takes chargeBase + chargePerJ × J ms; at
+  // its end the tachycardia must still be there: at least 3 beats in the last confirmWin ms, all but one faster than the
+  // lowest zone + confirmMs; it is then delivered on the next sensed beat (syncMs at most); an episode ends after termN slow intervals)
+  const ICD = { autoStart: 0.5, autoTau: 400, autoPaced: 6, chargeBase: 1500, chargePerJ: 150, confirmWin: 1500, confirmMs: 60, syncMs: 2000, termN: 8, atpChargingMinCl: 240, atpChargingCl: 88 };
   // the implanted leads (set, not programmable): capture threshold at 0.4 ms, chronaxie (strength–duration), pacing impedance.
   // Typical values (the author: thresholds 0.5–1.0 V at 0.4 ms, 400–1000 Ω). The sensed P and R come from the EGM
   const LEADS = {
@@ -81,6 +104,8 @@
     constructor(sim, settings = {}) {
       this.S = sim; this.set = JSON.parse(JSON.stringify(NOMINAL)); this.leads = JSON.parse(JSON.stringify(LEADS));
       Object.assign(this.set, settings);
+      if (settings.icd) this.set.icd = Object.assign(JSON.parse(JSON.stringify(ICD_NOMINAL)), settings.icd);   // (an ICD: zones and therapies, ICD_NOMINAL)
+      this.icdEpisodes = [];
       // (a case's leads, the Device clinic: threshold, chronaxie, impedance per lead, set in place of the typical values)
       if (settings.leadProps) for (const k of Object.keys(settings.leadProps)) if (this.leads[k]) Object.assign(this.leads[k], settings.leadProps[k]);
       this.activity = 0; this.markers = []; this.counters = { AS: 0, AP: 0, VS: 0, VP: 0, AR: 0, VR: 0, PNS: 0 };
@@ -96,6 +121,7 @@
       this.aRefUntil = -1e9; this.aBlankUntil = -1e9; this.vRefUntil = -1e9; this.vBlankUntil = -1e9;
       this.aSenses = []; this.switched = false; // mode switch: recent atrial sensed intervals
       this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 };
+      this.icdS = { iv: [], ivT: [], lastV: null, cnt: 0, slow: 0, state: 'idle', ep: null, atp: null, charge: null, ptr: {} };
     }
     program(changes) {
       // (a mode sent again unchanged, e.g. a test's temporary program at each output step, keeps the timing: only a new
@@ -125,7 +151,7 @@
       const k = t - c.pulseAt; c.shown = c.d + (k === 1 ? c.art : k === 2 ? -0.25 * c.art : 0);
       if (c.pkUntil) {
         if (t <= c.pkUntil) c.pk = Math.max(c.pk, Math.abs(c.f));
-        else { const a = this.amps[ch]; a.push(c.pk); if (a.length > 8) a.shift(); c.pkUntil = 0; this.out.amp.push({ ch, v: c.pk, t }); }
+        else { const a = this.amps[ch]; a.push(c.pk); if (a.length > 8) a.shift(); c.pkUntil = 0; c.lastPk = c.pk; this.out.amp.push({ ch, v: c.pk, t }); }
       }
       return c;
     }
@@ -220,27 +246,30 @@
       if (lvl[cell] >= 2 || S.blocked[cell]) { const alive = z.find(([c]) => !(lvl[c] >= 2) && !S.blocked[c]); cell = alive ? alive[0] : null; }
       return { k, cell };
     }
-    captures(ch) {
-      const L = this.leadOf(ch), o = this.outputOf(ch), pol = this.pacePolarity(ch);
+    captures(ch, out) {
+      const L = this.leadOf(ch), o = out || this.outputOf(ch), pol = this.pacePolarity(ch);
       if (L.ringFx && pol !== 'unipolar' && hn(this.S.t * 0.917) > 0.1) return false;   // (a broken ring conductor: about half the bipolar pulses lost)
       const ts = this.tissue(ch); if (ts.cell === null) return false;
       return o.volts >= L.threshold * ts.k * (1 + L.chronaxie / o.pw) / (1 + L.chronaxie / 0.4);
     }
-    pace(ch, t) {
-      const o = this.outputOf(ch), s = this.set;
+    // (atp: an ICD's ATP pulse: the RV lead only, at the ATP output, marked TP)
+    pace(ch, t, atp) {
+      const o = atp ? this.set.icd.atpOutput : this.outputOf(ch), s = this.set;
       // (a CRT device: the RV and LV pulses, vvDelay apart, the first at t)
-      const crt = ch === 'V' && s.lvLead, vv = crt ? s.vvDelay || 0 : 0, who = crt ? (s.crtPace === 'LV' ? ['L'] : s.crtPace === 'RV' ? ['V'] : ['V', 'L']) : [ch];
+      const crt = ch === 'V' && s.lvLead && !atp, vv = crt ? s.vvDelay || 0 : 0, who = crt ? (s.crtPace === 'LV' ? ['L'] : s.crtPace === 'RV' ? ['V'] : ['V', 'L']) : [ch];
       for (const c of who) {
         const at = t + (c === 'L' ? Math.max(0, -vv) : Math.max(0, vv)) * (who.length > 1 ? 1 : 0);
-        const lead = this.siteKey(c), cap = this.captures(c), ts = cap ? this.tissue(c) : null, site = this.S.M.leadSites()[lead];
+        const lead = this.siteKey(c), cap = this.captures(c, atp ? o : null), ts = cap ? this.tissue(c) : null, site = this.S.M.leadSites()[lead];
         // (an LV pulse at or above the phrenic nerve's threshold: the diaphragm twitches; counted for the Device clinic's patient)
         if (c === 'L') { const pn = this.pnsThreshold(), oo = this.outputOf('L'), L = this.leadOf('L'); if (pn !== null && oo.volts >= pn * (1 + L.chronaxie / oo.pw) / (1 + L.chronaxie / 0.4)) this.counters.PNS = (this.counters.PNS || 0) + 1; }
-        this.S.pace(ts && site && ts.cell !== site.tip ? { ...site, tip: ts.cell } : lead, { time: at, volts: this.outputOf(c).volts, unipolar: this.pacePolarity(c) === 'unipolar', capture: cap });   // (the tip in scar: the nearest living muscle)
+        this.S.pace(ts && site && ts.cell !== site.tip ? { ...site, tip: ts.cell } : lead, { time: at, volts: atp ? o.volts : this.outputOf(c).volts, unipolar: this.pacePolarity(c) === 'unipolar', capture: cap });   // (the tip in scar: the nearest living muscle)
       }
       this.egm[ch].blankUntil = t + (ch === 'A' ? this.set.aPaceBlank : this.set.vPaceBlank);
-      this.egm[ch].pulseAt = t; this.egm[ch].art = (ch === 'A' ? 10 : 30) * o.volts / 2;   // (mV: well above the signals, clipped on screen)
+      this.egm[ch].pulseAt = t; this.egm[ch].art = (ch === 'A' ? 10 : 30) * Math.min(o.volts, 5) / 2;   // (mV: well above the signals, clipped on screen)
+      if (ch === 'V' && this.set.icd) this.egm.V.lastPk = ICD.autoPaced;
       if (ch === 'A') { this.mark(t, 'AP'); this.atrialEvent(t, 'AP'); }
-      else { this.mark(t, 'VP', crt ? (who.length > 1 ? 'BP' : who[0] === 'L' ? 'LVP' : null) : null); this.ventricularEvent(t); }
+      else if (atp) { this.mark(t, 'TP'); this.ventricularEvent(t); }
+      else { this.mark(t, 'VP', crt ? (who.length > 1 ? 'BP' : who[0] === 'L' ? 'LVP' : null) : null); this.ventricularEvent(t); if (this.set.icd) this.icdBeat(t, false); }
     }
     // sensing: the filtered EGM reaching the sensitivity, outside blanking (the amplifier's own after a sensed event or a
     // pulse, and the other chamber's: PVAB, ventricular blanking after an atrial pulse); in a refractory period it is marked
@@ -248,7 +277,9 @@
     sense(ch, t) {
       const c = this.sample(ch, t);
       if (t < c.blankUntil || t < (ch === 'A' ? this.aBlankUntil : this.vBlankUntil)) return null;
-      if (Math.abs(c.f) < (ch === 'A' ? this.set.aSens : this.set.vSens)) return null;
+      // (an ICD's ventricular channel: the auto-adjusting threshold, from half the last R wave down to the floor)
+      const thr = ch === 'V' && this.set.icd ? Math.max(this.set.icd.sensFloor, ICD.autoStart * (c.lastPk || 2) * Math.exp(-(t - c.blankUntil) / ICD.autoTau)) : ch === 'A' ? this.set.aSens : this.set.vSens;
+      if (Math.abs(c.f) < thr) return null;
       c.blankUntil = t + (ch === 'A' ? this.set.aSenseBlank : this.set.vSenseBlank);
       c.pkUntil = t + 40; c.pk = Math.abs(c.f);   // (the sensed P or R wave's amplitude: the filtered peak over 40 ms)
       return t;
@@ -306,9 +337,12 @@
         mode: this.mode(), adm, amps: o.amp, t: this.S.t, amp: { A: med(this.amps.A), V: med(this.amps.V) }, burden: this.msMs / Math.max(1, this.S.t - this.ms0), set: this.set, leads: this.leads,
         // (the last complete ventricular beat's activation time, the paced QRS for the LV vector test; the LV test's numbers)
         qrs: (() => { const vs = this.S.log && this.S.log.vent; if (!vs) return null; for (let i = vs.length - 1; i >= 0 && i >= vs.length - 4; i--) if (vs[i].on < this.S.t - 300) return { on: vs[i].on, dur: Math.round(vs[i].last - vs[i].on) }; return null; })(),
-        lv: this.lvTest() };
+        lv: this.lvTest(),
+        // (an ICD: its state and the stored tachy episodes, for the programmer's Tachy screens)
+        icd: this.set.icd ? { state: this.icdS.state, zone: this.icdS.ep && this.icdS.ep.zone, episodes: this.icdEpisodes } : null };
     }
     tick(t) {
+      if (this.set.icd) this.icdTick(t);
       this._tick(t);
       // the programmer's EGMs: every channel, whatever the mode senses (a channel the mode does not sense is sampled for the
       // display only), without the pulses' spikes (the author, round 21–22)
@@ -363,8 +397,11 @@
       if (hasV) {
         const tv = this.sense('V', t);
         if (tv !== null && m.sense.includes('V')) {
-          if (tv < this.vRefUntil) this.mark(tv, 'VR');
-          else { this.mark(tv, 'VS'); this.ventricularEvent(tv); }
+          // (an ICD labels each sensed beat by its interval's zone: TS a VT zone, FS the VF zone)
+          const zl = this.set.icd ? this.zoneLabel(tv) : null;
+          if (tv < this.vRefUntil) this.mark(tv, 'VR', zl);
+          else { this.mark(tv, 'VS', zl); this.ventricularEvent(tv); }
+          if (this.set.icd) this.icdBeat(tv, true);
         }
       }
       // 2. timers
@@ -384,7 +421,113 @@
       // DDI: after a sensed P no tracking: the ventricle is paced at the lower rate interval from the last ventricular event
       if (mode2 === 'DDI' && aDone && this.aKind === 'AS' && this.vDue === null && t - this.lastV >= lri) this.pace('V', t);
     }
+
+    // ---- ICD: detection and therapies ----
+    tdi(z) { return 60000 / z.from; }
+    icdZones() { const I = this.set.icd; return I.zones.filter((z) => z.mode !== 'off'); }
+    // the zone a cycle length falls in (the fastest active zone it reaches), or null
+    zoneOf(cl) { let out = null; for (const z of this.icdZones()) if (cl < this.tdi(z)) out = z; return out; }
+    zoneLabel(t) { const I = this.icdS; if (I.lastV === null) return null; const z = this.zoneOf(t - I.lastV); return z ? (z.id === 'VF' ? 'FS' : 'TS') : null; }
+    mean4() { const a = this.icdS.iv.slice(-4); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 1e9; }
+    // a ventricular event (sensed, or a brady pulse): the intervals, the counters, detection and termination
+    icdBeat(t, sensed) {
+      const I = this.icdS, set = this.set.icd, zs = this.icdZones();
+      const low = zs.length ? Math.max(...zs.map((z) => this.tdi(z))) : 0, iv = I.lastV === null ? null : t - I.lastV;
+      I.lastV = t;
+      if (iv === null) return;
+      if (sensed) { I.iv.push(iv); if (I.iv.length > 24) I.iv.shift(); I.ivT.push([t, iv]); if (I.ivT.length > 24) I.ivT.shift(); }
+      if (sensed && iv < low) { I.cnt++; I.slow = 0; } else { I.cnt = 0; I.slow++; }
+      if (set.tachy === 'off' || !zs.length) return;
+      if (I.state === 'charging' || I.state === 'sync') { if (I.state === 'sync' && sensed) this.deliver(t); return; }
+      if (I.state === 'atp') return;
+      // termination: termN slow intervals in a row after a detection
+      if (I.ep && I.slow >= ICD.termN) return this.endEpisode(t);
+      const vf = zs.find((z) => z.id === 'VF'), fdi = vf ? this.tdi(vf) : 0;
+      const after = I.state !== 'idle', vx = after ? 12 : vf ? vf.x : 0, vy = after ? 16 : vf ? vf.y : 0;   // (VF: x of y; redetection 12 of 16)
+      const nVf = vf ? I.iv.slice(-vy).filter((x) => x < fdi).length : 0;
+      let z = null;
+      if (vf && nVf >= vx) z = vf;
+      else { const zz = this.zoneOf(this.mean4()); if (zz && zz.id !== 'VF' && I.cnt >= (after ? zz.rnid : zz.nid)) z = zz; }
+      if (!z) return;
+      if (I.state === 'monitor' || I.state === 'exhausted') { if (z.mode !== 'on' || set.tachy !== 'on' || I.state === 'exhausted' && I.ep.zone === z.id) return; }
+      this.detect(t, z, after);
+    }
+    detect(t, z, re) {
+      const I = this.icdS, set = this.set.icd;
+      if (!I.ep) { I.ep = { t0: t, zone: z.id, cl: Math.round(this.mean4()), rx: [], zones: [z.id], result: null }; this.icdEpisodes.push(I.ep); if (this.icdEpisodes.length > 50) this.icdEpisodes.shift(); }
+      else if (!I.ep.zones.includes(z.id)) I.ep.zones.push(z.id);
+      if (z.id === 'VF' || I.ep.zone !== 'VF') I.ep.zone = z.id;   // (the episode's zone: the fastest reached)
+      this.mark(t, z.id === 'VF' ? 'FD' : 'TD', z.id);   // (detection: VT or VF, with the zone)
+      I.cnt = 0; I.slow = 0;
+      if (set.tachy !== 'on' || z.mode !== 'on') { I.state = 'monitor'; return; }
+      // the next therapy of this zone (no ATP after a shock in the same episode)
+      const p = I.ptr[z.id] || (I.ptr[z.id] = { line: 0, seq: 0 });
+      const shocked = I.ep.rx.some((r) => r.k === 'shock' && r.delivered);
+      while (p.line < z.rx.length && z.rx[p.line].t === 'atp' && shocked) { p.line++; p.seq = 0; }
+      const line = z.rx[p.line];
+      if (!line) { I.state = 'exhausted'; this.mark(t, 'RX-END'); return; }
+      if (line.t === 'atp') {
+        const k = p.seq; p.seq++; if (p.seq >= line.seq) { p.line++; p.seq = 0; }
+        this.startATP(t, line, k, z);
+      } else { p.line++; this.startCharge(t, line.j, z); }
+    }
+    // an ATP sequence: the intervals from the VT's cycle (the mean of the last 4), the first pulse that long after the last
+    // sensed beat
+    startATP(t, line, k, z, charging) {
+      const I = this.icdS, cl = this.mean4(), first = Math.round(cl * line.cl / 100), iv = [];
+      for (let i = 0; i < line.pulses; i++) iv.push(Math.max(line.min, line.type === 'Ramp' ? first - i * line.dec : line.type === 'Scan' ? first - k * line.dec : first));
+      const times = []; let at = I.lastV + iv[0]; if (at <= t) at = t + 1;
+      for (let i = 0; i < iv.length; i++) { times.push(at); at += iv[i + 1] || 0; }
+      I.atp = { times, i: 0 };
+      if (!charging) I.state = 'atp';
+      I.ep.rx.push({ k: 'atp', type: line.type, seq: k + 1, zone: z.id, t, first, last: iv[iv.length - 1], charging: !!charging });
+    }
+    startCharge(t, j, z) {
+      const I = this.icdS;
+      const rx = { k: 'shock', j, zone: z.id, t };
+      I.charge = { until: t + ICD.chargeBase + ICD.chargePerJ * j, j, z, t0: t, rx }; I.state = 'charging';   // (rx: this shock's line in the episode)
+      I.ep.rx.push(rx);
+      // (VF: one burst while charging when the cycle is in the VF zone but 240 ms or longer: a fast VT, not VF)
+      if (z.atpCharging && this.mean4() >= ICD.atpChargingMinCl && this.mean4() < this.tdi(z) && !I.ep.rx.some((r) => r.charging)) this.startATP(t, { type: 'Burst', pulses: 8, cl: ICD.atpChargingCl, dec: 0, min: 200 }, 0, z, true);
+    }
+    // the charge is complete: confirm the tachycardia is still there, then shock on the next sensed beat; otherwise abort
+    chargeEnd(t) {
+      const I = this.icdS, c = I.charge, zs = this.icdZones(), low = Math.max(...zs.map((z) => this.tdi(z)));
+      // (only the beats of the last confirmWin ms: a tachycardia that stopped during the charge is not confirmed by its old beats)
+      const last = I.ivT.filter(([at]) => at > t - ICD.confirmWin).map(([, x]) => x), fast = last.filter((x) => x < low + ICD.confirmMs).length;
+      const recent = t - I.lastV < low + ICD.confirmMs && last.length >= 3 && fast >= last.length - 1;
+      const rx = c.rx;
+      rx.chargeMs = Math.round(t - c.t0);
+      if (recent) { I.state = 'sync'; c.syncBy = t + ICD.syncMs; this.mark(t, 'CE'); }
+      else { rx.aborted = true; this.mark(t, 'CE', 'aborted'); I.charge = null; I.state = 'redetect'; I.cnt = 0; I.slow = 0; I.iv = []; I.ivT = []; }   // (redetection on new beats only)
+    }
+    deliver(t) {
+      const I = this.icdS, c = I.charge, rx = c.rx;
+      const ok = this.S.shock({ energy: c.j });
+      rx.delivered = true; rx.ok = ok; rx.at = t;
+      this.mark(t, 'CD', c.j + ' J');
+      this.egm.V.pulseAt = t; this.egm.V.art = 60; this.egm.V.blankUntil = t + 500; this.egm.V.lastPk = ICD.autoPaced;
+      I.charge = null; I.state = 'redetect'; I.cnt = 0; I.slow = 0; I.iv = []; I.ivT = []; I.lastV = t; this.lastV = t;
+    }
+    endEpisode(t) {
+      const I = this.icdS, ep = I.ep;
+      ep.end = t; ep.dur = Math.round(t - ep.t0);
+      const given = ep.rx.filter((r) => r.k === 'atp' || r.delivered);
+      ep.result = I.state === 'monitor' ? 'monitored' : given.length ? 'terminated' : 'ended';   // (ended: stopped before a therapy, e.g. a shock aborted)
+      if (given.length) given[given.length - 1].success = true;
+      this.mark(t, 'END');
+      I.ep = null; I.state = 'idle'; I.ptr = {}; I.cnt = 0; I.slow = 0; I.atp = null; I.charge = null;
+    }
+    icdTick(t) {
+      const I = this.icdS;
+      if (I.atp && t >= I.atp.times[I.atp.i]) {
+        this.pace('V', t, true); I.atp.i++;
+        if (I.atp.i >= I.atp.times.length) { I.atp = null; I.lastV = t; I.cnt = 0; I.slow = 0; if (I.state === 'atp') { I.state = 'redetect'; I.iv = []; I.ivT = []; } }   // (redetection on the beats after the sequence)
+      }
+      if (I.state === 'charging' && t >= I.charge.until) this.chargeEnd(t);
+      if (I.state === 'sync' && t >= I.charge.syncBy) this.deliver(t);   // (no beat sensed in time: delivered unsynchronised)
+    }
   }
-  Device.NOMINAL = NOMINAL; Device.LEADS = LEADS; Device.MODES = MODES; Device.LV_VECTORS = LV_VECTORS;
+  Device.NOMINAL = NOMINAL; Device.ICD_NOMINAL = ICD_NOMINAL; Device.ICD = ICD; Device.LEADS = LEADS; Device.MODES = MODES; Device.LV_VECTORS = LV_VECTORS;
   if (typeof module !== 'undefined' && module.exports) module.exports = Device; else root.ECGDevice = Device;
 })(typeof self !== 'undefined' ? self : this);

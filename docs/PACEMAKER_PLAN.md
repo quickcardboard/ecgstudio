@@ -270,6 +270,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 49: audit fixes: threshold test at the lowest output asks lost or kept; slow-rate symptom wording. Combinations: 144 pairs among 39 cases, generated from what each case owns, its patient type and its phase (was 18 hand-picked).
 - Round 50: ICD step 1, a reentrant VT circuit in the engine (entrainment, termination, acceleration with fast trains, VF below 230 ms) and shocks that can fail (defibrillation threshold). Burst ends about 3 in 4 VTs, Ramp and Scan nearly all within 3 sequences (`tools/atpcheck.js`).
 - Round 51: ATP and shocks less reliable (Burst first sequence 75–80%, Ramp 60–75%, 35 J first shock 91%); the simulator's VT is the circuit VT; torsades comes in self-ending runs (3% turn into VF).
+- Round 52: ICD detection and therapies in the device (three zones, auto-adjusting sensing, ATP from the measured cycle, charge, confirmation, synchronised shock, aborted charges, episodes); `tools/icdcheck.js` 10/10. Next: the programmer's Tachy tab, Summary and Episodes, an ICD in the simulator's Devices tab, discriminators.
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

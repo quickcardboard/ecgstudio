@@ -5849,6 +5849,36 @@ the simulator". Round 50's circuit ended almost every VT with a ramp, and every 
   VF"). Paced beats do not stop torsades or VF. Training's torsades strips are unchanged (no runs).
 - Checks: `node tools/arrhythmia.js` unchanged; devicecheck 16/16; simulator with `#a=tdp` and `#a=vt`, no errors.
 
+## claude/pacemaker round 52: ICD detection and therapies in the device (2026-12-18)
+
+The author: "Yes, start" (the ICD's detection and therapies, after the circuit). `src/device.js`, no programmer screens yet.
+- A device with `icd` in its settings is an ICD (`Device.ICD_NOMINAL`, the author's defaults: VT-1 from 160/min, 30
+  intervals, Burst ×3, Ramp ×2, 30/40/40 J; VT-2 from 185/min, 24, Burst ×1, Scan ×2, 35/40/40 J; VF from 220/min, 18 of
+  24, ATP while charging, 6 × 40 J; ATP pulses 8, Burst 84%, Ramp and Scan 81%, 10 ms steps, minimum 220/200 ms; SVT limit
+  200/min stored for the discriminators, not used yet). `tachy`: on / monitor / off; each zone on / monitor / off.
+- Sensing: the ventricular channel's threshold adjusts itself (half the last R wave after blanking, decaying with 400 ms
+  to the 0.3 mV floor; after a pulse from 6 mV), as ICDs do: VF is sensed, T waves are not (sinus 70 and 150: nothing
+  detected). Each sensed beat is labelled TS (a VT zone interval) or FS (the VF zone).
+- Detection: VT zones, consecutive intervals faster than the lowest active zone (the zone from the mean of the last 4)
+  reaching its count; VF, x of the last y. After a therapy, redetection on new beats only: 12 intervals (VT), 12 of 16
+  (VF). An episode ends after 8 slow intervals (sensed or paced).
+- Therapies: the zone's list in order; no ATP after a shock in the same episode. ATP: the pulses timed from the VT's
+  cycle (mean of the last 4), the first that long after the last sensed beat, at the ATP output (8 V, 1.5 ms, the RV
+  lead), marked TP. Shocks: charge 1.5 s + 150 ms per J (40 J 7.5 s); at the end of the charge the tachycardia must still
+  be there (at least 3 beats in the last 1.5 s, all but one fast): then the shock goes on the next sensed beat (2 s at
+  most), `sim.shock({ energy })`, marked CD; otherwise the charge is aborted (CE "aborted"). VF zone: one burst at 88%
+  while charging when the cycle is 240 ms or longer.
+- Markers TD/FD (detection, with the zone), TP, CE, CD, END, RX-END (therapies used up). Episodes in
+  `dev.icdEpisodes` (zone, cycle, each therapy with its result and charge time) and in `drain().icd`.
+- `tools/icdcheck.js`: 10 scenarios, 10 pass (sinus; sinus tachycardia; VT-1 ended by the first burst, detected at
+  10.5 s; VT-1 where ATP never works: 3 bursts, 2 ramps, 30 J; VT-2 at 6.5 s; VF shocked after 7.5 s; VF with a high
+  threshold, shocks repeated; monitor only; VT that stops while charging, shock aborted; torsades in runs: runs that stop
+  while charging abort the shock, no charge started between runs). Found and fixed on the way: the confirmation read
+  the VT's old beats and shocked a rhythm that had stopped; redetection after an aborted charge read old VF intervals
+  and charged again in sinus rhythm; ATP while charging was given at sinus intervals; a burst while charging took the
+  shock's result in the episode.
+- devicecheck 16/16 (pacemakers unchanged).
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
