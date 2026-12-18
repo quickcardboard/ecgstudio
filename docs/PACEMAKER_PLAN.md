@@ -272,6 +272,29 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.
 
+## ICD programmer (decided 2026-12-18; mock-up https://claude.ai/artifact/JLqX3tHihijDk7CRNi7ktG)
+
+- Parameters: a Brady | Tachy switch. Tachy, top: the master switch Therapies on / Monitor only / Off (Off and Monitor
+  only show a red or yellow badge in the programmer header on every screen).
+- Zones: three, VT-1, VT-2, VF, on a heart-rate graph (/min, ms underneath). Drag a zone's edge on the graph (5/min
+  steps, kept in order, at least 10/min apart) or tap the zone and set it with the scroll wheel. Drawn on the graph: the
+  patient's fastest sinus rate and the upper tracking rate (dashed), the stored episodes as dots (treated, withheld,
+  below the zones), the discriminators' reach (VT-1 start to the SVT limit). A warning when the sinus or tracking rate
+  reaches VT-1. No zone list on the main page.
+- Zone panel (tap a zone): On / Monitor only / Off; detection (starts at, intervals to detect, to redetect; VF: x of y,
+  ATP while charging). Therapies in order, one line each: ATP lines show a short summary (pulses, coupling %, decrement,
+  sequences) and open on tap, in a darker block with the zone's colour at its edge (type Burst, Ramp or Scan; pulses,
+  coupling interval %, decrement (not for Burst), sequences, minimum interval); shock lines show the energy as a value to
+  tap (scroll wheel, 20–40 J). A small x at the right removes a therapy, with Undo. + ATP, + Shock (up to 6 shocks).
+- Discriminators below the graph, no explanations: SVT limit, Sudden onset (%), R-R stability (ms), A>V count, Morphology
+  (%), Sustained rate time-out (min); each on/off with its value.
+- Defaults: VT-1 from 160/min (30 intervals; Burst ×3, Ramp ×2, shocks 30, 40, 40 J), VT-2 from 185/min (24; Burst ×1,
+  Scan ×2, shocks 35, 40, 40 J), VF from 220/min (18 of 24; 6 shocks at 40 J); SVT limit 200/min.
+- Summary: episodes first, then leads, then battery; lines with no events hidden. Leads: HV (shock) impedance with a Test
+  button (a painless test pulse; normal 20–100 Ω). Battery: the last charge time.
+- Episodes: Therapies on a line of its own (ATP given and successful, shocks given and successful, lifetime shocks);
+  treated and withheld episodes; each EGM with the ATP pulses, charge and shock marked, then the outcome.
+
 ## Phases (release when all are done; a preview after each)
 
 1. **Core:** single and dual chamber, AAI to DDD(R); RA, RV apex and RV septum leads; 3D generator and leads; EGM and
