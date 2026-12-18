@@ -261,7 +261,16 @@
       const L = this.leadOf(ch), o = out || this.outputOf(ch), pol = this.pacePolarity(ch);
       if (L.ringFx && pol !== 'unipolar' && hn(this.S.t * 0.917) > 0.1) return false;   // (a broken ring conductor: about half the bipolar pulses lost)
       const ts = this.tissue(ch); if (ts.cell === null) return false;
-      return o.volts >= L.threshold * ts.k * (1 + L.chronaxie / o.pw) / (1 + L.chronaxie / 0.4);
+      const ok = o.volts >= L.threshold * ts.k * (1 + L.chronaxie / o.pw) / (1 + L.chronaxie / 0.4);
+      // (a threshold test, set.capGrace (the author, 2026-12-18: "the threshold isn't always lost on the first step for a new
+      // output"): near threshold capture is intermittent, so the first capGrace pulses at the first output below it still
+      // capture. The test keeps it under its pulses per step, so capture is still lost within that step and the threshold
+      // found is the same. Only when coming down from capture; a lower output after that has none.)
+      const g = this._grace || (this._grace = {}), G = g[ch];
+      if (ok) { g[ch] = { ok: true }; return true; }
+      if (!G || G.ok || G.v !== o.volts) g[ch] = { ok: false, v: o.volts, left: G && G.ok && this.set.capGrace > 0 ? this.set.capGrace : 0 };
+      if (g[ch].left > 0) { g[ch].left--; return true; }
+      return false;
     }
     // (atp: an ICD's ATP pulse: the RV lead only, at the ATP output, marked TP)
     pace(ch, t, atp) {

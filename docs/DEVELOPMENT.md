@@ -6169,6 +6169,30 @@ clinic. `ECGClinic.next(kind)` gives a new patient from one clinic (for checks).
 Checks: devicecheck 16/16, parse check clean; 1500 patients per clinic sampled in Chromium (no page errors, no case in the
 wrong clinic, every dependent patient with the finding and the sentence).
 
+## claude/pacemaker round 64
+
+Programmer fixes (the author, 2026-12-18).
+
+- **Report box on tachy episodes.** An opened ICD episode has the same Report tick as the pacemaker episodes; the report
+  prints each ticked episode with all its clips (detection and each therapy, the markers and the onset line), and is named
+  "ICD report" on an ICD. Stored episodes from the same day now get distinct times, so ticking one does not tick another.
+- **Hold to suppress pacing** is on the sensing test's set-up page only (ODO/OVO while held, the programmed mode back on
+  release), no longer on the running test or its result.
+- **Capture lost on any pulse of the step, not always the first.** Measured first: from the programmed output the test
+  already reached the threshold after several steps, but the capture model was a hard cut-off, so capture was always lost on
+  the very first pulse at the output below the threshold. Now near threshold capture is intermittent: during a threshold test
+  (`set.capGrace`, `Device.captures`) the first 0–2 pulses at the first output below the threshold may still capture,
+  always fewer than the pulses per step, so the step and the threshold found are unchanged (the grading accepts the true
+  threshold up to one step above). Only coming down from capture; a lower output after that never captures. Normal pacing is
+  unchanged (the setting exists only in the test's temporary program). Checked: routine seed 21 lost on the 2nd pulse at
+  0.25 V (threshold 0.5), seed 4 on the 2nd pulse at 0.5 V (threshold 0.75).
+- **Shock impedance** sits right under the pacing impedances in the Summary, in the RV column.
+- **No atrial EGM row on a device without an atrial lead** (single chamber ICD and single chamber pacemaker): the live EGM
+  panel drew an empty "A EGM off" row; the RV EGM and lead II now share the height. The stored episodes already had none.
+
+Checks: devicecheck 16/16, icdcheck 10/10, disccheck 11/11, parse check clean; each change seen in Chromium (screenshots,
+the report image).
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
