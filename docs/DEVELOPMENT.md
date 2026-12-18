@@ -5771,6 +5771,9 @@ threshold, vector test, episodes, every drum, end and grade):
   not "after 1 s without a heartbeat".
 - Single-chamber (VVI) patients: the arm exercise and the cough threw an error (the check for a broken atrial lead
   looked for an atrial lead that is not there), so the patient never answered.
+- Audit result: 93 scripted visits (all 43 cases, 38 combinations, 12 re-runs). After the fixes, no page errors, no NaN
+  or undefined text, every drum shows the programmed value, the thresholds found match the true ones. Not tested by the
+  script: the fixes themselves (it ends each visit without correcting the problem, so only the "left unfixed" grades run).
 - **More combinations** (the author: "add more combinations"): 18 hand-picked pairs among 8 cases become 144 pairs among
   39 cases (all but the four "nothing wrong" ones), generated from `OWN`. Each combinable case says which patients it fits (`fam`: `chb` dual chamber in AV block,
   `sss` dual chamber with the patient's own conduction, `*` any patient: the battery and wound cases, whose own goal is only
