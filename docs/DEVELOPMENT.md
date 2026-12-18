@@ -5789,6 +5789,35 @@ threshold, vector test, episodes, every drum, end and grade):
   problems on one lead or one setting; anything early with a battery near replacement or a lead fracture.
   The developer console groups them: AV block (72), sinus node disease (42), CRT/VVI/AF/early lead problems (30).
 
+## claude/pacemaker round 50: a reentrant VT circuit for ATP (2026-12-18)
+
+First engine step of the ICD (the author: "Build the circuit"; plan in `docs/PACEMAKER_PLAN.md`, "ICD programmer").
+Anti-tachycardia pacing only means something if the VT is a loop that paced beats can get into, so the engine has a new
+VT kind next to the old one (the simulator's VT is unchanged: `node tools/arrhythmia.js` gives the same results).
+- `startArrhythmia('vt', { circuit: true, cl, erpO, erpA, accP, cell })`: a reentrant circuit. It is abstract (not drawn
+  in the voxels): it exits at one ventricular cell every cycle length. A wave from outside (a paced or conducted beat)
+  that reaches the exit cell:
+  - earlier than `vtcErpA` (0.62) × CL: the entrance is refractory, nothing happens;
+  - from `erpO` × CL on: it enters the excitable gap and resets the circuit (entrainment: the VT goes on, one CL after);
+  - between the two: it collides with the circuit's own wave and blocks: the VT ends;
+  - in that window with the last ventricular pulse faster than `vtcAccFrac` (0.70) × CL: a share `vtcAccP` (25%) speeds
+    the circuit up instead (× 0.8; under 230 ms it becomes VF). The rest of that train then only entrains the faster VT,
+    which outlasts the train.
+  - `erpO` is drawn per episode between 0.78 and 0.94 (patients differ; a case can set its own) and varies ±3% beat to
+    beat (`vtcJitter`). Events are logged in `sim.vtcLog`.
+- `shock({ energy })`: an ICD shock can fail. Success follows a logistic curve on energy − `dft` (12 J; VT at a third),
+  width 3 J: 20 J works about 94% of the time for VF, 40 J almost always. Returns true when it worked. A shock with no
+  energy (the simulator's button) always works, as before.
+- `pace()` records the last ventricular pulse interval (`lastPaceIv`) for the acceleration rule.
+- `tools/atpcheck.js`: Burst, Ramp and Scan (8 pulses from the RV apex, first at 84% of the CL, 10 ms steps, minimum
+  200 ms) on the app's heart, 3 sequences, against circuit VTs. With 12 episodes per scheme (gap drawn per episode):
+  - VT 167/min and 200/min: Burst ended 9/12 on the first sequence and 3 never; Ramp 12/12 on the first; Scan 12/12
+    (9 on the first, others on the second or third). None sped up.
+  - An aggressive burst at 62%: 9/12 ended, 3 sped up (to 288 ms).
+  Close to what ICD trials report (a burst ends roughly 70–75% of fast VTs, acceleration a few per cent with usual
+  settings, more with aggressive ones).
+- Not yet: the device's detection, zones and therapies, the Tachy tab, the clinic's ICD cases (next rounds).
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

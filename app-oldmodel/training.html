@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-18 (5bd7920)">
+<meta name="version" content="2026-12-18 (73d9a6e)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -959,6 +959,19 @@ body.fsforced #fsClose { display: none; }
     flutterRingSlow: 1.1, flutterIsthmusSlow: 2.8, flutterGateTol: 0.03, flutterRadius: 25, flutterBachmannSlow: 40,
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
     vtCl: 330,
+    // reentrant VT (ICD module, the author 2026-12-18: ATP must work on a real circuit). The circuit is abstract (its loop is
+    // not drawn in the voxels): it exits at one ventricular cell every cycle; a wave from outside (a paced beat, a conducted
+    // beat) that reaches that cell enters the circuit only if it comes at least vtcErpA × CL after the circuit's last wave.
+    // From vtcErpO × CL on, it resets the circuit (entrainment: the next exit one CL later); between the two it collides
+    // with the circuit's wave and blocks in the slow zone: the VT ends. Coming that early from pacing faster than
+    // vtcAccFrac × CL, a share vtcAccP of entries speed the circuit up instead (vtcAccMul × CL; below vtcVfCl, VF).
+    // vtcErpO is drawn for each episode between vtcErpOMin and vtcErpOMax (patients' circuits differ: a burst at 84% of the
+    // cycle ends about half of them at once, a ramp most, and a few need a shock); a case can set its own (opts.erpO)
+    vtcErpA: 0.62, vtcErpOMin: 0.78, vtcErpOMax: 0.94, vtcAccFrac: 0.7, vtcAccP: 0.25, vtcAccMul: 0.8, vtcVfCl: 230,
+    vtcJitter: 0.03,   // (the window's upper edge varies beat to beat by ±3% of the cycle: the same burst does not always work)
+    // shocks with an energy (ICD): success follows a logistic curve on energy − the patient's defibrillation threshold
+    // (dft, J; VT is cardioverted at a third of it), a width of shockWidth J
+    dft: 12, shockWidth: 3,
     tdpCl: 230, tdpSteps: 16,   // torsades: cycle length (ms, ±8%) and beats per full turn of the axis
     vfFoci: 12, vfClMin: 140, vfClMax: 240,
     // VF as scattered wavelets (the author, 2026-11-28: VF looked like torsades): 6 random spots of ventricular muscle every
@@ -3549,6 +3562,11 @@ body.fsforced #fsClose { display: none; }
         // cycle lengths vary ±25% around the atrial rate (the sinus rate setting)
         const sinus = this.pacemakers.find((pm) => pm.name === 'sinus');
         this.drivers.push({ kind: 'rotate', cells: foci, next: this.t + 200, cl: () => (sinus ? sinus.cl : 500) * (0.75 + 0.5 * r()) });
+      } else if (type === 'vt' && opts.circuit) {
+        // (a reentrant circuit: opts.cl, and its window opts.erpA, opts.erpO, opts.accP as fractions of the cycle; see vtcErpA)
+        const c = opts.cell !== undefined ? opts.cell : pick(vent, 1)[0], cl = opts.cl || P.vtCl;
+        this.drivers.push({ kind: 'circuit', cell: c, cl, erpA: (opts.erpA || P.vtcErpA) * cl, erpO: (opts.erpO || P.vtcErpOMin + (P.vtcErpOMax - P.vtcErpOMin) * r()) * cl, accP: opts.accP !== undefined ? opts.accP : P.vtcAccP,
+          head: this.t - cl, next: this.t, fired: -1e9, seen: this.tAct[c] });
       } else if (type === 'vt') {
         const c = opts.cell !== undefined ? opts.cell : pick(vent, 1)[0];
         this.drivers.push({ kind: 'focus', cell: c, next: this.t, cl: () => opts.cl || P.vtCl });
@@ -3642,7 +3660,8 @@ body.fsforced #fsClose { display: none; }
     }
 
     _runDrivers(t) {
-      for (const d of this.drivers) {
+      for (const d of this.drivers.slice()) {
+        if (d.kind === 'circuit') { this._runCircuit(d, t); continue; }
         if (d.kind === 'watch') {                                // flutter: measure the circuit's cycle length
           const a = this.tAct[d.cell];
           if (a !== d.lastAct) {
@@ -3662,6 +3681,32 @@ body.fsforced #fsClose { display: none; }
       }
     }
 
+    // a reentrant VT circuit (see vtcErpA): watch its exit cell for waves from outside, and fire it every cycle
+    _runCircuit(d, t) {
+      const P = this.P, a = this.tAct[d.cell], log = (k) => { (this.vtcLog = this.vtcLog || []).push({ t, k, cl: d.cl }); if (this.vtcLog.length > 60) this.vtcLog.shift(); };
+      if (a !== d.seen) {
+        d.seen = a;
+        if (Math.abs(a - d.fired) > 6) {   // (not its own exit: a wave from outside reached the circuit)
+          const iv = a - d.head, erpO = d.erpO + (this.rand() * 2 - 1) * P.vtcJitter * d.cl;
+          if (iv >= erpO) { d.head = a; d.next = a + d.cl; log('reset'); }
+          else if (iv >= d.erpA && d.lock) { d.head = a; d.next = a + d.cl; log('reset'); }   // (just sped up by this train: its other pulses entrain the new circuit)
+          else if (iv >= d.erpA) {
+            const fast = this.lastPaceIv && this.lastPaceIv < P.vtcAccFrac * d.cl;
+            if (fast && this.rand() < d.accP) {
+              const cl = Math.round(d.cl * P.vtcAccMul); log('accel');
+              if (cl < P.vtcVfCl) { this.drivers = this.drivers.filter((x) => x !== d); this.startArrhythmia('vf'); return; }
+              Object.assign(d, { cl, erpA: d.erpA / d.cl * cl, erpO: d.erpO / d.cl * cl, head: a, next: a + cl, lock: true });
+            } else { this.drivers = this.drivers.filter((x) => x !== d); log('end'); if (!this.drivers.length) this.stopArrhythmia(); }
+          }
+          // (earlier: the circuit's entrance is still refractory; the wave goes no further)
+        }
+      }
+      if (t >= d.next) {
+        if (d.lock && !(t - this._lastVPace < 1.5 * d.cl)) d.lock = false;   // (the train is over)
+        if (t >= this.refEnd[d.cell] && !this.blocked[d.cell]) { this.schedule(d.cell, t); d.fired = t; }   // (else: exit block, the tissue outside still refractory)
+        d.head = t; d.next = t + d.cl;
+      }
+    }
     // DC shock: every excitable cell is depolarised at once, so no wavefront
     // can find excitable tissue ahead of it; drivers stop; the sinus node
     // (reset by the shock) takes over again.
@@ -3676,7 +3721,13 @@ body.fsforced #fsClose { display: none; }
       }
       this.rhythmChangedAt = t;
     }
-    shock() {
+    // (opts.energy, J: an ICD shock, which can fail (see dft); none: always succeeds, as before. Returns true when it worked)
+    shock(opts = {}) {
+      if (opts.energy !== undefined && this.drivers.length) {
+        const vt = this.arrhythmia && this.arrhythmia.type === 'vt', need = this.P.dft * (vt ? 1 / 3 : 1);
+        const p = 1 / (1 + Math.exp(-(opts.energy - need) / this.P.shockWidth));
+        if (this.rand() >= p) { this.shockLog = (this.shockLog || []).concat([{ t: this.t, failed: true }]).slice(-10); return false; }
+      }
       this.stopArrhythmia();
       const M = this.M, t = this.t;
       // (tissue already refractory has its refractoriness prolonged by the
@@ -3688,6 +3739,7 @@ body.fsforced #fsClose { display: none; }
       }
       this.shockLog = (this.shockLog || []).concat([{ t }]).slice(-10);
       this.rhythmChangedAt = t;
+      return true;
     }
 
     // Adenosine (IV bolus): after ~1 s, transient complete AV-nodal block for
@@ -3705,6 +3757,7 @@ body.fsforced #fsClose { display: none; }
       const s = typeof site === 'string' ? this.M.leadSites()[site] : site, t = Math.max(opts.time || this.t, this.t);
       // (opts.capture false: the output is below the lead's threshold: the spike without a capture)
       const rec = opts.capture === false ? { t, cell: s.tip, kind: s.chamber, captured: false } : this.stimulate(s.tip, t); rec.paced = true;
+      if (s.chamber === 'ventricle') { this.lastPaceIv = this._lastVPace !== undefined ? t - this._lastVPace : null; this._lastVPace = t; }
       (this.paceSpikes = this.paceSpikes || []).push({ t, tip: s.tip, ring: s.ring, unipolar: !!opts.unipolar, amp: (opts.volts || this.P.paceRefV) / this.P.paceRefV });
       if (this.paceSpikes.length > 8) this.paceSpikes.shift();
       return rec;
