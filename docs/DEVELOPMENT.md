@@ -6141,6 +6141,34 @@ episodes (`vhr: { kind: 'nsvt' }`) and the rate histogram.
 Checks: devicecheck 16/16, icdcheck 10/10, disccheck 11/11, parse check clean; every new case played through in Chromium
 (episodes, EGMs, discriminator lines, grading).
 
+## claude/pacemaker round 63
+
+Pacing dependence at about 40%, and separate Brady and Tachy clinics (the author, 2026-12-18: "I would like pacing
+dependency (escape < 30) in brady devices to be about 40%, which is what I'm experiencing in clinic. Separate the Tachy
+clinic and the Brady clinic.").
+
+**Before.** Only six cases could make a patient dependent (each with its own odds, 20–53%), so 2.8% of all clinic patients
+were; four of those cases never credited the "pacing dependent" finding.
+
+**Pacing dependence.** One rule for every pacemaker patient, `dependence()` in `newPatient`: a patient in complete AV block
+(sinus or AF) is dependent with `DEP_P` = 0.8 — no junctional escape, and either no ventricular escape (half) or a slow one
+at 20–28/min. Only complete block can be dependent (a patient with their own conduction never is), and those are about half
+of the brady clinic, hence 80% of them. The finding `depend` ("no escape rhythm above 30/min") is credited, and the case's
+explanation is corrected where it relied on an escape ("pauses until the escape rhythm" etc.) and ends with a sentence on
+dependence. `routine` and `eri` decide it themselves with the same odds (`depSet`); `rvFx` and `vDislodge` keep their escape
+(`noDep`): measured idle for 45 s, a dependent patient fainted from the fault itself in both, before the learner could do
+anything (every other complete-block case was symptom-free when dependent, the arm and cough provocations included).
+Measured: 39.7% of 1500 brady patients, 42.8% with combinations; the tachy clinic none.
+
+**Two clinics.** The clinic's home has two buttons: Brady clinic (pacemakers: single, dual chamber, CRT-P) and Tachy clinic
+(defibrillators: ICD, dual chamber ICD, CRT-D), each with its own rating (last 10 visits there) and its own "not one of the
+last two cases". The 12 ICD cases carry `tachy: true`; combinations are all pacemaker patients, so only the brady clinic
+offers them. Each visit is stored with its clinic (an older one counts as brady); the developer console lists the cases by
+clinic. `ECGClinic.next(kind)` gives a new patient from one clinic (for checks).
+
+Checks: devicecheck 16/16, parse check clean; 1500 patients per clinic sampled in Chromium (no page errors, no case in the
+wrong clinic, every dependent patient with the finding and the sentence).
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

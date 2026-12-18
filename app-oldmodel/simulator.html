@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-18 (ed444ba)">
+<meta name="version" content="2026-12-18 (4425508)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1038,7 +1038,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (ed444ba).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (4425508).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1083,7 +1083,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (ed444ba).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (4425508).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -15208,7 +15208,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   // ------------------------------------------------------------------ the answers offered at the end of a visit
   const FINDINGS = {
     normal: 'Normal device and lead function',
-    depend: 'Pacing dependent (no escape rhythm)',
+    depend: 'Pacing dependent (no escape rhythm above 30/min)',
     rvThr: 'Raised RV capture threshold',
     raThr: 'Raised atrial capture threshold',
     rvPace: 'Unnecessary RV pacing (intact AV conduction)',
@@ -15352,6 +15352,10 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     const pc = (ch) => Math.round(H[ch].p.reduce((a, b) => a + b, 0) * 10) / 10;
     return { days: o.days, pct: { A: pc('A'), V: pc('V') }, hist: H, burden: Math.round(burden * 1000) / 10, eps, icdEps };
   }
+  // (pacing dependence, the author 2026-12-18: about 40% of the brady clinic's patients, as in a real clinic: no escape rhythm
+  // faster than 30/min. Only a patient in complete AV block can be dependent; they are about half of the brady clinic's
+  // patients, so 80% of them are: see dependence(). Measured over 1500 brady patients: 40%)
+  const DEP_P = 0.8;
   // (variety, the author 2026-12-18: the reasons for a pacemaker in an AV block case; conducts: some P waves still conduct,
   // so the patient is never pacing dependent)
   function avInd(r) {
@@ -15370,7 +15374,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     {
       id: 'routine', level: 1, name: 'Routine follow-up',
       make(r) {
-        const ind = avInd(r), dep = !ind.conducts && r() < 0.35, j = dep ? 0 : step(r, 36, 48, 2), months = step(r, 14, 84, 1), bat = battery(r, months);
+        const ind = avInd(r), dep = !ind.conducts && r() < DEP_P, j = dep ? 0 : step(r, 36, 48, 2), months = step(r, 14, 84, 1), bat = battery(r, months);
         const thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 820, 10);
         return {
           patient: { indication: ind.indication, months, reason: 'Routine yearly check. Feels well.' },
@@ -15379,7 +15383,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
             history: { batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
               diag: diagFor(r, { days: step(r, 340, 390, 1), sinus: [56, 120], aPaced: step(r, 0.02, 0.12, 0.01), vPaced: 0.998 }) } },
-          findings: { ok: ['normal'].concat(dep ? ['depend'] : []) }, steps: { ok: ['fu12'], neutral: ['remote'] },
+          depSet: true, findings: { ok: ['normal'].concat(dep ? ['depend'] : []) }, steps: { ok: ['fu12'], neutral: ['remote'] },
           truth: `${ind.conducts ? `${ind.indication.replace(/ with .*/, '')}: some P waves still conduct, so the patient is not pacing dependent` : `${ind.indication.replace(/ \(.*/, '')}, ${dep ? 'with no escape rhythm: pacing dependent' : `with a junctional escape at ${j}/min`}`}. Leads normal (thresholds A ${thrA.toFixed(2)} V, RV ${thrV.toFixed(2)} V at 0.4 ms). Nothing needed changing.`,
           goal: (f) => goalAvBlock(f),
         };
@@ -15480,7 +15484,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       id: 'eri', level: 1, name: 'Battery at replacement',
       make(r) {
         const months = step(r, 102, 132, 1), thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 800, 10);
-        const volts = step(r, 2.58, 2.63, 0.01), last = Math.round((volts + step(r, 0.1, 0.16, 0.01)) * 100) / 100, dep = r() < 0.5;
+        const volts = step(r, 2.58, 2.63, 0.01), last = Math.round((volts + step(r, 0.1, 0.16, 0.01)) * 100) / 100, dep = r() < DEP_P;
         return {
           patient: { indication: 'Complete heart block', months, reason: 'Routine check. Feels well.' },
           heart: { rate: step(r, 62, 78, 2), blocks: { AVN: 'complete' }, esc: { j: dep ? 0 : step(r, 38, 46, 2), v: dep ? 0 : 30 } },
@@ -15488,7 +15492,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
             history: { batt: last, thr: { A: thrA, V: thrV }, imp: { A: impA + step(r, -30, 30, 10), V: impV + step(r, -30, 30, 10) },
               diag: diagFor(r, { days: step(r, 170, 200, 1), sinus: [56, 112], aPaced: step(r, 0.05, 0.2, 0.01), vPaced: 0.998 }) } },
-          findings: { ok: ['eri'].concat(dep ? ['depend'] : []) }, steps: { ok: ['replace'], neutral: ['remote', 'fu3'] },
+          depSet: true, findings: { ok: ['eri'].concat(dep ? ['depend'] : []) }, steps: { ok: ['replace'], neutral: ['remote', 'fu3'] },
           truth: `The battery has reached its elective replacement indicator: ${volts.toFixed(2)} V, down from ${last.toFixed(2)} V at the last visit, about 3 months left${dep ? '; the patient is pacing dependent, so the replacement is booked soon' : ''}. Book a generator replacement; the leads are fine and stay.`,
           goal: (f) => goalAvBlock(f),
         };
@@ -15691,6 +15695,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
         const fx = step(r, 2400, 3800, 100);
         return {
           patient: { indication: 'Complete heart block', months, reason: 'Dizzy spells and a near-faint last week. Started weightlifting at the gym.' },
+          noDep: true,   // (its story needs an escape rhythm: a dependent patient faints from the fault itself, before anything can be done)
           heart: { rate: step(r, 64, 78, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 40, 46, 2), v: 30 } },
           set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
             leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV, ringFx: { imp: fx, every: step(r, 3000, 4500, 100) } } },
@@ -15856,6 +15861,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
         const q = std(r, 1), impV = step(r, 480, 700, 10);
         return {
           patient: { indication: 'Complete heart block', months: 1, reason: 'Seen early, 3 weeks after implant: dizzy spells and tired again, as before the pacemaker.' },
+          noDep: true,   // (its story needs an escape rhythm: a dependent patient faints from the fault itself, before anything can be done)
           heart: { rate: step(r, 64, 80, 2), blocks: { AVN: 'complete' }, esc: { j: step(r, 40, 46, 2), v: 30 } },
           // (the RV lead's tip has fallen back into the right atrium, near the tricuspid valve: it paces and senses the atrium)
           leads: { V: 'raLowSeptal' }, pmSyn: true, slowSens: true,
@@ -16267,7 +16273,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     // recorded from the real device (tools/clinic_icd.js).
     // (icdSet: an ICD's programming for a case: the nominal settings with the case's mistake in them)
     {
-      id: 'icdAf', level: 1, name: 'ICD: shocked for atrial fibrillation',
+      id: 'icdAf', level: 1, tachy: true, name: 'ICD: shocked for atrial fibrillation',
       make(r) {
         const months = step(r, 12, 60, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 800, 10), n = step(r, 1, 3, 1);
         const diag = diagFor(r, { days: step(r, 60, 200, 1), sinus: [55, 130], lower: 40, aPaced: 0, vPaced: step(r, 0.01, 0.05, 0.01), icdEps: { kind: 'af-shock', n, base: step(r, 0, 2, 1) } });
@@ -16291,7 +16297,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       },
     },
     {
-      id: 'icdSinus', level: 1, name: 'ICD: shocked for sinus tachycardia',
+      id: 'icdSinus', level: 1, tachy: true, name: 'ICD: shocked for sinus tachycardia',
       make(r) {
         const months = step(r, 10, 48, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 800, 10), n = step(r, 1, 2, 1);
         const base = step(r, 0, 2, 1), zone1 = [140, 145, 140][base % 3];
@@ -16316,7 +16322,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       },
     },
     {
-      id: 'icdFx', level: 1, name: 'ICD: shocked by lead noise',
+      id: 'icdFx', level: 1, tachy: true, name: 'ICD: shocked by lead noise',
       make(r) {
         const months = step(r, 24, 72, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), n = step(r, 2, 4, 1);
         const impV = step(r, 1800, 3200, 50), last = step(r, 520, 700, 10);   // a fractured conductor: the pacing impedance has jumped
@@ -16338,7 +16344,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       },
     },
     {
-      id: 'icdMyo', level: 1, name: 'ICD: shocked by muscle noise',
+      id: 'icdMyo', level: 1, tachy: true, name: 'ICD: shocked by muscle noise',
       make(r) {
         const months = step(r, 8, 40, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 760, 10), n = step(r, 1, 2, 1);
         const diag = diagFor(r, { days: step(r, 40, 180, 1), sinus: [55, 110], lower: 40, aPaced: 0, vPaced: 0.02, icdEps: { kind: 'myo-shock', n, base: step(r, 0, 2, 1) } });
@@ -16364,7 +16370,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     // The device did its job. The learner must read the episodes, see that the therapy was right, and leave the
     // programming alone (the commonest mistake is to change something because a shock happened).
     {
-      id: 'icdVt', level: 1, name: 'ICD: VT ended by ATP',
+      id: 'icdVt', level: 1, tachy: true, name: 'ICD: VT ended by ATP',
       make(r) {
         const months = step(r, 12, 60, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 800, 10), n = step(r, 1, 3, 1);
         const diag = diagFor(r, { days: step(r, 150, 380, 1), sinus: [55, 110], lower: 40, aPaced: 0, vPaced: step(r, 0.01, 0.04, 0.01), icdEps: { kind: 'vt-atp', n, base: step(r, 0, 2, 1) } });
@@ -16389,7 +16395,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       },
     },
     {
-      id: 'icdVf', level: 1, name: 'ICD: VF shocked',
+      id: 'icdVf', level: 1, tachy: true, name: 'ICD: VF shocked',
       make(r) {
         const months = step(r, 10, 54, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 800, 10);
         const diag = diagFor(r, { days: step(r, 20, 90, 1), sinus: [55, 108], lower: 40, aPaced: 0, vPaced: 0.02, icdEps: { kind: 'vf-shock', n: 1, base: step(r, 0, 2, 1) } });
@@ -16412,7 +16418,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       },
     },
     {
-      id: 'icdAtp', level: 1, name: 'ICD: ATP failed, the shock worked',
+      id: 'icdAtp', level: 1, tachy: true, name: 'ICD: ATP failed, the shock worked',
       make(r) {
         const months = step(r, 14, 66, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 800, 10);
         const diag = diagFor(r, { days: step(r, 30, 150, 1), sinus: [55, 110], lower: 40, aPaced: 0, vPaced: 0.02, icdEps: { kind: 'vt-shock', n: 1, base: step(r, 0, 2, 1) } });
@@ -16435,7 +16441,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       },
     },
     {
-      id: 'icdMon', level: 1, name: 'ICD: VT in a monitor-only zone',
+      id: 'icdMon', level: 1, tachy: true, name: 'ICD: VT in a monitor-only zone',
       make(r) {
         const months = step(r, 16, 70, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 800, 10), n = step(r, 2, 4, 1);
         const diag = diagFor(r, { days: step(r, 120, 380, 1), sinus: [55, 112], lower: 40, aPaced: 0, vPaced: 0.02, icdEps: { kind: 'vt-mon', n, base: step(r, 0, 2, 1) } });
@@ -16464,7 +16470,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     // going faster than the atria? Two cases where it judged right, and two where the VT zones were programmed above the
     // patient's own VT, so nothing was detected and nothing treated.
     {
-      id: 'icdDualVt', level: 1, name: 'Dual chamber ICD: VT ended by ATP',
+      id: 'icdDualVt', level: 1, tachy: true, name: 'Dual chamber ICD: VT ended by ATP',
       make(r) {
         const months = step(r, 12, 60, 1), q = std(r, months), n = step(r, 1, 3, 1);
         const diag = diagFor(r, { days: step(r, 120, 360, 1), sinus: [55, 112], lower: 40, aPaced: step(r, 0.02, 0.12, 0.01), vPaced: step(r, 0.01, 0.04, 0.01), icdEps: { kind: 'dvt-atp', n, base: step(r, 0, 2, 1) } });
@@ -16491,7 +16497,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       },
     },
     {
-      id: 'icdDualAf', level: 1, name: 'Dual chamber ICD: fast AF, no shock',
+      id: 'icdDualAf', level: 1, tachy: true, name: 'Dual chamber ICD: fast AF, no shock',
       make(r) {
         const months = step(r, 10, 54, 1), q = std(r, months), n = step(r, 1, 3, 1);
         const diag = diagFor(r, { days: step(r, 60, 220, 1), sinus: [55, 120], lower: 40, aPaced: 0.02, vPaced: step(r, 0.01, 0.04, 0.01), icdEps: { kind: 'daf-ok', n, base: step(r, 0, 2, 1) } });
@@ -16515,7 +16521,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       },
     },
     {
-      id: 'icdDualZone', level: 1, name: 'Dual chamber ICD: VT below the zones',
+      id: 'icdDualZone', level: 1, tachy: true, name: 'Dual chamber ICD: VT below the zones',
       make(r) {
         const months = step(r, 14, 66, 1), q = std(r, months), n = step(r, 3, 6, 1), zone1 = step(r, 200, 215, 5);
         const diag = diagFor(r, { days: step(r, 100, 300, 1), sinus: [55, 110], lower: 40, aPaced: 0.03, vPaced: step(r, 0.01, 0.05, 0.01), vhr: { n, kind: 'nsvt' } });
@@ -16544,7 +16550,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       },
     },
     {
-      id: 'crtdZone', level: 1, name: 'CRT-D: VT below the zones',
+      id: 'crtdZone', level: 1, tachy: true, name: 'CRT-D: VT below the zones',
       make(r) {
         const months = step(r, 12, 54, 1), c = crtSpec(r, months, {}), n = step(r, 3, 6, 1), zone1 = step(r, 200, 215, 5);
         c.spec.type = 'crtd';
@@ -16599,11 +16605,11 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   }
   // (a patient with complete heart block and a normal device, for the wound cases)
   function plainSpec(r, o) {
-    const ind = avInd(r), dep = !ind.conducts && r() < 0.3, j = dep ? 0 : step(r, 36, 48, 2), bat = battery(r, o.months);
+    const ind = avInd(r), j = step(r, 36, 48, 2), bat = battery(r, o.months);   // (pacing dependence: dependence(), for every case)
     const thrA = step(r, 0.5, 1, 0.25), thrV = step(r, 0.5, 1, 0.25), out = { a: outFor(r, 'A', thrA), v: outFor(r, 'V', thrV) }, impA = step(r, 420, 640, 10), impV = step(r, 480, 820, 10);
     return {
       patient: { indication: ind.indication, months: o.months, reason: o.reason },
-      heart: { rate: sinusRate(r), blocks: ind.blocks, esc: { j, v: dep ? 0 : 30 } },
+      heart: { rate: sinusRate(r), blocks: ind.blocks, esc: { j, v: 30 } },
       set: { mode: 'DDD', lowerRate: 60, upperTrackRate: 130, aOutput: { volts: out.a, pw: 0.4 }, vOutput: { volts: out.v, pw: 0.4 }, battery: bat.set,
         leadProps: { atrium: { threshold: thrA, impedance: impA }, ventricle: { threshold: thrV, impedance: impV } },
         history: { label: 'at implant', batt: bat.last, thr: { A: thrA, V: thrV }, imp: { A: impA + 40, V: impV + 60 },
@@ -16694,7 +16700,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
         for (const ch of o.leads || []) m.leads = { ...(m.leads || {}), [ch]: b.leads[ch] };
         if (o.batt) { m.set.battery = b.set.battery; ha.batt = hb.batt; }
         if (o.wound) { m.wound = b.wound; }
-        if (o.heart) { m.heart = b.heart; for (const k of ['pmSyn', 'slowSens']) if (b[k] !== undefined) m[k] = b[k]; }
+        if (o.heart) { m.heart = b.heart; for (const k of ['pmSyn', 'slowSens', 'depSet', 'noDep']) if (b[k] !== undefined) m[k] = b[k]; }
         if (o.pvc && b.heart.pvcEvery) m.heart.pvcEvery = b.heart.pvcEvery;
         if (o.rate && b.heart.rate) m.heart.rate = b.heart.rate;
         for (const k of o.flags || []) if (b[k] !== undefined) m[k] = b[k];
@@ -16858,6 +16864,11 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
 #clinic .big{display:block;width:100%;height:56px;border-radius:14px;border:0;background:var(--c-accent);color:#160a0d;font-weight:700;font-size:17px;margin:14px 0}
 #clinic .sec{border:1px solid var(--c-line);background:var(--c-raised)}
 #clinic .big.sec{color:inherit;margin-top:0}
+#clinic .big.clin{display:flex;align-items:center;gap:12px;height:auto;min-height:72px;padding:12px 16px;text-align:left;margin:10px 0}
+#clinic .big.clin span{flex:1;font-size:18px}
+#clinic .big.clin small{display:block;font-weight:500;font-size:13px;opacity:.75;margin-top:2px}
+#clinic .big.clin em{font-style:normal;text-align:right;font-size:22px;line-height:1.1}
+#clinic .big.clin em small{font-size:11px}
 #clinic .devl{display:flex;flex-direction:column;border:1px solid var(--c-line);border-radius:12px;overflow:hidden;background:var(--c-surface)}
 #clinic .devc{display:flex;align-items:center;gap:10px;text-align:left;padding:11px 14px;border:0;border-top:1px solid var(--c-line);background:none;min-height:48px}
 #clinic .devc:first-child{border-top:0}
@@ -16991,17 +17002,24 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   const show = (html) => { root.hidden = false; root.innerHTML = `<div class="cw">${html}</div>`; root.scrollTop = 0; document.body.classList.remove('clinic-visit'); };
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
   function leave() { if (INAPP) window.ECGInApp.go('training'); else location.href = 'app/training.html?prog'; }
-  const rating = () => { const v = store.visits.slice(-10); return v.length ? Math.round(v.reduce((a, b) => a + b.score, 0) / v.length) : null; };
+  // (two clinics, the author 2026-12-18: Brady (pacemakers: single, dual chamber, CRT-P) and Tachy (ICDs: single, dual
+  // chamber, CRT-D), each with its own patients and its own rating. A visit from before the split is a brady one.)
+  const CLINICS = { brady: { name: 'Brady clinic', sub: 'Pacemakers: single, dual chamber, CRT-P' }, tachy: { name: 'Tachy clinic', sub: 'Defibrillators: ICD, dual chamber ICD, CRT-D' } };
+  const kindOf = (c) => (c.tachy ? 'tachy' : 'brady');
+  const visitsOf = (k) => store.visits.filter((v) => (v.clinic || 'brady') === k);
+  const rating = (k) => { const v = visitsOf(k).slice(-10); return v.length ? Math.round(v.reduce((a, b) => a + b.score, 0) / v.length) : null; };
+  let clinicKind = 'brady';
 
   function home() {
     screen = 'home'; V = null;
     if (A && A.clinic) A.clinic.device(null);
-    const r = rating(), last = store.visits.slice(-8).reverse();
-    show(`<div class="stats"><div><b>${r === null ? '–' : r}</b><span>Rating (your last 10 visits, out of 100)</span></div><div><b>${store.visits.length}</b><span>Patients seen</span></div></div>
-      <button type="button" class="big" id="cNew"${A ? '' : ' disabled'}>${A ? 'New patient' : 'Loading the heart…'}</button>${DEV.on ? `<button type="button" class="big sec" id="cDev"${A ? '' : ' disabled'}>Developer console</button>` : ''}
+    const last = store.visits.slice(-8).reverse();
+    const card = (k) => { const r = rating(k), n = visitsOf(k).length; return `<button type="button" class="big clin" id="c_${k}"${A ? '' : ' disabled'}><span>${A ? CLINICS[k].name : 'Loading the heart…'}<small>${CLINICS[k].sub}</small></span><em>${r === null ? '–' : r}<small>${n ? `rating · ${n} seen` : 'no visits yet'}</small></em></button>`; };
+    show(`<div class="stats"><div><b>${store.visits.length}</b><span>Patients seen</span></div></div>
+      ${card('brady')}${card('tachy')}<p class="muted">Rating: your last 10 visits in that clinic, out of 100.</p>${DEV.on ? `<button type="button" class="big sec" id="cDev"${A ? '' : ' disabled'}>Developer console</button>` : ''}
       <h3>Recent visits</h3>
-      ${last.length ? `<div class="list">${last.map((v) => `<div><span>${esc(v.title)}<br><small>${new Date(v.t).toLocaleDateString()}</small></span><b>${v.score}</b></div>`).join('')}</div>` : '<p class="muted">No visits yet.</p>'}`);
-    on('cNew', newPatient); on('cDev', devScreen);
+      ${last.length ? `<div class="list">${last.map((v) => `<div><span>${esc(v.title)}<br><small>${CLINICS[v.clinic || 'brady'].name} · ${new Date(v.t).toLocaleDateString()}</small></span><b>${v.score}</b></div>`).join('')}</div>` : '<p class="muted">No visits yet.</p>'}`);
+    on('c_brady', () => { clinicKind = 'brady'; newPatient(); }); on('c_tachy', () => { clinicKind = 'tachy'; newPatient(); }); on('cDev', devScreen);
   }
 
   // ------------------------------------------------------------------ the developer console (the author, 2026-12-17)
@@ -17015,7 +17033,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const row = (id, name, sub) => `<button type="button" class="devc" data-case="${id}"><span>${esc(name)}<small>${esc(sub)}</small></span><b>›</b></button>`;
     show(`<div class="ch"><button type="button" class="back" id="cBack">‹ Clinic</button><h2>Developer console</h2></div>
       <p class="muted">Each case with new random values. The answer key is on the patient card; these visits are not counted.</p>
-      <h3>Cases</h3><div class="devl">${CASES.map((c) => row(c.id, c.name, c.id)).join('')}</div>
+      ${['brady', 'tachy'].map((k) => `<h3>${CLINICS[k].name}: cases</h3><div class="devl">${CASES.filter((c) => kindOf(c) === k).map((c) => row(c.id, c.name, c.id)).join('')}</div>`).join('')}
       ${[['chb', 'Combinations: AV block'], ['sss', 'Combinations: sinus node disease'], ['own', 'Combinations: CRT, VVI, AF, early lead problems']].map(([fam, h]) => `<h3>${h}</h3><div class="devl">${PAIRS.filter(([a]) => OWN[a].fam === fam).map(([a, b]) => { const ca = CASES.find((x) => x.id === a), cb = CASES.find((x) => x.id === b); return row(`${a}+${b}`, `${ca.name} + ${cb.name}`, `${a}+${b}`); }).join('')}</div>`).join('')}`);
     on('cBack', home);
     root.querySelectorAll('[data-case]').forEach((b) => { b.onclick = () => newPatient(b.dataset.case); });
@@ -17066,21 +17084,46 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     D.eps.sort((a, b2) => b2.ago - a.ago);
     spec.truth += ` Incidental stored episodes: ${said.join('; ')}. True arrhythmias, brief and infrequent: confirmed on the EGMs, they need no change (mention them in the report).`;
   }
+  // (pacing dependence for the brady clinic, the author 2026-12-18: "about 40%, which is what I'm experiencing in clinic").
+  // A pacemaker patient in complete AV block (sinus or AF) is made dependent with DEP_P: no junctional escape and at most a
+  // slow ventricular one, under 30/min (half have none at all). The finding and the case's own words follow. Cases that
+  // decide it themselves (depSet: routine, ERI) and cases that must keep their escape (noDep) are left alone. Its own random
+  // numbers, so the rest of a seed's patient is unchanged.
+  function dependence(spec, seed) {
+    if (!['single', 'dual', 'crtp'].includes(spec.type) || spec.depSet || spec.noDep) return;
+    const h = spec.heart, e = h.esc;
+    if (!h.blocks || h.blocks.AVN !== 'complete' || !e || (!e.j && !e.v)) return;
+    const r = rng(seed ^ 0x2d2d); r();
+    if (r() >= DEP_P) return;
+    h.esc = { j: 0, v: r() < 0.5 ? 0 : step(r, 20, 28, 4) };
+    spec.findings = { ...spec.findings, ok: [...new Set([...spec.findings.ok, 'depend'])], neutral: (spec.findings.neutral || []).filter((x) => x !== 'depend') };
+    // (the truth: the sentences that relied on an escape rhythm, then the dependence itself)
+    let t = String(spec.truth)
+      .replace(/\(pauses until the escape rhythm(, the dizzy spells)?\)/g, (x, d) => `(pauses with no escape rhythm to fill them${d ? ': the dizzy spells' : ''})`)
+      .replace(/the heart runs on its slow escape rhythm again \(dizzy, tired\)/, 'the ventricles are left with almost no rhythm of their own (near-faints: this patient is pacing dependent, so this is urgent)')
+      .replace(/the ventricles are often left to the escape rhythm/, 'the ventricles are often left without a beat')
+      .replace(/with a slow, mostly blocked ventricular response \(escape about \d+\/min\)/, 'with every beat blocked at the AV node and no escape rhythm faster than 30/min')
+      .replace(/\(escape about \d+\/min\)/, '(no escape rhythm faster than 30/min)');
+    if (!/pacing dependent/.test(t)) t += ` The patient is pacing dependent: no escape rhythm faster than 30/min${h.esc.v ? ` (a ventricular escape at about ${h.esc.v}/min)` : ''}, so pacing must never stop — care with threshold tests and with anything that inhibits pacing.`;
+    spec.truth = t;
+  }
   function newPatient(force) {
     // (?clinic&case=rvThr: one case, for previews and checks; &seed=N: the same patient again, as in a problem report)
     const pickId = typeof force === 'string' ? force : null;   // (the developer console's choice: always new random values)
     const q = new URLSearchParams(location.search), seed = ((!pickId && +q.get('seed')) || (Date.now() ^ Math.floor(Math.random() * 1e9))) >>> 0, r = rng(seed);
     // (variety, the author 2026-12-16: not one of the last two cases seen)
-    const recent = store.visits.slice(-2).map((v) => v.id), pool = CASES.filter((x) => x.level === 1 && !recent.includes(x.id));
+    const recent = visitsOf(clinicKind).slice(-2).map((v) => v.id), mine = CASES.filter((x) => x.level === 1 && kindOf(x) === clinicKind), pool = mine.filter((x) => !recent.includes(x.id));
     // (one patient in four is a combination of two simpler problems, once three visits are done; ?case=eri+ahre picks one)
     const qc = (pickId || q.get('case') || '').trim(), cp = /[+ ]/.test(qc) ? combo(...qc.split(/[+ ]+/)) : null;   // (a '+' in a link arrives as a space)
-    const pairs = PAIRS.filter((p) => !recent.includes(p.join('+')));
+    const pairs = clinicKind === 'brady' ? PAIRS.filter((p) => !recent.includes(p.join('+'))) : [];   // (the combinations are all pacemaker patients)
     // (a battery or wound problem goes with almost anything: those pairs at half weight, so they do not crowd out the rest)
     const wpick = (a) => { const w = a.map((p) => (OWN[p[1]].fam === '*' ? 0.5 : 1)); let x = r() * w.reduce((s, v) => s + v, 0); for (let i = 0; i < a.length; i++) { x -= w[i]; if (x < 0) return a[i]; } return a[a.length - 1]; };
-    const any = store.visits.length >= 3 && r() < 0.25 && pairs.length ? combo(...wpick(pairs)) : pick(r, pool.length ? pool : CASES.filter((x) => x.level === 1));
+    const any = visitsOf(clinicKind).length >= 3 && r() < 0.25 && pairs.length ? combo(...wpick(pairs)) : pick(r, pool.length ? pool : mine);
     const c = cp || CASES.find((x) => x.id === qc) || any, spec = c.make(r);
+    if (c !== any) clinicKind = cp ? 'brady' : kindOf(c);   // (a named case: its own clinic)
     spec.type = spec.type || 'dual';
     incidental(spec, seed, c.id);
+    dependence(spec, seed);
     if (spec.set.history) spec.set.history.months = spec.patient.months;   // (the trends' time axis: implant to today)
     // (the author, 2026-12-17: the sensed P and R vary from patient to patient, down to the usual lower limits: P 1.5–4 mV,
     // R 5–15 mV; a case that sets its own lead gain keeps it. The engine's heart gives about P 2.1 mV, R 12 mV at the RV apex
@@ -17364,7 +17407,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
 
   function result() {
     const g = V.grade = grade();
-    if (!V.dev) store.visits.push({ t: Date.now(), id: V.case.id, title: `${V.case.name} · ${V.spec.patient.age}-year-old ${V.spec.patient.sex}`, score: g.total, level: V.case.level });
+    if (!V.dev) store.visits.push({ t: Date.now(), clinic: clinicKind, id: V.case.id, title: `${V.case.name} · ${V.spec.patient.age}-year-old ${V.spec.patient.sex}`, score: g.total, level: V.case.level });
     if (store.visits.length > 200) store.visits.splice(0, store.visits.length - 200);
     save(); screen = 'result';
     if (A && A.clinic) A.clinic.device(null);
@@ -17373,7 +17416,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       <div class="card"><b>What was going on</b><p style="margin:6px 0 0">${esc(V.spec.truth)}</p></div>
       <div class="list">${g.items.map((it) => `<div class="it"><span class="ic ${it.ok ? 'y' : 'n'}">${it.ok ? '✓' : '✗'}</span><b>${esc(it.name)}</b><span class="p">${it.max ? `${it.pts}/${it.max}` : it.pts}</span><span class="w">${esc(it.why)}</span></div>`).join('')}</div>
       ${V.dev ? `<div class="row"><button type="button" id="cHome">Console</button><button type="button" class="pri" id="cNext">Same case, new values</button></div>` : '<div class="row"><button type="button" id="cHome">Back to clinic</button><button type="button" class="pri" id="cNext">Next patient</button></div>'}`);
-    if (V.dev) { const id = V.case.id; on('cHome', devScreen); on('cNext', () => newPatient(id)); } else { on('cHome', home); on('cNext', newPatient); }
+    if (V.dev) { const id = V.case.id; on('cHome', devScreen); on('cNext', () => newPatient(id)); } else { on('cHome', home); on('cNext', () => newPatient()); }
   }
 
   window.ECGClinic = {
@@ -17390,6 +17433,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     act,
     ended,
     get visit() { return V; }, grade: () => grade(), CASES, store,
+    // (checks: a new patient from one clinic, as its button would give: tools and browser tests)
+    next: (k) => { clinicKind = k || clinicKind; newPatient(); return V; },
   };
 
   if (INAPP) {
