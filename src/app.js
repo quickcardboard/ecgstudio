@@ -2378,9 +2378,9 @@
       return;
     }
     if (type === 'af' && !ui.struct.fib) { setCondition('fib', true); toast('Condition: Atrial fibrosis added'); }
-    if (type === 'vt') { let best = -1; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.epi[c] && A.zuvc[c] > 0.35 && A.zuvc[c] < 0.45 && A.phi[c] < -2.2) { best = c; break; } S.startArrhythmia('vt', { cell: best }); return; }
+    if (type === 'vt') { let best = -1; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.epi[c] && A.zuvc[c] > 0.35 && A.zuvc[c] < 0.45 && A.phi[c] < -2.2) { best = c; break; } S.startArrhythmia('vt', { cell: best, circuit: true }); return; }   // (a reentrant circuit: pacing can reset or end it, engine vtcErpOMin)
     if (type === 'mat') { ui.preAtrRate = ui.preAtrRate || ui.rate; ui.rateMode = ''; }   // WAP/MAT starts at the current rate (below 100: wandering atrial pacemaker); the slider sets it
-    S.startArrhythmia(type);
+    S.startArrhythmia(type, type === 'tdp' ? { runs: true } : {});   // (torsades in self-ending runs that recur)
     syncRate();
   }
 
@@ -3831,8 +3831,8 @@ body.only .chips { margin-top: 0; }
           const d = S.drivers[S.drivers.length - 1]; if (pm && d && d.kind === 'focus') d.next = Math.max(S.t + 20, last + pm.cl - 30);
         }
         else if (type === 'mat') S.startArrhythmia('mat', { cells: o.cells });
-        else if (type === 'vt') S.startArrhythmia('vt', { cell: o.cell, cl: o.rate ? 60000 / o.rate : undefined });   // (unit 6: VT from o.cell at o.rate; torsades and VF as the simulator starts them)
-        else if (type === 'tdp' || type === 'vf') S.startArrhythmia(type);
+        else if (type === 'vt') S.startArrhythmia('vt', { cell: o.cell, cl: o.rate ? 60000 / o.rate : undefined, circuit: true });   // (unit 6: VT from o.cell at o.rate; torsades and VF as the simulator starts them)
+        else if (type === 'tdp' || type === 'vf') S.startArrhythmia(type, { runs: type === 'tdp' });
       },
       // a premature ventricular beat from cell c (unit 6): after the T wave of the last conducted beat (max(400 ms, 55% of
       // the cycle, the QT + 40), as Training times them), or of the next one if that moment has passed

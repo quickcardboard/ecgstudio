@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-18 (73d9a6e)">
+<meta name="version" content="2026-12-18 (df9c589)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1033,7 +1033,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (73d9a6e).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (df9c589).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1078,7 +1078,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (73d9a6e).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-18 (df9c589).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -2439,19 +2439,29 @@ THE SOFTWARE.
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
     vtCl: 330,
     // reentrant VT (ICD module, the author 2026-12-18: ATP must work on a real circuit). The circuit is abstract (its loop is
-    // not drawn in the voxels): it exits at one ventricular cell every cycle; a wave from outside (a paced beat, a conducted
-    // beat) that reaches that cell enters the circuit only if it comes at least vtcErpA × CL after the circuit's last wave.
-    // From vtcErpO × CL on, it resets the circuit (entrainment: the next exit one CL later); between the two it collides
-    // with the circuit's wave and blocks in the slow zone: the VT ends. Coming that early from pacing faster than
-    // vtcAccFrac × CL, a share vtcAccP of entries speed the circuit up instead (vtcAccMul × CL; below vtcVfCl, VF).
-    // vtcErpO is drawn for each episode between vtcErpOMin and vtcErpOMax (patients' circuits differ: a burst at 84% of the
-    // cycle ends about half of them at once, a ramp most, and a few need a shock); a case can set its own (opts.erpO)
-    vtcErpA: 0.62, vtcErpOMin: 0.78, vtcErpOMax: 0.94, vtcAccFrac: 0.7, vtcAccP: 0.25, vtcAccMul: 0.8, vtcVfCl: 230,
-    vtcJitter: 0.03,   // (the window's upper edge varies beat to beat by ±3% of the cycle: the same burst does not always work)
-    // shocks with an energy (ICD): success follows a logistic curve on energy − the patient's defibrillation threshold
-    // (dft, J; VT is cardioverted at a third of it), a width of shockWidth J
-    dft: 12, shockWidth: 3,
+    // not drawn in the voxels): it exits at one ventricular cell every cycle length (CL). A wave from outside (a paced or a
+    // conducted beat) that reaches that cell, timed from the circuit's last wave:
+    //   from erpO × CL on: it enters the excitable gap and resets the circuit (entrainment: the next exit one CL later);
+    //   in the window just before (erpO − win to erpO): a paced wave ends the VT with the episode's chance pEnd (it collides
+    //     with the circuit's wave and blocks in the slow zone); otherwise it resets it, or with a fast train speeds it up
+    //     (chance vtcAccBase + vtcAccSlope × how far the train's interval is under vtcAccFrac × CL; × vtcAccMul; below
+    //     vtcVfCl, VF). A conducted (not paced) wave only resets it;
+    //   earlier: the entrance is still refractory, nothing happens.
+    // Each episode draws its own erpO (vtcErpOMin–Max, lower for fast VTs: vtcFastShift at 240/min), win and pEnd, so the
+    // same therapy works on one VT and fails on another; a case can set them (opts.erpO, win, pEnd). Targets (ICD trials):
+    // one burst sequence ends about 3 in 4 slow VTs and 2 in 3 fast ones, a ramp fewer, acceleration a few per cent
+    vtcErpOMin: 0.82, vtcErpOMax: 0.96, vtcFastShift: 0.02, vtcWinMin: 0.08, vtcWinMax: 0.16, vtcPEndMin: 0.2, vtcPEndMax: 0.5,
+    vtcAccBase: 0.004, vtcAccSlope: 1.0, vtcAccFrac: 0.72, vtcAccMul: 0.8, vtcVfCl: 230,
+    vtcJitter: 0.02,   // (the window moves beat to beat by ±2% of the cycle)
+    // shocks with an energy (ICD): success follows a logistic curve on energy − the patient's defibrillation threshold (J,
+    // drawn once per patient between dftMin and dftMax unless set: sim.dftJ), width shockWidth J; VT is cardioverted at a
+    // third of it. First shocks that work: 35 J 91%, 40 J 95%, 20 J 57% (trials: 83–93% at the maximum)
+    dftMin: 10, dftMax: 26, shockWidth: 7,
     tdpCl: 230, tdpSteps: 16,   // torsades: cycle length (ms, ±8%) and beats per full turn of the axis
+    // torsades in runs (opts.runs: the simulator, the Device clinic): each run lasts tdpRunMin–Max ms and stops by itself;
+    // after tdpPauseMin–Max ms of the patient's own rhythm it comes back, until a shock or another rhythm. A run turns into
+    // VF instead of stopping with the chance tdpVfP
+    tdpRunMin: 3000, tdpRunMax: 12000, tdpPauseMin: 2500, tdpPauseMax: 6000, tdpVfP: 0.03,
     vfFoci: 12, vfClMin: 140, vfClMax: 240,
     // VF as scattered wavelets (the author, 2026-11-28: VF looked like torsades): 6 random spots of ventricular muscle every
     // 10–30 ms, only recovered patches responding, and a patchwork of refractoriness (vfApdHet: each cell's APD 0–20% longer,
@@ -5042,10 +5052,11 @@ THE SOFTWARE.
         const sinus = this.pacemakers.find((pm) => pm.name === 'sinus');
         this.drivers.push({ kind: 'rotate', cells: foci, next: this.t + 200, cl: () => (sinus ? sinus.cl : 500) * (0.75 + 0.5 * r()) });
       } else if (type === 'vt' && opts.circuit) {
-        // (a reentrant circuit: opts.cl, and its window opts.erpA, opts.erpO, opts.accP as fractions of the cycle; see vtcErpA)
+        // (a reentrant circuit: see vtcErpOMin)
         const c = opts.cell !== undefined ? opts.cell : pick(vent, 1)[0], cl = opts.cl || P.vtCl;
-        this.drivers.push({ kind: 'circuit', cell: c, cl, erpA: (opts.erpA || P.vtcErpA) * cl, erpO: (opts.erpO || P.vtcErpOMin + (P.vtcErpOMax - P.vtcErpOMin) * r()) * cl, accP: opts.accP !== undefined ? opts.accP : P.vtcAccP,
-          head: this.t - cl, next: this.t, fired: -1e9, seen: this.tAct[c] });
+        const fast = Math.max(0, Math.min(1, (400 - cl) / 150)), erpO = opts.erpO || P.vtcErpOMin + (P.vtcErpOMax - P.vtcErpOMin) * r() - P.vtcFastShift * fast;
+        const win = opts.win || P.vtcWinMin + (P.vtcWinMax - P.vtcWinMin) * r(), pEnd = opts.pEnd !== undefined ? opts.pEnd : P.vtcPEndMin + (P.vtcPEndMax - P.vtcPEndMin) * r();
+        this.drivers.push({ kind: 'circuit', cell: c, cl, erpA: (erpO - win) * cl, erpO: erpO * cl, pEnd, head: this.t - cl, next: this.t, fired: -1e9, seen: this.tAct[c] });
       } else if (type === 'vt') {
         const c = opts.cell !== undefined ? opts.cell : pick(vent, 1)[0];
         this.drivers.push({ kind: 'focus', cell: c, next: this.t, cl: () => opts.cl || P.vtCl });
@@ -5060,7 +5071,7 @@ THE SOFTWARE.
           for (let c = 0; c < M.nVox; c++) if (vent(c) && A.label[c] === LAB.LV && A.epi[c]) { let dp = Math.abs(A.phi[c] - ph); if (dp > Math.PI) dp = 2 * Math.PI - dp; const d = dp * dp + 4 * (A.zuvc[c] - z) ** 2; if (d < bd) { bd = d; best = c; } }
           if (best >= 0) path.push(best);
         }
-        this.drivers.push({ kind: 'tdp', cells: path, i: 0, next: this.t, cl: () => P.tdpCl * (0.92 + 0.16 * r()) });
+        this.drivers.push({ kind: 'tdp', cells: path, i: 0, next: this.t, cl: () => P.tdpCl * (0.92 + 0.16 * r()), end: opts.runs ? this.t + P.tdpRunMin + (P.tdpRunMax - P.tdpRunMin) * r() : Infinity, runs: !!opts.runs });
       } else if (type === 'vf') {
         if (P.vfScatter) {
           // (scattered wavelets: each stimulus at a new random spot in the ventricular muscle, every vfScatterMin–Max ms; only
@@ -5141,6 +5152,13 @@ THE SOFTWARE.
     _runDrivers(t) {
       for (const d of this.drivers.slice()) {
         if (d.kind === 'circuit') { this._runCircuit(d, t); continue; }
+        if (d.kind === 'tdp' && t >= d.end) {   // (torsades in runs: this run stops by itself, or turns into VF)
+          const P = this.P, r = this.rand;
+          if (r() < P.tdpVfP) { this.startArrhythmia('vf'); return; }
+          this.drivers = this.drivers.filter((x) => x !== d); this._ventArr = false; this._applyAvn(); this.rhythmChangedAt = t;
+          this.arrhythmia.pausedRun = { cells: d.cells, resumeAt: t + P.tdpPauseMin + (P.tdpPauseMax - P.tdpPauseMin) * r() };
+          continue;
+        }
         if (d.kind === 'watch') {                                // flutter: measure the circuit's cycle length
           const a = this.tAct[d.cell];
           if (a !== d.lastAct) {
@@ -5160,22 +5178,23 @@ THE SOFTWARE.
       }
     }
 
-    // a reentrant VT circuit (see vtcErpA): watch its exit cell for waves from outside, and fire it every cycle
+    // a reentrant VT circuit (see vtcErpOMin): watch its exit cell for waves from outside, and fire it every cycle
     _runCircuit(d, t) {
       const P = this.P, a = this.tAct[d.cell], log = (k) => { (this.vtcLog = this.vtcLog || []).push({ t, k, cl: d.cl }); if (this.vtcLog.length > 60) this.vtcLog.shift(); };
       if (a !== d.seen) {
         d.seen = a;
         if (Math.abs(a - d.fired) > 6) {   // (not its own exit: a wave from outside reached the circuit)
-          const iv = a - d.head, erpO = d.erpO + (this.rand() * 2 - 1) * P.vtcJitter * d.cl;
-          if (iv >= erpO) { d.head = a; d.next = a + d.cl; log('reset'); }
-          else if (iv >= d.erpA && d.lock) { d.head = a; d.next = a + d.cl; log('reset'); }   // (just sped up by this train: its other pulses entrain the new circuit)
-          else if (iv >= d.erpA) {
-            const fast = this.lastPaceIv && this.lastPaceIv < P.vtcAccFrac * d.cl;
-            if (fast && this.rand() < d.accP) {
+          const iv = a - d.head, j = (this.rand() * 2 - 1) * P.vtcJitter * d.cl, erpO = d.erpO + j, erpA = d.erpA + j;
+          const paced = a - this._lastVPace < 1.2 * d.cl;   // (a paced wave: a ventricular pulse within the last cycle)
+          if (iv >= erpO || (iv >= erpA && (!paced || d.lock))) { d.head = a; d.next = a + d.cl; log('reset'); }   // (just sped up by this train: its other pulses entrain the new circuit)
+          else if (iv >= erpA) {
+            const pa = P.vtcAccBase + P.vtcAccSlope * Math.max(0, P.vtcAccFrac - (this.lastPaceIv || 1e9) / d.cl);
+            if (this.rand() < d.pEnd) { this.drivers = this.drivers.filter((x) => x !== d); log('end'); if (!this.drivers.length) this.stopArrhythmia(); return; }
+            if (this.rand() < pa) {
               const cl = Math.round(d.cl * P.vtcAccMul); log('accel');
               if (cl < P.vtcVfCl) { this.drivers = this.drivers.filter((x) => x !== d); this.startArrhythmia('vf'); return; }
               Object.assign(d, { cl, erpA: d.erpA / d.cl * cl, erpO: d.erpO / d.cl * cl, head: a, next: a + cl, lock: true });
-            } else { this.drivers = this.drivers.filter((x) => x !== d); log('end'); if (!this.drivers.length) this.stopArrhythmia(); }
+            } else { d.head = a; d.next = a + d.cl; log('reset'); }
           }
           // (earlier: the circuit's entrance is still refractory; the wave goes no further)
         }
@@ -5203,9 +5222,10 @@ THE SOFTWARE.
     // (opts.energy, J: an ICD shock, which can fail (see dft); none: always succeeds, as before. Returns true when it worked)
     shock(opts = {}) {
       if (opts.energy !== undefined && this.drivers.length) {
-        const vt = this.arrhythmia && this.arrhythmia.type === 'vt', need = this.P.dft * (vt ? 1 / 3 : 1);
+        if (this.dftJ === undefined) this.dftJ = this.P.dftMin + (this.P.dftMax - this.P.dftMin) * this.rand();
+        const vt = this.arrhythmia && this.arrhythmia.type === 'vt', need = this.dftJ * (vt ? 1 / 3 : 1);
         const p = 1 / (1 + Math.exp(-(opts.energy - need) / this.P.shockWidth));
-        if (this.rand() >= p) { this.shockLog = (this.shockLog || []).concat([{ t: this.t, failed: true }]).slice(-10); return false; }
+        if (this.rand() >= p) { this.shockLog = (this.shockLog || []).concat([{ t: this.t, failed: true, energy: opts.energy }]).slice(-10); return false; }
       }
       this.stopArrhythmia();
       const M = this.M, t = this.t;
@@ -5567,6 +5587,11 @@ THE SOFTWARE.
       }
       // 1b. arrhythmia drivers (fibrillatory foci, flutter circuit, MAT, VT)
       if (this.drivers.length) this._runDrivers(t);
+      else if (this.arrhythmia && this.arrhythmia.pausedRun && t >= this.arrhythmia.pausedRun.resumeAt) {   // (torsades in runs: the next run)
+        const P = this.P, r = this.rand, pr = this.arrhythmia.pausedRun; this.arrhythmia.pausedRun = null;
+        this.drivers.push({ kind: 'tdp', cells: pr.cells, i: Math.floor(r() * pr.cells.length), next: t, cl: () => P.tdpCl * (0.92 + 0.16 * r()), end: t + P.tdpRunMin + (P.tdpRunMax - P.tdpRunMin) * r(), runs: true });
+        this._ventArr = true; this._applyAvn(); this.rhythmChangedAt = t;
+      }
       if (this.timedStims && this.timedStims.length) {
         for (const q of this.timedStims) if (q.time <= t) this.stimulate(q.c, t);
         this.timedStims = this.timedStims.filter((q) => q.time > t);
@@ -9872,9 +9897,9 @@ THE SOFTWARE.
       return;
     }
     if (type === 'af' && !ui.struct.fib) { setCondition('fib', true); toast('Condition: Atrial fibrosis added'); }
-    if (type === 'vt') { let best = -1; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.epi[c] && A.zuvc[c] > 0.35 && A.zuvc[c] < 0.45 && A.phi[c] < -2.2) { best = c; break; } S.startArrhythmia('vt', { cell: best }); return; }
+    if (type === 'vt') { let best = -1; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.epi[c] && A.zuvc[c] > 0.35 && A.zuvc[c] < 0.45 && A.phi[c] < -2.2) { best = c; break; } S.startArrhythmia('vt', { cell: best, circuit: true }); return; }   // (a reentrant circuit: pacing can reset or end it, engine vtcErpOMin)
     if (type === 'mat') { ui.preAtrRate = ui.preAtrRate || ui.rate; ui.rateMode = ''; }   // WAP/MAT starts at the current rate (below 100: wandering atrial pacemaker); the slider sets it
-    S.startArrhythmia(type);
+    S.startArrhythmia(type, type === 'tdp' ? { runs: true } : {});   // (torsades in self-ending runs that recur)
     syncRate();
   }
 
@@ -11325,8 +11350,8 @@ body.only .chips { margin-top: 0; }
           const d = S.drivers[S.drivers.length - 1]; if (pm && d && d.kind === 'focus') d.next = Math.max(S.t + 20, last + pm.cl - 30);
         }
         else if (type === 'mat') S.startArrhythmia('mat', { cells: o.cells });
-        else if (type === 'vt') S.startArrhythmia('vt', { cell: o.cell, cl: o.rate ? 60000 / o.rate : undefined });   // (unit 6: VT from o.cell at o.rate; torsades and VF as the simulator starts them)
-        else if (type === 'tdp' || type === 'vf') S.startArrhythmia(type);
+        else if (type === 'vt') S.startArrhythmia('vt', { cell: o.cell, cl: o.rate ? 60000 / o.rate : undefined, circuit: true });   // (unit 6: VT from o.cell at o.rate; torsades and VF as the simulator starts them)
+        else if (type === 'tdp' || type === 'vf') S.startArrhythmia(type, { runs: type === 'tdp' });
       },
       // a premature ventricular beat from cell c (unit 6): after the T wave of the last conducted beat (max(400 ms, 55% of
       // the cycle, the QT + 40), as Training times them), or of the next one if that moment has passed

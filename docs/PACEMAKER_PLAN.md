@@ -269,6 +269,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 48: more episode recordings (atrial tachycardia at 160/190/220, short AF and flutter runs, NSVT, each with intact conduction and in complete heart block; NSVT on a VVI device; AF in a CRT patient; bipolar muscle noise); incidental benign episodes on about half the patients (no action); cases: muscle noise on a bipolar lead (raise the RV sensitivity value, test with the arm exercise), VVI with NSVT; crtAf shows a CRT recording.
 - Round 49: audit fixes: threshold test at the lowest output asks lost or kept; slow-rate symptom wording. Combinations: 144 pairs among 39 cases, generated from what each case owns, its patient type and its phase (was 18 hand-picked).
 - Round 50: ICD step 1, a reentrant VT circuit in the engine (entrainment, termination, acceleration with fast trains, VF below 230 ms) and shocks that can fail (defibrillation threshold). Burst ends about 3 in 4 VTs, Ramp and Scan nearly all within 3 sequences (`tools/atpcheck.js`).
+- Round 51: ATP and shocks less reliable (Burst first sequence 75–80%, Ramp 60–75%, 35 J first shock 91%); the simulator's VT is the circuit VT; torsades comes in self-ending runs (3% turn into VF).
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

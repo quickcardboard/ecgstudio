@@ -5818,6 +5818,37 @@ VT kind next to the old one (the simulator's VT is unchanged: `node tools/arrhyt
   settings, more with aggressive ones).
 - Not yet: the device's detection, zones and therapies, the Tachy tab, the clinic's ICD cases (next rounds).
 
+## claude/pacemaker round 51: ATP and shocks less reliable; the simulator's VT and torsades (2026-12-18)
+
+The author: "Our ramp, burst, and shock work too well. We also need ... this random gap and re-entry VT, and torsades in
+the simulator". Round 50's circuit ended almost every VT with a ramp, and every shock worked.
+- The circuit's window is now narrow and drawn per episode: the excitable gap 15–30% of the cycle (from `vtcErpOMin`
+  0.82–`vtcErpOMax` 0.96 minus a window `vtcWinMin` 0.08–0.16; 2% lower at 240/min), and a paced wave in the window
+  ends the VT only with the episode's chance `pEnd` (0.2–0.5), otherwise it resets it. A burst puts many pulses at one
+  timing (many tries when the timing fits); a ramp sweeps past the window in one or two pulses. A conducted (not paced)
+  wave only resets the circuit. Acceleration: a non-ending paced entry speeds the VT up with the chance
+  0.004 + (0.72 − pulse interval / CL) when positive.
+- `tools/atpcheck.js` now times the first pulse from the VT beat at the RV lead and reports the first sequence and
+  within three. 40 episodes each:
+
+  | VT | Burst 1st / ≤3 | Ramp 1st / ≤3 | Scan 1st / ≤3 |
+  |---|---|---|---|
+  | 167/min | 80% / 85% | 75% / 90% | 80% / 90% |
+  | 214/min | 75% / 80% | 60% / 80% | 75% / 95% |
+
+  (Before the acceleration base was lowered from 0.01: sped up 1–4 of 40. Trials: PainFREE Rx II, one burst ends 72% of
+  fast VTs; PITAGORA, burst 75% vs ramp 54%; acceleration a few per cent.)
+- Shocks: the patient's defibrillation threshold is drawn once (10–26 J, `sim.dftJ` to set it), logistic width 7 J. First
+  shocks that work, averaged over patients: 20 J 57%, 30 J 83%, 35 J 91%, 40 J 95% (trials: 83–93% at the maximum). VT at
+  a third of the threshold. The simulator's Shock button (no energy) still always works.
+- The simulator's VT (Rhythm menu, links, the course's unit 6) is the circuit VT: the same ECG, but pacing can now reset
+  or end it, and a conducted capture beat resets it.
+- Torsades in runs (`startArrhythmia('tdp', { runs: true })`, the simulator and unit 6): each run lasts 3–12 s and stops by
+  itself; after 2.5–6 s of the patient's own rhythm the next run starts, until a shock or another rhythm. 3% of runs turn
+  into VF (the simulator's description already said "runs often stop on their own and recur; it can degenerate into
+  VF"). Paced beats do not stop torsades or VF. Training's torsades strips are unchanged (no runs).
+- Checks: `node tools/arrhythmia.js` unchanged; devicecheck 16/16; simulator with `#a=tdp` and `#a=vt`, no errors.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
