@@ -70,7 +70,7 @@
   // matches at disc.morph.v % or more; SVT when morphN of the last morphOf beats match. Stability: the mean change between
   // successive intervals over the last stabN. Onset: the mean of the first onsetN fast intervals as a % of the mean of the
   // onsetN before them; above disc.onset.v % is gradual)
-  const DISC = { morphPre: 30, morphPost: 50, morphShift: 8, tplRate: 100, tplMin: 3, morphN: 6, morphOf: 8, stabN: 12, onsetN: 4 };
+  const DISC = { morphPre: 30, morphPost: 50, morphShift: 8, tplRate: 100, tplMin: 3, morphN: 6, morphOf: 8, stabN: 12, onsetN: 4, avN: 8, avTol: 1.2, avWin: 6000 };
   const ICD = { autoStart: 0.5, autoTau: 400, autoPaced: 6, chargeBase: 1500, chargePerJ: 150, confirmWin: 1500, confirmMs: 60, syncMs: 2000, termN: 8, atpChargingMinCl: 240, atpChargingCl: 88 };
   // the implanted leads (set, not programmable): capture threshold at 0.4 ms, chronaxie (strength–duration), pacing impedance.
   // Typical values (the author: thresholds 0.5–1.0 V at 0.4 ms, 400–1000 Ω). The sensed P and R come from the EGM
@@ -131,7 +131,7 @@
       this.aRefUntil = -1e9; this.aBlankUntil = -1e9; this.vRefUntil = -1e9; this.vBlankUntil = -1e9;
       this.aSenses = []; this.switched = false; // mode switch: recent atrial sensed intervals
       this.adm = { sub: 'AAI', prevA: null, vSeen: false, checking: false, every: ADM.firstCheck, nextCheck: Infinity, inDDD: 0, toDDD: 0 };
-      this.icdS = { iv: [], ivT: [], lastV: null, cnt: 0, slow: 0, state: 'idle', ep: null, atp: null, charge: null, ptr: {}, ring: new Float32Array(1024), tpl: null, tplN: 0, pend: [], morph: [], base: null, first: [] };
+      this.icdS = { iv: [], ivT: [], aT: [], lastV: null, cnt: 0, slow: 0, state: 'idle', ep: null, atp: null, charge: null, ptr: {}, ring: new Float32Array(1024), tpl: null, tplN: 0, pend: [], morph: [], base: null, first: [] };
     }
     program(changes) {
       // (a mode sent again unchanged, e.g. a test's temporary program at each output step, keeps the timing: only a new
@@ -312,6 +312,9 @@
       return false;
     }
     atrialEvent(t, kind) {
+      // (the ICD's A>V discriminator, claude/pacemaker round 62: every atrial event, refractory ones included, is counted;
+      // a dual chamber ICD compares the atrial rate with the ventricular one)
+      if (this.set.icd) { const a = this.icdS.aT; a.push(t); if (a.length > 24) a.shift(); }
       if (this.baseMode() === 'AAI-DDD' && this.adm.sub === 'AAI') {
         if (this.admAtrial(t, kind)) return;
         if (kind === 'AP') this.vBlankUntil = t + this.set.vBlankAfterAP;
@@ -380,7 +383,7 @@
       const ta = this.sense('A', t);
       if (ta !== null) {
         this.atrialRate(ta);
-        if (ta < this.aRefUntil) this.mark(ta, 'AR'); else { this.mark(ta, 'AS'); this.atrialEvent(ta, 'AS'); }
+        if (ta < this.aRefUntil) { this.mark(ta, 'AR'); if (this.set.icd) { const a = this.icdS.aT; a.push(ta); if (a.length > 24) a.shift(); } } else { this.mark(ta, 'AS'); this.atrialEvent(ta, 'AS'); }
       }
       if (this.adm.sub !== 'AAI') return;
       const tv = this.sense('V', t);
@@ -401,7 +404,7 @@
           this.atrialRate(ta);
           // (refractory: PVARP, the AAI atrial refractory period, and the AV delay itself, which is part of the total atrial
           // refractory period: an atrial event then must not restart it)
-          if (ta < this.aRefUntil || (this.vDue !== null && m.track)) this.mark(ta, 'AR');
+          if (ta < this.aRefUntil || (this.vDue !== null && m.track)) { this.mark(ta, 'AR'); if (this.set.icd) { const a = this.icdS.aT; a.push(ta); if (a.length > 24) a.shift(); } }
           else { this.mark(ta, 'AS'); this.atrialEvent(ta, 'AS'); }
         }
       }
@@ -483,7 +486,20 @@
         const m = I.morph.slice(-DISC.morphOf), n = m.filter((x) => x >= D.morph.v).length;
         out.morph = { n, of: DISC.morphOf, pct: Math.round(m.reduce((a, b) => a + b, 0) / m.length), svt: n >= DISC.morphN };
       }
-      out.svt = !!((out.onset && out.onset.svt) || (out.stab && out.stab.svt) || (out.morph && out.morph.svt));
+      // A>V (a device with an atrial lead): the mean atrial interval against the mean ventricular one over the same beats.
+      // More atrial events than ventricular ones is a supraventricular rhythm; a ventricular rate above the atrial one is
+      // ventricular tachycardia with AV dissociation, and that answer overrules the other discriminators (as devices do).
+      if (D.av.on && I.aT.length >= DISC.avN + 1) {
+        const a = I.aT.slice(-DISC.avN - 1), span = a[a.length - 1] - a[0];
+        const aMs = span / (a.length - 1), vMs = this.mean4();
+        if (span > 0 && a[a.length - 1] > this.icdS.lastV - DISC.avWin) {   // (atrial events from the same stretch of time)
+          // A clearly faster than V (by avTol): a supraventricular rhythm. V clearly faster than A: ventricular tachycardia.
+          // One for one, neither says anything and the other discriminators decide.
+          out.av = { a: Math.round(60000 / aMs), v: Math.round(60000 / vMs), svt: aMs * DISC.avTol <= vMs, vt: vMs * DISC.avTol <= aMs };
+        }
+      }
+      out.svt = !!((out.onset && out.onset.svt) || (out.stab && out.stab.svt) || (out.morph && out.morph.svt) || (out.av && out.av.svt));
+      if (out.av && out.av.vt) out.svt = false;   // (V faster than A: ventricular tachycardia whatever the rest say)
       return out;
     }
     // true: therapy withheld (an SVT); the episode is stored as withheld, re-checked each beat, and treated when the

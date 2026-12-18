@@ -73,6 +73,11 @@
     afFast: 'Atrial fibrillation with a fast ventricular response',
     sinusTachy: 'Sinus tachycardia on exertion',
     rxOk: 'Appropriate therapy for ventricular tachycardia',
+    vtMon: 'Ventricular tachycardia in a monitor-only zone',
+    atpFail: 'ATP did not end the VT (shocked instead)',
+    rxHeld: 'Therapy correctly withheld (the rhythm was supraventricular)',
+    vtHigh: 'VT zone set above the patient\'s own VT (no therapy given)',
+    vtDiss: 'Ventricles faster than the atria (ventricular tachycardia)',
   };
   const STEPS = {
     fu12: 'Routine follow-up in 12 months',
@@ -1176,6 +1181,217 @@
         };
       },
     },
+    // ---------------- ICD: appropriate therapy (claude/pacemaker round 62, the author: batch 1) ----------------
+    // The device did its job. The learner must read the episodes, see that the therapy was right, and leave the
+    // programming alone (the commonest mistake is to change something because a shock happened).
+    {
+      id: 'icdVt', level: 1, name: 'ICD: VT ended by ATP',
+      make(r) {
+        const months = step(r, 12, 60, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 800, 10), n = step(r, 1, 3, 1);
+        const diag = diagFor(r, { days: step(r, 150, 380, 1), sinus: [55, 110], lower: 40, aPaced: 0, vPaced: step(r, 0.01, 0.04, 0.01), icdEps: { kind: 'vt-atp', n, base: step(r, 0, 2, 1) } });
+        return {
+          type: 'icd', leads: { V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
+          patient: { indication: 'Old anterior myocardial infarction, ejection fraction 30%: ICD for primary prevention', months, reason: `Routine check. ${n > 1 ? 'A few moments' : 'One moment'} of a fast heartbeat that stopped by itself; no shock felt.` },
+          heart: { rate: step(r, 62, 78, 2), esc: { j: 42, v: 30 } },
+          set: { mode: 'VVI', lowerRate: 40, vOutput: { volts: outV, pw: 0.4 }, battery: bat.set,
+            leadProps: { ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { V: thrV }, imp: { V: impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['rxOk', 'normal'], neutral: [] }, steps: { ok: ['fu12'], neutral: ['remote', 'echo', 'referCard', 'reassure'] },
+          truth: `${n} episode${n > 1 ? 's' : ''} of monomorphic ventricular tachycardia at about 165–175/min, each detected in the VT-1 zone and ended by the first burst of ATP: no shock, and the patient felt only a few seconds of palpitation. The EGMs show a regular, broad ventricular rhythm quite unlike the patient's own beats. The leads, the shock impedance and the battery are all normal. This is the device working as intended: nothing to reprogram. Mention the VT to the cardiologist (medication, ischaemia) but do not change the zones because therapy was given.`,
+          goal: (f) => {
+            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy turned off in a patient whose VT the device has been treating successfully.' };
+            const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
+            if (z1 && z1 > 180) return { ok: false, why: `The first VT zone was raised to ${z1}/min: the VT at about 170/min would no longer be treated.` };
+            const atp = z[0] && z[0].rx && z[0].rx.some((x) => x.t === 'atp');
+            if (atp === false) return { ok: false, why: 'ATP was removed from the VT-1 zone although it ended every episode painlessly.' };
+            return { ok: true, why: 'Nothing needed changing: ATP is ending the VT without a shock.' };
+          },
+        };
+      },
+    },
+    {
+      id: 'icdVf', level: 1, name: 'ICD: VF shocked',
+      make(r) {
+        const months = step(r, 10, 54, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 800, 10);
+        const diag = diagFor(r, { days: step(r, 20, 90, 1), sinus: [55, 108], lower: 40, aPaced: 0, vPaced: 0.02, icdEps: { kind: 'vf-shock', n: 1, base: step(r, 0, 2, 1) } });
+        return {
+          type: 'icd', leads: { V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
+          patient: { indication: 'Ischaemic cardiomyopathy, ejection fraction 24%: ICD for primary prevention', months, reason: 'Collapsed at home and came round within seconds; the family says he was shocked. Brought in the same day.' },
+          heart: { rate: step(r, 66, 84, 2), esc: { j: 42, v: 30 } },
+          set: { mode: 'VVI', lowerRate: 40, vOutput: { volts: outV, pw: 0.4 }, battery: bat.set,
+            leadProps: { ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { V: thrV }, imp: { V: impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['rxOk', 'normal'], neutral: [] }, steps: { ok: ['referCard'], neutral: ['remote', 'echo', 'fu3', 'reassure'] },
+          truth: 'One episode of ventricular fibrillation: chaotic ventricular signals with no organised beats, detected in the VF zone and ended by a single 40 J shock after a normal charge of about 7.5 seconds. The collapse and the recovery fit exactly. The lead, the shock impedance and the battery are normal, and the capacitors charged in the expected time. The device saved the patient: nothing to reprogram. What this patient needs now is the cardiologist, for the cause (ischaemia, electrolytes, medication) and for driving advice.',
+          goal: (f) => {
+            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy turned off in a patient the device has just resuscitated.' };
+            const z = (f.icd && f.icd.zones) || [], vf = z[2] && z[2].from;
+            if (vf && vf > 230) return { ok: false, why: `The VF zone was raised to ${vf}/min: slower fibrillation would be missed.` };
+            return { ok: true, why: 'Nothing needed changing: the VF was detected and shocked exactly as programmed.' };
+          },
+        };
+      },
+    },
+    {
+      id: 'icdAtp', level: 1, name: 'ICD: ATP failed, the shock worked',
+      make(r) {
+        const months = step(r, 14, 66, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 800, 10);
+        const diag = diagFor(r, { days: step(r, 30, 150, 1), sinus: [55, 110], lower: 40, aPaced: 0, vPaced: 0.02, icdEps: { kind: 'vt-shock', n: 1, base: step(r, 0, 2, 1) } });
+        return {
+          type: 'icd', leads: { V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
+          patient: { indication: 'Old inferior myocardial infarction with a scar-related VT: ICD for secondary prevention', months, reason: 'A racing heart for about a minute, then a shock that knocked the breath out of him. Awake throughout.' },
+          heart: { rate: step(r, 62, 80, 2), esc: { j: 42, v: 30 } },
+          set: { mode: 'VVI', lowerRate: 40, vOutput: { volts: outV, pw: 0.4 }, battery: bat.set,
+            leadProps: { ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { V: thrV }, imp: { V: impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['rxOk', 'atpFail'], neutral: ['normal'] }, steps: { ok: ['referCard'], neutral: ['remote', 'echo', 'fu3', 'reassure'] },
+          truth: 'One episode of monomorphic ventricular tachycardia, correctly detected: every ATP sequence was delivered and the VT carried on through all of them (the EGMs show the same tachycardia before and after each burst), and the shock ended it. The therapy was right and in the right order; the patient felt the shock because ATP failed, not because anything was misprogrammed. The leads and the shock impedance are normal. Reprogramming more ATP sequences only delays the shock in a VT that has already proved resistant; the useful next step is the cardiologist (antiarrhythmic medication or VT ablation).',
+          goal: (f) => {
+            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy off in a patient with a VT that needed a shock to stop.' };
+            const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
+            if (z1 && z1 > 180) return { ok: false, why: `The first VT zone was raised to ${z1}/min: this patient's VT would no longer be detected.` };
+            return { ok: true, why: 'Nothing needed reprogramming: ATP was tried first and the shock ended a VT it could not break.' };
+          },
+        };
+      },
+    },
+    {
+      id: 'icdMon', level: 1, name: 'ICD: VT in a monitor-only zone',
+      make(r) {
+        const months = step(r, 16, 70, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 800, 10), n = step(r, 2, 4, 1);
+        const diag = diagFor(r, { days: step(r, 120, 380, 1), sinus: [55, 112], lower: 40, aPaced: 0, vPaced: 0.02, icdEps: { kind: 'vt-mon', n, base: step(r, 0, 2, 1) } });
+        return {
+          type: 'icd', leads: { V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
+          patient: { indication: 'Dilated cardiomyopathy, ejection fraction 30%: ICD for primary prevention', months, reason: `Routine check. ${n} spells of a fast, steady heartbeat lasting under a minute, each with light-headedness; no shock.` },
+          heart: { rate: step(r, 60, 76, 2), esc: { j: 42, v: 30 } },
+          set: { mode: 'VVI', lowerRate: 40, vOutput: { volts: outV, pw: 0.4 }, battery: bat.set,
+            icd: { zones: [{ from: 140, mode: 'monitor' }, {}, {}] },
+            leadProps: { ventricle: { threshold: thrV, impedance: impV } },
+            history: { batt: bat.last, thr: { V: thrV }, imp: { V: impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['vtMon'], neutral: ['normal'] }, steps: { ok: ['referCard'], neutral: ['remote', 'echo', 'fu3', 'holter'] },
+          truth: `${n} episodes of monomorphic ventricular tachycardia at about 145–155/min, each stored but untreated: the VT-1 zone is programmed to monitor only, so the device watched and recorded them. They stopped by themselves, which is why the patient felt light-headed and nothing more. Monitoring a slow VT zone is a reasonable choice when the episodes are short and well tolerated, but these are symptomatic and recurring: turn therapy on in that zone with ATP first (painless, and it ends most slow VT), and tell the cardiologist. The leads, the shock impedance and the battery are normal.`,
+          goal: (f) => {
+            const z = (f.icd && f.icd.zones) || [], z1 = z[0];
+            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Tachy therapy off: the device would no longer treat even ventricular fibrillation.' };
+            if (!z1 || z1.mode !== 'on') return { ok: false, why: 'The VT-1 zone is still monitor only: the patient keeps having symptomatic VT the device watches and does not treat.' };
+            const atp = z1.rx && z1.rx.some((x) => x.t === 'atp');
+            return atp ? { ok: true, why: 'VT-1 therapy on with ATP first: a slow, well tolerated VT is ended without a shock.' } : { ok: false, why: 'VT-1 therapy is on but with no ATP: a slow VT that ATP would end painlessly is shocked instead.' };
+          },
+        };
+      },
+    },
+    // ---------------- Dual chamber ICD and CRT-D (claude/pacemaker round 62, the author: batch 3) ----------------
+    // With an atrial lead the device can answer the question a single chamber ICD can only guess at: are the ventricles
+    // going faster than the atria? Two cases where it judged right, and two where the VT zones were programmed above the
+    // patient's own VT, so nothing was detected and nothing treated.
+    {
+      id: 'icdDualVt', level: 1, name: 'Dual chamber ICD: VT ended by ATP',
+      make(r) {
+        const months = step(r, 12, 60, 1), q = std(r, months), n = step(r, 1, 3, 1);
+        const diag = diagFor(r, { days: step(r, 120, 360, 1), sinus: [55, 112], lower: 40, aPaced: step(r, 0.02, 0.12, 0.01), vPaced: step(r, 0.01, 0.04, 0.01), icdEps: { kind: 'dvt-atp', n, base: step(r, 0, 2, 1) } });
+        return {
+          type: 'icdDual', leads: { A: 'ra', V: 'rvApex' }, noIncidental: true,
+          patient: { indication: 'Old anterior myocardial infarction, ejection fraction 29%: ICD for primary prevention', months, reason: `Routine check. ${n > 1 ? 'A few spells' : 'One spell'} of a fast, steady heartbeat lasting under a minute; no shock felt.` },
+          heart: { rate: sinusRate(r, 60, 78), esc: { j: 42, v: 30 } },
+          set: { mode: 'DDD', lowerRate: 40, upperTrackRate: 130, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV } },
+            history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['rxOk', 'vtDiss'], neutral: ['normal'] }, steps: { ok: ['fu12'], neutral: ['remote', 'echo', 'referCard', 'reassure'] },
+          truth: `${n} episode${n > 1 ? 's' : ''} of monomorphic ventricular tachycardia at about 170–180/min, each detected in the VT-1 zone and ended by the first burst of ATP. The dual chamber EGMs settle it: the ventricular channel is faster than the atrial one and the two march independently (more V than A, no fixed relation) — ventricular tachycardia, not a fast supraventricular rhythm. The atrial lead, the RV lead, the shock impedance and the battery are all normal. The device did exactly what it was implanted for: change nothing. Tell the cardiologist about the VT (medication, ischaemia, ablation), but do not raise the zones because the patient had an episode.`,
+          goal: (f) => {
+            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy turned off in a patient whose VT the device has been ending painlessly.' };
+            const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
+            if (z1 && z1 > 185) return { ok: false, why: `The first VT zone was raised to ${z1}/min: this patient's VT at about 175/min would no longer be treated.` };
+            const d = (f.icd && f.icd.disc) || {};
+            if (d.av && d.av.on === false) return { ok: false, why: 'The A>V discriminator was turned off: the one measurement that proved this was ventricular.' };
+            const atp = z[0] && z[0].rx && z[0].rx.some((x) => x.t === 'atp');
+            if (atp === false) return { ok: false, why: 'ATP was removed from the VT-1 zone although it ended every episode without a shock.' };
+            return { ok: true, why: 'Nothing needed changing: ATP is ending the VT without a shock.' };
+          },
+        };
+      },
+    },
+    {
+      id: 'icdDualAf', level: 1, name: 'Dual chamber ICD: fast AF, no shock',
+      make(r) {
+        const months = step(r, 10, 54, 1), q = std(r, months), n = step(r, 1, 3, 1);
+        const diag = diagFor(r, { days: step(r, 60, 220, 1), sinus: [55, 120], lower: 40, aPaced: 0.02, vPaced: step(r, 0.01, 0.04, 0.01), icdEps: { kind: 'daf-ok', n, base: step(r, 0, 2, 1) } });
+        return {
+          type: 'icdDual', leads: { A: 'ra', V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
+          patient: { indication: 'Dilated cardiomyopathy, ejection fraction 27%: ICD for primary prevention', months, reason: `A racing, irregular heartbeat on and off for weeks, sometimes for an hour. No shock${n > 1 ? ', which the patient finds hard to believe' : ''}.` },
+          heart: { rhythm: 'af', esc: { j: 40, v: 30 } },
+          set: { mode: 'DDD', lowerRate: 40, upperTrackRate: 130, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV } },
+            history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['rxHeld', 'afFast'], neutral: ['normal', 'ahre'] }, steps: { ok: ['rateMeds'], neutral: ['anticoag', 'referCard', 'fu3', 'remote', 'reassure'] },
+          truth: `${n} episode${n > 1 ? 's' : ''} reached the VT zones and ${n > 1 ? 'were' : 'was'} correctly left untreated. The EGMs show an irregular ventricular rhythm whose beats look exactly like the patient's own, and an atrial channel faster still and disorganised: atrial fibrillation conducting fast. The discriminators (A faster than V, stability, morphology) all said supraventricular, so the device withheld therapy — this is the right answer, and the reason the patient felt no shock. The device, the leads and the battery are normal. What needs treating is the AF itself: rate control, and anticoagulation with the cardiologist. Do not turn the discriminators off because an episode was "missed": nothing was missed.`,
+          goal: (f) => {
+            const d = (f.icd && f.icd.disc) || {};
+            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy off leaves this patient without the protection the ICD was implanted for.' };
+            if (d.morph && d.morph.on === false) return { ok: false, harm: true, why: 'Morphology discrimination turned off: the next fast AF would be shocked.' };
+            if (d.av && d.av.on === false) return { ok: false, harm: true, why: 'The A>V discriminator turned off: the measurement that showed the atria were leading.' };
+            return { ok: true, why: 'Discriminators left on: the device goes on withholding therapy for fast AF.' };
+          },
+        };
+      },
+    },
+    {
+      id: 'icdDualZone', level: 1, name: 'Dual chamber ICD: VT below the zones',
+      make(r) {
+        const months = step(r, 14, 66, 1), q = std(r, months), n = step(r, 3, 6, 1), zone1 = step(r, 200, 215, 5);
+        const diag = diagFor(r, { days: step(r, 100, 300, 1), sinus: [55, 110], lower: 40, aPaced: 0.03, vPaced: step(r, 0.01, 0.05, 0.01), vhr: { n, kind: 'nsvt' } });
+        const fastest = Math.max(...diag.eps.filter((e) => e.type === 'vhr').map((e) => e.max)), longest = Math.max(...diag.eps.filter((e) => e.type === 'vhr').map((e) => e.len)) / 1000;
+        return {
+          type: 'icdDual', leads: { A: 'ra', V: 'rvApex' }, noIncidental: true,
+          patient: { indication: 'Old inferior myocardial infarction, ejection fraction 32%: ICD for secondary prevention after a VT arrest', months, reason: `Spells of a fast, steady heartbeat with light-headedness, ${n} in the last few months, each lasting several seconds. The patient asks why the defibrillator has never done anything.` },
+          heart: { rate: sinusRate(r, 58, 74), esc: { j: 42, v: 30 } },
+          set: { mode: 'DDD', lowerRate: 40, upperTrackRate: 130, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
+            icd: { zones: [{ from: zone1 }, { from: zone1 + 15 }, { from: Math.max(230, zone1 + 25) }] },
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV } },
+            history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) }, diag } },
+          findings: { ok: ['vtHigh', 'nsvt'], neutral: ['normal'] }, steps: { ok: ['referCard'], neutral: ['echo', 'remote', 'fu3', 'holter'] },
+          truth: `No treated episodes at all — but ${n} high ventricular rate (VHR) episodes, the fastest about ${fastest}/min and the longest ${longest} s. Their EGMs show fast, regular, broad ventricular beats, faster than the atrial channel: ventricular tachycardia. The reason the device did nothing is in the programming: the slowest VT zone starts at ${zone1}/min, well above this patient's VT, so the episodes were only counted, never detected as tachycardia. The leads, the shock impedance and the battery are all normal. The fix is to bring the first VT zone down to about 160–170/min, with ATP first (this VT is slow and well tolerated, and ATP usually ends it without a shock), and to tell the cardiologist. A patient implanted after a VT arrest must not have zones programmed above the VT that nearly killed them.`,
+          goal: (f) => {
+            const z = (f.icd && f.icd.zones) || [], z1 = z[0], from = z1 && z1.from;
+            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Tachy therapy off: this patient would not even be treated for ventricular fibrillation.' };
+            if (!from || from > 180) return { ok: false, why: `The first VT zone is still ${from || zone1}/min: the patient's VT at about ${fastest}/min goes on being counted and never treated.` };
+            if (z1.mode && z1.mode !== 'on') return { ok: false, why: 'The first VT zone is low enough now but set to monitor only: the episodes are still not treated.' };
+            const atp = z1.rx && z1.rx.some((x) => x.t === 'atp');
+            return atp === false
+              ? { ok: false, why: `VT-1 at ${from}/min but with no ATP: a slow, well tolerated VT would be shocked when ATP would end it painlessly.` }
+              : { ok: true, why: `VT-1 at ${from}/min with ATP first: this patient's VT is now detected and ended without a shock.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'crtdZone', level: 1, name: 'CRT-D: VT below the zones',
+      make(r) {
+        const months = step(r, 12, 54, 1), c = crtSpec(r, months, {}), n = step(r, 3, 6, 1), zone1 = step(r, 200, 215, 5);
+        c.spec.type = 'crtd';
+        c.spec.set.icd = { zones: [{ from: zone1 }, { from: zone1 + 15 }, { from: Math.max(230, zone1 + 25) }] };
+        const H = c.spec.set.history;
+        H.diag = diagFor(r, { days: step(r, 100, 300, 1), sinus: [58, 104], lower: 60, aPaced: step(r, 0.05, 0.2, 0.01), vPaced: c.biv / 100, vhr: { n, kind: 'nsvt' } });
+        const fastest = Math.max(...H.diag.eps.filter((e) => e.type === 'vhr').map((e) => e.max)), longest = Math.max(...H.diag.eps.filter((e) => e.type === 'vhr').map((e) => e.len)) / 1000;
+        return {
+          ...c.spec, noIncidental: true,
+          patient: { indication: `Heart failure (LVEF ${c.ef}%) with left bundle branch block: CRT-D`, months, reason: `Routine check, and ${n} spells of a fast heartbeat with light-headedness since the last visit. No shock, no therapy felt.` },
+          findings: { ok: ['vtHigh', 'nsvt'], neutral: ['normal'] }, steps: { ok: ['referCard'], neutral: ['echo', 'remote', 'fu3', 'holter'] },
+          truth: `The resynchronisation side is working: biventricular pacing ${c.biv}%, the LV lead capturing on ${c.vecName} at ${c.thrL.toFixed(2)} V with no phrenic stimulation. The defibrillator side is not. There are no treated episodes, but ${n} high ventricular rate (VHR) episodes, the fastest about ${fastest}/min and the longest ${longest} s, whose EGMs show fast, regular, broad ventricular beats faster than the atrial channel — ventricular tachycardia, which also stops the biventricular pacing while it runs. The slowest VT zone starts at ${zone1}/min, above the patient's VT, so the device counted the episodes and never detected them. Bring the first VT zone down to about 160–170/min with ATP first, keep the resynchronisation settings as they are, and tell the cardiologist (medication, ischaemia, ablation).`,
+          goal: (f) => {
+            const g = goalCrt(f); if (!g.ok) return g;
+            const z = (f.icd && f.icd.zones) || [], z1 = z[0], from = z1 && z1.from;
+            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Tachy therapy off in a defibrillator patient with documented ventricular tachycardia.' };
+            if (!from || from > 180) return { ok: false, why: `The first VT zone is still ${from || zone1}/min: the VT at about ${fastest}/min goes on being counted and never treated.` };
+            if (z1.mode && z1.mode !== 'on') return { ok: false, why: 'The first VT zone is low enough now but set to monitor only: the episodes are still not treated.' };
+            const atp = z1.rx && z1.rx.some((x) => x.t === 'atp');
+            return atp === false
+              ? { ok: false, why: `VT-1 at ${from}/min but with no ATP: this slow VT would be shocked when ATP would end it painlessly.` }
+              : { ok: true, why: `VT-1 at ${from}/min with ATP first, biventricular pacing unchanged.` };
+          },
+        };
+      },
+    },
   ];
   // (a CRT-P patient: o.site (the LV lead's vein), o.out (LV output), o.thr (LV threshold at D1), o.vec (the programmed vector))
   function crtSpec(r, months, o) {
@@ -1371,13 +1587,13 @@
   // "Outputs higher than needed" a fair finding, not a wrong one; judged on the outputs as found at the start of the visit)
   function canLower() {
     const s = V.spec.set;
-    return (V.spec.type === 'dual' ? ['A', 'V'] : ['V']).some((ch) => {
+    return (['dual', 'icdDual'].includes(V.spec.type) ? ['A', 'V'] : ['V']).some((ch) => {
       const o = ch === 'A' ? s.aOutput : s.vOutput, need = Math.max(OUT[ch][0], 2 * thrAt(leadOf(ch), o.pw));
       return o.volts - 0.25 >= need - 1e-6;
     });
   }
   function grade() {
-    const res = V.res, f = res.set, crt = V.spec.type === 'crtp', dual = V.spec.type === 'dual' || crt, items = [];
+    const res = V.res, f = res.set, crt = V.spec.type === 'crtp' || V.spec.type === 'crtd', dual = V.spec.type === 'dual' || V.spec.type === 'icdDual' || crt, items = [];
     const add = (name, pts, max, ok, why) => items.push({ name, pts: Math.round(pts * 10) / 10, max, ok, why });
     // the tests (25)
     const tests = crt ? [['sense', 'Sensing test', 5], ['imp', 'Impedance test', 5], ['thrA', 'Atrial threshold test', 5], ['thrV', 'RV threshold test', 5], ['thrL', 'LV threshold (or vector) test', 5]] : dual ? [['sense', 'Sensing test', 6], ['imp', 'Impedance test', 5], ['thrA', 'Atrial threshold test', 7], ['thrV', 'RV threshold test', 7]] : [['sense', 'Sensing test', 8], ['imp', 'Impedance test', 7], ['thrV', 'RV threshold test', 10]];
@@ -1652,7 +1868,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const H = spec.set.history, D = H && H.diag; if (!D || D.eps.length || spec.heart.rhythm || spec.noIncidental) return;
     const r = rng(seed ^ 0x2b2b); r(); if (r() >= 0.5) return;
     const b = spec.heart.blocks || {}, chb = b.AVN === 'complete' || b.HIS === 'complete' || b.HIS === 'mobitz2' || b.AVN === 'two-to-one';
-    const ctx = spec.type === 'single' || spec.type === 'icd' ? 'vvi' : spec.type === 'crtp' ? 'crt' : chb ? 'chb' : 'av';
+    const ctx = spec.type === 'single' || spec.type === 'icd' ? 'vvi' : spec.type === 'crtp' || spec.type === 'crtd' ? 'crt' : chb ? 'chb' : 'av';
     const m = baseMode(spec.set.mode || 'DDD'), msOn = (m === 'DDD' || m === 'VDD' || m === 'AAI-DDD') && spec.set.modeSwitch !== false;
     const kinds = [...new Set([pick(r, BENIGN[ctx]), ...(r() < 0.35 ? [pick(r, BENIGN[ctx])] : [])])], said = [];
     for (const kind of kinds) {
@@ -1700,8 +1916,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     // a case can set either. Their own random numbers, so the rest of a seed's patient is unchanged)
     { const r3 = rng(seed ^ 0x7171); r3();
       if (spec.pmSyn === undefined) spec.pmSyn = spec.heart.rhythm !== 'af' && r3() < 0.35;
-      if (spec.slowSens === undefined) spec.slowSens = spec.type === 'crtp' || r3() < (age >= 80 ? 0.45 : 0.25); }
-    spec.patient = { ...spec.patient, age, sex, device: spec.type === 'crtp' ? 'CRT pacemaker (CRT-P)' : spec.type === 'icd' ? 'Single chamber ICD (RV defibrillation lead)' : spec.type === 'single' ? 'Single chamber pacemaker (RV lead)' : 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };
+      if (spec.slowSens === undefined) spec.slowSens = spec.type === 'crtp' || spec.type === 'crtd' || r3() < (age >= 80 ? 0.45 : 0.25); }
+    spec.patient = { ...spec.patient, age, sex, device: spec.type === 'crtp' ? 'CRT pacemaker (CRT-P)' : spec.type === 'crtd' ? 'CRT defibrillator (CRT-D)' : spec.type === 'icd' ? 'Single chamber ICD (RV defibrillation lead)' : spec.type === 'icdDual' ? 'Dual chamber ICD (atrial and RV defibrillation leads)' : spec.type === 'single' ? 'Single chamber pacemaker (RV lead)' : 'Dual chamber pacemaker', implanted: monthsAgo(spec.patient.months) };
     // the answers offered: the right ones, the case's neutral ones, and a few others, mixed
     const offer = (key, POOL) => shuffle(r, [...new Set([...key.ok, ...(key.neutral || []), ...shuffle(r, Object.keys(POOL).filter((x) => !key.ok.includes(x) && !(key.neutral || []).includes(x))).slice(0, 3)])]);
     V = { case: c, spec, seed, dev: !!pickId, opts: { findings: offer(spec.findings, FINDINGS), steps: offer(spec.steps, STEPS) }, picks: { findings: [], steps: [] }, res: null };

@@ -15,6 +15,8 @@
 //   myo-shock   myopotentials on the RV lead (pressing the arms): noise counted as VF, a shock
 // and the appropriate ones they are told apart from:
 //   vt-atp      monomorphic VT ended by the first burst
+//   vt-shock    monomorphic VT that ATP does not end: the sequences run out and a shock ends it
+//   vt-mon      VT in a zone programmed to monitor only: stored, no therapy, it stops by itself
 //   vf-shock    VF, charge, one shock
 const fs = require('fs'), path = require('path'), R = path.resolve(__dirname, '..') + '/';
 const LH = require(R + 'src/engine.js'), Device = require(R + 'src/device.js');
@@ -38,6 +40,20 @@ const RUNS = [
   { kind: 'vt-atp', seed: 3, rate: 70, vt: { cl: 360, erpO: 0.9, win: 0.14, pEnd: 1 }, ms: 40000 },
   { kind: 'vt-atp', seed: 13, rate: 66, vt: { cl: 345, erpO: 0.9, win: 0.14, pEnd: 1 }, exit: 'infbasal', ms: 40000 },
   { kind: 'vt-atp', seed: 25, rate: 74, vt: { cl: 350, erpO: 0.9, win: 0.14, pEnd: 1 }, exit: 'apical', ms: 40000 },
+  { kind: 'vt-shock', seed: 7, rate: 70, vt: { cl: 350, erpO: 0.9, win: 0.14, pEnd: 0 }, dft: 8, ms: 70000 },
+  { kind: 'vt-shock', seed: 19, rate: 66, vt: { cl: 330, erpO: 0.9, win: 0.14, pEnd: 0 }, exit: 'infbasal', dft: 10, ms: 70000 },
+  { kind: 'vt-shock', seed: 43, rate: 74, vt: { cl: 355, erpO: 0.9, win: 0.14, pEnd: 0 }, exit: 'lateral', dft: 8, ms: 80000 },
+  { kind: 'vt-mon', seed: 9, rate: 70, vt: { cl: 400, erpO: 0.9, win: 0.14, pEnd: 0 }, zone0: { from: 140, mode: 'monitor' }, stopAt: 32000, ms: 50000 },
+  { kind: 'vt-mon', seed: 23, rate: 64, vt: { cl: 412, erpO: 0.9, win: 0.14, pEnd: 0 }, exit: 'apical', zone0: { from: 140, mode: 'monitor' }, stopAt: 28000, ms: 50000 },
+  { kind: 'vt-mon', seed: 41, rate: 76, vt: { cl: 395, erpO: 0.9, win: 0.14, pEnd: 0 }, exit: 'rvapex', zone0: { from: 140, mode: 'monitor' }, stopAt: 34000, ms: 50000 },
+  // (a dual chamber ICD: the atrial lead shows where the rhythm comes from. dvt-atp: VT with the atria dissociated and
+  // slower (complete heart block, so no retrograde conduction), treated; daf-ok: fast AF, the atria faster, withheld)
+  { kind: 'dvt-atp', seed: 7, rate: 72, dual: true, chb: true, vt: { cl: 340, erpO: 0.9, win: 0.14, pEnd: 1 }, ms: 40000 },
+  { kind: 'dvt-atp', seed: 15, rate: 66, dual: true, chb: true, vt: { cl: 330, erpO: 0.9, win: 0.14, pEnd: 1 }, exit: 'infbasal', ms: 40000 },
+  { kind: 'dvt-atp', seed: 27, rate: 78, dual: true, chb: true, vt: { cl: 350, erpO: 0.9, win: 0.14, pEnd: 1 }, exit: 'apical', ms: 40000 },
+  { kind: 'daf-ok', seed: 11, rate: 70, dual: true, af: 185, slowAt: 45000, ms: 70000 },
+  { kind: 'daf-ok', seed: 21, rate: 66, dual: true, af: 190, slowAt: 45000, ms: 70000 },
+  { kind: 'daf-ok', seed: 35, rate: 74, dual: true, af: 188, slowAt: 45000, ms: 70000 },
   { kind: 'vf-shock', seed: 5, rate: 70, vf: true, dft: 10, ms: 35000 },
   { kind: 'vf-shock', seed: 17, rate: 64, vf: true, dft: 15, ms: 35000 },
   { kind: 'vf-shock', seed: 23, rate: 76, vf: true, dft: 12, ms: 35000 },
@@ -47,13 +63,16 @@ const ONLY = process.argv[2] ? process.argv[2].split(',') : null;
 const out = ONLY && fs.existsSync(R + 'src/clinic_icd.json') ? JSON.parse(fs.readFileSync(R + 'src/clinic_icd.json')) : {};
 if (ONLY) for (const k of ONLY) delete out[k];
 for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
-  const S = new LH.Sim(M, { seed: run.seed }); S.setRate(run.rate); S.run(1500);
+  const S = new LH.Sim(M, { seed: run.seed }); S.setRate(run.rate);
+  if (run.chb) { S.setBlock('AVN', 'complete'); S.setEscapeRates({ junctional: 40, ventricular: 30 }); }
+  S.run(1500);
   if (run.dft) S.dftJ = run.dft;
   const icd = { disc: JSON.parse(JSON.stringify(Device.ICD_NOMINAL.disc)) };   // (the device merges icd shallowly: send the whole disc)
   for (const k of run.off || []) icd.disc[k].on = false;
+  if (run.icdSet) Object.assign(icd, run.icdSet);
   if (run.zone0) icd.zones = Device.ICD_NOMINAL.zones.map((z, i) => Object.assign(JSON.parse(JSON.stringify(z)), i === 0 ? run.zone0 : {}));
   const leadProps = { ventricle: { ...(run.ringFx ? { ringFx: run.ringFx } : {}), ...(run.myo ? { myo: run.myo } : {}) } };
-  const dev = new Device(S, { mode: 'VVI', lowerRate: 40, icd, ...(run.uni ? { vPolarity: 'unipolar' } : {}), leadProps });
+  const dev = new Device(S, run.dual ? { mode: 'DDD', lowerRate: 40, upperTrackRate: 140, icd, leadProps } : { mode: 'VVI', lowerRate: 40, icd, ...(run.uni ? { vPolarity: 'unipolar' } : {}), leadProps });
   S.device = dev; S.run(2500);
   const t0 = S.t, n = run.ms, rec = { A: new Float32Array(n), V: new Float32Array(n), II: new Float32Array(n) };
   let i = 0;
@@ -69,8 +88,10 @@ for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
     const el = Math.round(S.t - t0);
     if (run.slowAt && el === run.slowAt) { if (run.af) S.setVentricularResponse(95); else S.setRate(95); }
     if (run.quietAt && el === run.quietAt) { dev.leads.ventricle.ringFx = null; dev.leads.ventricle.myo = null; }
+    if (run.stopAt && el === run.stopAt) S.stopArrhythmia();   // (a VT that stops by itself: a monitored episode)
   }
   const ep = dev.icdEpisodes[0];
+  if (ep) ep.dual = true === run.dual || undefined;
   if (!ep) { console.log(run.kind, run.seed, '— nothing detected, skipped'); continue; }
   const mk = dev.markers.filter((m) => m.t >= t0 && m.t < t0 + n).map((m) => (m.lab ? [Math.round(m.t - t0), m.code, m.lab] : [Math.round(m.t - t0), m.code]));
   const cut = (at, label, lead) => {

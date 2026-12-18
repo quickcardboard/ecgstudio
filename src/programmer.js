@@ -709,7 +709,7 @@
     function header() {
       const d = dev(); if (!d || !el) return;
       const V = view((L() && L().set) || d.cfg), u = uses(V.mode), Ld = L();
-      $('pgName').textContent = d.type === 'icd' ? 'ICD' : d.name + ' pacemaker';
+      $('pgName').textContent = d.cfg.icd ? d.name : d.name + ' pacemaker';   // (a defibrillator is not called a pacemaker)
       // (an ICD with therapies off or monitor only: a badge on every screen)
       const ti = d.cfg.icd ? icdProg(d).tachy : 'on', bg = $('pgBadge');
       bg.hidden = ti === 'on'; bg.className = 'tz-badge ' + ti; bg.textContent = ti === 'off' ? 'Tachy therapies off' : 'Monitor only';
@@ -1435,7 +1435,7 @@
       const res = (e) => { if (!e.result) return 'Ongoing'; if (e.svt && !e.result) return e.td ? 'Ongoing' : 'SVT: therapy withheld, ongoing'; if (e.result === 'withheld') return 'SVT: therapy withheld'; if (e.result === 'monitored') return 'Monitored: therapy withheld'; if (e.result === 'ended') return 'Ended before a therapy'; const ok = e.rx.find((r) => r.success); return ok ? `Terminated by ${rxName(ok)}` : 'Terminated'; };
       const icon = '<svg class="trc" viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h5l2-6 3 11 3-9 2 4h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
       // (the discriminators' readings at the decision; the ones that said SVT in amber)
-      const discTxt = (x) => { if (!x) return ''; const p = (o, t) => (o ? (o.svt ? `<i>${t}</i>` : t) : ''); return [p(x.onset, x.onset && `Onset ${x.onset.pct}%`), p(x.stab, x.stab && `Stability ${x.stab.ms} ms`), p(x.morph, x.morph && `Morphology ${x.morph.n}/${x.morph.of} match`)].filter(Boolean).join(' · '); };
+      const discTxt = (x) => { if (!x) return ''; const p = (o, t) => (o ? (o.svt ? `<i>${t}</i>` : t) : ''); return [p(x.onset, x.onset && `Onset ${x.onset.pct}%`), p(x.stab, x.stab && `Stability ${x.stab.ms} ms`), p(x.av, x.av && `A ${x.av.a} : V ${x.av.v} /min`), p(x.morph, x.morph && `Morphology ${x.morph.n}/${x.morph.of} match`)].filter(Boolean).join(' · '); };
       const row = (e) => {
         const open = S.open === e.t0, C = e.past ? icdPastClips(e) : (st.clips.get(e.t0) || []).filter(Boolean);
         return `<tr class="tap${open ? ' open' : ''}" data-t0="${e.t0}" aria-expanded="${open}"><td>${e.svt || e.rx.length ? (e.svt ? '<span class="ftag no">SVT</span>' : '') + e.rx.map(chip).join('') + '<br>' : ''}${e.past ? agoTxt(e.ago) : dur(tDev - e.t0) + ' ago'}<br><small>${e.cl} ms (${Math.round(60000 / e.cl)}/min) · ${e.dur ? dur(e.dur) : 'ongoing'}</small><b class="epres">${res(e)}${e.timeout ? ' (time-out)' : ''}</b>${e.disc ? `<span class="discl">${discTxt(e.disc)}</span>` : ''}</td><td class="v"><span class="egmic${st.icdSeen.has(e.t0) ? ' seen' : ''}">${icon}</span></td></tr>`
@@ -1501,7 +1501,7 @@
       const line = (txt, font = '400 24px sans-serif', col = '#1d2a36', dy = 36) => { g.font = font; g.fillStyle = col; g.fillText(txt, pad, y); y += dy; };
       const kv = (k, v) => { g.font = '400 23px sans-serif'; g.fillStyle = '#56636f'; g.fillText(k, pad, y); g.fillStyle = '#1d2a36'; g.font = '600 23px monospace'; g.fillText(v, pad + 430, y); y += 34; };
       line(`ECG Studio · ${d.cfg.icd ? 'ICD' : 'pacemaker'} follow-up (simulated)`, '700 36px sans-serif', '#1d2a36', 48);
-      line(`${d.type === 'icd' ? 'ICD' : d.name + ' pacemaker'} · ${new Date().toLocaleString()}`, '400 22px sans-serif', '#56636f', 50);
+      line(`${d.cfg.icd ? d.name : d.name + ' pacemaker'} · ${new Date().toLocaleString()}`, '400 22px sans-serif', '#56636f', 50);
       line('Device', '700 26px sans-serif', '#c2304f', 38);
       kv('Mode', V.mode + (Ld && Ld.adm ? ` (in ${Ld.adm.sub})` : '')); kv('Rates', `${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min`); kv('Battery', `${batt().eri ? 'ERI (elective replacement)' : yrsTxt(batt().years, true)}, ${batt().volts.toFixed(2)} V`);
       kv('Pacing', chs.map((ch) => `${SHORT[ch]} ${ch === 'A' ? Math.round(c.AP / Math.max(1, c.AP + c.AS) * 100) : Math.round(c.VP / Math.max(1, c.VP + c.VS) * 100)}%`).join('   '));

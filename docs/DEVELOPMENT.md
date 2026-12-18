@@ -6102,6 +6102,45 @@ with a small R wave, a lower sensitivity floor and hyperkalaemia's tall T), so t
 Checks: devicecheck 16/16, icdcheck 10/10, disccheck 8/8, parse check clean; a full visit of each case played through in
 Chromium (stored episodes, EGMs, findings, grading).
 
+## claude/pacemaker round 62
+
+ICD clinic cases, batches 1 and 3: appropriate therapy, the dual chamber ICD and the CRT-D, and the A>V discriminator.
+
+**Two new device types.** `icdDual` (Dual chamber ICD: atrial and RV defibrillation leads) and `crtd` (CRT-D: atrial, RV
+and LV leads) join the Devices tab (`DEV_TYPES`, `DEV_CARDS`, `isIcd`); the programmer no longer calls any of them a
+"pacemaker", and `devCfg` gives every ICD type the nominal zones through `icdCfg`.
+
+**The A>V discriminator** (`src/device.js`): with an atrial lead the device can compare the two chambers. `icdS.aT` keeps
+every atrial event (refractory ones too); at detection, with at least nine atrial events in the last 6 s, `discVerdict`
+reports `av = { a, v }` (both as rates) and calls it supraventricular when the atria lead by more than 20%, ventricular
+when the ventricles do. V faster than A overrules every other discriminator (`out.svt = false`), which is what makes a VT
+with dissociated atria treatable even when its beats are stable and look narrow. The episode line in the programmer now
+prints `A 52 : V 171 /min` beside the other discriminators (italic when it was the one that said SVT).
+`tools/disccheck.js` gained three dual chamber cases (fast AF withheld, VT with V>A treated, 1:1 flutter) — 11 of 11 pass.
+
+**Batch 1 — appropriate therapy** (single chamber ICD). The device did its job; the commonest mistake is to change
+something because a shock happened.
+- `icdVt` — VT at 165–175/min ended by the first ATP burst, no shock. Nothing to reprogram.
+- `icdVf` — one VF shocked at 40 J after a normal 7.5 s charge. Nothing to reprogram; the cardiologist for the cause.
+- `icdAtp` — every ATP sequence failed, the shock ended it: the therapy order was right, more ATP only delays the shock.
+- `icdMon` — a symptomatic slow VT in a monitor-only VT-1 zone: turn therapy on in that zone, ATP first.
+
+**Batch 3 — the dual chamber ICD and the CRT-D** (the author: "cases for VT zones set too high and no therapy delivered
+for dual chamber and biventricular devices").
+- `icdDualVt` — VT at about 175/min, ATP ends it; the atrial channel shows A 52 : V 171, dissociated. Change nothing.
+- `icdDualAf` — fast AF reaching the VT zones and correctly withheld (A faster than V, stable, matching morphology).
+  Nothing was missed: treat the AF, leave the discriminators on.
+- `icdDualZone` — VT zones programmed from 200–215/min in a patient whose VT runs at 165–185: no detected episodes at
+  all, only high ventricular rate (VHR) counters with VT on their EGMs. Fix: VT-1 down to 160–170/min with ATP first.
+- `crtdZone` — the same mistake on a CRT-D, with the resynchronisation side working normally and biventricular pacing
+  lost while the VT runs. Fix: the zone down, the CRT settings unchanged.
+New findings: `rxHeld`, `vtHigh`, `vtDiss`. Two more recorded episode kinds (`dvt-atp`, `daf-ok`) in
+`src/clinic_icd.json`; the zone cases need no recording, because the device stored nothing — their evidence is the VHR
+episodes (`vhr: { kind: 'nsvt' }`) and the rate histogram.
+
+Checks: devicecheck 16/16, icdcheck 10/10, disccheck 11/11, parse check clean; every new case played through in Chromium
+(episodes, EGMs, discriminator lines, grading).
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
