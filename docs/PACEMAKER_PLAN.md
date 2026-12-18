@@ -272,6 +272,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 51: ATP and shocks less reliable (Burst first sequence 75–80%, Ramp 60–75%, 35 J first shock 91%); the simulator's VT is the circuit VT; torsades comes in self-ending runs (3% turn into VF).
 - Round 52: ICD detection and therapies in the device (three zones, auto-adjusting sensing, ATP from the measured cycle, charge, confirmation, synchronised shock, aborted charges, episodes); `tools/icdcheck.js` 10/10. Next: the programmer's Tachy tab, Summary and Episodes, an ICD in the simulator's Devices tab, discriminators.
 - Round 53: the programmer's Tachy tab (master switch and header badge, zone graph with dragging, zone panel with therapies, discriminators stored); the ICD card in the Devices tab. Next: Summary (HV impedance test, episodes first) and Episodes with the Therapies line; the discriminators in detection.
+- Round 54: the zone graph with close edges: axis 120–280, number pills in rows when they would overlap (the pills are the handles), tags above the graph for narrow zones.
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.
@@ -280,8 +281,8 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 
 - Parameters: a Brady | Tachy switch. Tachy, top: the master switch Therapies on / Monitor only / Off (Off and Monitor
   only show a red or yellow badge in the programmer header on every screen).
-- Zones: three, VT-1, VT-2, VF, on a heart-rate graph (/min, ms underneath). Drag a zone's edge on the graph (5/min
-  steps, kept in order, at least 10/min apart) or tap the zone and set it with the scroll wheel. Drawn on the graph: the
+- Zones: three, VT-1, VT-2, VF, on a heart-rate graph (/min, ms underneath). Drag a zone's edge by its number on the graph (5/min
+  steps, kept in order, at least 10/min apart; axis 120–280; numbers in rows when close, narrow zones named above) or tap the zone and set it with the scroll wheel. Drawn on the graph: the
   patient's fastest sinus rate and the upper tracking rate (dashed), the stored episodes as dots (treated, withheld,
   below the zones), the discriminators' reach (VT-1 start to the SVT limit). A warning when the sinus or tracking rate
   reaches VT-1. No zone list on the main page.

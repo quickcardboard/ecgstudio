@@ -827,7 +827,7 @@
     const isPend = (d, p) => !!st.pIcd && JSON.stringify(getP(st.pIcd, p)) !== JSON.stringify(getP(icdProg(d), p));
     function ptabs(d) { return d.cfg.icd ? `<div class="tz-seg pt" id="pgPt">${['Brady', 'Tachy'].map((x) => `<button type="button" class="${st.ptab === x ? 'on' : ''}">${x}</button>`).join('')}</div>` : ''; }
     function bindPtabs(B) { B.querySelectorAll('#pgPt button').forEach((b) => { b.onclick = () => { st.ptab = b.textContent; render(); $('pgBody').scrollTop = 0; }; }); }
-    const ZCOL = ['var(--z1)', 'var(--z2)', 'var(--z3)'], ZHEX = ['#f0b429', '#ff8a3d', '#ef4444'], R0 = 100, R1 = 300;
+    const ZCOL = ['var(--z1)', 'var(--z2)', 'var(--z3)'], ZHEX = ['#f0b429', '#ff8a3d', '#ef4444'], R0 = 120, R1 = 280;   // (the axis: the zones' own range, 120–280/min)
     const msOf = (bpm) => Math.round(60000 / bpm);
     // the patient on the graph: the fastest own rate counted since the session began (the rate histogram), the device's
     // fastest brady rate (upper tracking or sensor rate), the stored tachy episodes
@@ -839,31 +839,48 @@
       const eps = ((L() && L().icd && L().icd.episodes) || []).map((e) => ({ r: Math.round(60000 / e.cl), k: `${e.zone}${e.rx.length ? ', treated' : ', not treated'}`, z: e.rx.length ? 'treated' : 'below' }));
       return { fast, brady, eps };
     }
+    // (the author, 2026-12-18: close edges were hard to tap and their numbers covered each other. The number pills are the
+    // drag handles and drop to a second or third row when they would overlap, with a thin line up to their edge; a zone
+    // too narrow to tap has its name as a tag above the graph, which opens it)
     function graphSvg(d, w) {
-      const I = icdCur(d), Z = I.zones, h = 236, Lx = 14, Rr = w - 14, top = 40, bot = 150, X = (r) => Lx + (Math.max(R0, Math.min(R1, r)) - R0) / (R1 - R0) * (Rr - Lx);
-      const act = (z) => I.tachy !== 'off' && z.mode !== 'off', pt = patientRates(d, I);
+      const I = icdCur(d), Z = I.zones, Lx = 14, Rr = w - 14, top = 62, bot = 172, X = (r) => Lx + (Math.max(R0, Math.min(R1, r)) - R0) / (R1 - R0) * (Rr - Lx);
+      const act = (z) => I.tachy !== 'off' && z.mode !== 'off', pt = patientRates(d, I), PW = 46, PH = 22, RH = 28, TW = 46;
+      // the pills' rows: each takes the first row where it clears the pills already there
+      const px = Z.map((z) => X(z.from)), rowOf = [], rows = [];
+      px.forEach((x, i) => { let r = 0; while ((rows[r] || []).some((x2) => Math.abs(x - x2) < PW + 4)) r++; (rows[r] = rows[r] || []).push(x); rowOf[i] = r; });
+      const nRows = rows.length, axisY = bot + 10 + nRows * RH + 8, h = axisY + 50;
       let g = `<svg viewBox="0 0 ${w} ${h}" id="pgZg" role="img" aria-label="Detection zones on a heart-rate axis">`;
       g += `<defs><pattern id="pgHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#f6c95a" stroke-opacity=".35" stroke-width="2"/></pattern></defs>`;
-      g += `<rect x="${Lx}" y="${top}" width="${X(Z[0].from) - Lx}" height="${bot - top}" fill="#16222c"/><text x="${Lx + 6}" y="${top + 18}" fill="#56636f" font-size="12">no detection</text>`;
+      g += `<rect x="${Lx}" y="${top}" width="${Math.max(0, X(Z[0].from) - Lx)}" height="${bot - top}" fill="#16222c"/>`;
+      if (X(Z[0].from) - Lx > 90) g += `<text x="${Lx + 6}" y="${top + 18}" fill="#56636f" font-size="12">no detection</text>`;
+      const tags = [];
       Z.forEach((z, i) => {
-        const a = X(z.from), b = i < 2 ? X(Z[i + 1].from) : Rr, on = act(z), mon = on && (z.mode === 'monitor' || I.tachy === 'monitor');
+        const a = X(z.from), b = i < 2 ? X(Z[i + 1].from) : Rr, on = act(z), mon = on && (z.mode === 'monitor' || I.tachy === 'monitor'), col = on ? ZHEX[i] : '#7d8c99';
         g += `<rect class="zb" data-z="${i}" x="${a}" y="${top}" width="${b - a}" height="${bot - top}" fill="${on ? ZHEX[i] : '#56636f'}" fill-opacity="${on ? (mon ? 0.16 : 0.3) : 0.12}" style="cursor:pointer"/>`;
         if (mon) g += `<rect x="${a}" y="${top}" width="${b - a}" height="${bot - top}" fill="url(#pgHatch)" pointer-events="none"/>`;
-        g += `<text x="${(a + b) / 2}" y="${top + 18}" text-anchor="middle" fill="${on ? ZHEX[i] : '#7d8c99'}" font-size="13" font-weight="700" pointer-events="none">${z.id}</text>`;
+        if (b - a >= 44) g += `<text x="${(a + b) / 2}" y="${top + 18}" text-anchor="middle" fill="${col}" font-size="13" font-weight="700" pointer-events="none">${z.id}</text>`;
+        else tags.push({ i, c: (a + b) / 2, col, on });
         if (b - a >= 76) g += `<text x="${(a + b) / 2}" y="${top + 33}" text-anchor="middle" fill="#93a3b1" font-size="11" pointer-events="none">${!on ? 'off' : mon ? 'monitor' : z.rx.some((t) => t.t === 'atp') ? 'ATP, shock' : z.rx.length ? 'shock' : 'no therapy'}</text>`;
       });
-      const s0 = X(Z[0].from), s1 = X(Math.min(I.svtLimit, R1));
-      if (s1 > s0) g += `<path d="M${s0} ${top - 6}v-8H${s1}v8" fill="none" stroke="#8ec0ff" stroke-width="1.5"/><text x="${(s0 + s1) / 2}" y="${top - 18}" text-anchor="middle" fill="#8ec0ff" font-size="11">discriminators up to ${I.svtLimit}/min</text>`;
-      const lines = []; if (pt.fast) lines.push([pt.fast, '#7fdcaa', `fastest own ${pt.fast}`]); if (pt.brady) lines.push([pt.brady[1], '#cfd8df', `${pt.brady[0]} ${pt.brady[1]}`]);
+      // (the tags of narrow zones, above the graph, spread so they do not overlap; each with a short line down to its zone)
+      let last = -1e9; tags.forEach((t) => { t.x = Math.max(t.c, last + TW + 4, Lx + TW / 2); last = t.x; });
+      for (let k = tags.length - 1; k >= 0; k--) { const lim = k < tags.length - 1 ? tags[k + 1].x - TW - 4 : Rr - TW / 2; if (tags[k].x > lim) tags[k].x = lim; }
+      tags.forEach((t) => { g += `<path d="M${t.c} ${top}V${top - 6}H${t.x}V${top - 8}" fill="none" stroke="${t.col}" stroke-width="1" pointer-events="none"/><rect class="zb" data-z="${t.i}" x="${t.x - TW / 2}" y="${top - 30}" width="${TW}" height="22" rx="6" fill="${t.on ? t.col : '#56636f'}" fill-opacity=".25" stroke="${t.col}" stroke-width="1" style="cursor:pointer"/><text x="${t.x}" y="${top - 15}" text-anchor="middle" fill="${t.col}" font-size="12" font-weight="700" pointer-events="none">${Z[t.i].id}</text>`; });
+      const s0 = X(Z[0].from), s1 = X(Math.min(I.svtLimit, R1)), by = tags.length ? top - 38 : top - 6;
+      if (s1 > s0) g += `<path d="M${s0} ${by}v-8H${s1}v8" fill="none" stroke="#8ec0ff" stroke-width="1.5" pointer-events="none"/><text x="${(s0 + s1) / 2}" y="${by - 12}" text-anchor="middle" fill="#8ec0ff" font-size="11" pointer-events="none">discriminators up to ${I.svtLimit}/min</text>`;
+      // (the patient's rates: drawn only within the axis; the legend names them in any case)
+      const lines = []; if (pt.fast && pt.fast >= R0) lines.push([pt.fast, '#7fdcaa', `fastest own ${pt.fast}`]); if (pt.brady && pt.brady[1] >= R0) lines.push([pt.brady[1], '#cfd8df', `${pt.brady[0]} ${pt.brady[1]}`]);
       lines.forEach(([r, c]) => { g += `<line x1="${X(r)}" x2="${X(r)}" y1="${top}" y2="${bot}" stroke="${c}" stroke-dasharray="4 4" stroke-width="1.5" pointer-events="none"/>`; });
       if (w >= 520 && lines.length) { const xl = Math.min(...lines.map((l) => X(l[0]))) - 5; lines.forEach(([, c, t], j) => { g += `<text x="${xl}" y="${bot - 8 - 14 * (lines.length - 1 - j)}" text-anchor="end" fill="${c}" font-size="11" pointer-events="none">${t}</text>`; }); }
       pt.eps.slice(-12).forEach((e, j) => { const y = top + 52 + (j % 3) * 17, col = e.z === 'treated' ? '#ff9a9a' : '#f6c95a'; g += `<circle cx="${X(e.r)}" cy="${y}" r="6" fill="${col}" stroke="#0b131a" stroke-width="2" pointer-events="none"><title>${esc(e.k)}, ${e.r}/min</title></circle>`; });
+      // the edges: the line (not touchable) and its pill (the handle: a 48 × 34 target around it)
       Z.forEach((z, i) => {
-        const x = X(z.from), pd = isPend(d, `zones.${i}.from`);
-        g += `<g class="hdl" data-h="${i}" style="cursor:ew-resize" tabindex="0" role="slider" aria-label="${z.id} starts at" aria-valuenow="${z.from}" aria-valuemin="${R0}" aria-valuemax="${R1}"><rect x="${x - 7}" y="${top}" width="14" height="${bot - top}" fill="transparent"/><rect x="${x - 24}" y="${bot}" width="48" height="36" fill="transparent"/><line x1="${x}" x2="${x}" y1="${top}" y2="${bot + 8}" stroke="#e3eaf0" stroke-width="2"/><rect x="${x - 21}" y="${bot + 8}" width="42" height="22" rx="11" fill="${pd ? '#3a2e0b' : '#1b2834'}" stroke="${pd ? '#f0b429' : ZHEX[i]}" stroke-width="1.5"/><text x="${x}" y="${bot + 23}" text-anchor="middle" fill="${pd ? '#f6c95a' : '#e3eaf0'}" font-size="12" font-weight="700" font-family="ui-monospace,monospace">${z.from}</text></g>`;
+        const x = px[i], pd = isPend(d, `zones.${i}.from`), py = bot + 10 + rowOf[i] * RH, cx = Math.max(Lx + PW / 2, Math.min(Rr - PW / 2, x));
+        g += `<line x1="${x}" x2="${x}" y1="${top}" y2="${py}" stroke="#e3eaf0" stroke-width="2" pointer-events="none"/>`;
+        g += `<g class="hdl" data-h="${i}" style="cursor:ew-resize" tabindex="0" role="slider" aria-label="${z.id} starts at" aria-valuenow="${z.from}" aria-valuemin="${R0}" aria-valuemax="${R1}"><rect x="${cx - 24}" y="${py - 6}" width="48" height="34" fill="transparent"/><rect x="${cx - PW / 2}" y="${py}" width="${PW}" height="${PH}" rx="11" fill="${pd ? '#3a2e0b' : '#1b2834'}" stroke="${pd ? '#f0b429' : ZHEX[i]}" stroke-width="1.5"/><text x="${cx}" y="${py + 15}" text-anchor="middle" fill="${pd ? '#f6c95a' : '#e3eaf0'}" font-size="12" font-weight="700" font-family="ui-monospace,monospace">${z.from}</text></g>`;
       });
-      for (let r = R0; r <= R1; r += w < 520 ? 50 : 25) { const x = X(r); g += `<line x1="${x}" x2="${x}" y1="${bot + 36}" y2="${bot + 41}" stroke="#56636f"/><text x="${x}" y="${bot + 54}" text-anchor="middle" fill="#93a3b1" font-size="11" font-family="ui-monospace,monospace">${r}</text><text x="${x}" y="${bot + 70}" text-anchor="middle" fill="#56636f" font-size="10.5" font-family="ui-monospace,monospace">${msOf(r)}</text>`; }
-      g += `<text x="${Rr}" y="${bot + 84}" text-anchor="end" fill="#56636f" font-size="10.5">/min above · ms below</text>`;
+      for (let r = R0; r <= R1; r += w < 520 ? 40 : 20) { const x = X(r); g += `<line x1="${x}" x2="${x}" y1="${axisY}" y2="${axisY + 5}" stroke="#56636f"/><text x="${x}" y="${axisY + 18}" text-anchor="middle" fill="#93a3b1" font-size="11" font-family="ui-monospace,monospace">${r}</text><text x="${x}" y="${axisY + 34}" text-anchor="middle" fill="#56636f" font-size="10.5" font-family="ui-monospace,monospace">${msOf(r)}</text>`; }
+      g += `<text x="${Rr}" y="${axisY + 48}" text-anchor="end" fill="#56636f" font-size="10.5">/min above · ms below</text>`;
       return g + '</svg>';
     }
     function warnings(d) {
@@ -894,10 +911,10 @@
       const sv = B.querySelector('[data-svt]'); sv.onclick = () => drum('SVT limit', '/min', range(150, 260, 5), I.svtLimit, icdProg(d).svtLimit, (v) => icdEdit(d, (P) => { P.svtLimit = v; }));
       B.querySelectorAll('[data-dt]').forEach((b) => { b.onclick = () => icdEdit(d, (P) => { P.disc[b.dataset.dt].on = !P.disc[b.dataset.dt].on; }); });
       B.querySelectorAll('[data-dv]').forEach((b) => { b.onclick = () => { const [k, n, u, vals] = DISC.find((x) => x[0] === b.dataset.dv); drum(n, u, vals, I.disc[k].v, icdProg(d).disc[k].v, (v) => icdEdit(d, (P) => { P.disc[k].v = v; })); }; });
-      // (the graph: a drag is caught by its wrapper, which stays while the drawing inside is redrawn at each 5/min step; a
-      // handle is grabbed at its pill or a narrow strip along its line, so a narrow zone can still be tapped)
+      // (the graph: a drag is caught by its wrapper, which stays while the drawing inside is redrawn at each 5/min step; an
+      // edge is grabbed by its number pill)
       const gwr = $('pgGw'); let drag = null;
-      const toRate = (cx) => { const bb = $('pgZg').getBoundingClientRect(), x = (cx - bb.left) / bb.width * gw; return R0 + (x - 14) / (gw - 28) * (R1 - R0); };
+      const toRate = (cx) => { const bb = $('pgZg').getBoundingClientRect(), x = (cx - bb.left) / bb.width * gw; return R0 + (x - 14) / (gw - 28) * (R1 - R0); };   // (the drag follows the finger, whichever row its pill is in)
       const redraw = () => { gwr.innerHTML = graphSvg(d, gw); const w2 = warnings(d), e = $('pgGwarn'); e.hidden = !w2.length; e.innerHTML = w2.map(esc).join('<br>'); const n = pendCount(d); $('pgBar').hidden = !n; $('pgCount').textContent = `${n} ${n === 1 ? 'change' : 'changes'} waiting`; };
       gwr.onpointerdown = (e) => { const h = e.target.closest('.hdl'); if (!h) return; e.preventDefault(); drag = +h.dataset.h; gwr.setPointerCapture(e.pointerId); };
       gwr.onpointermove = (e) => { if (drag === null) return; const I2 = icdCur(d), v = clampZ(I2, drag, toRate(e.clientX)); if (v !== I2.zones[drag].from) { icdEdit(d, (P) => { P.zones[drag].from = v; }, false); redraw(); } };

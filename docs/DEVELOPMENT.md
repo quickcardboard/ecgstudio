@@ -5907,6 +5907,20 @@ The author: "Build Tachy tab" (the mock-up of 2026-12-18, docs/PACEMAKER_PLAN.md
   ATP, remove a shock, Monitor only, Program: the device's feed then reports monitor only; no page errors); iPhone 13
   (Tachy screen and the VT-2 panel, no horizontal overflow). devicecheck 16/16; icdcheck unchanged.
 
+## claude/pacemaker round 54: close zone edges readable and tappable (2026-12-18)
+
+The author: "With the lines close to each other, it becomes very difficult to tap, and the numbers are covering each
+other." Measured: the 100–300/min axis gave about 1.5 px per /min on a phone (3 px on desktop), so two edges at the
+10/min minimum were 15 px apart under 42 px number pills. The four agreed changes:
+1. The axis is 120–280/min (the zones' own range): about 25% more width per zone.
+2. The number pills drop to a second (or third) row when they would overlap, with the edge's line running down to them.
+3. The pill is the only drag handle (a 48 × 34 target); the lines no longer take touches.
+4. A zone narrower than 44 px has its name as a tag above the graph (spread so tags do not overlap, a short line to the
+   zone), and tapping it opens the zone.
+Also: the patient's rates are drawn only when on the axis (a fastest own rate of 80 had its label run off the left
+edge); the legend still names them. Browser check, desktop and iPhone 13: VT-1 dragged to 175, VF to 195 (edges
+175/185/195): no pills overlap, the VT-2 tag opens the VT-2 panel, no page errors.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
