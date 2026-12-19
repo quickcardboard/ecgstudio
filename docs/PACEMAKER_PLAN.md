@@ -284,6 +284,7 @@ steps (multi-select) → score with reasons. Rating: average of the last 10 visi
 - Round 63: pacing dependence about 40% of brady clinic patients (80% of those in complete AV block; not the RV lead fracture or dislodgement cases), and the clinic split into a Brady clinic (pacemakers) and a Tachy clinic (defibrillators), each with its own rating.
 - Round 64: programmer fixes: a Report box on tachy episodes (printed with all their clips), Hold to suppress pacing on the sensing test's set-up page only, capture lost on any pulse of the step below threshold (not always the first), shock impedance under the pacing impedances, no atrial EGM row on single chamber devices.
 - Round 65: ICD episodes split into "Therapies delivered" and "Monitored"; stored ICD episodes rebuilt for every patient (icdAtp showed none); arm and cough replies measured from the heart; daf-ok atrial markers; an EGM audit published for review (re-recordings waiting for the author).
+- Round 66: the author's EGM decisions: myo-shock one burst and one shock, AF/sinus tachycardia shocks without an abrupt rate fall (AF goes on after each shock), dvt-atp on normal conduction, long self-ending VT strips for VT below the zones, three distinct myo and afx strips; dependence about 20%; ICD combinations with one pacemaker problem.
 - Step 3: sensing problems (small P waves, myopotentials with an arm-exercise action, T-wave and far-field oversensing).
 - Step 4: a walk test, rate response and chronotropic incompetence (needs the activity sensor).
 - Then random patients across levels.

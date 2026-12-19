@@ -6220,6 +6220,33 @@ ICD episode lists, the patient's replies, and an audit of every stored EGM (the 
   P waves lost in blanking; the three myo and three afx clips are one strip each; the eight shock-adjudication cases are
   single chamber (no atrial EGM). Combinations to drop: atrial undersensing with AHRE or mode switch off, two lead fractures.
 
+## claude/pacemaker round 66
+
+The author's decisions on the EGM review (2026-12-19).
+
+- **Re-recorded ICD episodes** (`tools/clinic_icd.js`):
+  - myo-shock: one continuous burst of muscle noise (`myoOn`, 11.8–12.5 s), one 40 J shock into it, the noise ending about
+    a second later; the 4-window cap now keeps every delivered shock's window first.
+  - af-shock and st-shock: no abrupt rate fall after the therapies (it read as a shock that worked). `ramp`: the rate drifts
+    down out of the zone over 35–40 s; for AF it starts 5 s after the first shock, and a shock no longer ends the AF in the
+    recording (it is restarted at once at the same rate), so several shocks per episode.
+  - dvt-atp: the patient's own AV conduction before and after the VT, no VA conduction while it runs (`vaBlock`), PVAB 80 ms
+    so every P wave is marked (A 66–78/min against V 171–182).
+- **VT below the zones**: new VHR recordings (`tools/clinic_episodes.js`) of a VT at 164–176/min that stops by itself
+  after 20–45 s, long enough that a correct VT-1 zone would have treated it: `vtl` (atria dissociated), `vtl-va` (1:1
+  retrograde conduction, half the icdDualZone patients), `vtl-crt` (crtdZone). The symptoms ("up to half a minute") and the
+  truth texts match; the finding is the new `vtSelf`, with `nsvt` neutral. The 1:1 AR markers are real retrograde atrial
+  activations (one per VT beat in the heart), not oversensing.
+- myo and afx: three different strips each (they were one strip three times).
+- icdFx always includes its shock episode (`icdEps.must`).
+- Pacing dependence: `DEP_P` 0.4, 20.1% of brady patients (1,500 generated).
+- ICD combinations (`ICD_PAIRS`): an ICD scenario with one pacemaker problem, never two ICD scenarios: the battery cases
+  with any ICD; a rising atrial threshold or small P waves with icdDualVt and icdDualZone; a rising atrial threshold with
+  crtdZone. One tachy patient in four once three tachy visits are done, as for brady.
+- Measured for the author: the far-field R on the atrial channel is about 0.4 mV in every dual chamber patient (P 2.1 mV),
+  inside the 150 ms PVAB and below the 0.5 mV sensitivity, so sensed only in the ffr case. Recording an episode live costs
+  0.2 (sinus) to 1.1 s (VF) of computing per simulated second on this machine, more on a phone: left as stored recordings.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

@@ -57,6 +57,7 @@
     swap: 'Atrial and RV leads swapped at the header',
     svt: 'Short runs of atrial tachycardia',
     nsvt: 'Non-sustained ventricular tachycardia',
+    vtSelf: 'Ventricular tachycardia episodes that stopped by themselves, untreated',
     ffr: 'Far-field R-wave oversensing (false mode switches)',
     pns: 'Phrenic nerve stimulation',
     lvLoc: 'Loss of LV capture',
@@ -138,9 +139,10 @@
       }
     }
     // short atrial tachycardia runs (AHR, too short to switch modes; o.svt: { n }) and high ventricular rate episodes
-    // (o.vhr: { n, kind: 'nsvt' a run of VT, 'myo' muscle noise sensed as fast R waves })
+    // (o.vhr: { n, kind: 'nsvt' a run of VT, 'vtl' a sustained VT of 20–45 s that stops by itself (vtl-va: with 1:1 retrograde
+    // conduction, vtl-crt: on a CRT), 'myo' muscle noise sensed as fast R waves })
     if (o.svt) { const base = step(r, 0, 3, 1); for (let i = 0; i < o.svt.n; i++) eps.push({ type: 'ahr', ago: step(r, 1, Math.max(2, o.days - 1), 1), len: step(r, 2, 9, 1) * 1000, max: step(r, 176, 214, 2), clip: { kind: 'svt', base } }); }
-    if (o.vhr) { const base = step(r, 0, 3, 1), myo = /^myo/.test(o.vhr.kind); for (let i = 0; i < o.vhr.n; i++) eps.push({ type: 'vhr', ago: step(r, 1, Math.max(2, o.days - 1), 1), len: step(r, myo ? 1 : 3, myo ? 4 : 12, 1) * 1000, max: myo ? step(r, 300, 480, 10) : step(r, 164, 200, 2), clip: { kind: o.vhr.kind, base } }); }
+    if (o.vhr) { const base = step(r, 0, 3, 1), myo = /^myo/.test(o.vhr.kind), vtl = /^vtl/.test(o.vhr.kind); for (let i = 0; i < o.vhr.n; i++) eps.push({ type: 'vhr', ago: step(r, 1, Math.max(2, o.days - 1), 1), len: (vtl ? step(r, 20, 45, 1) : step(r, myo ? 1 : 3, myo ? 4 : 12, 1)) * 1000, max: myo ? step(r, 300, 480, 10) : vtl ? step(r, 164, 176, 2) : step(r, 164, 200, 2), clip: { kind: o.vhr.kind, base } }); }
     // (o.noiseA: { n }: make-break noise from a broken atrial conductor sensed as a fast atrial rate, false AHR episodes)
     // (the author, 2026-12-17: the noise also switches modes: about half are false mode switch episodes, lasting until the
     // noise stops)
@@ -151,6 +153,9 @@
     // tools/clinic_icd.js (src/clinic_icd.json) per episode; the programmer shows them with their EGMs)
     const icdEps = [];
     if (o.icdEps) for (let i = 0; i < o.icdEps.n; i++) icdEps.push({ ago: step(r, 1, Math.max(2, o.days - 1), 1), kind: o.icdEps.kind, i: (o.icdEps.base || 0) + i });
+    // (o.icdEps.must: recordings one of which must be shown, e.g. the only ones with a shock delivered, when the patient
+    // reports a shock: the author 2026-12-19)
+    if (o.icdEps && o.icdEps.must && !icdEps.some((e) => o.icdEps.must.includes(e.i % 3))) icdEps[icdEps.length - 1].i = o.icdEps.must[0];
     icdEps.sort((a, b) => b.ago - a.ago);
     eps.sort((a, b) => b.ago - a.ago);
     const afMs = eps.filter((e) => e.af).reduce((a, e) => a + e.len, 0), burden = o.af && o.af.perm ? 1 : Math.min(0.5, afMs / (o.days * DAY));
@@ -176,7 +181,7 @@
   // (pacing dependence, the author 2026-12-18: about 40% of the brady clinic's patients, as in a real clinic: no escape rhythm
   // faster than 30/min. Only a patient in complete AV block can be dependent; they are about half of the brady clinic's
   // patients, so 80% of them are: see dependence(). Measured over 1500 brady patients: 40%)
-  const DEP_P = 0.8;
+  const DEP_P = 0.4;   // (about 20% of brady patients pacing dependent: the author, 2026-12-19; 0.8 gave about 40%)
   // (variety, the author 2026-12-18: the reasons for a pacemaker in an AV block case; conducts: some P waves still conduct,
   // so the patient is never pacing dependent)
   function avInd(r) {
@@ -805,7 +810,7 @@
             leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV } },
             history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) }, diag } },
           findings: { ok: ['nsvt'] }, steps: { ok: ['referVT'], neutral: ['echo', 'holter', 'remote', 'fu3'] },
-          truth: `${n} high ventricular rate episodes, the longest ${longest} s: the stored EGMs show non-sustained ventricular tachycardia (fast, regular, broad ventricular signals at about 170–190/min, faster than and dissociated from the atrial signals, which carry on at their own rate). In a patient with an old heart attack this needs the cardiologist: LV function (echocardiogram) and whether an ICD is indicated. A pacemaker cannot treat VT; nothing to reprogram.`,
+          truth: `${n} high ventricular rate episodes, the longest ${longest} s: the stored EGMs show non-sustained ventricular tachycardia (fast, regular, broad ventricular signals at about 170–190/min, with a new shape; the atrial signals either carry on at their own rate, dissociated, or follow every ventricular beat 1:1 by retrograde conduction, a real atrial activation marked AR because it falls in the PVARP). In a patient with an old heart attack this needs the cardiologist: LV function (echocardiogram) and whether an ICD is indicated. A pacemaker cannot treat VT; nothing to reprogram.`,
           goal: (f) => {
             const m = baseMode(f.mode);
             if (m === 'VVI' || m === 'VOO') return { ok: false, why: `${f.mode} gives up atrial pacing and AV synchrony in a patient paced for a slow sinus node.` };
@@ -1147,7 +1152,7 @@
       make(r) {
         const months = step(r, 24, 72, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), n = step(r, 2, 4, 1);
         const impV = step(r, 1800, 3200, 50), last = step(r, 520, 700, 10);   // a fractured conductor: the pacing impedance has jumped
-        const diag = diagFor(r, { days: step(r, 30, 120, 1), sinus: [55, 105], lower: 40, aPaced: 0, vPaced: 0.02, icdEps: { kind: 'fx-shock', n, base: step(r, 0, 2, 1) } });
+        const diag = diagFor(r, { days: step(r, 30, 120, 1), sinus: [55, 105], lower: 40, aPaced: 0, vPaced: 0.02, icdEps: { kind: 'fx-shock', n, base: step(r, 0, 2, 1), must: [1] } });
         return {
           type: 'icd', leads: { V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
           patient: { indication: 'Ventricular fibrillation arrest, ICD for secondary prevention', months, reason: 'Shocks in one evening, sitting still and feeling well, with a whining noise from the device in between. Terrified.' },
@@ -1344,19 +1349,19 @@
     {
       id: 'icdDualZone', level: 1, tachy: true, name: 'Dual chamber ICD: VT below the zones',
       make(r) {
-        const months = step(r, 14, 66, 1), q = std(r, months), n = step(r, 3, 6, 1), zone1 = step(r, 200, 215, 5);
-        const diag = diagFor(r, { days: step(r, 100, 300, 1), sinus: [55, 110], lower: 40, aPaced: 0.03, vPaced: step(r, 0.01, 0.05, 0.01), vhr: { n, kind: 'nsvt' } });
+        const months = step(r, 14, 66, 1), q = std(r, months), n = step(r, 3, 6, 1), zone1 = step(r, 200, 215, 5), va = r() < 0.5;
+        const diag = diagFor(r, { days: step(r, 100, 300, 1), sinus: [55, 110], lower: 40, aPaced: 0.03, vPaced: step(r, 0.01, 0.05, 0.01), vhr: { n, kind: va ? 'vtl-va' : 'vtl' } });
         const fastest = Math.max(...diag.eps.filter((e) => e.type === 'vhr').map((e) => e.max)), longest = Math.max(...diag.eps.filter((e) => e.type === 'vhr').map((e) => e.len)) / 1000;
         return {
           type: 'icdDual', leads: { A: 'ra', V: 'rvApex' }, noIncidental: true,
-          patient: { indication: 'Old inferior myocardial infarction, ejection fraction 32%: ICD for secondary prevention after a VT arrest', months, reason: `Spells of a fast, steady heartbeat with light-headedness, ${n} in the last few months, each lasting several seconds. The patient asks why the defibrillator has never done anything.` },
+          patient: { indication: 'Old inferior myocardial infarction, ejection fraction 32%: ICD for secondary prevention after a VT arrest', months, reason: `Spells of a fast, pounding heartbeat with light-headedness, ${n} in the last few months, each lasting up to half a minute before stopping by itself. The patient asks why the defibrillator has never done anything.` },
           heart: { rate: sinusRate(r, 58, 74), esc: { j: 42, v: 30 } },
           set: { mode: 'DDD', lowerRate: 40, upperTrackRate: 130, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
             icd: { zones: [{ from: zone1 }, { from: zone1 + 15 }, { from: Math.max(230, zone1 + 25) }] },
             leadProps: { atrium: { threshold: q.thrA, impedance: q.impA }, ventricle: { threshold: q.thrV, impedance: q.impV } },
             history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) }, diag } },
-          findings: { ok: ['vtHigh', 'nsvt'], neutral: ['normal'] }, steps: { ok: ['referCard'], neutral: ['echo', 'remote', 'fu3', 'holter'] },
-          truth: `No treated episodes at all — but ${n} high ventricular rate (VHR) episodes, the fastest about ${fastest}/min and the longest ${longest} s. Their EGMs show fast, regular, broad ventricular beats, faster than the atrial channel: ventricular tachycardia. The reason the device did nothing is in the programming: the slowest VT zone starts at ${zone1}/min, well above this patient's VT, so the episodes were only counted, never detected as tachycardia. The leads, the shock impedance and the battery are all normal. The fix is to bring the first VT zone down to about 160–170/min, with ATP first (this VT is slow and well tolerated, and ATP usually ends it without a shock), and to tell the cardiologist. A patient implanted after a VT arrest must not have zones programmed above the VT that nearly killed them.`,
+          findings: { ok: ['vtHigh', 'vtSelf'], neutral: ['nsvt', 'normal'] }, steps: { ok: ['referCard'], neutral: ['echo', 'remote', 'fu3', 'holter'] },
+          truth: `No treated episodes at all — but ${n} high ventricular rate (VHR) episodes, the fastest about ${fastest}/min and the longest ${longest} s. ${va ? 'Their EGMs show a sudden run of fast, regular ventricular beats with a new shape (the far-field and lead II change from the sinus beats), and an atrial activation after every one of them: 1:1 retrograde (VA) conduction, so the atrial channel runs at the same rate and A versus V cannot decide; the sudden onset, the stable cycle and the changed morphology say ventricular tachycardia.' : 'Their EGMs show fast, regular ventricular beats with a new shape, faster than the atrial channel, which carries on at the sinus rate, independent of them (AV dissociation): ventricular tachycardia.'} Each lasted well over the 10 s or so a VT zone needs to detect it. The reason the device did nothing is in the programming: the slowest VT zone starts at ${zone1}/min, well above this patient's VT, so the episodes were only counted, never detected as tachycardia. The leads, the shock impedance and the battery are all normal. The fix is to bring the first VT zone down to about 160–170/min, with ATP first (this VT is slow and well tolerated, and ATP usually ends it without a shock), and to tell the cardiologist. A patient implanted after a VT arrest must not have zones programmed above the VT that nearly killed them.`,
           goal: (f) => {
             const z = (f.icd && f.icd.zones) || [], z1 = z[0], from = z1 && z1.from;
             if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Tachy therapy off: this patient would not even be treated for ventricular fibrillation.' };
@@ -1377,13 +1382,13 @@
         c.spec.type = 'crtd';
         c.spec.set.icd = { zones: [{ from: zone1 }, { from: zone1 + 15 }, { from: Math.max(230, zone1 + 25) }] };
         const H = c.spec.set.history;
-        H.diag = diagFor(r, { days: step(r, 100, 300, 1), sinus: [58, 104], lower: 60, aPaced: step(r, 0.05, 0.2, 0.01), vPaced: c.biv / 100, vhr: { n, kind: 'nsvt' } });
+        H.diag = diagFor(r, { days: step(r, 100, 300, 1), sinus: [58, 104], lower: 60, aPaced: step(r, 0.05, 0.2, 0.01), vPaced: c.biv / 100, vhr: { n, kind: 'vtl-crt' } });
         const fastest = Math.max(...H.diag.eps.filter((e) => e.type === 'vhr').map((e) => e.max)), longest = Math.max(...H.diag.eps.filter((e) => e.type === 'vhr').map((e) => e.len)) / 1000;
         return {
           ...c.spec, noIncidental: true,
-          patient: { indication: `Heart failure (LVEF ${c.ef}%) with left bundle branch block: CRT-D`, months, reason: `Routine check, and ${n} spells of a fast heartbeat with light-headedness since the last visit. No shock, no therapy felt.` },
-          findings: { ok: ['vtHigh', 'nsvt'], neutral: ['normal'] }, steps: { ok: ['referCard'], neutral: ['echo', 'remote', 'fu3', 'holter'] },
-          truth: `The resynchronisation side is working: biventricular pacing ${c.biv}%, the LV lead capturing on ${c.vecName} at ${c.thrL.toFixed(2)} V with no phrenic stimulation. The defibrillator side is not. There are no treated episodes, but ${n} high ventricular rate (VHR) episodes, the fastest about ${fastest}/min and the longest ${longest} s, whose EGMs show fast, regular, broad ventricular beats faster than the atrial channel — ventricular tachycardia, which also stops the biventricular pacing while it runs. The slowest VT zone starts at ${zone1}/min, above the patient's VT, so the device counted the episodes and never detected them. Bring the first VT zone down to about 160–170/min with ATP first, keep the resynchronisation settings as they are, and tell the cardiologist (medication, ischaemia, ablation).`,
+          patient: { indication: `Heart failure (LVEF ${c.ef}%) with left bundle branch block: CRT-D`, months, reason: `Routine check, and ${n} spells of a fast, pounding heartbeat with light-headedness since the last visit, each up to half a minute. No shock, no therapy felt.` },
+          findings: { ok: ['vtHigh', 'vtSelf'], neutral: ['nsvt', 'normal'] }, steps: { ok: ['referCard'], neutral: ['echo', 'remote', 'fu3', 'holter'] },
+          truth: `The resynchronisation side is working: biventricular pacing ${c.biv}%, the LV lead capturing on ${c.vecName} at ${c.thrL.toFixed(2)} V with no phrenic stimulation. The defibrillator side is not. There are no treated episodes, but ${n} high ventricular rate (VHR) episodes, the fastest about ${fastest}/min and the longest ${longest} s, each lasting well over the 10 s or so a VT zone needs, whose EGMs show fast, regular ventricular beats faster than the atrial channel, which carries on at the sinus rate (AV dissociation) — ventricular tachycardia, which also stops the biventricular pacing while it runs. The slowest VT zone starts at ${zone1}/min, above the patient's VT, so the device counted the episodes and never detected them. Bring the first VT zone down to about 160–170/min with ATP first, keep the resynchronisation settings as they are, and tell the cardiologist (medication, ischaemia, ablation).`,
           goal: (f) => {
             const g = goalCrt(f); if (!g.ok) return g;
             const z = (f.icd && f.icd.zones) || [], z1 = z[0], from = z1 && z1.from;
@@ -1503,11 +1508,22 @@
     }
     return out;
   })();
+  // ICD patients (the author, 2026-12-19): one pacemaker problem with an ICD scenario, never two ICD scenarios. The ones that
+  // fit any ICD: the battery; with an atrial lead (dual chamber ICD, CRT-D): a rising atrial threshold or small P waves (not
+  // with AF, where neither can be judged)
+  const ICD_PAIRS = (() => {
+    const bat = ['eri', 'battYear', 'batt6'], out = [];
+    for (const c of CASES.filter((x) => x.tachy)) {
+      const more = ['icdDualVt', 'icdDualZone'].includes(c.id) ? ['raThr', 'aUnder'] : c.id === 'crtdZone' ? ['raThr'] : [];
+      for (const b of bat.concat(more)) out.push([c.id, b]);
+    }
+    return out;
+  })();
   const FU = ['fu12', 'fu6', 'fu3'];   // (the follow-up: the sooner one wins)
   function combo(ida, idb) {
     const ca = CASES.find((x) => x.id === ida), cb = CASES.find((x) => x.id === idb); if (!ca || !cb) return null;
     return {
-      id: `${ida}+${idb}`, level: 2, name: `${ca.name} + ${cb.name}`,
+      id: `${ida}+${idb}`, level: 2, name: `${ca.name} + ${cb.name}`, ...(ca.tachy ? { tachy: true } : {}),
       make(r) {
         const a = ca.make(r), b = cb.make(r), oa = OWN[ida] || {}, o = OWN[idb] || {}, m = JSON.parse(JSON.stringify({ ...a, goal: null, walkSay: null }));
         if (a.walkSay) m.walkSay = a.walkSay;
@@ -1855,7 +1871,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     show(`<div class="ch"><button type="button" class="back" id="cBack">‹ Clinic</button><h2>Developer console</h2></div>
       <p class="muted">Each case with new random values. The answer key is on the patient card; these visits are not counted.</p>
       ${['brady', 'tachy'].map((k) => `<h3>${CLINICS[k].name}: cases</h3><div class="devl">${CASES.filter((c) => kindOf(c) === k).map((c) => row(c.id, c.name, c.id)).join('')}</div>`).join('')}
-      ${[['chb', 'Combinations: AV block'], ['sss', 'Combinations: sinus node disease'], ['own', 'Combinations: CRT, VVI, AF, early lead problems']].map(([fam, h]) => `<h3>${h}</h3><div class="devl">${PAIRS.filter(([a]) => OWN[a].fam === fam).map(([a, b]) => { const ca = CASES.find((x) => x.id === a), cb = CASES.find((x) => x.id === b); return row(`${a}+${b}`, `${ca.name} + ${cb.name}`, `${a}+${b}`); }).join('')}</div>`).join('')}`);
+      ${[['chb', 'Combinations: AV block'], ['sss', 'Combinations: sinus node disease'], ['own', 'Combinations: CRT, VVI, AF, early lead problems'], ['icd', 'Combinations: ICD with one pacemaker problem']].map(([fam, h]) => `<h3>${h}</h3><div class="devl">${(fam === 'icd' ? ICD_PAIRS : PAIRS.filter(([a]) => OWN[a].fam === fam)).map(([a, b]) => { const ca = CASES.find((x) => x.id === a), cb = CASES.find((x) => x.id === b); return row(`${a}+${b}`, `${ca.name} + ${cb.name}`, `${a}+${b}`); }).join('')}</div>`).join('')}`);
     on('cBack', home);
     root.querySelectorAll('[data-case]').forEach((b) => { b.onclick = () => newPatient(b.dataset.case); });
   }
@@ -1936,12 +1952,12 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     const recent = visitsOf(clinicKind).slice(-2).map((v) => v.id), mine = CASES.filter((x) => x.level === 1 && kindOf(x) === clinicKind), pool = mine.filter((x) => !recent.includes(x.id));
     // (one patient in four is a combination of two simpler problems, once three visits are done; ?case=eri+ahre picks one)
     const qc = (pickId || q.get('case') || '').trim(), cp = /[+ ]/.test(qc) ? combo(...qc.split(/[+ ]+/)) : null;   // (a '+' in a link arrives as a space)
-    const pairs = clinicKind === 'brady' ? PAIRS.filter((p) => !recent.includes(p.join('+'))) : [];   // (the combinations are all pacemaker patients)
+    const pairs = (clinicKind === 'brady' ? PAIRS : ICD_PAIRS).filter((p) => !recent.includes(p.join('+')));
     // (a battery or wound problem goes with almost anything: those pairs at half weight, so they do not crowd out the rest)
     const wpick = (a) => { const w = a.map((p) => (OWN[p[1]].fam === '*' ? 0.5 : 1)); let x = r() * w.reduce((s, v) => s + v, 0); for (let i = 0; i < a.length; i++) { x -= w[i]; if (x < 0) return a[i]; } return a[a.length - 1]; };
     const any = visitsOf(clinicKind).length >= 3 && r() < 0.25 && pairs.length ? combo(...wpick(pairs)) : pick(r, pool.length ? pool : mine);
     const c = cp || CASES.find((x) => x.id === qc) || any, spec = c.make(r);
-    if (c !== any) clinicKind = cp ? 'brady' : kindOf(c);   // (a named case: its own clinic)
+    if (c !== any) clinicKind = kindOf(c);   // (a named case: its own clinic)
     spec.type = spec.type || 'dual';
     incidental(spec, seed, c.id);
     dependence(spec, seed);

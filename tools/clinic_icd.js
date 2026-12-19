@@ -25,18 +25,18 @@ const M = new LH.Model(A, ho.params), II = LH.LEADS.indexOf('II');
 const exitCell = (key) => { const S0 = new LH.Sim(M, { seed: 1 }); return S0.vtExitCell(key); };
 // off: the discriminators a case has turned off; a zone override replaces that zone's keys
 const RUNS = [
-  { kind: 'af-shock', seed: 45, rate: 72, af: 193, slowAt: 95000, off: ['morph', 'onset', 'stab'], ms: 110000 },
-  { kind: 'af-shock', seed: 9, rate: 66, af: 190, slowAt: 95000, off: ['morph', 'onset', 'stab'], ms: 110000 },
-  { kind: 'af-shock', seed: 21, rate: 74, af: 192, slowAt: 95000, off: ['morph', 'onset', 'stab'], ms: 110000 },
-  { kind: 'st-shock', seed: 5, rate: 150, zone0: { from: 140 }, off: ['morph', 'onset', 'stab'], slowAt: 72000, ms: 115000 },
-  { kind: 'st-shock', seed: 13, rate: 158, zone0: { from: 145 }, off: ['morph', 'onset', 'stab'], slowAt: 72000, ms: 115000 },
-  { kind: 'st-shock', seed: 27, rate: 146, zone0: { from: 140 }, off: ['morph', 'onset', 'stab'], slowAt: 72000, ms: 115000 },
+  { kind: 'af-shock', seed: 45, rate: 72, af: 193, ramp: { afterShock: 5000, to: 100, over: 40000 }, off: ['morph', 'onset', 'stab'], ms: 180000 },
+  { kind: 'af-shock', seed: 9, rate: 66, af: 190, ramp: { afterShock: 5000, to: 100, over: 40000 }, off: ['morph', 'onset', 'stab'], ms: 180000 },
+  { kind: 'af-shock', seed: 21, rate: 74, af: 192, ramp: { afterShock: 5000, to: 100, over: 40000 }, off: ['morph', 'onset', 'stab'], ms: 180000 },
+  { kind: 'st-shock', seed: 5, rate: 150, zone0: { from: 140 }, off: ['morph', 'onset', 'stab'], ramp: { at: 70000, to: 100, over: 35000 }, ms: 125000 },
+  { kind: 'st-shock', seed: 13, rate: 158, zone0: { from: 145 }, off: ['morph', 'onset', 'stab'], ramp: { at: 70000, to: 100, over: 35000 }, ms: 125000 },
+  { kind: 'st-shock', seed: 27, rate: 146, zone0: { from: 140 }, off: ['morph', 'onset', 'stab'], ramp: { at: 70000, to: 100, over: 35000 }, ms: 125000 },
   { kind: 'fx-shock', seed: 7, rate: 72, ringFx: { mv: 9, every: 2600, len: 900 }, quietAt: 25000, ms: 60000 },
   { kind: 'fx-shock', seed: 15, rate: 66, ringFx: { mv: 8, every: 2400, len: 1100 }, quietAt: 25000, ms: 60000 },
   { kind: 'fx-shock', seed: 29, rate: 78, ringFx: { mv: 10, every: 2800, len: 800 }, quietAt: 25000, ms: 60000 },
-  { kind: 'myo-shock', seed: 11, rate: 70, myo: { mv: 7, every: 12000, len: 5000 }, uni: true, quietAt: 28000, ms: 60000 },
-  { kind: 'myo-shock', seed: 19, rate: 64, myo: { mv: 6, every: 11000, len: 5500 }, uni: true, quietAt: 28000, ms: 60000 },
-  { kind: 'myo-shock', seed: 33, rate: 76, myo: { mv: 8, every: 13000, len: 4500 }, uni: true, quietAt: 28000, ms: 60000 },
+  { kind: 'myo-shock', seed: 11, rate: 70, myoOn: { mv: 7, at: 3500, len: 12000 }, uni: true, ms: 40000 },
+  { kind: 'myo-shock', seed: 19, rate: 64, myoOn: { mv: 6, at: 3500, len: 12500 }, uni: true, ms: 40000 },
+  { kind: 'myo-shock', seed: 33, rate: 76, myoOn: { mv: 8, at: 3500, len: 11800 }, uni: true, ms: 40000 },
   { kind: 'vt-atp', seed: 3, rate: 70, vt: { cl: 360, erpO: 0.9, win: 0.14, pEnd: 1 }, ms: 40000 },
   { kind: 'vt-atp', seed: 13, rate: 66, vt: { cl: 345, erpO: 0.9, win: 0.14, pEnd: 1 }, exit: 'infbasal', ms: 40000 },
   { kind: 'vt-atp', seed: 25, rate: 74, vt: { cl: 350, erpO: 0.9, win: 0.14, pEnd: 1 }, exit: 'apical', ms: 40000 },
@@ -48,9 +48,9 @@ const RUNS = [
   { kind: 'vt-mon', seed: 41, rate: 76, vt: { cl: 395, erpO: 0.9, win: 0.14, pEnd: 0 }, exit: 'rvapex', zone0: { from: 140, mode: 'monitor' }, stopAt: 34000, ms: 50000 },
   // (a dual chamber ICD: the atrial lead shows where the rhythm comes from. dvt-atp: VT with the atria dissociated and
   // slower (complete heart block, so no retrograde conduction), treated; daf-ok: fast AF, the atria faster, withheld)
-  { kind: 'dvt-atp', seed: 7, rate: 72, dual: true, chb: true, vt: { cl: 340, erpO: 0.9, win: 0.14, pEnd: 1 }, ms: 40000 },
-  { kind: 'dvt-atp', seed: 15, rate: 66, dual: true, chb: true, vt: { cl: 330, erpO: 0.9, win: 0.14, pEnd: 1 }, exit: 'infbasal', ms: 40000 },
-  { kind: 'dvt-atp', seed: 27, rate: 78, dual: true, chb: true, vt: { cl: 350, erpO: 0.9, win: 0.14, pEnd: 1 }, exit: 'apical', ms: 40000 },
+  { kind: 'dvt-atp', seed: 7, rate: 72, dual: true, vaBlock: true, pvab: 80, vt: { cl: 340, erpO: 0.9, win: 0.14, pEnd: 1 }, ms: 40000 },
+  { kind: 'dvt-atp', seed: 15, rate: 66, dual: true, vaBlock: true, pvab: 80, vt: { cl: 330, erpO: 0.9, win: 0.14, pEnd: 1 }, exit: 'infbasal', ms: 40000 },
+  { kind: 'dvt-atp', seed: 27, rate: 78, dual: true, vaBlock: true, pvab: 80, vt: { cl: 350, erpO: 0.9, win: 0.14, pEnd: 1 }, exit: 'apical', ms: 40000 },
   { kind: 'daf-ok', seed: 11, rate: 70, dual: true, af: 185, slowAt: 45000, ms: 70000 },
   { kind: 'daf-ok', seed: 21, rate: 66, dual: true, af: 190, slowAt: 45000, ms: 70000 },
   { kind: 'daf-ok', seed: 35, rate: 74, dual: true, af: 188, slowAt: 45000, ms: 70000 },
@@ -72,7 +72,7 @@ for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
   if (run.icdSet) Object.assign(icd, run.icdSet);
   if (run.zone0) icd.zones = Device.ICD_NOMINAL.zones.map((z, i) => Object.assign(JSON.parse(JSON.stringify(z)), i === 0 ? run.zone0 : {}));
   const leadProps = { ventricle: { ...(run.ringFx ? { ringFx: run.ringFx } : {}), ...(run.myo ? { myo: run.myo } : {}) } };
-  const dev = new Device(S, run.dual ? { mode: 'DDD', lowerRate: 40, upperTrackRate: 140, icd, leadProps } : { mode: 'VVI', lowerRate: 40, icd, ...(run.uni ? { vPolarity: 'unipolar' } : {}), leadProps });
+  const dev = new Device(S, run.dual ? { mode: 'DDD', lowerRate: 40, upperTrackRate: 140, icd, leadProps, ...(run.pvab ? { pvab: run.pvab } : {}) } : { mode: 'VVI', lowerRate: 40, icd, ...(run.uni ? { vPolarity: 'unipolar' } : {}), leadProps });
   // (every marker: the device keeps only its last 400, and a long run of fast AF would lose the first window's)
   const allM = [], mark0 = dev.mark.bind(dev); dev.mark = (t, code, lab) => { allM.push(lab ? { t, code, lab } : { t, code }); return mark0(t, code, lab); };
   S.device = dev; S.run(2500);
@@ -81,6 +81,7 @@ for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
   S.onSample((t, v) => { if (i < n && t >= t0) { rec.A[i] = dev.egm.A.shown; rec.V[i] = dev.egm.V.shown; rec.II[i] = v[II]; i++; } });
   S.run(3000);
   if (run.af) { S.startArrhythmia('af'); S.setVentricularResponse(run.af); }
+  if (run.vaBlock) S.setBlock('AVN', 'complete');
   if (run.vt) S.startArrhythmia('vt', { circuit: true, cell: exitCell(run.exit || 'lateral'), ...run.vt });
   if (run.vf) S.startArrhythmia('vf');
   // (quietAt: the noise stops (the arm is put down, the conductor settles), so the device closes the episode: a stored
@@ -91,6 +92,23 @@ for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
     if (run.slowAt && el === run.slowAt) { if (run.af) S.setVentricularResponse(95); else S.setRate(95); }
     if (run.quietAt && el === run.quietAt) { dev.leads.ventricle.ringFx = null; dev.leads.ventricle.myo = null; }
     if (run.stopAt && el === run.stopAt) S.stopArrhythmia();   // (a VT that stops by itself: a monitored episode)
+    // (ramp: after the therapies, the rate drifts down out of the zone over ramp.over ms, the author 2026-12-19: an abrupt
+    // fall right after a shock reads as a shock that worked, which it cannot be in AF or sinus tachycardia)
+    // (af: a shock does not end this AF, the author 2026-12-19: the AF goes on at once, and the rate starts to drift down
+    // ramp.afterShock ms after the first shock)
+    if (run.af) {
+      const ep0 = dev.icdEpisodes[0], nd = ep0 ? ep0.rx.filter((x) => x.delivered).length : 0;
+      if (nd > (run._nd || 0)) { run._nd = nd; if (!S.arrhythmia || S.arrhythmia.type !== 'af') S.startArrhythmia('af'); S.setVentricularResponse(run._vr || run.af); if (run.ramp && run.ramp.afterShock && run.ramp.at === undefined) run.ramp.at = el + run.ramp.afterShock; }
+    }
+    if (run.ramp && el >= run.ramp.at && el <= run.ramp.at + run.ramp.over && el % 1000 === 0) {
+      const from = run.af || run.rate, x = Math.round(from + (run.ramp.to - from) * (el - run.ramp.at) / run.ramp.over);
+      if (run.af) { S.setVentricularResponse(x); run._vr = x; } else S.setRate(x);
+    }
+    // (myoOn: one continuous burst of muscle noise, lifting or straining)
+    if (run.myoOn && el === run.myoOn.at) dev.leads.ventricle.myo = { mv: run.myoOn.mv, every: 1000, len: 1000 };
+    if (run.myoOn && el === run.myoOn.at + run.myoOn.len) dev.leads.ventricle.myo = null;
+    // (vaBlock: no retrograde conduction while the VT runs; AV conduction back once the VT has ended)
+    if (run.vaBlock && el > 6000 && !run._back) { const v = S.log.vent || [], n = v.length; if (n > 2 && v[n - 1].on - v[n - 2].on > 600) { S.setBlock('AVN', null); run._back = true; } }
   }
   const ep = dev.icdEpisodes[0];
   if (ep) ep.dual = true === run.dual || undefined;
@@ -111,7 +129,10 @@ for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
   if (wins.length > 4) {
     const keep = [0], atp = wins.findIndex((x, i) => i > 0 && !/^Shock|^Charge/.test(x.label));
     if (atp > 0) keep.push(atp);
-    for (let i = Math.max(1, wins.length - 2); i < wins.length; i++) if (!keep.includes(i)) keep.push(i);
+    // (every delivered shock first, the last ones if more than fit, then the last windows)
+    const sh = wins.map((x, i) => (/^Shock/.test(x.label) ? i : -1)).filter((i) => i > 0);
+    for (const i of sh.slice(-2)) if (!keep.includes(i)) keep.push(i);
+    for (let i = wins.length - 1; i > 0 && keep.length < 4; i--) if (!keep.includes(i)) keep.push(i);
     const k4 = keep.sort((a, b) => a - b).slice(0, 4).map((i) => wins[i]);
     wins.length = 0; wins.push(...k4);
   }

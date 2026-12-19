@@ -68,9 +68,13 @@ ADD('svt', {}); ADD('svt-chb', { chb: true });
 ADD('afs', {}); ADD('afs-chb', { chb: true });
 ADD('flt', {}); ADD('flt-chb', { chb: true });
 ADD('nsvt', {}); ADD('nsvt-chb', { chb: true }); ADD('nsvt-vvi', { chb: true, dev: { mode: 'VVI' } });
-ADD('myo', { chb: true, rate: 72 }); ADD('myob', { chb: true, rate: 70 });
+ADD('myo', { chb: true }); ADD('myob', { chb: true, rate: 70 });
+// (the author, 2026-12-19) vtl: a sustained VT that stops by itself after 20–40 s, slower than a VT zone set too high, long
+// enough that a correctly programmed zone would have treated it (the VT-below-the-zones cases): vtl with the atria
+// dissociated (no VA conduction while it runs), vtl-va with 1:1 retrograde conduction, vtl-crt on a CRT patient
+for (const kind of ['vtl', 'vtl-va', 'vtl-crt']) for (const [seed, k] of T3) EXTRA.push({ kind, seed, k, rate: [64, 70, 60][k], vaBlock: kind !== 'vtl-va', crt: kind === 'vtl-crt' });
 for (const [seed, k] of T3) EXTRA.push({ kind: 'ffr', seed, k, rate: [100, 96, 104][k], chb: true });
-ADD('afx', { chb: true, rate: 72 });
+ADD('afx', { chb: true });
 ADD('af-crt', { crt: true, n: 12000 });
 const DET_A = /^(svt|afs|flt|ffr|afx|af-crt)/;
 for (const run of EXTRA.filter((x) => !ONLY || ONLY.includes(x.kind))) {
@@ -88,10 +92,11 @@ for (const run of EXTRA.filter((x) => !ONLY || ONLY.includes(x.kind))) {
   else if (kd === 'afs') { S.startArrhythmia('af'); S.run([3500, 4500, 5500][run.k]); S.stopArrhythmia(); }
   else if (kd === 'flt') { S.startArrhythmia('flutter', { clockwise: run.k === 1 }); S.run([4000, 5000, 6000][run.k]); S.stopArrhythmia(); }
   else if (kd === 'nsvt') { S.startArrhythmia('vt', { cell: M.leadSites().rvSeptum.tip, cl: [300, 330, 350][run.k] }); S.run([3300, 3900, 4600][run.k]); S.stopArrhythmia(); }
+  else if (/^vtl/.test(kd)) { if (run.vaBlock) S.setBlock('AVN', 'complete'); S.startArrhythmia('vt', { circuit: true, cell: S.vtExitCell(['lateral', 'infbasal', 'apical'][run.k]), cl: [350, 365, 340][run.k], erpO: 0.9, win: 0.14, pEnd: 0 }); }
   else if (kd === 'af-crt') S.startArrhythmia('af');
-  else if (kd === 'afx') S.device.leads.atrium.ringFx = { imp: 3000, every: 4000, len: 1800 };
+  else if (kd === 'afx') S.device.leads.atrium.ringFx = { imp: 3000, every: [4000, 3300, 4700][run.k], len: [1800, 2300, 1400][run.k] };
   else if (kd === 'myob') S.device.leads.ventricle.myo = { every: 4000, len: 2600, bip: [3.5, 4, 4.5][run.k] };
-  else if (kd === 'myo') S.device.leads.ventricle.myo = { every: 4000, len: 2600 };   // (the noise from here on)
+  else if (kd === 'myo') S.device.leads.ventricle.myo = { every: [4000, 3400, 3700][run.k], len: [2600, 3100, 2800][run.k], mv: [6, 7, 6.5][run.k] };   // (the noise from here on)
   S.run(n - S.t + t0 + 50);
   const mk = S.device.markers.filter((m) => m.t >= t0 && m.t < t0 + n).map((m) => ({ t: m.t - t0, code: m.code, lab: m.lab }));
   const at = DET_A.test(run.kind), ch = at ? ['AS', 'AR'] : ['VS', 'VR'], k0 = at ? 5 : 8, lim = 60000 / (at ? 170 : 160);
