@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-19 (d365f91)">
+<meta name="version" content="2026-12-19 (fe8f288)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1038,7 +1038,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (d365f91).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (fe8f288).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1083,7 +1083,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (d365f91).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (fe8f288).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -16674,7 +16674,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     ahre: { fam: 'chb', set: ['modeSwitch'], diag: true },
     msOff: { fam: 'chb', set: ['modeSwitch'], diag: true },
     msRate: { fam: 'chb', set: ['modeSwitch', 'modeSwitchRate', 'ahrRate'], diag: true, heart: true, asense: true },
-    aUnder: { fam: 'chb', set: ['aSens'], lead: ['A'], asense: true },
+    aUnder: { fam: 'chb', set: ['aSens'], lead: ['A'], asense: true, no: ['ahre', 'msOff'] },   // (the author, 2026-12-19: a lead that misses the P waves would miss the AF too)
     rvFx: { fam: 'chb', phase: 'late', lead: ['V'], fx: true },
     myo: { fam: 'chb', phase: 'late', set: ['vPolarity', 'vPacePolarity'], lead: ['V'], eps: true },
     myoBip: { fam: 'chb', phase: 'late', set: ['vSens'], lead: ['V'], eps: true },
@@ -16710,7 +16710,8 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   function pairOk(ia, ib) {
     const a = OWN[ia], b = OWN[ib];
     if (a.fam === '*' && b.fam === '*') return false;
-    if (a.fx && b.fx) return false;   // (the author, 2026-12-19: two lead fractures in one patient look contrived)
+    if (a.fx && b.fx) return false;
+    if ((a.no || []).includes(ib) || (b.no || []).includes(ia)) return false;   // (the author, 2026-12-19: two lead fractures in one patient look contrived)
     if (a.fam !== '*' && b.fam !== '*' && (a.fam !== b.fam || a.fam === 'own')) return false;
     if ((a.phase === 'early' && b.phase === 'late') || (a.phase === 'late' && b.phase === 'early')) return false;
     // (an early problem sets the visit in the first weeks: the other may not bring a year of counters, nor be early-only itself on a later patient)
