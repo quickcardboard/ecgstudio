@@ -58,11 +58,16 @@ author; this file is the current state. Other documents, only when the task need
 
 ## Open items
 
-- **Pacemaker and ICD module** (2026-12-14): built on its own branch, **`claude/pacemaker`** (the plan:
-  `docs/PACEMAKER_PLAN.md` there). Not merged into `milestone-1` until the module is finished (the author); Training and
-  engine fixes go on as usual meanwhile. Keep the branch current by merging `origin/milestone-1` into it.
-  The branch also has the **Device clinic** (Training → Device clinic, `index.html?clinic`; `src/clinic.js`): simulated
-  patients graded on a full device check (step 1 of 4, round 24).
+- **Pacemaker and ICD module** (merged into `milestone-1` on 2026-12-19, at the author's request; built on
+  `claude/pacemaker`, its history in `docs/PACEMAKER_PLAN.md` and the `claude/pacemaker round N` sections of
+  `docs/DEVELOPMENT.md`). The website: devices at nominal settings with lead positions only, no programmer or Device
+  clinic. The app: the programmer and the Device clinic (Brady and Tachy clinics), sold as the Rhythm Devices Module
+  (store product `devices`; one free Brady visit a day). The `devices` product exists in the Play Console; App Store
+  Connect still to do, and the app versions with the module not yet released. The author's preview on the web:
+  `?key=<word>` (`src/previewkey.js`). Open: the simulation slows on phones at fast heart rates (capture tests), measured
+  in round 69, a fix (a cheaper engine while the programmer shows) proposed, not started; the biventricular QRS narrows
+  only 5–15 ms (a refit, only if asked). Checks: `tools/devicecheck.js` 16/16, `tools/icdcheck.js` 10/10,
+  `tools/disccheck.js` 11/11, the clinic play-through `tools/clinicplay.js` (every visit can reach 100).
 - **Escapes with partial AV blocks** (2026-12-12): in the simulator (and the course, which drives it) the junctional and
   ventricular escapes also fire with a partial AV node or His block (`setEscapeArming(true)`), with overdrive suppression
   (a focus slower than the sinus node first waits 1.5 × its cycle, `escapeSuppression`): single dropped beats (Mobitz I/II,
