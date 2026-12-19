@@ -69,6 +69,7 @@ html = html.replace('/*__TOUR__*/', tour, 1)
 # (src/learn/final.json, tools/learn_final.js + tools/learn_final_pick.js), and Training's vocabulary (the tests' typed answers)
 for key, f in (('/*__CLINIC__*/', 'clinic.js'), ('/*__LEARN__*/', 'learn.js'), ('/*__LEARNDATA__*/', 'learn/lessons.json'), ('/*__LEARNSTRIPS__*/', 'learn/strips.json'), ('/*__LEARNFINAL__*/', 'learn/final.json'), ('/*__LEARNVOCAB__*/', 'training_vocab.txt'), ('/*__EPISODES__*/', 'clinic_episodes.json'), ('/*__ICDEPS__*/', 'clinic_icd.json')):
     txt = (src / f).read_text()
+    if f == 'clinic.js': txt = txt.replace('/*__PREMIUM__*/false', 'true' if site.get('premium') else 'false', 1)   # (the Devices purchase: the same switch)
     if f == 'learn.js': txt = txt.replace('/*__PREMIUM__*/false', 'true' if site.get('premium') else 'false', 1)   # (the course's units 5 on: the same purchase as Training)
     if f.endswith('.json'): txt = json.dumps(json.loads(txt), ensure_ascii=False, separators=(',', ':'))
     if f.endswith('.txt'): txt = json.dumps(txt)   # (Training's vocabulary: the course's typed answers use its names and synonyms)

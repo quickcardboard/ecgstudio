@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-19 (fe8f288)">
+<meta name="version" content="2026-12-19 (b221622)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1038,7 +1038,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (fe8f288).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (b221622).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1083,7 +1083,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (fe8f288).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (b221622).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -12994,7 +12994,12 @@ body.only .chips { margin-top: 0; }
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
-    if (window.ECGProgrammer && (INAPP || /(^|[?&])(prog|clinic)\b/.test(location.search.slice(1)) || /(^|\.)githack\.com$/.test(location.hostname))) {   // (and on the branch previews)
+    // (the website: a device at nominal settings and its lead positions only, the author 2026-12-19; the programmer and the
+    // Device clinic are the app's. ?prog and ?clinic open them on the branch previews, a local file, and on the website only
+    // with the Devices preview on this browser, ?devices=1: the author's testing and demonstrations; src/clinic.js)
+    const devPreview = (() => { const q = /[?&]devices=([01])/.exec(location.search); try { if (q) { if (q[1] === '1') localStorage.setItem('ecgstudio.devicesPreview', '1'); else localStorage.removeItem('ecgstudio.devicesPreview'); } return localStorage.getItem('ecgstudio.devicesPreview') === '1'; } catch (e) { return false; } })();
+    const devHost = /(^|\.)githack\.com$/.test(location.hostname) || location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if (window.ECGProgrammer && (INAPP || (/(^|[?&])(prog|clinic)\b/.test(location.search.slice(1)) && (devHost || devPreview)) || /(^|\.)githack\.com$/.test(location.hostname))) {   // (and on the branch previews)
       PG = window.ECGProgrammer({
         device: () => ui.device && { type: ui.device.type, name: DEV_TYPES[ui.device.type].name, leads: ui.device.leads, cfg: { ...JSON.parse(JSON.stringify(window.ECGDevice.NOMINAL)), ...devCfg(ui.device) } },
         program: programDevice, rev: () => ui.devRev,
@@ -15231,12 +15236,33 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
 (function () {
   'use strict';
   if (!/(^|[?&])clinic\b/.test(location.search.slice(1))) return;
+  // (the website has no Device clinic: only in the app, the branch previews, a local file, or with the Devices preview, ?devices=1;
+  // src/app.js opens the programmer under the same rule)
+  { const q = /[?&]devices=([01])/.exec(location.search), web = !(window.ECGInApp && window.ECGInApp.active) && !/(^|\.)githack\.com$/.test(location.hostname) && location.protocol !== 'file:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    let pv = false; try { pv = (q ? q[1] === '1' : localStorage.getItem('ecgstudio.devicesPreview') === '1'); } catch (e) { /* no storage */ }
+    if (web && !pv) return; }
   const $ = (id) => document.getElementById(id);
   const INAPP = !!(window.ECGInApp && window.ECGInApp.active);
   const KEY = 'ecgstudio.clinic';
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* no storage */ } } };
   const store = (() => { try { return JSON.parse(ls.get(KEY)) || { visits: [] }; } catch (e) { return { visits: [] }; } })();
   const save = () => ls.set(KEY, JSON.stringify(store));
+  // ------------------------------------------------------------------ the purchase (the author, 2026-12-19; docs/APP.md, "Billing")
+  // A store product of its own, 'devices' (students rarely need both; ECG techs moving to devices do not need Training or
+  // the course). Free: one Brady clinic visit a day. The Tachy clinic and further Brady visits come with the purchase. The
+  // same switches as Training: site.json "premium" (the build writes it here); in the app what the store says (a debug
+  // build owns everything); elsewhere a preview on this browser, ?devices=1 (?devices=0 off), with a stand-in purchase
+  // that unlocks it, for the author's testing and demonstrations. The developer console and ?case= links are not counted.
+  const PREMIUM_LIVE = true, PREVIEW_KEY = 'ecgstudio.devicesPreview', OWNED_KEY = 'ecgstudio.owned.devices', FREE_BRADY = 1;
+  const lset = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* no storage */ } };
+  { const q = /[?&]devices=([01])/.exec(location.search); if (q) { lset(PREVIEW_KEY, q[1] === '1' ? '1' : null); lset(OWNED_KEY, null); } }
+  const shop = { app: false, dev: false, ents: {}, prices: {}, store: 'Google Play', account: 'Google account' };
+  const preview = () => ls.get(PREVIEW_KEY) === '1';
+  const owns = () => !(PREMIUM_LIVE || preview()) || (shop.app ? shop.dev || !!shop.ents.devices : preview() && ls.get(OWNED_KEY) === '1');
+  const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app', PRICE = '$9.99', price = () => shop.prices.devices || PRICE;
+  const webStore = () => !shop.app && !preview();   // (the website and its /app copy without the preview: bought in the app)
+  const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const freeLeft = () => (owns() ? Infinity : Math.max(0, FREE_BRADY - (store.free && store.free.d === dayKey() ? store.free.n : 0)));
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function rng(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
   const pick = (r, a) => a[Math.floor(r() * a.length)];
@@ -16927,6 +16953,12 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
 #clinic .big.clin small{display:block;font-weight:500;font-size:13px;opacity:.75;margin-top:2px}
 #clinic .big.clin em{font-style:normal;text-align:right;font-size:22px;line-height:1.1}
 #clinic .big.clin em small{font-size:11px}
+#clinic .big.clin{position:relative}
+#clinic .big.clin i.cl{position:absolute;right:14px;top:-9px;font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:9px;background:var(--c-raised);color:var(--c-muted);border:1px solid var(--c-line)}
+#clinic ul.pay{margin:8px 0 0;padding-left:20px}
+#clinic ul.pay li{margin:4px 0}
+#clinicToast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translate(-50%,20px);opacity:0;z-index:200;background:#1b2834;color:#e3eaf0;border:1px solid #24323f;border-radius:12px;padding:10px 16px;font:14px system-ui,sans-serif;transition:.2s;pointer-events:none}
+#clinicToast.on{opacity:1;transform:translate(-50%,0)}
 #clinic .devl{display:flex;flex-direction:column;border:1px solid var(--c-line);border-radius:12px;overflow:hidden;background:var(--c-surface)}
 #clinic .devc{display:flex;align-items:center;gap:10px;text-align:left;padding:11px 14px;border:0;border-top:1px solid var(--c-line);background:none;min-height:48px}
 #clinic .devc:first-child{border-top:0}
@@ -17072,12 +17104,48 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     screen = 'home'; V = null;
     if (A && A.clinic) A.clinic.device(null);
     const last = store.visits.slice(-8).reverse();
-    const card = (k) => { const r = rating(k), n = visitsOf(k).length; return `<button type="button" class="big clin" id="c_${k}"${A ? '' : ' disabled'}><span>${A ? CLINICS[k].name : 'Loading the heart…'}<small>${CLINICS[k].sub}</small></span><em>${r === null ? '–' : r}<small>${n ? `rating · ${n} seen` : 'no visits yet'}</small></em></button>`; };
+    const card = (k) => { const r = rating(k), n = visitsOf(k).length; return `<button type="button" class="big clin" id="c_${k}"${A ? '' : ' disabled'}><span>${A ? CLINICS[k].name : 'Loading the heart…'}<small>${CLINICS[k].sub}</small></span><em>${r === null ? '–' : r}<small>${n ? `rating · ${n} seen` : 'no visits yet'}</small></em>${owns() ? '' : `<i class="cl">${k === 'tachy' ? 'Devices' : freeLeft() > 0 ? 'Free visit today' : 'Next free visit tomorrow'}</i>`}</button>`; };
     show(`<div class="stats"><div><b>${store.visits.length}</b><span>Patients seen</span></div></div>
-      ${card('brady')}${card('tachy')}<p class="muted">Rating: your last 10 visits in that clinic, out of 100.</p>${DEV.on ? `<button type="button" class="big sec" id="cDev"${A ? '' : ' disabled'}>Developer console</button>` : ''}
+      ${card('brady')}${card('tachy')}<p class="muted">Rating: your last 10 visits in that clinic, out of 100.</p>${owns() ? '' : `<button type="button" class="big sec" id="cUnlock">Unlock Devices · ${esc(price())}</button>`}${DEV.on ? `<button type="button" class="big sec" id="cDev"${A ? '' : ' disabled'}>Developer console</button>` : ''}
       <h3>Recent visits</h3>
       ${last.length ? `<div class="list">${last.map((v) => `<div><span>${esc(v.title)}<br><small>${CLINICS[v.clinic || 'brady'].name} · ${new Date(v.t).toLocaleDateString()}</small></span><b>${v.score}</b></div>`).join('')}</div>` : '<p class="muted">No visits yet.</p>'}`);
-    on('c_brady', () => { clinicKind = 'brady'; newPatient(); }); on('c_tachy', () => { clinicKind = 'tachy'; newPatient(); }); on('cDev', devScreen);
+    on('c_brady', () => startClinic('brady')); on('c_tachy', () => startClinic('tachy')); on('cDev', devScreen);
+    if (!owns()) on('cUnlock', () => paywall());
+  }
+  // (a visit from a clinic's button or Next patient: the free daily Brady visit is counted when it starts)
+  function startClinic(k) {
+    clinicKind = k;
+    if (!owns() && (k === 'tachy' || freeLeft() <= 0)) { paywall(k); return; }
+    if (!owns()) { store.free = { d: dayKey(), n: (store.free && store.free.d === dayKey() ? store.free.n : 0) + 1 }; save(); }
+    newPatient();
+  }
+  function paywall(k) {
+    screen = 'pay'; V = null; if (A && A.clinic) A.clinic.device(null);
+    const web = webStore(), why = k === 'tachy' ? 'The Tachy clinic comes with Devices.' : k === 'brady' ? 'Today\'s free Brady clinic visit is done. A new one tomorrow.' : '';
+    show(`<div class="ch"><button type="button" class="back" id="cBack">‹ Clinic</button><h2>Devices</h2></div>
+      ${why ? `<p>${esc(why)}</p>` : ''}
+      <div class="card"><b>Unlock Devices</b><ul class="pay">
+        <li>Unlimited Brady clinic visits: single and dual chamber pacemakers, CRT-P</li>
+        <li>The Tachy clinic: ICD, dual chamber ICD, CRT-D, with stored episodes and therapies</li>
+        <li>Combined problems and your clinic ratings</li></ul>
+        <p class="muted" style="margin:8px 0 0">One purchase, ${esc(price())}. The simulator, its programmer and one Brady clinic visit a day stay free.</p></div>
+      <button type="button" class="big" id="cBuy">${web ? 'Get ECG Studio on Google Play' : `Unlock Devices · ${esc(price())}`}</button>
+      ${web ? '' : '<button type="button" class="big sec" id="cRestore">Restore purchase</button>'}`);
+    on('cBack', home); on('cBuy', buyDevices); on('cRestore', restoreDevices);
+  }
+  function unlockedNow(msg) { if (screen === 'pay') home(); if (msg) toastC(msg); }
+  function buyDevices() {
+    if (shop.app) { const b = $('cBuy'); if (b) { b.disabled = true; b.textContent = `Opening ${shop.store}…`; } window.ECGInApp.post('buy', { product: 'devices' }); return; }
+    if (webStore()) { if (INAPP) window.ECGInApp.post('open', { url: PLAY_URL }); else window.open(PLAY_URL, '_blank', 'noopener'); return; }
+    lset(OWNED_KEY, '1'); unlockedNow('Preview: Devices unlocked on this browser');
+  }
+  function restoreDevices() {
+    if (shop.app) { const b = $('cRestore'); if (b) b.disabled = true; window.ECGInApp.post('restore'); return; }
+    toastC(ls.get(OWNED_KEY) === '1' ? 'Purchase restored' : 'No purchase found on this browser (preview)');
+  }
+  function toastC(t) {
+    let el = document.getElementById('clinicToast'); if (!el) { el = document.createElement('div'); el.id = 'clinicToast'; document.body.appendChild(el); }
+    el.textContent = t; el.className = 'on'; clearTimeout(toastC.h); toastC.h = setTimeout(() => { el.className = ''; }, 2600);
   }
 
   // ------------------------------------------------------------------ the developer console (the author, 2026-12-17)
@@ -17111,7 +17179,20 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       <dt>Heart</dt><dd>${esc(JSON.stringify(s.heart))}</dd>
       <dt>Programmed</dt><dd>${esc(s.set.mode)} ${s.set.lowerRate}/${s.set.upperTrackRate}${s.set.aSens ? `, A sens ${s.set.aSens}` : ''}${s.set.vSens ? `, RV sens ${s.set.vSens}` : ''}${s.set.vPolarity ? `, RV ${s.set.vPolarity}` : ''}${s.set.pvarp ? `, PVARP ${s.set.pvarp}` : ''}${s.set.sav ? `, AV ${s.set.sav}/${s.set.pav} ms` : ''}${s.set.battery ? `, battery ${s.set.battery.eri ? 'ERI' : s.set.battery.years + ' y'}` : ''}</dd></dl></details>`;
   }
-  if (INAPP) window.ECGInApp.listen('ents', (d) => { if (d && d.dev && !DEV.on) { DEV.on = true; if (screen === 'home') home(); } });
+  if (INAPP) window.ECGInApp.listen('ents', (d) => {
+    const had = owns();
+    shop.app = !!d.billing; shop.dev = !!d.dev; shop.ents = d.ents || {}; shop.prices = d.prices || {}; if (d.store) { shop.store = d.store; shop.account = d.account; }
+    if (d && d.dev && !DEV.on) DEV.on = true;
+    if (!had && owns()) unlockedNow(screen === 'pay' ? 'Devices unlocked. Thank you!' : ''); else if (screen === 'home' || screen === 'pay') (screen === 'pay' ? paywall() : home());
+  });
+  if (INAPP) window.ECGInApp.listen('bought', (d) => {
+    if (d.product !== 'devices') return;
+    const b = $('cBuy'); if (b) { b.disabled = false; b.textContent = `Unlock Devices · ${price()}`; }
+    if (d.ok) unlockedNow('Devices unlocked. Thank you!');
+    else if (d.pending) toastC(`Payment pending. Devices unlocks when ${shop.store} confirms it`);
+    else if (!d.cancelled) toastC('The purchase did not go through. Please try again.');
+  });
+  if (INAPP) window.ECGInApp.listen('restored', () => { const b = $('cRestore'); if (b) b.disabled = false; if (screen === 'pay') { if (owns()) unlockedNow('Purchase restored'); else toastC(`No purchase found for this ${shop.account}`); } });
   // ---- incidental episodes (the author, 2026-12-18): about half the patients have a few short, true high-rate episodes
   // stored (atrial tachycardia, a short run of AF or flutter, a few beats of VT) that need no action: the tech confirms them
   // on the EGM and moves on. Only on a case with no episodes of its own and no arrhythmia during the visit. The recording
@@ -17487,7 +17568,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       <div class="card"><b>What was going on</b><p style="margin:6px 0 0">${esc(V.spec.truth)}</p></div>
       <div class="list">${g.items.map((it) => `<div class="it"><span class="ic ${it.ok ? 'y' : 'n'}">${it.ok ? '✓' : '✗'}</span><b>${esc(it.name)}</b><span class="p">${it.max ? `${it.pts}/${it.max}` : it.pts}</span><span class="w">${esc(it.why)}</span></div>`).join('')}</div>
       ${V.dev ? `<div class="row"><button type="button" id="cHome">Console</button><button type="button" class="pri" id="cNext">Same case, new values</button></div>` : '<div class="row"><button type="button" id="cHome">Back to clinic</button><button type="button" class="pri" id="cNext">Next patient</button></div>'}`);
-    if (V.dev) { const id = V.case.id; on('cHome', devScreen); on('cNext', () => newPatient(id)); } else { on('cHome', home); on('cNext', () => newPatient()); }
+    if (V.dev) { const id = V.case.id; on('cHome', devScreen); on('cNext', () => newPatient(id)); } else { on('cHome', home); on('cNext', () => startClinic(clinicKind)); }
   }
 
   window.ECGClinic = {
@@ -17511,7 +17592,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   if (INAPP) {
     window.ECGInApp.listen('back', () => {
       if (screen === 'home') leave();
-      else if (screen === 'dev') home();
+      else if (screen === 'dev' || screen === 'pay') home();
       else if ((screen === 'patient' || screen === 'result') && V && V.dev) devScreen();
       else if (screen === 'patient' || screen === 'result') home();
       else if (screen === 'visit') { if (!document.querySelector('.pg .modal:not([hidden])')) leaveVisit(); else document.querySelector('.pg .modal [data-x]') && document.querySelector('.pg .modal [data-x]').click(); }

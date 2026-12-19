@@ -6249,6 +6249,25 @@ The author's decisions on the EGM review (2026-12-19).
   inside the 150 ms PVAB and below the 0.5 mV sensitivity, so sensed only in the ffr case. Recording an episode live costs
   0.2 (sinus) to 1.1 s (VF) of computing per simulated second on this machine, more on a phone: left as stored recordings.
 
+## claude/pacemaker round 67
+
+The Devices purchase, and the biventricular QRS (2026-12-19).
+
+- **Devices** (the author): a second store product, `devices` (`PRODUCTS` in `src/shell.html`). Free: the simulator and its
+  programmer in the app, one Brady clinic visit a day (`FREE_BRADY`, counted when the visit starts, `store.free`). Locked:
+  the Tachy clinic and further Brady visits; a "Devices" page in the clinic (`paywall()`), buy and restore through the shell
+  as Training does. `site.json` "premium" switches it (the build writes `PREMIUM_LIVE` into `src/clinic.js`). The website
+  shows no clinic and no programmer: `?prog`/`?clinic` only in the app, on raw.githack previews, local files, or with the
+  author's preview `?devices=1` (a stand-in purchase on that browser; `?devices=0` off). The developer console and
+  `?case=` links are not counted. Checked in Chromium (phone size): the free visit, the wall for Tachy and the second Brady
+  visit, the stand-in unlock, and a website host with and without the preview.
+- **Biventricular QRS** (measured, no change): on the CRT patient's heart (heart failure, LBBB, first-degree AV block,
+  sinus 70, LV lead lateral vein), the ventricles' activation time: own LBBB 159 ms, RV only 189, LV only 183, BiV D1–M2
+  simultaneous 154, LV first by 40 ms 165, RV first by 40 ms 183, BiV M3–P4 145, P4–RV 144. The same numbers in the
+  app (Chromium, the programmer's settings applied live). The 12-lead changes with each: V1 turns positive with the LV
+  first or LV only, negative with the RV first; lead I flips between the distal and proximal LV poles. The narrowing
+  from the patient's own LBBB is small (5–15 ms; clinically often 20–40).
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:
