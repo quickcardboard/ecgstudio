@@ -92,6 +92,18 @@
   // Tissue labels (from tools/build_anatomy.py)
   // ---------------------------------------------------------------------------
   const LAB = { LV: 1, RV: 2, LA: 3, RA: 4, AO: 5, PA: 6, MV: 7, TV: 8, AOV: 9, PUV: 10, VEIN: 11 };
+  // VT exit sites (claude/pacemaker round 59; tools/vtsites.js measures them on the app's heart): an endocardial cell at height
+  // z (apex 0, base 1) and angle phi around the ventricle (0 septum, + anterior, − inferior, ±π lateral). Measured:
+  //   infbasal  RBBB-like, axis about −90°, positive precordial concordance     lateral  RBBB-like, about −125°, negative V4–V6
+  //   antlat    RBBB-like, about +150° (I negative)                              apical   RBBB-like, about −105°, negative V3–V6
+  //   septal    LBBB-like, about −35°, transition V5                             lvot     LBBB-like, about +80°, transition V3
+  //   rvot      LBBB-like, about +95°, transition V4                             rvapex   LBBB-like, about −70°, transition V5
+  const VT_EXITS = {
+    infbasal: { name: 'Inferior-basal LV', lab: 1, z: 0.8, phi: -2 }, lateral: { name: 'Lateral LV', lab: 1, z: 0.5, phi: -3 },
+    antlat: { name: 'Anterolateral LV', lab: 1, z: 0.5, phi: 2 }, apical: { name: 'LV apex', lab: 1, z: 0.2, phi: 2 },
+    septal: { name: 'LV septum', lab: 1, z: 0.5, phi: 0 }, lvot: { name: 'Anterior-basal septum (LV outflow)', lab: 1, z: 0.8, phi: 1 },
+    rvot: { name: 'RV outflow (RVOT)', lab: 2, z: 0.95, phi: 2 }, rvapex: { name: 'RV apex', lab: 2, z: 0.3, phi: -2 },
+  };
 
   // Cell kinds. Voxel cells are myocardium; the rest are "overlay" nodes of the
   // specialised conduction system, which is electrically insulated from the
@@ -177,6 +189,7 @@
     pmjAntero: 2,          // Purkinje -> muscle junction delay (ms)
     pmjRetro: 20,          // muscle -> Purkinje (retrograde) junction delay (ms)
     pmjRetroRV: 35,        // retrograde PMJ delay in the RV (thin wall, sparse junctions)
+    hfPmjRetroExtra: 40,   // heart failure (Sim.setHeartFailure): this much longer muscle -> LV Purkinje entry (20 + 40 = 60 ms)
 
     // Action potential durations (ms) at long diastolic interval
     apdVent: 295,          // modulated by transmural / apicobasal gradients below
@@ -214,12 +227,39 @@
     // refractoriness that varies from cell to cell (×(1 ± fibHet)), so AF wavefronts break into wavelets
     // instead of sweeping the atria as one; in sinus rhythm the P wave is broader.
     fibCv: 1, fibHet: 0.45,
-    afAvnTopJitter: 150, afRrScale: 0.8, afRrGain: 0.06, afLongShort: 0.55, afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2,   // AF ventricular response: mean rate, ±fraction of RR
+    afAvnTopJitter: 150, afRrScale: 0.8, afRrGain: 0.15, afLongShort: 0.55, afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2.5, afRrAvg: 0.15, afSMin: 0.05, afJitterExp: 1.5,   // AF ventricular response: mean rate, ±fraction of RR
     afQtGap: -100, afQtJitter: 80, afJoinToQrs: 40,   // AF: the next conducted QRS no earlier than the last beat's T end (qtEnd) plus afQtGap and a random 0–afQtJitter (on the T's last tail at most, as in fast AF); the lower AV node to QRS onset (ms)
     flutterRingSlow: 1.1, flutterIsthmusSlow: 2.8, flutterGateTol: 0.03, flutterRadius: 25, flutterBachmannSlow: 40,
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
     vtCl: 330,
+    // scar-related VT (claude/pacemaker round 59): once an occlusion's infarct has healed (ischaemia time above scarVtH hours),
+    // a ventricular extrastimulus on the T wave starts a reentrant VT that exits at the scar's border (a living cell next to
+    // the scar, chosen at random: one infarct can give several VTs), at a cycle length of scarVtClMin–Max ms
+    scarVtH: 48, scarVtClMin: 300, scarVtClMax: 400,
+    // reentrant VT (ICD module, the author 2026-12-18: ATP must work on a real circuit). The circuit is abstract (its loop is
+    // not drawn in the voxels): it exits at one ventricular cell every cycle length (CL). A wave from outside (a paced or a
+    // conducted beat) that reaches that cell, timed from the circuit's last wave:
+    //   from erpO × CL on: it enters the excitable gap and resets the circuit (entrainment: the next exit one CL later);
+    //   in the window just before (erpO − win to erpO): a paced wave ends the VT with the episode's chance pEnd (it collides
+    //     with the circuit's wave and blocks in the slow zone); otherwise it resets it, or with a fast train speeds it up
+    //     (chance vtcAccBase + vtcAccSlope × how far the train's interval is under vtcAccFrac × CL; × vtcAccMul; below
+    //     vtcVfCl, VF). A conducted (not paced) wave only resets it;
+    //   earlier: the entrance is still refractory, nothing happens.
+    // Each episode draws its own erpO (vtcErpOMin–Max, lower for fast VTs: vtcFastShift at 240/min), win and pEnd, so the
+    // same therapy works on one VT and fails on another; a case can set them (opts.erpO, win, pEnd). Targets (ICD trials):
+    // one burst sequence ends about 3 in 4 slow VTs and 2 in 3 fast ones, a ramp fewer, acceleration a few per cent
+    vtcErpOMin: 0.82, vtcErpOMax: 0.96, vtcFastShift: 0.02, vtcWinMin: 0.08, vtcWinMax: 0.16, vtcPEndMin: 0.2, vtcPEndMax: 0.5,
+    vtcAccBase: 0.004, vtcAccSlope: 1.0, vtcAccFrac: 0.72, vtcAccMul: 0.8, vtcVfCl: 230,
+    vtcJitter: 0.02,   // (the window moves beat to beat by ±2% of the cycle)
+    // shocks with an energy (ICD): success follows a logistic curve on energy − the patient's defibrillation threshold (J,
+    // drawn once per patient between dftMin and dftMax unless set: sim.dftJ), width shockWidth J; VT is cardioverted at a
+    // third of it. First shocks that work: 35 J 91%, 40 J 95%, 20 J 57% (trials: 83–93% at the maximum)
+    dftMin: 10, dftMax: 26, shockWidth: 7,
     tdpCl: 230, tdpSteps: 16,   // torsades: cycle length (ms, ±8%) and beats per full turn of the axis
+    // torsades in runs (opts.runs: the simulator, the Device clinic): each run lasts tdpRunMin–Max ms and stops by itself;
+    // after tdpPauseMin–Max ms of the patient's own rhythm it comes back, until a shock or another rhythm. A run turns into
+    // VF instead of stopping with the chance tdpVfP
+    tdpRunMin: 3000, tdpRunMax: 12000, tdpPauseMin: 2500, tdpPauseMax: 6000, tdpVfP: 0.03,
     vfFoci: 12, vfClMin: 140, vfClMax: 240,
     // VF as scattered wavelets (the author, 2026-11-28: VF looked like torsades): 6 random spots of ventricular muscle every
     // 10–30 ms, only recovered patches responding, and a patchwork of refractoriness (vfApdHet: each cell's APD 0–20% longer,
@@ -308,6 +348,9 @@
 
     // Automaticity (cycle lengths, ms)
     sinusRate: 72,
+    leadRingMm: 10, leadApexGapMm: 8, leadRaGapMm: 15, leadRaLowGapMm: 10, leadSeptumZ: 0.55, leadSeptumPvMm: [28, 36], paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75], egmGain: 0.0327, egmTipMm: 1.0,   // (pacemaker
+    // module: the ring 10 mm behind the tip; the spike's width (ms), its size in the largest lead (mm) at paceRefV volts, bipolar
+    // and unipolar; the can's torso position)
     junctionalRate: 48,
     escapeSuppression: 1.5,   // (partial-block escapes, simulator: the first escape interval after conducted beats, × the escape cycle)
     ventEscapeRate: 32,
@@ -1050,6 +1093,253 @@
     // Accessory pathway endpoints: the ventricular voxel on the AV ring in the
     // named direction from the valve centre (torso frame), and the nearest
     // voxel of the atrium across the ring.
+    // ---- Pacing lead sites (pacemaker module, phase 1) ----------------------
+    // Tip and ring cells of the transvenous leads: RA appendage (the most anterior part of the upper right atrium), RV apex (the
+    // most apical RV endocardial cell 12 mm or more from the LV), RV septum (the anterior mid-to-high septum). The ring sits
+    // ringMm back along the lead: toward the tricuspid valve for the RV leads, toward the SVC for the RA lead; the nearest cell
+    // of the same chamber stands in for it (the ring itself lies in the blood).
+    leadSites() {
+      if (this._leadSites) return this._leadSites;
+      const A = this.A, P = this.P, T = (c) => this.toTorso(A.p(c));
+      const near = (c, lab, rmm) => { const r = Math.ceil(rmm / A.h); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) { if (a * a + b * b + e * e > r * r) continue; const w = A.at(A.ii[c] + a, A.jj[c] + b, A.kk[c] + e); if (w >= 0 && A.label[w] === lab) return true; } return false; };
+      const rvEndo = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RV && A.endo[c] && this.kind[c] === KIND.VENT) rvEndo.push(c);
+      // (RV apex: in the trabeculated apex, at least leadApexGapMm from LV muscle: the very tip, the apical septum, reached the LV
+      // in 5 ms and its paced QRS was 128 ms, narrower than septal pacing (the author, 2026-12-14); 8 mm: ~150 ms, axis about
+      // −55° (12 mm sat higher: 160 ms but −31°, the inferior leads lost the apical pattern))
+      const apexOk = rvEndo.filter((c) => !near(c, LAB.LV, P.leadApexGapMm));
+      const rvApex = apexOk.reduce((b, c) => (A.zuvc[c] < A.zuvc[b] ? c : b), apexOk[0]);
+      // (RV septum: the anterior mid septum, the cell nearest the middle of the septal cells at zuvc leadSeptumZ ± 0.03 and
+      // leadSeptumPvMm below the pulmonary valve: QRS ~142 ms, axis ~105°, inferior R ~20–23 mm. The high septum under the
+      // outflow tract paced narrower (122–137 ms) but its inferior R was 27–37 mm: a wave from the top sweeps the whole heart
+      // one way, little cancels (the engine's ectopic beats are large); the author, 2026-12-14: too big, the mid septum)
+      const pv = A.landmarks.PuV.c, dpv = (c) => { const q = A.p(c); return Math.hypot(q[0] - pv[0], q[1] - pv[1], q[2] - pv[2]); };
+      const septal = rvEndo.filter((c) => near(c, LAB.LV, 12));
+      let region = septal.filter((c) => Math.abs(A.zuvc[c] - P.leadSeptumZ) <= 0.03 && dpv(c) >= P.leadSeptumPvMm[0] && dpv(c) <= P.leadSeptumPvMm[1]);
+      if (!region.length) region = septal;
+      const mid = [0, 1, 2].map((a) => region.reduce((m, c) => m + A.p(c)[a], 0) / region.length);
+      const rvSeptum = region.reduce((b, c) => { const q = A.p(c), d = Math.hypot(q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]); return !b || d < b.d ? { c, d } : b; }, null).c;
+      const ra = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RA && this.kind[c] === KIND.ATRIAL && !this.seg[c] && (A.endo[c] & (1 << LAB.RA))) ra.push(c);   // (endocardial: the lead's tip faces the RA cavity; the appendage's outer tip had none beside it)
+      const raT = ra.map((c) => [c, T(c)]), yMax = Math.max(...raT.map(([, q]) => q[1])), yMin = Math.min(...raT.map(([, q]) => q[1])), yAt = (f) => yMin + f * (yMax - yMin);
+      // (RA appendage: the most anterior cell of the upper RA at least leadRaGapMm from ventricular muscle. The far-field R on
+      // the atrial lead is set by how near the ventricles the tip is (after the sense filter, sinus rhythm: 11 mm 0.71 mV,
+      // 15 mm 0.39 mV with P 2.1 mV, 17 mm 0.31 mV with P 1.8 mV); the author, 2026-12-14: most patients do not have far-field
+      // sensing: below the nominal 0.5 mV)
+      const nearVent = (c, rmm) => { const r = Math.ceil(rmm / A.h), p = A.p(c); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) { const w = A.at(A.ii[c] + a, A.jj[c] + b, A.kk[c] + e); if (w < 0 || this.kind[w] !== KIND.VENT) continue; const q = A.p(w); if (Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < rmm) return true; } return false; };
+      const upper = raT.filter(([, q]) => q[1] > yAt(0.6)), upperOk = upper.filter(([c]) => !nearVent(c, P.leadRaGapMm));
+      const raAppendage = (upperOk.length ? upperOk : upper).sort((a, b) => b[1][2] - a[1][2])[0][0];
+      // (RA lateral wall: the rightmost cell at 90% of the RA's height, the high lateral wall: paced P upright inferiorly (II 2.2,
+      // aVF 1.1 mm); lower on the wall it turned negative (at 50–65%: II −1.3 to 0.5, III about −2 mm, a low atrial pattern).
+      // Low septal, near the
+      // tricuspid annulus: the cell at 5–20% of the RA's height, at least leadRaLowGapMm (10) from ventricular muscle, nearest
+      // the annulus toward the septum: P 2.4 mV, far-field R 0.27 mV, paced P negative inferiorly. At 40% the paced P was
+      // positive; 4–6 mm from the ventricle the far-field R was 0.4–2.5 mV, sensed at the nominal 0.5 mV (the author: no AR
+      // under typical circumstances))
+      const raLateral = raT.filter(([, q]) => Math.abs(q[1] - yAt(0.9)) < 3).sort((a, b) => a[1][0] - b[1][0])[0][0];
+      const tvc = A.landmarks.TV.c, dTV = (c) => { const q = A.p(c); return Math.hypot(q[0] - tvc[0], q[1] - tvc[1], q[2] - tvc[2]); };
+      const low = raT.filter(([, q]) => q[1] >= yAt(0.05) && q[1] <= yAt(0.2)), lowOk = low.filter(([c]) => !nearVent(c, P.leadRaLowGapMm));
+      const raLowSeptal = (lowOk.length ? lowOk : low).sort((a, b) => (dTV(a[0]) - 0.3 * a[1][0]) - (dTV(b[0]) - 0.3 * b[1][0]))[0][0];
+      const ring = (tip, toward, lab) => {
+        const p = A.p(tip), dir = sub(toward, p), L = Math.hypot(...dir), q = add(p, mul(dir, (P.leadRingMm || 10) / L));
+        return A.nearest(q, (c) => A.label[c] === lab && !!this.kind[c] && c !== tip);
+      };
+      const tv = A.landmarks.TV.c, svc = A.landmarks.SVC.c;
+      this._leadSites = {
+        ra: { tip: raAppendage, ring: ring(raAppendage, svc, LAB.RA), chamber: 'atrium', name: 'RA appendage' },
+        raLateral: { tip: raLateral, ring: ring(raLateral, svc, LAB.RA), chamber: 'atrium', name: 'RA lateral wall' },
+        raLowSeptal: { tip: raLowSeptal, ring: ring(raLowSeptal, svc, LAB.RA), chamber: 'atrium', name: 'RA low septum' },
+        rvApex: { tip: rvApex, ring: ring(rvApex, tv, LAB.RV), chamber: 'ventricle', name: 'RV apex' },
+        rvSeptum: { tip: rvSeptum, ring: ring(rvSeptum, tv, LAB.RV), chamber: 'ventricle', name: 'RV septum' },
+      };
+      // (the Device clinic, claude/pacemaker round 45: an RV lead screwed through the septum, its tip on the LV side: the LV
+      // endocardial cell nearest the RV septal site; the ring stays in the RV. Not offered in the simulator's lead lists)
+      { const q = A.p(rvSeptum), lvSep = A.nearest(q, (c) => A.label[c] === LAB.LV && (A.endo[c] & (1 << LAB.LV)) && this.kind[c] === KIND.VENT);
+        this._leadSites.lvSeptum = { tip: lvSep, ring: rvSeptum, chamber: 'ventricle', name: 'LV septum (through the septum)' }; }
+      // CRT (the author, 2026-12-17): the LV lead in a coronary-sinus branch, on the LV epicardium. Rotational UVC (phi):
+      // anterior interventricular groove ~1.7 (the LAD), the lateral wall ±π, the posterior (inferior) groove ~−1.7; zuvc
+      // apex 0 → base 1. The veins: anterior (anterior interventricular vein), anterolateral, lateral, posterolateral, and
+      // the middle cardiac vein in the inferior groove; the lateral vein also apical and basal. The ring (the next
+      // electrode of a quadripolar lead) lies up the vein, toward the base.
+      const lvEpi = (phi, zz) => this._nearestWhere((c) => A.label[c] === LAB.LV && A.epi[c] && A.zuvc[c] >= 0 && !!this.kind[c], (c) => {
+        let dp = Math.abs(A.phi[c] - phi); if (dp > Math.PI) dp = 2 * Math.PI - dp;
+        return dp * 25 + Math.abs(A.zuvc[c] - zz) * 80;
+      });
+      for (const [k, phi, zz, name] of [['lvAnterior', 1.95, 0.5, 'LV anterior vein'], ['lvAnterolateral', 2.45, 0.5, 'LV anterolateral vein'], ['lvLateral', 3.05, 0.5, 'LV lateral vein'],
+        ['lvPosterolateral', -2.5, 0.5, 'LV posterolateral vein'], ['lvInferior', -1.9, 0.45, 'LV middle cardiac vein'], ['lvLateralApical', 3.05, 0.25, 'LV lateral vein, apical'], ['lvLateralBasal', 3.05, 0.75, 'LV lateral vein, basal']]) {
+        // a quadripolar lead (claude/pacemaker round 44): the electrodes D1 (the tip), M2, M3, P4 up the vein toward the base
+        // (about 20, 10 and 17 mm apart); the programmed pacing vector's cathode is the one that paces
+        const poles = [0, 0.17, 0.25, 0.38].map((dz) => lvEpi(phi, Math.min(0.95, zz + dz)));
+        this._leadSites[k] = { tip: poles[0], ring: poles[1], poles, phi, z: zz, chamber: 'lv', name };
+      }
+      return this._leadSites;
+    }
+
+    // Electrogram electrodes (pacemaker module): an electrode in the blood next to the endocardial cell c, offMm from its
+    // centre toward its own chamber's cavity (the thin atrial wall has blood or pericardium on either side). Returns a model-frame point.
+    egmPoint(c, offMm) {
+      const A = this.A, n = [0, 0, 0], [nx, ny, nz] = A.dims;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) {
+        if (!a && !b && !e) continue;
+        const i = A.ii[c] + a, j = A.jj[c] + b, k = A.kk[c] + e;
+        if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue;
+        const cid = A.cavityComp[(i * ny + j) * nz + k];
+        if (cid > 0 && A.cavityLabel[cid] === A.label[c]) { const l = Math.hypot(a, b, e); n[0] += a / l; n[1] += b / l; n[2] += e / l; }
+      }
+      // (an epicardial cell, the LV lead in a vein: no cavity beside it; off toward the outside, the empty voxels)
+      if (!n[0] && !n[1] && !n[2]) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) {
+        if (!a && !b && !e) continue;
+        const i = A.ii[c] + a, j = A.jj[c] + b, k = A.kk[c] + e;
+        if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) { const l = Math.hypot(a, b, e); n[0] += a / l; n[1] += b / l; n[2] += e / l; continue; }
+        if (A.at(i, j, k) < 0 && !(A.cavityComp[(i * ny + j) * nz + k] > 0)) { const l = Math.hypot(a, b, e); n[0] += a / l; n[1] += b / l; n[2] += e / l; }
+      }
+      const l = Math.hypot(n[0], n[1], n[2]) || 1;
+      return add(A.p(c), mul(n, offMm / l));
+    }
+    // a lead's electrode points (model frame): the tip in the blood offMm off its cell, the ring leadRingMm up the lead (toward
+    // the tricuspid valve, or the SVC for the RA lead) from the tip, in the blood
+    egmLeadPoints(site, offMm = 1.5) {
+      const A = this.A, s = typeof site === 'string' ? this.leadSites()[site] : site, p = this.egmPoint(s.tip, offMm);
+      const to = (s.chamber === 'atrium' ? A.landmarks.SVC : A.landmarks.TV).c, d = sub(to, p), L = Math.hypot(...d);
+      return { tip: p, ring: add(p, mul(d, (this.P.leadRingMm || 10) / L)) };
+    }
+    // The course of a transvenous lead through the heart, for drawing it (pacemaker module): from the SVC's opening into the RA
+    // to the tip cell, through the blood of the RA and RV cavities (and the tricuspid valve), kept toward the middle of the
+    // cavity (the cost of a step grows near the wall), then smoothed. With the slack an implanter leaves (the author,
+    // 2026-12-14): it passes through way points, the atrial lead dropping into the low RA and hooking up into the appendage
+    // (the J), the RV lead sagging toward the RA floor before the valve, and a septal lead going down toward the apex before
+    // it curves up onto the septum. Model-frame points, the first at the SVC, the last the tip's electrode point. Cached.
+    leadPath(site) {
+      const key = typeof site === 'string' ? site : site.tip, cache = this._leadPaths || (this._leadPaths = {});
+      if (cache[key]) return cache[key];
+      const A = this.A, s = typeof site === 'string' ? this.leadSites()[site] : site, [nx, ny, nz] = A.dims, N = nx * ny * nz, h = A.h;
+      const idx = (i, j, k) => (i * ny + j) * nz + k, ijk = (v) => [(v / (ny * nz)) | 0, ((v / nz) | 0) % ny, v % nz];
+      const o = [0, 1, 2].map((a) => A.p(0)[a] - [A.ii[0], A.jj[0], A.kk[0]][a] * h), at = (v) => { const [i, j, k] = ijk(v); return [o[0] + i * h, o[1] + j * h, o[2] + k * h]; };
+      let G = this._leadGrid;
+      if (!G) {
+        // open voxels: the RA (1) and RV (4) cavities, the tricuspid valve (2), and the vein cap of the SVC (3, where the lead comes in)
+        const open = new Uint8Array(N), comp = A.cavityComp, CL = A.cavityLabel;
+        for (let v = 0; v < N; v++) { const id = comp[v]; if (id > 0 && CL[id] === LAB.RA) open[v] = 1; else if (id > 0 && CL[id] === LAB.RV) open[v] = 4; }
+        const svc = A.landmarks.SVC.c, start = [];
+        for (let c = 0; c < A.n; c++) {
+          const L = A.label[c]; if (L !== LAB.TV && L !== LAB.VEIN) continue;
+          const v = idx(A.ii[c], A.jj[c], A.kk[c]);
+          if (L === LAB.TV) open[v] = 2;
+          else { const q = A.p(c); if (Math.hypot(q[0] - svc[0], q[1] - svc[1], q[2] - svc[2]) < 15) { open[v] = 3; start.push(v); } }
+        }
+        // distance from the wall, in voxels
+        const dt = new Float32Array(N), q = [], F6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+        const inside = (i, j, k) => i >= 0 && j >= 0 && k >= 0 && i < nx && j < ny && k < nz;
+        for (let v = 0; v < N; v++) {
+          if (!open[v]) continue; dt[v] = 1e9; const [i, j, k] = ijk(v);
+          if (F6.some(([a, b, e]) => !inside(i + a, j + b, k + e) || !open[idx(i + a, j + b, k + e)])) { dt[v] = 1; q.push(v); }
+        }
+        for (let n = 0; n < q.length; n++) { const v = q[n], [i, j, k] = ijk(v); for (const [a, b, e] of F6) { if (!inside(i + a, j + b, k + e)) continue; const w = idx(i + a, j + b, k + e); if (open[w] && dt[w] > dt[v] + 1) { dt[w] = dt[v] + 1; q.push(w); } } }
+        const NB = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) if (a || b || e) NB.push([a, b, e, Math.hypot(a, b, e)]);
+        G = this._leadGrid = { open, dt, start, NB, inside };
+      }
+      const { open, dt, start, NB, inside } = G;
+      // the shortest path (wall-shy) from a set of voxels to another
+      const route = (from, goal) => {
+        const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), H = [];
+        const push = (d, v) => { H.push([d, v]); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
+        const pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return top; };
+        for (const v of from) { dist[v] = 0; push(0, v); }
+        let end = -1;
+        while (H.length) {
+          const [d, v] = pop(); if (d > dist[v]) continue;
+          if (goal.has(v)) { end = v; break; }
+          const [i, j, k] = ijk(v);
+          for (const [a, b, e, l] of NB) {
+            if (!inside(i + a, j + b, k + e)) continue; const w = idx(i + a, j + b, k + e); if (!open[w]) continue;
+            const nd = d + l * (1 + 8 / (dt[w] * dt[w])); if (nd < dist[w]) { dist[w] = nd; prev[w] = v; push(nd, w); }
+          }
+        }
+        const out = []; for (let v = end; v >= 0; v = prev[v]) out.unshift(v); return out;
+      };
+      // a way point: the open voxel of the given kind, at least 3 voxels from the wall, nearest the target point
+      const way = (p, kind) => { let best = -1, bd = Infinity; for (let v = 0; v < N; v++) { if (open[v] !== kind || dt[v] < 3) continue; const q = at(v), d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (d < bd) { bd = d; best = v; } } return best; };
+      const lm = A.landmarks, svc = lm.SVC.c, ivc = lm.IVC.c, tv = lm.TV.c, lerp = (a, b, t) => [0, 1, 2].map((x) => a[x] + (b[x] - a[x]) * t);
+      const tipP = A.p(s.tip), vias = [];
+      if (s.chamber === 'lv') return (cache[key] = this._lvLeadPath(s, route, way, start, open, inside, idx, at, lerp));
+      if (s.chamber === 'atrium') {
+        // down the RA toward the IVC, then (the appendage) a hook forward and up into it
+        const low = lerp(svc, ivc, s.name === 'RA appendage' ? 0.62 : 0.45);
+        vias.push(way(s.name === 'RA appendage' ? lerp(low, tv, 0.25) : low, 1));
+      } else {
+        // slack along the RA floor, then the valve; a septal lead first heads toward the apex
+        vias.push(way(lerp(lerp(svc, ivc, 0.6), tv, 0.45), 1));
+        const apex = A.p(this.leadSites().rvApex.tip);
+        if (s.name !== 'RV apex') vias.push(way(lerp(tv, apex, 0.72), 4));
+      }
+      // goal: cavity voxels within two voxels of the tip cell
+      const goal = new Set(), ti = A.ii[s.tip], tj = A.jj[s.tip], tk = A.kk[s.tip];
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let e = -2; e <= 2; e++) if (inside(ti + a, tj + b, tk + e) && (open[idx(ti + a, tj + b, tk + e)] === 1 || open[idx(ti + a, tj + b, tk + e)] === 4)) goal.add(idx(ti + a, tj + b, tk + e));
+      let from = start, vox = [];
+      for (const w of vias.filter((v) => v >= 0)) { const seg = route(from, new Set([w])); vox = vox.concat(vox.length ? seg.slice(1) : seg); from = [w]; }
+      const last = route(from, goal); vox = vox.concat(vox.length ? last.slice(1) : last);
+      const raw = vox.map(at);
+      // every third voxel, then a few passes of neighbour averaging with the ends held, ending at the tip's electrode point
+      let pts = raw.filter((_, i) => i % 3 === 0); pts.push(this.egmPoint(s.tip, 0.5));
+      for (let it = 0; it < 4; it++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [0, 1, 2].map((a) => 0.25 * pts[i - 1][a] + 0.5 * p[a] + 0.25 * pts[i + 1][a])));
+      return (cache[key] = pts);
+    }
+    // The LV lead's course (CRT, claude/pacemaker round 44): down the RA to the coronary sinus ostium (low on the septum,
+    // by the IVC), then outside the heart: around the left AV groove in the coronary sinus and great cardiac vein (from the
+    // posterior crux, past the lateral wall toward the front) to the target vein's phi, and down that vein on the LV
+    // epicardium to the tip. The middle cardiac vein leaves the coronary sinus at the crux. Points a little off the surface.
+    _lvLeadPath(s, route, way, start, open, inside, idx, at, lerp) {
+      const A = this.A, lm = A.landmarks, svc = lm.SVC.c, ivc = lm.IVC.c, cs = A.p(this.csCell);
+      const w1 = way(lerp(lerp(svc, ivc, 0.6), cs, 0.5), 1);
+      const goal = new Set(), ti = A.ii[this.csCell], tj = A.jj[this.csCell], tk = A.kk[this.csCell];
+      for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) for (let e = -3; e <= 3; e++) if (inside(ti + a, tj + b, tk + e) && open[idx(ti + a, tj + b, tk + e)] === 1) goal.add(idx(ti + a, tj + b, tk + e));
+      let vox = w1 >= 0 ? route(start, new Set([w1])) : [];
+      const last = route(w1 >= 0 ? [w1] : start, goal); vox = vox.concat(vox.length ? last.slice(1) : last);
+      const ra = vox.map(at).filter((_, i) => i % 3 === 0);
+      const epi = (phi, zz) => this.egmPoint(this._lvEpi(phi, zz), 2.5);
+      // around the groove: from the crux (phi -1.75) the short way round through the lateral wall (phi ±π) to the vein
+      const crux = -1.75, out = [], zg = 0.97;
+      let to = s.phi; if (to > 0) to -= 2 * Math.PI;   // (anterior veins: past −π, through the lateral wall)
+      const n = Math.max(1, Math.ceil(Math.abs(to - crux) / 0.18));
+      if (s.phi < crux + 0.01 && s.phi > -2.2 && to > -2.2) out.push(epi(crux, zg));   // (the middle cardiac vein: straight down from the crux)
+      else for (let i = 0; i <= n; i++) { let ph = crux + (to - crux) * i / n; if (ph < -Math.PI) ph += 2 * Math.PI; out.push(epi(ph, zg)); }
+      for (let z = zg - 0.06; z > s.z + 0.01; z -= 0.06) out.push(epi(s.phi, z));
+      out.push(this.egmPoint(s.tip, 1.5));
+      let pts = ra.concat(out);
+      for (let it = 0; it < 3; it++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [0, 1, 2].map((a) => 0.25 * pts[i - 1][a] + 0.5 * p[a] + 0.25 * pts[i + 1][a])));
+      return pts;
+    }
+    _lvEpi(phi, zz) {
+      const A = this.A;
+      return this._nearestWhere((c) => A.label[c] === LAB.LV && A.epi[c] && A.zuvc[c] >= 0 && !!this.kind[c], (c) => {
+        let dp = Math.abs(A.phi[c] - phi); if (dp > Math.PI) dp = 2 * Math.PI - dp;
+        return dp * 25 + Math.abs(A.zuvc[c] - zz) * 80;
+      });
+    }
+    // Lead weights of an electrogram: the potential at point p minus at point q (q null: a distant reference, the can),
+    // an infinite homogeneous medium: φ(p) = −Σ_pairs (Vm_w − Vm_c)·∂(1/r)/∂x_a·h² (no anisotropy, no torso). Only cells within
+    // radiusMm of either point; returns sparse { idx, w } with Σ w·(Vm − Vrest) in arbitrary units (egmGain makes mV)
+    egmWeights(p, q, radiusMm) {
+      const A = this.A, h = A.h, n = A.n, acc = new Map(), r2 = radiusMm * radiusMm;
+      const pts = q ? [[p, 1], [q, -1]] : [[p, 1]];
+      const d2 = (x, y) => (x[0] - y[0]) ** 2 + (x[1] - y[1]) ** 2 + (x[2] - y[2]) ** 2;
+      for (let c = 0; c < n; c++) {
+        const kc = this.kind[c]; if (!kc) continue;
+        const sc = kc === KIND.VENT ? this.P.ventSourceGain : this.P.atrialSourceGain;   // (the engine's source strengths, as for the ECG)
+        const pc = A.p(c); if (!pts.some(([x]) => d2(pc, x) < r2)) continue;
+        for (let a = 0; a < 3; a++) {
+          const w = A.at(A.ii[c] + (a === 0), A.jj[c] + (a === 1), A.kk[c] + (a === 2));
+          if (w < 0 || this.kind[w] !== kc) continue;
+          const m = lerp(pc, A.p(w), 0.5); let cc = 0;
+          for (const [x, sg] of pts) { const r = Math.max(Math.sqrt(d2(m, x)), 0.5 * h); cc += sg * (m[a] - x[a]) / (r * r * r); }
+          cc *= h * h * sc;   // −∂(1/r)/∂x_a = (x_a − e_a)/r³ at the pair's midpoint: −Σ(Vm_w − Vm_c)∂(1/r)/∂x_a
+          acc.set(w, (acc.get(w) || 0) + cc); acc.set(c, (acc.get(c) || 0) - cc);
+        }
+      }
+      // (weights under 1e-4 of the largest dropped: half the cells, under 0.5% change in the EGM)
+      let mx = 0; for (const v of acc.values()) mx = Math.max(mx, Math.abs(v));
+      const keep = [...acc.entries()].filter(([, v]) => Math.abs(v) >= 1e-4 * mx);
+      return { idx: Int32Array.from(keep.map((e) => e[0])), w: Float64Array.from(keep.map((e) => e[1])) };
+    }
+
     accessorySite(loc) {
       this._apSites = this._apSites || {};
       if (this._apSites[loc]) return this._apSites[loc];
@@ -1749,6 +2039,36 @@
         if ((pm.name === 'ventricular' || pm.name === 'idioventricular') && this.escapeRates.ventricular !== undefined) pm.cl = cl(this.escapeRates.ventricular);
       }
     }
+    // an implanted pacemaker (src/device.js): cfg { mode, aLead, vLead, ... } (Device settings), or null to remove it
+    setDevice(cfg) { this.device = null; this.deviceCfg = cfg ? { ...cfg } : null; this.deviceTemp = null; }
+    // the patient's actions (the Device clinic): walking (0–1, the rate-responsive sensor's activity) and a provocation
+    // ('arm': pressing the palms together, 'cough': a deep breath and cough) for ms milliseconds: src/device.js reads them
+    setDeviceActivity(x) { this.deviceActivity = Math.max(0, Math.min(1, +x || 0)); }
+    setDeviceProvoke(kind, ms) { this.deviceProvoke = kind ? { kind, until: this.t + (ms || 6000) } : null; }
+    // the programmer's tests: temporary settings (test mode, rate, output), or null to return to the programmed ones
+    setDeviceTemp(changes) {
+      if (!this.deviceCfg) return;
+      const prev = this.deviceTemp; this.deviceTemp = changes ? JSON.parse(JSON.stringify(changes)) : null;
+      if (!this.device) return;
+      if (this.deviceTemp) this.device.program(this.deviceTemp);
+      else if (prev) {
+        const base = { ...JSON.parse(JSON.stringify(this.device.constructor.NOMINAL)), ...this.deviceCfg }, back = {};
+        for (const k of Object.keys(prev)) back[k] = base[k];
+        this.device.program(JSON.parse(JSON.stringify(back)));
+      }
+    }
+    // the programmer's Program button: new settings for the implanted device, kept if the device is rebuilt
+    setDeviceProgram(changes) {
+      if (!this.deviceCfg) return;
+      const c = JSON.parse(JSON.stringify(changes));
+      Object.assign(this.deviceCfg, c); if (this.device) this.device.program(c);
+    }
+    _makeDevice() {
+      const D = typeof ECGDevice !== 'undefined' ? ECGDevice : (typeof self !== 'undefined' && self.ECGDevice) || (typeof require === 'function' ? require('./device.js') : null);
+      if (!D) { this.deviceCfg = null; return; }
+      this.device = new D(this, this.deviceCfg);
+      if (this.deviceTemp) this.device.program(JSON.parse(JSON.stringify(this.deviceTemp)));
+    }
     setRate(bpm) {
       this.sinusBpm = bpm;
       this._avnTone = Math.pow(72 / bpm, this.P.avnToneExp);
@@ -2014,6 +2334,11 @@
     setPericarditis(on) { this.pericarditis = !!on; this._applyMyocardialDisease(); }
     setNonspecificSTT(on) { this.nsstt = !!on; this._applyMyocardialDisease(); }
     setBrugada(on) { this.brugada = !!on; this._applyMyocardialDisease(); }
+    // Heart failure (claude/pacemaker round 43): the CRT substrate. A failing, dilated LV takes up a wave from its own
+    // muscle into its Purkinje network poorly, so in LBBB (or paced from the RV, or a left-sided ectopic beat) the LV is
+    // activated slowly through the muscle: LBBB about 160 ms instead of 125, the inferolateral wall last, and
+    // biventricular pacing narrows it. Antegrade conduction (normal beats, RBBB, fascicular blocks) is unchanged.
+    setHeartFailure(on) { this.heartFailure = !!on; this._hfRetro = on ? this.P.hfPmjRetroExtra : 0; }
     // Wellens syndrome (Round 52): a critical proximal LAD lesion that reperfused before the muscle died: no necrosis, no Q
     // waves, ST back to baseline; the anterior wall (the mid-LAD territory) keeps prolonged action potentials, most in the
     // outer wall (the transmural gradient reverses): type 'A' biphasic T, type 'B' deep symmetric T inversion in V2–V4
@@ -2456,9 +2781,12 @@
       this.stimLog.push(rec); if (this.stimLog.length > 40) this.stimLog.shift();
       if (this.blocked[c] || t < this.refEnd[c]) return rec;      // refractory: no capture
       this.schedule(c, t); this._pendingStim = rec;
-      if (k === KIND.VENT && this.vulnerable()) {
+      if (k === KIND.VENT && (this.vulnerable() || (!this.arrhythmia && this.scarSubstrate()))) {
         const vb = this.log.vent[this.log.vent.length - 1];
-        if (vb && t > vb.on + 0.6 * (vb.repEnd - vb.on) && t < vb.repEnd + 20) { this._pendingRonT = c; rec.ronT = true; }
+        if (vb && t > vb.on + 0.6 * (vb.repEnd - vb.on) && t < vb.repEnd + 20) {
+          if (this.vulnerable()) { this._pendingRonT = c; rec.ronT = true; }
+          else { this._pendingScarVt = c; rec.ronT = true; rec.scarVt = true; }   // (healed scar: VT from its border)
+        }
       }
       return rec;
     }
@@ -2524,6 +2852,12 @@
         // cycle lengths vary ±25% around the atrial rate (the sinus rate setting)
         const sinus = this.pacemakers.find((pm) => pm.name === 'sinus');
         this.drivers.push({ kind: 'rotate', cells: foci, next: this.t + 200, cl: () => (sinus ? sinus.cl : 500) * (0.75 + 0.5 * r()) });
+      } else if (type === 'vt' && opts.circuit) {
+        // (a reentrant circuit: see vtcErpOMin)
+        const c = opts.cell !== undefined ? opts.cell : pick(vent, 1)[0], cl = opts.cl || P.vtCl;
+        const fast = Math.max(0, Math.min(1, (400 - cl) / 150)), erpO = opts.erpO || P.vtcErpOMin + (P.vtcErpOMax - P.vtcErpOMin) * r() - P.vtcFastShift * fast;
+        const win = opts.win || P.vtcWinMin + (P.vtcWinMax - P.vtcWinMin) * r(), pEnd = opts.pEnd !== undefined ? opts.pEnd : P.vtcPEndMin + (P.vtcPEndMax - P.vtcPEndMin) * r();
+        this.drivers.push({ kind: 'circuit', cell: c, cl, erpA: (erpO - win) * cl, erpO: erpO * cl, pEnd, head: this.t - cl, next: this.t, fired: -1e9, seen: this.tAct[c] });
       } else if (type === 'vt') {
         const c = opts.cell !== undefined ? opts.cell : pick(vent, 1)[0];
         this.drivers.push({ kind: 'focus', cell: c, next: this.t, cl: () => opts.cl || P.vtCl });
@@ -2538,7 +2872,7 @@
           for (let c = 0; c < M.nVox; c++) if (vent(c) && A.label[c] === LAB.LV && A.epi[c]) { let dp = Math.abs(A.phi[c] - ph); if (dp > Math.PI) dp = 2 * Math.PI - dp; const d = dp * dp + 4 * (A.zuvc[c] - z) ** 2; if (d < bd) { bd = d; best = c; } }
           if (best >= 0) path.push(best);
         }
-        this.drivers.push({ kind: 'tdp', cells: path, i: 0, next: this.t, cl: () => P.tdpCl * (0.92 + 0.16 * r()) });
+        this.drivers.push({ kind: 'tdp', cells: path, i: 0, next: this.t, cl: () => P.tdpCl * (0.92 + 0.16 * r()), end: opts.runs ? this.t + P.tdpRunMin + (P.tdpRunMax - P.tdpRunMin) * r() : Infinity, runs: !!opts.runs });
       } else if (type === 'vf') {
         if (P.vfScatter) {
           // (scattered wavelets: each stimulus at a new random spot in the ventricular muscle, every vfScatterMin–Max ms; only
@@ -2549,12 +2883,42 @@
         } else for (const c of pick(vent, P.vfFoci)) this.drivers.push({ kind: 'focus', cell: c, next: this.t + r() * 120, cl: rand(P.vfClMin, P.vfClMax) });
       } else throw new Error('unknown arrhythmia ' + type);
       this.arrhythmia = { type, t: this.t, cell: opts.cell, clockwise: !!opts.clockwise };
+      if (opts.exit) this.arrhythmia.exit = opts.exit;   // (VT: its exit site, a VT_EXITS key or 'scar')
       this.rhythmChangedAt = this.t;
       if (type === 'vt' || type === 'vf' || type === 'tdp') { this._ventArr = true; this._applyAvn(); }
     }
     // substrate for R-on-T ventricular fibrillation: acute ischaemia (minutes
     // to ~2 days after onset)
     vulnerable() { return this.insults.length > 0 && this.ischemiaHours >= 0.1 && this.ischemiaHours <= 48; }
+    // a healed infarct (an occlusion, ischaemia time above scarVtH) with scar in it: the substrate for scar-related VT
+    scarSubstrate() { return this.ischemiaHours > this.P.scarVtH && this.nDead > 0 && this.insults.some((x) => x.kind === 'occlusion'); }
+    // the scar's border: living ventricular cells next to a healed infarct's scar (the LV endocardial ones when there are
+    // any: the exit of most scar VTs); scarExitCell(u), u in [0, 1), picks one (the sim's rand when omitted)
+    scarBorderCells() {
+      const M = this.M, A = M.A, ph = this.phantom, all = [], endo = [];
+      if (!ph) return all;
+      if (!this.scarSubstrate()) return all;
+      for (let c = 0; c < M.nVox; c++) {   // (any living cell next to the scar: a salvaged rim can sit inside or outside the territory)
+        if (M.kind[c] !== KIND.VENT || ph[c] || this.blocked[c]) continue;
+        let edge = false; for (let e = M.start[c]; e < M.start[c + 1]; e++) if (ph[M.nbr[e]]) { edge = true; break; }
+        // (off the septum: next to the Purkinje-rich septal endocardium the VT spreads too fast, a QRS under 120 ms on the
+        // app's heart (round 59); nor at the very apex, where the angle around the ventricle has no meaning)
+        if (edge) { all.push(c); if (A.endo[c] && A.label[c] === LAB.LV && Math.abs(A.phi[c]) > 0.6 && A.zuvc[c] > 0.1) endo.push(c); }
+      }
+      return endo.length >= 8 ? endo : all;   // (the LV's inner border: most scar VTs exit there; an RV-only scar uses its own border)
+    }
+    scarExitCell(u) { const b = this.scarBorderCells(); return b.length ? b[Math.min(b.length - 1, Math.floor((u === undefined ? this.rand() : u) * b.length))] : -1; }
+    // the cell of a named VT exit site (VT_EXITS)
+    vtExitCell(key) {
+      const x = VT_EXITS[key], M = this.M, A = M.A; if (!x) return -1;
+      let best = -1, bd = Infinity;
+      for (let c = 0; c < M.nVox; c++) {
+        if (M.kind[c] !== KIND.VENT || A.label[c] !== x.lab || !A.endo[c]) continue;
+        const dp = Math.atan2(Math.sin(A.phi[c] - x.phi), Math.cos(A.phi[c] - x.phi)), d = (A.zuvc[c] - x.z) ** 2 + 0.25 * dp * dp;
+        if (d < bd) { bd = d; best = c; }
+      }
+      return best;
+    }
 
     // the end of the last beat's T wave, in ms after its QRS onset: 90% of the ventricular myocardium that beat activated has
     // finished repolarising (each cell's repolarisation window is centred on its APD, repW wide). Cached per beat once the
@@ -2617,7 +2981,15 @@
     }
 
     _runDrivers(t) {
-      for (const d of this.drivers) {
+      for (const d of this.drivers.slice()) {
+        if (d.kind === 'circuit') { this._runCircuit(d, t); continue; }
+        if (d.kind === 'tdp' && t >= d.end) {   // (torsades in runs: this run stops by itself, or turns into VF)
+          const P = this.P, r = this.rand;
+          if (r() < P.tdpVfP) { this.startArrhythmia('vf'); return; }
+          this.drivers = this.drivers.filter((x) => x !== d); this._ventArr = false; this._applyAvn(); this.rhythmChangedAt = t;
+          this.arrhythmia.pausedRun = { cells: d.cells, resumeAt: t + P.tdpPauseMin + (P.tdpPauseMax - P.tdpPauseMin) * r() };
+          continue;
+        }
         if (d.kind === 'watch') {                                // flutter: measure the circuit's cycle length
           const a = this.tAct[d.cell];
           if (a !== d.lastAct) {
@@ -2637,6 +3009,33 @@
       }
     }
 
+    // a reentrant VT circuit (see vtcErpOMin): watch its exit cell for waves from outside, and fire it every cycle
+    _runCircuit(d, t) {
+      const P = this.P, a = this.tAct[d.cell], log = (k) => { (this.vtcLog = this.vtcLog || []).push({ t, k, cl: d.cl }); if (this.vtcLog.length > 60) this.vtcLog.shift(); };
+      if (a !== d.seen) {
+        d.seen = a;
+        if (Math.abs(a - d.fired) > 6) {   // (not its own exit: a wave from outside reached the circuit)
+          const iv = a - d.head, j = (this.rand() * 2 - 1) * P.vtcJitter * d.cl, erpO = d.erpO + j, erpA = d.erpA + j;
+          const paced = a - this._lastVPace < 1.2 * d.cl;   // (a paced wave: a ventricular pulse within the last cycle)
+          if (iv >= erpO || (iv >= erpA && (!paced || d.lock))) { d.head = a; d.next = a + d.cl; log('reset'); }   // (just sped up by this train: its other pulses entrain the new circuit)
+          else if (iv >= erpA) {
+            const pa = P.vtcAccBase + P.vtcAccSlope * Math.max(0, P.vtcAccFrac - (this.lastPaceIv || 1e9) / d.cl);
+            if (this.rand() < d.pEnd) { this.drivers = this.drivers.filter((x) => x !== d); log('end'); if (!this.drivers.length) this.stopArrhythmia(); return; }
+            if (this.rand() < pa) {
+              const cl = Math.round(d.cl * P.vtcAccMul); log('accel');
+              if (cl < P.vtcVfCl) { this.drivers = this.drivers.filter((x) => x !== d); this.startArrhythmia('vf'); return; }
+              Object.assign(d, { cl, erpA: d.erpA / d.cl * cl, erpO: d.erpO / d.cl * cl, head: a, next: a + cl, lock: true });
+            } else { d.head = a; d.next = a + d.cl; log('reset'); }
+          }
+          // (earlier: the circuit's entrance is still refractory; the wave goes no further)
+        }
+      }
+      if (t >= d.next) {
+        if (d.lock && !(t - this._lastVPace < 1.5 * d.cl)) d.lock = false;   // (the train is over)
+        if (t >= this.refEnd[d.cell] && !this.blocked[d.cell]) { this.schedule(d.cell, t); d.fired = t; }   // (else: exit block, the tissue outside still refractory)
+        d.head = t; d.next = t + d.cl;
+      }
+    }
     // DC shock: every excitable cell is depolarised at once, so no wavefront
     // can find excitable tissue ahead of it; drivers stop; the sinus node
     // (reset by the shock) takes over again.
@@ -2651,7 +3050,14 @@
       }
       this.rhythmChangedAt = t;
     }
-    shock() {
+    // (opts.energy, J: an ICD shock, which can fail (see dft); none: always succeeds, as before. Returns true when it worked)
+    shock(opts = {}) {
+      if (opts.energy !== undefined && this.drivers.length) {
+        if (this.dftJ === undefined) this.dftJ = this.P.dftMin + (this.P.dftMax - this.P.dftMin) * this.rand();
+        const vt = this.arrhythmia && this.arrhythmia.type === 'vt', need = this.dftJ * (vt ? 1 / 3 : 1);
+        const p = 1 / (1 + Math.exp(-(opts.energy - need) / this.P.shockWidth));
+        if (this.rand() >= p) { this.shockLog = (this.shockLog || []).concat([{ t: this.t, failed: true, energy: opts.energy }]).slice(-10); return false; }
+      }
       this.stopArrhythmia();
       const M = this.M, t = this.t;
       // (tissue already refractory has its refractoriness prolonged by the
@@ -2663,6 +3069,7 @@
       }
       this.shockLog = (this.shockLog || []).concat([{ t }]).slice(-10);
       this.rhythmChangedAt = t;
+      return true;
     }
 
     // Adenosine (IV bolus): after ~1 s, transient complete AV-nodal block for
@@ -2672,6 +3079,28 @@
     giveAdenosine() { this.adenosine = { start: this.t + this.P.adenosineDelay, end: this.t + this.P.adenosineDelay + this.P.adenosineBlock }; this.rhythmChangedAt = this.adenosine.start; }
 
     // a stimulus delivered at a set (future) time; refractory tissue ignores it
+    // a pacing pulse from a lead (pacemaker module): the stimulus at the tip (captures unless refractory or blocked) and its
+    // spike on the ECG. site: a leadSites() key or { tip, ring }; opts.unipolar: tip to can (a large spike), else tip to ring;
+    // opts.volts: the output (the spike's size scales with it; paceRefV, the nominal 2.0 V, if not given); opts.capture: false
+    // for a pulse below threshold
+    pace(site, opts = {}) {
+      const s = typeof site === 'string' ? this.M.leadSites()[site] : site, t = Math.max(opts.time || this.t, this.t);
+      // (opts.capture false: the output is below the lead's threshold: the spike without a capture)
+      const rec = opts.capture === false ? { t, cell: s.tip, kind: s.chamber, captured: false } : this.stimulate(s.tip, t); rec.paced = true;
+      if (s.chamber === 'ventricle') { this.lastPaceIv = this._lastVPace !== undefined ? t - this._lastVPace : null; this._lastVPace = t; }
+      (this.paceSpikes = this.paceSpikes || []).push({ t, tip: s.tip, ring: s.ring, unipolar: !!opts.unipolar, amp: (opts.volts || this.P.paceRefV) / this.P.paceRefV });
+      if (this.paceSpikes.length > 8) this.paceSpikes.shift();
+      return rec;
+    }
+    // an electrogram sample (pacemaker module): Σ w·(Vm − Vrest) over the channel's cells (Model.egmWeights), × egmGain (mV)
+    egmSample(ch, t = this.t) {
+      const idx = ch.idx, w = ch.w, tA = this.tAct, apd = this.apd, rw = this.repW; let s = 0;
+      for (let i = 0; i < idx.length; i++) {
+        const c = idx[i], q = t - tA[c]; if (q <= 0 || q >= apd[c] + 0.5 * rw[c]) continue;   // (at rest: nothing)
+        s += w[i] * (this.vm(c, t) - this.vRest[c]);
+      }
+      return s * this.P.egmGain;
+    }
     stimulateAt(c, time) { (this.timedStims = this.timedStims || []).push({ c, time: Math.round(time) }); }
     // time of the next sinus discharge
     nextSinus() { const pm = this.pacemakers.find((p) => p.name === 'sinus'); return pm ? Math.max(this.t, this.tAct[pm.cell] + pm.cl) : this.t; }
@@ -2736,6 +3165,7 @@
       const M = this.M, st = M.start, nb = M.nbr, w0 = M.w0, nVox = M.nVox;
       const cvE = this.cvElec, blocked = this.blocked, cvMul = this.cvMul, refEnd = this.refEnd, repEnd = this.repEnd, cvK = this.cvK, cvTau = this.cvTau, arrive = this.arrive, tAct = this.tAct;
       const fg = this._flutterGate, iaSlow = this._iaSlow;
+      const hfR = this._hfRetro, segs = M.seg;
       // AF: an impulse reaching the lower AV node (where the pathways join) before the last beat's T wave has ended (less
       // afQtGap) does not go on: the next QRS would land on that T. The random RR drawn below knew nothing of the QT, so
       // with a long QT (hypocalcaemia, hypothermia, hypokalaemia) the short cycles put the QRS on the T (the author: R on T).
@@ -2746,6 +3176,7 @@
         const j = nb[e];
         if (blocked[j]) { if (this._pOn && this.phantom[j] && ta + w0[e] * cvMul[j] - this._pAct[j] >= P.scarRefractory) this.schedule(j, ta + w0[e] * cvMul[j]); continue; }
         let tau = w0[e] * cvMul[j] * cvE[j];
+        if (hfR && j >= nVox && c < nVox && segs[j] === SEG.PURK_LV) tau += hfR;   // (heart failure: slow LV Purkinje entry)
         if (fg && j < nVox && c < nVox) {          // one-way conduction around the annulus (flutter circuit)
           const a = fg.ang[c], b = fg.ang[j];
           if (a === a && b === b) { let d = b - a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; if (d * fg.dir < -fg.tol) continue; }
@@ -2768,15 +3199,20 @@
       const avnJoin = this.M.avn[this.M.avn.length - 2];
       // (and at the top of the node: each impulse that enters leaves it refractory a random while longer, so it does
       // not fire on its own recovery clock and the response is not whole multiples of one cycle)
-      if (P.afAvnTopJitter && (c === this.M.avn[0] || c === (this.M.avnSlow || [])[0]) && this.arrhythmia && this.arrhythmia.type === 'af') this.refEnd[c] += P.afAvnTopJitter * Math.min(1, 60000 / (this.vResponse || P.afDefaultRate) / 600) * this.rand();   // (less at fast rates, so a rapid response is reachable)
+      if (P.afAvnTopJitter && (c === this.M.avn[0] || c === (this.M.avnSlow || [])[0]) && this.arrhythmia && this.arrhythmia.type === 'af') this.refEnd[c] += P.afAvnTopJitter * Math.pow(Math.min(1, 60000 / (this.vResponse || P.afDefaultRate) / 600), P.afJitterExp) * this.rand();   // (less at fast rates, so a rapid response is reachable)
       if (c === avnJoin && this.arrhythmia && this.arrhythmia.type === 'af') {
         // the mean rate meets the setting: the gate's wait is scaled by _afS (from afRrScale), which follows the beats
         // conducted, eased toward the setting a little each beat (afRrGain), since the wait for the next wave after the
         // gate reopens differs with the rate and the atria
         const target = 60000 / (this.vResponse || P.afDefaultRate);
-        if (this._afS === undefined || this._afTarget !== target) { if (this._afS === undefined) this._afS = P.afRrScale; this._afTarget = target; this._afJoin = null; }
+        if (this._afS === undefined || this._afTarget !== target) { if (this._afS === undefined) this._afS = P.afRrScale; this._afTarget = target; this._afJoin = null; this._afM = 0; }
         let lastRR = 0;
-        if (this._afJoin !== null && this._afJoin !== undefined) { const got = ta - this._afJoin; lastRR = got; if (got > 0 && got < 3 * target) this._afS = Math.max(0.3, Math.min(1.3, this._afS * Math.pow(target / got, P.afRrGain))); }
+        if (this._afJoin !== null && this._afJoin !== undefined) { const got = ta - this._afJoin; lastRR = got; if (got > 0 && got < 3 * target) {
+          // (claude/pacemaker round 58: corrected on the running mean of the intervals (afRrAvg), not each one, so the
+          // irregular intervals do not jerk it; the arithmetic mean meets the setting; floor afSMin)
+          this._afM = this._afM ? this._afM + P.afRrAvg * (got - this._afM) : got;
+          this._afS = Math.max(P.afSMin, Math.min(1.3, this._afS * Math.pow(target / this._afM, P.afRrGain)));
+        } }
         this._afJoin = ta;
         const rr = target * this._afS;
         // (no very short interval straight after a long one, at least afLongShort of it: a long-short pair at fast rates
@@ -2792,6 +3228,11 @@
       // vulnerable period: a ventricular stimulus captured on the T wave of an
       // ischaemic heart degenerates into ventricular fibrillation
       if (this._pendingRonT && c === this._pendingRonT) { this._pendingRonT = null; this.startArrhythmia('vf'); this.arrhythmia.trigger = 'R-on-T'; }
+      // (a healed scar: the extrastimulus starts a reentrant VT exiting at the scar's border)
+      if (this._pendingScarVt && c === this._pendingScarVt) {
+        this._pendingScarVt = null; const x = this.scarExitCell(), P = this.P;
+        if (x >= 0) { this.startArrhythmia('vt', { cell: x, circuit: true, cl: P.scarVtClMin + (P.scarVtClMax - P.scarVtClMin) * this.rand(), exit: 'scar' }); this.arrhythmia.trigger = 'scar'; }
+      }
       // accessory pathway: fast, non-decremental, conducts both ways
       const ap = this.ap;
       if (ap && (c === ap.a || (c === ap.v && !ap.antegradeOnly)) && ta >= ap.refEnd) {   // (antegradeOnly: no retrograde conduction)
@@ -2950,6 +3391,8 @@
     }    // Advance one millisecond
     step() {
       const t = this.t;
+      if (this.deviceCfg && !this.device) this._makeDevice();   // (built at the first step: the page's replica never steps, and never computes the lead weights)
+      if (this.device) this.device.tick(t);   // (an implanted pacemaker: its timing, sensing and pacing; src/device.js)
       // 0. recurring sinus pauses: at a random moment the node stops for a random 2–3 s, then the next is drawn
       if (this.sinusPauses && t >= this.sinusPauses.nextAt) {
         const P = this.P, d = P.sinusPauseMin + this.rand() * (P.sinusPauseMax - P.sinusPauseMin);
@@ -2985,6 +3428,11 @@
       }
       // 1b. arrhythmia drivers (fibrillatory foci, flutter circuit, MAT, VT)
       if (this.drivers.length) this._runDrivers(t);
+      else if (this.arrhythmia && this.arrhythmia.pausedRun && t >= this.arrhythmia.pausedRun.resumeAt) {   // (torsades in runs: the next run)
+        const P = this.P, r = this.rand, pr = this.arrhythmia.pausedRun; this.arrhythmia.pausedRun = null;
+        this.drivers.push({ kind: 'tdp', cells: pr.cells, i: Math.floor(r() * pr.cells.length), next: t, cl: () => P.tdpCl * (0.92 + 0.16 * r()), end: t + P.tdpRunMin + (P.tdpRunMax - P.tdpRunMin) * r(), runs: true });
+        this._ventArr = true; this._applyAvn(); this.rhythmChangedAt = t;
+      }
       if (this.timedStims && this.timedStims.length) {
         for (const q of this.timedStims) if (q.time <= t) this.stimulate(q.c, t);
         this.timedStims = this.timedStims.filter((q) => q.time > t);
@@ -3155,6 +3603,28 @@
       if (this._vfG === undefined) this._vfG = 1;
       if (this._vfG !== gT) { this._vfG += (gT - this._vfG) / 500; if (Math.abs(this._vfG - gT) < 1e-4) this._vfG = gT; }
       if (this._vfG !== 1) for (let k = 0; k < 12; k++) L[k] *= this._vfG;
+      // pacing spikes (pacemaker module): the pulse as a current dipole in the torso frame, from the lead tip to the ring
+      // (bipolar, ~10 mm) or to the can in the left infraclavicular pocket (unipolar), projected as the heart vector is:
+      // Einthoven's axes for the limb leads, each chest lead's direction for V1–V6; paceSpikeMs long, so a 250 Hz strip
+      // shows it
+      if (this.paceSpikes && this.paceSpikes.length) {
+        const P = this.P, M = this.M, dir = M.leadDir;
+        for (const sp of this.paceSpikes) {
+          if (t <= sp.t || t > sp.t + P.paceSpikeMs) continue;   // (the ECG is output after each step, at t + 1: the pulse's paceSpikeMs samples follow it)
+          if (!sp.p) {
+            // (the tip is the cathode, the ring or can the anode: the dipole points from the tip to it. Its direction gives each
+            // lead's polarity; its size is set so the largest lead shows paceSpikeBiMm / paceSpikeUniMm at paceRefV, in
+            // proportion to the output (the author, 2026-12-14: an RV apical bipolar spike projected at ~1 mm was too small)
+            const tip = M.toTorso(M.A.p(sp.tip)), ref = sp.unipolar ? P.paceCan : M.toTorso(M.A.p(sp.ring)), u = [0, 1, 2].map((a) => ref[a] - tip[a]);
+            const lead = (q) => { const l2 = 0.5 * q[0] - 0.8660254 * q[1]; return [q[0], l2, l2 - q[0], -(q[0] + l2) / 2, (2 * q[0] - l2) / 2, (2 * l2 - q[0]) / 2].concat([0, 1, 2, 3, 4, 5].map((k) => q[0] * dir[k][0] + q[1] * dir[k][1] + q[2] * dir[k][2])); };
+            const big = Math.max(...lead(u).map(Math.abs)) || 1, mm = sp.unipolar ? P.paceSpikeUniMm : P.paceSpikeBiMm;
+            sp.p = u.map((x) => x * (mm / 10) * sp.amp / big);
+          }
+          const [px, py] = sp.p, d = [px, 0.5 * px - 0.8660254 * py];
+          L[0] += d[0]; L[1] += d[1]; L[2] += d[1] - d[0]; L[3] += -(d[0] + d[1]) / 2; L[4] += (2 * d[0] - d[1]) / 2; L[5] += (2 * d[1] - d[0]) / 2;
+          for (let k = 0; k < 6; k++) L[6 + k] += sp.p[0] * dir[k][0] + sp.p[1] * dir[k][1] + sp.p[2] * dir[k][2];
+        }
+      }
       for (const f of this.listeners) f(t, L);
     }
 
@@ -3216,7 +3686,7 @@
     lpfb: { lpfTerrLo: -2.9, lpfTerrHi: 1.2, purkCrossSlow: 10, lsfTie: 'LPF', lsfTieDelay: 3, septalTerrHalf: 0.2, lpfApexZ: 0.2, lvSourceGain: 0.6, lpfPhi: -1.8, lpfZ: 0.4, fascConnectFrac: 0.35, cvVentLong: 0.45, rvSourceGain: 0.7, purkCrossFastPhi: null },
   };
 
-  const api = { hypertrophyOptions, BLOCK_PRESETS, Anatomy, Model, Sim, DEFAULTS, LAB, KIND, SEG, SEG_NAME, PHASE, LEADS, rng, setDefaultTorso, setDefaultTorso2, lvThickenWeight, rvThickenWeight };
+  const api = { hypertrophyOptions, BLOCK_PRESETS, VT_EXITS, Anatomy, Model, Sim, DEFAULTS, LAB, KIND, SEG, SEG_NAME, PHASE, LEADS, rng, setDefaultTorso, setDefaultTorso2, lvThickenWeight, rvThickenWeight };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ECGStudio = api;
 })(typeof window !== 'undefined' ? window : globalThis);

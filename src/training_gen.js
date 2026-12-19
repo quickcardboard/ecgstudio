@@ -387,6 +387,10 @@
     if (R.atrialFoci) rec.focus = R.atrialFoci[Math.floor(rand() * R.atrialFoci.length)];
     if (escR) rec.esc = { rate: escR };
     if (R.escRate) { rec.esc = { rate: Math.round(R.escRate[0] + rand() * (R.escRate[1] - R.escRate[0])) }; if (R.escFoci) rec.esc.focus = R.escFoci[Math.floor(rand() * R.escFoci.length)]; }
+    // VT: its exit site (claude/pacemaker round 59, engine VT_EXITS), a named site at random, so VT items show the range of
+    // shapes (RBBB- or LBBB-like, any axis) instead of one. (VT items carry no other finding, so no scar exit: an old infarct's
+    // Q waves cannot be read during VT; rec.vx 'scar' with rec.vxu in [0, 1) picks a border cell if a recipe asks for it)
+    if (R.vt && LH.VT_EXITS) { const ks = Object.keys(LH.VT_EXITS); rec.vx = ks[Math.floor(rand() * ks.length)]; }
     if (rhythm === 'sinusArr') rec.sa = [+(0.15 + 0.07 * rand()).toFixed(2), Math.round(4000 + 2000 * rand())];
     if (abn.some((a) => a.k === 'sinusPause')) rec.pauseEscape = rand() < 0.5;
     if (art) rec.art = art;
@@ -523,7 +527,7 @@
       const M = recModel(rec), R = RHYTHMS[rec.rhythm];
       let S;
       if (R.induce) S = induce(M, rec);
-      else { S = base(M, rec); if (R.start) R.start(S, rec, M, { matFoci }); if (R.vt) { S.run(2000); S.startArrhythmia('vt', { cell: vtCell(M.A) }); } }
+      else { S = base(M, rec); if (R.start) R.start(S, rec, M, { matFoci }); if (R.vt) { S.run(2000); const c = rec.vx === 'scar' ? S.scarExitCell(rec.vxu) : rec.vx ? S.vtExitCell(rec.vx) : -1; S.startArrhythmia('vt', c >= 0 ? { cell: c, circuit: true, exit: rec.vx } : { cell: vtCell(M.A) }); } }   // (VT recipes without vx: the old site)
       if (!S) return null;
       S.run(R.induce || rec.rhythm === 'flutter' || rec.rhythm === 'flutterVar' ? 1500 : SETTLE);   // (flutter and the induced tachycardias have run 3–5 s in their own start-up)
       const rec12 = []; let t0 = null; const atr = new Set(), ven = new Set(), stims = [], fired = new Set();
@@ -912,6 +916,7 @@
       const q = [], R = RHYTHMS[rec.rhythm], blocks = [], struct = [];
       q.push(`r=${R.rate ? rec.rate : 72}`);
       if (R.link) q.push(R.link);
+      if (rec.vx) q.push(`vx=${rec.vx}`);   // (VT exit site)
       const sevLink = (v) => `${v.site}.s${Math.round(v.s * 100)}`;   // (the simulator's AV conduction sliders)
       if (rec.avs) blocks.push(sevLink(rec.avs)); else if (R.block) blocks.push(`${R.block[0]}.${R.block[1]}`);
       if (R.block2) blocks.push(`${R.block2[0]}.${R.block2[1]}`);

@@ -46,7 +46,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #app { position: fixed; top: 0; bottom: 0; left: 0; right: 0; max-width: 440px; margin: 0 auto; background: var(--bg); display: flex; flex-direction: column;
   padding: var(--sa-t) 0 0; box-sizing: border-box; overflow: hidden; }
 header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; min-height: 36px; }
-#menuBtn, #homeMenuBtn { font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 999px; background: var(--surface); }
+#menuBtn, #homeMenuBtn, #etMenuBtn { font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 999px; background: var(--surface); }
 .menu { position: absolute; z-index: 25; top: calc(var(--sa-t) + 48px); right: 10px; min-width: 210px; background: var(--raised); border: 1px solid #33434f; border-radius: 10px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
 .menu button, .menu a { all: unset; display: block; padding: 12px 12px; border-radius: 6px; font-size: 15px; cursor: pointer; color: var(--fg); }
 .menu button:active, .menu a:active { background: rgba(255,255,255,0.08); }
@@ -78,7 +78,8 @@ header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; m
 .red { color: var(--accent); }
 #home { z-index: 23; }
 #home .phead { justify-content: space-between; }
-#home .pbody { display: flex; flex-direction: column; gap: 10px; }
+#home .pbody, #etrain .pbody { display: flex; flex-direction: column; gap: 10px; }
+#home .pbody.hub { gap: 14px; }
 .hstats { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; }
 .hstats > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .hstats b { font: 600 20px/1.1 var(--font-data); }
@@ -93,6 +94,7 @@ header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; m
 .hcard.main { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .hcard.main .hs { color: rgba(22,10,13,0.75); }
 .hcard.daily { border-color: #f0b429; }
+.hcard.clinic { border-color: rgba(90,162,255,0.55); }
 /* the course (index.html?learn): its Continue card, as in the course's own list (src/learn.js .l-cont) */
 .hcard.course { display: block; width: 100%; box-sizing: border-box; border: 1px solid rgba(239,91,122,0.55); background: linear-gradient(135deg, rgba(239,91,122,0.16), rgba(240,180,41,0.06)); padding: 14px 16px 16px; border-radius: 14px; }
 .hcard.course .k { font: 600 11.5px/1 var(--font-data); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
@@ -102,12 +104,21 @@ header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; m
 .hcard.course .go svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .hcard.course .w { font: 500 12.5px/1.2 var(--font-data); color: var(--muted); }
 .hcard.course .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); margin-top: 10px; overflow: hidden; }
+.hcard .k { font: 600 11.5px/1 var(--font-data); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.hcard.etcard { cursor: pointer; border: 1px solid rgba(240,180,41,0.5); border-radius: 14px; }
+.hcard.etcard .k { color: #f0b429; }
+.hcard.clinic { border-radius: 14px; }
+.hcard.clinic .k { color: #5aa2ff; }
+.etcard .hrow { display: flex; gap: 8px; align-items: center; align-self: stretch; margin-top: 4px; }
+.etcard .hrow button { padding: 11px 20px; font-size: 15px; border-radius: 10px; }
+.etcard .hrow .go { margin-left: auto; font-size: 24px; line-height: 1; color: var(--muted); }
+.etcard .hfree:empty { display: none; }
 .hcard.course .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 /* premium: locked cards and the unlock page */
 .lock { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: none; align-self: center; }
 body.locked .lock { display: inline-block; }
 body.locked.freeleft #btnTrain .lock { display: none; }   /* (the day's free Train ECGs left: no lock yet) */
-body.locked #btnReviews, body.locked #btnStats, body.locked .hskills button { opacity: 0.6; }
+body.locked #btnReviews, body.locked .hskills button { opacity: 0.6; }
 .hskills button .lock { margin-left: 8px; }
 body.locked .hskills button { justify-content: flex-start; }
 body.locked .hskills button b { margin-right: auto; }
@@ -140,6 +151,14 @@ html.inapp header, html.inapp .app-bar { min-height: 50px; box-sizing: border-bo
 html.inapp #home .phead { justify-content: flex-end; }
 html.inapp #app { max-width: none; }   /* (tablets: the full width, under the tabs; the wider layout comes in app phase 4) */
 html.inapp #home .phead h2, html.inapp .tlogo, html.inapp .menu a[href]:not(.contact), html.inapp .menu hr { display: none; }
+/* the practice screen's own bar (the author, 2026-12-15): the logo (back to Training's home), the name, ⋯; in the app the
+   shell's tabs stay off over it (src/inapp.js: header.mbar) */
+header.mbar, .page .phead.mbar { min-height: 52px; box-sizing: border-box; padding: 0 12px; border-bottom: 1px solid var(--line); }
+html.inapp header.mbar { padding-left: 12px; min-height: 52px; }
+header.mbar .mb-logo, .phead.mbar .mb-logo { all: unset; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-left: -6px; border-radius: 19px; cursor: pointer; flex: none; }
+html.inapp header.mbar .tlogo, html.inapp .phead.mbar .tlogo { display: flex; }
+header.mbar .mb-name, .page .phead.mbar .mb-name { margin: 0; flex: 1; min-width: 0; font: 600 18px/1.1 var(--font-display); letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.mbar #menuBtn, #etMenuBtn { width: 42px; height: 34px; padding: 0; border: 0; }
 /* website: the logo at the left of the headers, where the app shell puts it (the ⋯ menu links back to the simulator) */
 .tlogo { display: inline-flex; flex: none; } .tlogo .logo { width: 26px; height: 26px; }
 #home .phead h2 { display: flex; align-items: center; gap: 9px; }
@@ -322,22 +341,26 @@ body.tabl #kbd { margin-top: 0; padding: 10px 10px calc(var(--sa-b) + 12px); gap
 body.tabl #kbd .row { gap: 6px; }
 body.tabl #kbd button { height: 54px; font-size: 20px; border-radius: 8px; }
 body.tabl #kbd .wide, body.tabl #kbd .fn, body.tabl #kbd .space { font-size: 15px; }
-/* sideways, Training home: a dashboard in two columns (the day's ECG and Train on the left; reviews, statistics and the
-   skills on the right) */
-body.tabl #home .pbody.hbody { max-width: 1040px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; gap: 14px 18px; align-content: start; padding-top: 22px; }
+/* sideways: Training's main menu, its three cards side by side; ECG training, two columns (Train on the left; the
+   day's ECG, reviews and the skills on the right) */
+body.tabl #home .pbody.hub { max-width: 1040px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-content: start; padding-top: 28px; }
+body.tabl #home .hub > .hcard { min-height: 210px; justify-content: flex-start; }
+body.tabl #home .hub > .hcard.course { display: flex; flex-direction: column; }
+body.tabl #home .hub .hcard.course .bar { margin-top: auto; }
+body.tabl #home .hub .etcard .hrow { margin-top: auto; }
+body.tabl #etrain .pbody.hbody { max-width: 1040px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; gap: 14px 18px; align-content: start; padding-top: 22px; }
 body.tabl .hbody > .hstats { grid-column: 1 / -1; grid-template-columns: 1fr 1fr 2fr; gap: 14px; }
 body.tabl .hstats > div { padding: 14px 16px; border-radius: 12px; }
 body.tabl .hstats b { font-size: 26px; }
 body.tabl .hstats .hlevel b { font-size: 18px; }
 body.tabl .hstats span { font-size: 12.5px; }
-body.tabl .hbody > #btnDaily { grid-column: 1; grid-row: 2; }
-body.tabl .hbody > #btnTrain { grid-column: 1; grid-row: 3 / span 3; justify-content: flex-end; min-height: 200px; padding: 22px; }
-body.tabl .hbody > #btnTrain .ht { font-size: 30px; }
-body.tabl .hbody > #btnTrain .hs { font-size: 15px; max-width: 34ch; }
-body.tabl .hbody > #btnReviews { grid-column: 2; grid-row: 2; }
-body.tabl .hbody > #btnStats { grid-column: 2; grid-row: 3; }
-body.tabl .hbody > h3 { grid-column: 2; grid-row: 4; margin: 6px 0 0; }
-body.tabl .hbody > #hSkills { grid-column: 2; grid-row: 5; }
+body.tabl #etrain .hbody > #btnTrain { grid-column: 1; grid-row: 2 / span 4; justify-content: flex-end; min-height: 200px; padding: 22px; }
+body.tabl #etrain .hbody > #btnTrain .ht { font-size: 30px; }
+body.tabl #etrain .hbody > #btnTrain .hs { font-size: 15px; max-width: 34ch; }
+body.tabl #etrain .hbody > #btnDaily { grid-column: 2; grid-row: 2; }
+body.tabl #etrain .hbody > #btnReviews { grid-column: 2; grid-row: 3; }
+body.tabl #etrain .hbody > h3 { grid-column: 2; grid-row: 4; margin: 6px 0 0; }
+body.tabl #etrain .hbody > #hSkills { grid-column: 2; grid-row: 5; }
 body.tabl .hcard { padding: 18px 20px; }
 body.tabl .hcard .ht { font-size: 20px; }
 body.tabl .hcard .hs { font-size: 14px; }
@@ -371,8 +394,8 @@ body.fsforced #fsClose { display: none; }
 </head>
 <body>
 <div id="app">
-  <header>
-    <span class="tlogo">{{LOGO_SVG}}</span><span class="hspace"></span>
+  <header class="mbar">
+    <button type="button" class="tlogo mb-logo" id="hdrLogo" aria-label="Training home">{{LOGO_SVG}}</button><h1 class="mb-name">ECG training</h1>
     <button type="button" id="menuBtn" aria-label="Menu" aria-expanded="false">⋯</button>
   </header>
   <div class="menu" id="menu" hidden>
@@ -418,19 +441,33 @@ body.fsforced #fsClose { display: none; }
   </div>
   </div>
 
+  <!-- Training's main menu (the author, 2026-12-16): one card per module: the course, ECG training, the Device clinic -->
   <div class="page" id="home">
     <div class="phead app-bar"><h2><span class="tlogo">{{LOGO_SVG}}</span><span>ECG <span class="red">Studio</span> Training</span></h2><button type="button" id="homeMenuBtn" aria-label="Menu" aria-expanded="false">⋯</button></div>
+    <div class="pbody hbody hub">
+      <button type="button" class="hcard course" id="btnCourse"></button>
+      <div class="hcard etcard" id="btnETrain" role="button" tabindex="0">
+        <span class="k">ECG training</span>
+        <span class="ht">Read ECGs, get rated <svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+        <span class="hs" id="hETLine"></span>
+        <span class="hrow"><button type="button" class="primary" id="hubTrain">Train</button><button type="button" id="hubDaily">Daily ECG</button><b class="go">›</b></span>
+        <span class="hs hfree" id="hETFree"></span>
+      </div>
+      <button type="button" class="hcard clinic" id="btnClinic" hidden><span class="k">Device clinic</span><span class="ht">See pacemaker patients</span><span class="hs" id="hClinicLine">Rating – · 0 patients seen</span></button>
+    </div>
+  </div>
+  <!-- ECG training: the rating, Train, the daily ECG, reviews and the skills (Statistics: in ⋯) -->
+  <div class="page" id="etrain" hidden>
+    <div class="phead mbar"><button type="button" class="tlogo mb-logo" id="etLogo" aria-label="Training home">{{LOGO_SVG}}</button><h2 class="mb-name">ECG training</h2><button type="button" id="etMenuBtn" aria-label="Menu" aria-expanded="false">⋯</button></div>
     <div class="pbody hbody">
       <div class="hstats">
         <div><b id="hRating">1500</b><span id="hRatingLabel">Rating</span></div>
         <div><b id="hStreak">0</b><span>Day streak</span></div>
         <div class="hlevel"><b id="hTitle">Medical student</b><span id="hTitleNext"></span></div>
       </div>
-      <button type="button" class="hcard course" id="btnCourse"></button>
-      <button type="button" class="hcard daily" id="btnDaily"><span class="ht">Daily ECG <small id="hDailyDate"></small></span><span class="hs" id="hDailyState"></span></button>
       <button type="button" class="hcard main" id="btnTrain"><span class="ht">Train <svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs" id="hTrainSub">ECGs chosen for your level, mixed skills</span></button>
+      <button type="button" class="hcard daily" id="btnDaily"><span class="ht">Daily ECG <small id="hDailyDate"></small></span><span class="hs" id="hDailyState"></span></button>
       <button type="button" class="hcard" id="btnReviews"><span class="ht">Reviews <small id="hReviews"></small><svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs">ECGs you missed</span></button>
-      <button type="button" class="hcard" id="btnStats"><span class="ht">Statistics <svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs" id="hStatsSub">Your ratings, statistics, and review recent ECGs</span></button>
       <h3>Practice by skill</h3>
       <div class="hskills" id="hSkills"></div>
     </div>
