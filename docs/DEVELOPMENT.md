@@ -6267,6 +6267,8 @@ The Devices purchase, and the biventricular QRS (2026-12-19).
   purchase: in the simulator the Devices card's button reads "Programmer · Rhythm Devices" and opens the page
   (`openProgrammer`, `PROG_PREMIUM` written by the build; `?clinic#pay`, or the clinic module with `cmd: 'pay'`), and Back
   or "Not now" returns to the simulator. The clinic's own page keeps the programmer, since the free daily visit needs it.
+  Then shortened (the author): no headline, five one-line cards, Restore and Not now as links; it fits an iPhone 13
+  screen without scrolling, Safari's bars included (390×664).
 - **Biventricular QRS** (measured, no change): on the CRT patient's heart (heart failure, LBBB, first-degree AV block,
   sinus 70, LV lead lateral vein), the ventricles' activation time: own LBBB 159 ms, RV only 189, LV only 183, BiV D1–M2
   simultaneous 154, LV first by 40 ms 165, RV first by 40 ms 183, BiV M3–P4 145, P4–RV 144. The same numbers in the

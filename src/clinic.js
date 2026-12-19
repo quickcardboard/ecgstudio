@@ -1731,17 +1731,18 @@
 #clinic .big.clin em small{font-size:11px}
 #clinic .big.clin{position:relative}
 #clinic .big.clin i.cl{position:absolute;right:14px;top:-9px;font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:9px;background:var(--c-raised);color:var(--c-muted);border:1px solid var(--c-line)}
-#clinic .pay{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+#clinic .pay{display:flex;flex-direction:column;align-items:stretch;gap:8px}
 #clinic .pay .big{margin:0}
-#clinic .payhero{display:flex;justify-content:center;padding:6px 0 0}
-#clinic .payhero .logo{width:96px;height:96px}
+#clinic .payhero{display:flex;justify-content:center;padding:0}
+#clinic .payhero .logo{width:64px;height:64px}
+#clinic .paylinks{display:flex;justify-content:center;gap:18px}
 #clinic h3.paytitle{margin:4px 0 2px;font:600 24px/1.2 var(--font-display,inherit);text-align:center;text-transform:none;letter-spacing:0;color:#e3eaf0}
 #clinic .paywhy{margin:0;text-align:center;color:var(--c-warn)}
-#clinic .paylist{list-style:none;padding:0;margin:6px 0;display:flex;flex-direction:column;gap:8px}
-#clinic .paylist li{background:var(--c-surface);border:1px solid var(--c-line);border-radius:10px;padding:11px 13px;font-size:14.5px;line-height:1.5}
-#clinic .payprice{text-align:center;margin:6px 0 0;color:var(--c-muted)}
+#clinic .paylist{list-style:none;padding:0;margin:2px 0;display:flex;flex-direction:column;gap:6px}
+#clinic .paylist li{background:var(--c-surface);border:1px solid var(--c-line);border-radius:10px;padding:8px 13px;font-size:15px;line-height:1.35}
+#clinic .payprice{text-align:center;margin:2px 0 0;color:var(--c-muted)}
 #clinic .payprice b{color:#e3eaf0;font:600 22px/1 var(--font-data,monospace);margin-right:4px}
-#clinic .linkish{background:none;border:0;color:var(--c-muted);text-decoration:underline;padding:10px;font-size:13px}
+#clinic .linkish{background:none;border:0;color:var(--c-muted);text-decoration:underline;padding:6px 8px;font-size:13px}
 #clinic .paynote{text-align:center;font-size:12.5px;color:var(--c-muted);margin:0}
 #clinicToast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translate(-50%,20px);opacity:0;z-index:200;background:#1b2834;color:#e3eaf0;border:1px solid #24323f;border-radius:12px;padding:10px 16px;font:14px system-ui,sans-serif;transition:.2s;pointer-events:none}
 #clinicToast.on{opacity:1;transform:translate(-50%,0)}
@@ -1908,24 +1909,22 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   function paywall(k) {
     screen = 'pay'; V = null; if (A && A.clinic) A.clinic.device(null);
     const web = webStore(), logo = (document.querySelector('.brand .logo') || {}).outerHTML || '';
-    const why = k === 'tachy' ? 'The Tachy clinic is part of the Rhythm Devices Module.' : k === 'brady' ? 'Today\'s free Brady clinic visit is done. A new one tomorrow.' : k === 'prog' ? 'The programmer is part of the Rhythm Devices Module.' : '';
+    const why = k === 'tachy' ? 'The Tachy clinic comes with Rhythm Devices.' : k === 'brady' ? 'Today\'s free visit is done. Next one tomorrow.' : k === 'prog' ? 'The programmer comes with Rhythm Devices.' : '';
     show(`<div class="ch"><button type="button" class="back" id="cBack">‹ Back</button><h2>Rhythm Devices Module</h2></div>
       <div class="pay">
         <div class="payhero">${logo}</div>
-        <h3 class="paytitle">Run a device clinic, one patient at a time</h3>
         ${why ? `<p class="paywhy">${esc(why)}</p>` : ''}
         <ul class="paylist">
-          <li><b>A real visit</b>: the patient's history and symptoms, interrogation with counters, histograms and stored EGMs, threshold, sensing and impedance tests, and the patient's own heart reacting to what you program</li>
-          <li><b>Brady clinic</b>: single and dual chamber pacemakers and CRT-P. Lead fracture and dislodgement, rising thresholds, under- and oversensing, far-field and myopotential sensing, PMT, mode switch, phrenic stimulation, loss of biventricular pacing, battery replacement</li>
-          <li><b>Tachy clinic</b>: ICD, dual chamber ICD and CRT-D. Appropriate ATP and shocks, inappropriate shocks for AF, sinus tachycardia, lead noise and muscle noise, VT below the zones, discriminators</li>
-          <li><b>The programmer in the simulator</b>: program any device on any heart and watch the pacing, sensing and therapies on the EGM</li>
-          <li><b>Graded</b>: your findings, next steps and programming scored with reasons, and a rating for each clinic</li>
+          <li><b>Real clinic visits</b>, start to finish</li>
+          <li><b>Brady clinic</b>: pacemakers, CRT-P</li>
+          <li><b>Tachy clinic</b>: ICD, CRT-D</li>
+          <li><b>The programmer</b> in the simulator</li>
+          <li><b>Graded</b>, with a rating per clinic</li>
         </ul>
-        <p class="payprice"><b>${esc(price())}</b> one-time purchase · yours to keep</p>
+        <p class="payprice"><b>${esc(price())}</b> one-time purchase</p>
         <button type="button" class="big paybuy" id="cBuy">${web ? 'Get ECG Studio on Google Play' : `Unlock Rhythm Devices · ${esc(price())}`}</button>
-        ${web ? '' : '<button type="button" class="big sec" id="cRestore">Restore purchase</button>'}
-        <button type="button" class="linkish" id="cLater">Not now</button>
-        <p class="paynote">Free: the simulator with devices at nominal settings, and one Brady clinic visit a day.</p>
+        <div class="paylinks">${web ? '' : '<button type="button" class="linkish" id="cRestore">Restore purchase</button>'}<button type="button" class="linkish" id="cLater">Not now</button></div>
+        <p class="paynote">Free: one Brady clinic visit a day.</p>
       </div>`);
     on('cBack', payBack); on('cLater', payBack); on('cBuy', buyDevices); on('cRestore', restoreDevices);
   }
