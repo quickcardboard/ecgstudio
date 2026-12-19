@@ -67,8 +67,9 @@ How it was made: `docs/archive/APP_PLAN.md`, "Release signing".
   when it starts). Not on the website: `index.html` there has devices at nominal settings and lead positions only; `?prog`
   and `?clinic` work on the website only with the preview `?devices=1` (and always in the app, on raw.githack previews
   and local files). Preview on the web: `?devices=1` turns on the stand-in purchase for that browser ("Unlock Devices"
-  unlocks it), `?devices=0` turns it off. The product must be created in the Play Console and App Store Connect (id
-  `devices`, price as decided; the page shows $9.99 until the store's price arrives).
+  unlocks it), `?devices=0` turns it off. Created in the Play Console on 2026-12-19 (id
+  `devices`, purchase option `buy`, $9.99); App Store Connect still to do (a Non-Consumable, id `devices`). The page shows
+  $9.99 until the store's price arrives.
 - **The course in the app:** a module without a tab (`course`, `simulator.html?learn&app`), opened from the course card on
   Training's home (`go` with `cmd: 'continue' | 'home'`); it covers the tabs; its × on its list, and Android back there,
   return to Training. The course reads the store's answer (`ents`) like Training and asks to `buy` the product `training`.
