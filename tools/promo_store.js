@@ -180,9 +180,9 @@ async function trainingShot(browser, file) {
   const ctx = await browser.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   await page.goto('file://' + path.join(root, 'training', 'index.html'));
-  await page.waitForFunction(() => { const b = document.getElementById('btnTrain'); return b && b.offsetParent; }, null, { timeout: 120000 });
+  await page.waitForFunction(() => { const b = document.getElementById('hubTrain'); return b && b.offsetParent; }, null, { timeout: 120000 });
   await page.waitForTimeout(1500);
-  await page.click('#btnTrain');
+  await page.click('#hubTrain');
   await page.waitForTimeout(16000);   // (the first ECG is generated)
   await page.screenshot({ path: file });
   await ctx.close();

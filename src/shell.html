@@ -81,6 +81,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
   const MODULES = [
     { id: 'simulator', name: 'Simulator' },
     { id: 'course', name: 'Course', tab: false },   // (no tab: opened from Training's home, the author 2026-12-08; it covers the tabs)
+    { id: 'clinic', name: 'Device clinic', tab: false },   // (no tab: opened from Training's home, src/clinic.js; it covers the tabs)
     { id: 'training', name: 'Training' },
   ].filter((m) => URLS[m.id]).map((m) => Object.assign(m, { url: URLS[m.id] }));
   const BY = Object.fromEntries(MODULES.map((m) => [m.id, m]));
@@ -188,7 +189,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
   // what this account owns ('ents', with the local prices and the store's name), and ask to buy ('buy') or to restore
   // ('restore'). What is owned is kept on the phone too, for starts without a connection. A debug build (the marker file
   // app/android/app/src/debug/assets/public/dev-unlock.json, absent from Play builds) owns everything.
-  const PRODUCTS = { training: 'training' };
+  const PRODUCTS = { training: 'training', devices: 'devices' };   // (devices: the Device clinic beyond one free Brady visit a day, the author 2026-12-19)
   const IOS = !!(CAP && CAP.getPlatform && CAP.getPlatform() === 'ios');
   const STORE = IOS ? { store: 'the App Store', account: 'Apple ID' } : { store: 'Google Play', account: 'Google account' };
   const Billing = plugin('NativePurchases'), ENT_KEY = 'ecgApp.ents';

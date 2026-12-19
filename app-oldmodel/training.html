@@ -6,14 +6,47 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-15 (4f3096a)">
+<meta name="version" content="2026-12-19 (5028893)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHBvbHlnb24gcG9pbnRzPSIxOTcuMCw0MTUuMSAyMzYuMyw0MzcuOCAyMzYuMyw0ODMuMyAxOTcuMCw0NjAuNSIgZmlsbD0iI2E2NmY4MSIvPjxwb2x5Z29uIHBvaW50cz0iMjM2LjMsNDM3LjggMjc1LjcsNDYwLjUgMjc1LjcsNTA2LjAgMjM2LjMsNDgzLjMiIGZpbGw9IiNhNjZmODEiLz48cG9seWdvbiBwb2ludHM9IjMxNS4wLDQzNy44IDI3NS43LDQ2MC41IDI3NS43LDUwNi4wIDMxNS4wLDQ4My4zIiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSIzNTQuNCwzNjkuNiAzMTUuMCwzOTIuNCAzMTUuMCw0MzcuOCAzNTQuNCw0MTUuMSIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsMzAxLjUgMzU0LjQsMzI0LjIgMzU0LjQsMzY5LjYgMzkzLjgsMzQ2LjkiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjQzMy4xLDIzMy4zIDM5My44LDI1Ni4wIDM5My44LDMwMS41IDQzMy4xLDI3OC43IiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSI0NzIuNSwxNjUuMSA0MzMuMSwxODcuOCA0MzMuMSwyMzMuMyA0NzIuNSwyMTAuNSIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMTU3LjYsMzkyLjQgMTk3LjAsNDE1LjEgMTk3LjAsNDYwLjUgMTU3LjYsNDM3LjgiIGZpbGw9IiNhNjZmODEiLz48cG9seWdvbiBwb2ludHM9IjMxNS4wLDM5Mi40IDI3NS43LDQxNS4xIDI3NS43LDQ2MC41IDMxNS4wLDQzNy44IiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSIzNTQuNCwzMjQuMiAzMTUuMCwzNDYuOSAzMTUuMCwzOTIuNCAzNTQuNCwzNjkuNiIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsMjU2LjAgMzU0LjQsMjc4LjcgMzU0LjQsMzI0LjIgMzkzLjgsMzAxLjUiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjQzMy4xLDE4Ny44IDM5My44LDIxMC41IDM5My44LDI1Ni4wIDQzMy4xLDIzMy4zIiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSI0NzIuNSwxMTkuNiA0MzMuMSwxNDIuNCA0MzMuMSwxODcuOCA0NzIuNSwxNjUuMSIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsMjguNyA0MzMuMSw1MS41IDM5My44LDc0LjIgMzU0LjQsNTEuNSIgZmlsbD0iI2Y4YzBkMiIvPjxwb2x5Z29uIHBvaW50cz0iMTk3LjAsNDE1LjEgMjM2LjMsNDM3LjggMjM2LjMsNDgzLjMgMTk3LjAsNDYwLjUiIGZpbGw9IiNhNjZmODEiLz48cG9seWdvbiBwb2ludHM9IjI3NS43LDQxNS4xIDIzNi4zLDQzNy44IDIzNi4zLDQ4My4zIDI3NS43LDQ2MC41IiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSIzMTUuMCwzNDYuOSAyNzUuNywzNjkuNiAyNzUuNyw0MTUuMSAzMTUuMCwzOTIuNCIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMzU0LjQsMjc4LjcgMzE1LjAsMzAxLjUgMzE1LjAsMzQ2LjkgMzU0LjQsMzI0LjIiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjM5My44LDIxMC41IDM1NC40LDIzMy4zIDM1NC40LDI3OC43IDM5My44LDI1Ni4wIiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSI0MzMuMSwxNDIuNCAzOTMuOCwxNjUuMSAzOTMuOCwyMTAuNSA0MzMuMSwxODcuOCIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iNDMzLjEsNTEuNSA0NzIuNSw3NC4yIDQzMy4xLDk2LjkgMzkzLjgsNzQuMiIgZmlsbD0iI2Y4YzBkMiIvPjxwb2x5Z29uIHBvaW50cz0iNDcyLjUsNzQuMiA0MzMuMSw5Ni45IDQzMy4xLDE0Mi40IDQ3Mi41LDExOS42IiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSIxMTguMiwzNjkuNiAxNTcuNiwzOTIuNCAxNTcuNiw0MzcuOCAxMTguMiw0MTUuMSIgZmlsbD0iIzIwNDlhZCIvPjxwb2x5Z29uIHBvaW50cz0iMjc1LjcsMzY5LjYgMjM2LjMsMzkyLjQgMjM2LjMsNDM3LjggMjc1LjcsNDE1LjEiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjMxNS4wLDMwMS41IDI3NS43LDMyNC4yIDI3NS43LDM2OS42IDMxNS4wLDM0Ni45IiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSIzNTQuNCwyMzMuMyAzMTUuMCwyNTYuMCAzMTUuMCwzMDEuNSAzNTQuNCwyNzguNyIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsMTY1LjEgMzU0LjQsMTg3LjggMzU0LjQsMjMzLjMgMzkzLjgsMjEwLjUiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjQzMy4xLDk2LjkgMzkzLjgsMTE5LjYgMzkzLjgsMTY1LjEgNDMzLjEsMTQyLjQiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjM1NC40LDYuMCAzOTMuOCwyOC43IDM1NC40LDUxLjUgMzE1LjAsMjguNyIgZmlsbD0iI2Y4YzBkMiIvPjxwb2x5Z29uIHBvaW50cz0iMTU3LjYsMzkyLjQgMTk3LjAsNDE1LjEgMTk3LjAsNDYwLjUgMTU3LjYsNDM3LjgiIGZpbGw9IiMyMDQ5YWQiLz48cG9seWdvbiBwb2ludHM9IjIzNi4zLDE2NS4xIDI3NS43LDE4Ny44IDIzNi4zLDIxMC41IDE5Ny4wLDE4Ny44IiBmaWxsPSIjYTVjMGZmIi8+PHBvbHlnb24gcG9pbnRzPSIyNzUuNyw5Ni45IDMxNS4wLDExOS42IDI3NS43LDE0Mi40IDIzNi4zLDExOS42IiBmaWxsPSIjNzI5YWZmIi8+PHBvbHlnb24gcG9pbnRzPSIyMzYuMywxMTkuNiAyNzUuNywxNDIuNCAyNzUuNywxODcuOCAyMzYuMywxNjUuMSIgZmlsbD0iIzIwNDlhZCIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsMTE5LjYgMzU0LjQsMTQyLjQgMzU0LjQsMTg3LjggMzkzLjgsMTY1LjEiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjMxNS4wLDI4LjcgMzU0LjQsNTEuNSAzMTUuMCw3NC4yIDI3NS43LDUxLjUiIGZpbGw9IiNmOGMwZDIiLz48cG9seWdvbiBwb2ludHM9IjI3NS43LDUxLjUgMzE1LjAsNzQuMiAzMTUuMCwxMTkuNiAyNzUuNyw5Ni45IiBmaWxsPSIjYTY2ZjgxIi8+PHBvbHlnb24gcG9pbnRzPSIzOTMuOCwyOC43IDQzMy4xLDUxLjUgMzkzLjgsNzQuMiAzNTQuNCw1MS41IiBmaWxsPSIjZjhjMGQyIi8+PHBvbHlnb24gcG9pbnRzPSI0MzMuMSw1MS41IDM5My44LDc0LjIgMzkzLjgsMTE5LjYgNDMzLjEsOTYuOSIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMjM2LjMsMzkyLjQgMjc1LjcsNDE1LjEgMjM2LjMsNDM3LjggMTk3LjAsNDE1LjEiIGZpbGw9IiM3MjlhZmYiLz48cG9seWdvbiBwb2ludHM9IjE5Ny4wLDQxNS4xIDIzNi4zLDQzNy44IDIzNi4zLDQ4My4zIDE5Ny4wLDQ2MC41IiBmaWxsPSIjMjA0OWFkIi8+PHBvbHlnb24gcG9pbnRzPSIyNzUuNyw0MTUuMSAyMzYuMyw0MzcuOCAyMzYuMyw0ODMuMyAyNzUuNyw0NjAuNSIgZmlsbD0iIzJmNmJmZiIvPjxwb2x5Z29uIHBvaW50cz0iNzguOSwzNDYuOSAxMTguMiwzNjkuNiAxMTguMiw0MTUuMSA3OC45LDM5Mi40IiBmaWxsPSIjNTM2ZWFkIi8+PHBvbHlnb24gcG9pbnRzPSIyMzYuMywzNDYuOSAxOTcuMCwzNjkuNiAxOTcuMCw0MTUuMSAyMzYuMywzOTIuNCIgZmlsbD0iIzdhYTJmZiIvPjxwb2x5Z29uIHBvaW50cz0iMjc1LjcsMzI0LjIgMzE1LjAsMzQ2LjkgMjc1LjcsMzY5LjYgMjM2LjMsMzQ2LjkiIGZpbGw9IiM3MjlhZmYiLz48cG9seWdvbiBwb2ludHM9IjIzNi4zLDM0Ni45IDI3NS43LDM2OS42IDI3NS43LDQxNS4xIDIzNi4zLDM5Mi40IiBmaWxsPSIjMjA0OWFkIi8+PHBvbHlnb24gcG9pbnRzPSIzMTUuMCwzNDYuOSAyNzUuNywzNjkuNiAyNzUuNyw0MTUuMSAzMTUuMCwzOTIuNCIgZmlsbD0iIzJmNmJmZiIvPjxwb2x5Z29uIHBvaW50cz0iMjc1LjcsMjc4LjcgMjM2LjMsMzAxLjUgMjM2LjMsMzQ2LjkgMjc1LjcsMzI0LjIiIGZpbGw9IiM3YWEyZmYiLz48cG9seWdvbiBwb2ludHM9IjMxNS4wLDI1Ni4wIDM1NC40LDI3OC43IDMxNS4wLDMwMS41IDI3NS43LDI3OC43IiBmaWxsPSIjNzI5YWZmIi8+PHBvbHlnb24gcG9pbnRzPSIyNzUuNywyNzguNyAzMTUuMCwzMDEuNSAzMTUuMCwzNDYuOSAyNzUuNywzMjQuMiIgZmlsbD0iIzIwNDlhZCIvPjxwb2x5Z29uIHBvaW50cz0iMzU0LjQsMjc4LjcgMzE1LjAsMzAxLjUgMzE1LjAsMzQ2LjkgMzU0LjQsMzI0LjIiIGZpbGw9IiMyZjZiZmYiLz48cG9seWdvbiBwb2ludHM9IjI3NS43LDE4Ny44IDMxNS4wLDIxMC41IDI3NS43LDIzMy4zIDIzNi4zLDIxMC41IiBmaWxsPSIjYTVjMGZmIi8+PHBvbHlnb24gcG9pbnRzPSIzMTUuMCwyMTAuNSAyNzUuNywyMzMuMyAyNzUuNywyNzguNyAzMTUuMCwyNTYuMCIgZmlsbD0iIzdhYTJmZiIvPjxwb2x5Z29uIHBvaW50cz0iMzE1LjAsMjEwLjUgMzU0LjQsMjMzLjMgMzU0LjQsMjc4LjcgMzE1LjAsMjU2LjAiIGZpbGw9IiMyMDQ5YWQiLz48cG9seWdvbiBwb2ludHM9IjM5My44LDIxMC41IDM1NC40LDIzMy4zIDM1NC40LDI3OC43IDM5My44LDI1Ni4wIiBmaWxsPSIjMmY2YmZmIi8+PHBvbHlnb24gcG9pbnRzPSIzMTUuMCwxMTkuNiAzNTQuNCwxNDIuNCAzMTUuMCwxNjUuMSAyNzUuNywxNDIuNCIgZmlsbD0iIzcyOWFmZiIvPjxwb2x5Z29uIHBvaW50cz0iMjc1LjcsMTQyLjQgMzE1LjAsMTY1LjEgMzE1LjAsMjEwLjUgMjc1LjcsMTg3LjgiIGZpbGw9IiMyMDQ5YWQiLz48cG9seWdvbiBwb2ludHM9IjM1NC40LDUxLjUgMzkzLjgsNzQuMiAzNTQuNCw5Ni45IDMxNS4wLDc0LjIiIGZpbGw9IiNmOGMwZDIiLz48cG9seWdvbiBwb2ludHM9IjMxNS4wLDc0LjIgMzU0LjQsOTYuOSAzNTQuNCwxNDIuNCAzMTUuMCwxMTkuNiIgZmlsbD0iI2E2NmY4MSIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsNzQuMiAzNTQuNCw5Ni45IDM1NC40LDE0Mi40IDM5My44LDExOS42IiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSIxMTguMiwzNjkuNiAxNTcuNiwzOTIuNCAxNTcuNiw0MzcuOCAxMTguMiw0MTUuMSIgZmlsbD0iIzUzNmVhZCIvPjxwb2x5Z29uIHBvaW50cz0iMTk3LjAsMzY5LjYgMTU3LjYsMzkyLjQgMTU3LjYsNDM3LjggMTk3LjAsNDE1LjEiIGZpbGw9IiM3YWEyZmYiLz48cG9seWdvbiBwb2ludHM9IjIzNi4zLDMwMS41IDE5Ny4wLDMyNC4yIDE5Ny4wLDM2OS42IDIzNi4zLDM0Ni45IiBmaWxsPSIjN2FhMmZmIi8+PHBvbHlnb24gcG9pbnRzPSIyNzUuNywyMzMuMyAyMzYuMywyNTYuMCAyMzYuMywzMDEuNSAyNzUuNywyNzguNyIgZmlsbD0iIzdhYTJmZiIvPjxwb2x5Z29uIHBvaW50cz0iMTk3LjAsMTQyLjQgMjM2LjMsMTY1LjEgMTk3LjAsMTg3LjggMTU3LjYsMTY1LjEiIGZpbGw9IiM4YmNmZDgiLz48cG9seWdvbiBwb2ludHM9IjM1NC40LDE0Mi40IDM5My44LDE2NS4xIDM1NC40LDE4Ny44IDMxNS4wLDE2NS4xIiBmaWxsPSIjNzI5YWZmIi8+PHBvbHlnb24gcG9pbnRzPSIzMTUuMCwxNjUuMSAzNTQuNCwxODcuOCAzNTQuNCwyMzMuMyAzMTUuMCwyMTAuNSIgZmlsbD0iIzIwNDlhZCIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsMTY1LjEgMzU0LjQsMTg3LjggMzU0LjQsMjMzLjMgMzkzLjgsMjEwLjUiIGZpbGw9IiMyZjZiZmYiLz48cG9seWdvbiBwb2ludHM9IjM5LjUsMzI0LjIgNzguOSwzNDYuOSA3OC45LDM5Mi40IDM5LjUsMzY5LjYiIGZpbGw9IiMzYTdlODYiLz48cG9seWdvbiBwb2ludHM9IjE5Ny4wLDMyNC4yIDE1Ny42LDM0Ni45IDE1Ny42LDM5Mi40IDE5Ny4wLDM2OS42IiBmaWxsPSIjNTViOWM1Ii8+PHBvbHlnb24gcG9pbnRzPSIyMzYuMywyNTYuMCAxOTcuMCwyNzguNyAxOTcuMCwzMjQuMiAyMzYuMywzMDEuNSIgZmlsbD0iIzU1YjljNSIvPjxwb2x5Z29uIHBvaW50cz0iMjM2LjMsMTY1LjEgMjc1LjcsMTg3LjggMjM2LjMsMjEwLjUgMTk3LjAsMTg3LjgiIGZpbGw9IiM4YmNmZDgiLz48cG9seWdvbiBwb2ludHM9IjI3NS43LDE4Ny44IDIzNi4zLDIxMC41IDIzNi4zLDI1Ni4wIDI3NS43LDIzMy4zIiBmaWxsPSIjNTViOWM1Ii8+PHBvbHlnb24gcG9pbnRzPSI3OC45LDM0Ni45IDExOC4yLDM2OS42IDExOC4yLDQxNS4xIDc4LjksMzkyLjQiIGZpbGw9IiMzYTdlODYiLz48cG9seWdvbiBwb2ludHM9IjE1Ny42LDM0Ni45IDExOC4yLDM2OS42IDExOC4yLDQxNS4xIDE1Ny42LDM5Mi40IiBmaWxsPSIjNTViOWM1Ii8+PHBvbHlnb24gcG9pbnRzPSIzOS41LDI3OC43IDc4LjksMzAxLjUgNzguOSwzNDYuOSAzOS41LDMyNC4yIiBmaWxsPSIjMjA4ZDVlIi8+PHBvbHlnb24gcG9pbnRzPSIxOTcuMCwyNzguNyAxNTcuNiwzMDEuNSAxNTcuNiwzNDYuOSAxOTcuMCwzMjQuMiIgZmlsbD0iIzJmY2Y4YSIvPjxwb2x5Z29uIHBvaW50cz0iMjM2LjMsMjEwLjUgMTk3LjAsMjMzLjMgMTk3LjAsMjc4LjcgMjM2LjMsMjU2LjAiIGZpbGw9IiMyZmNmOGEiLz48cG9seWdvbiBwb2ludHM9IjE1Ny42LDExOS42IDE5Ny4wLDE0Mi40IDE1Ny42LDE2NS4xIDExOC4yLDE0Mi40IiBmaWxsPSIjNzJkZWFmIi8+PHBvbHlnb24gcG9pbnRzPSI3OC45LDMwMS41IDExOC4yLDMyNC4yIDExOC4yLDM2OS42IDc4LjksMzQ2LjkiIGZpbGw9IiMyMDhkNWUiLz48cG9seWdvbiBwb2ludHM9IjE1Ny42LDMwMS41IDExOC4yLDMyNC4yIDExOC4yLDM2OS42IDE1Ny42LDM0Ni45IiBmaWxsPSIjMmZjZjhhIi8+PHBvbHlnb24gcG9pbnRzPSI3OC45LDIxMC41IDExOC4yLDIzMy4zIDc4LjksMjU2LjAgMzkuNSwyMzMuMyIgZmlsbD0iIzcyZGVhZiIvPjxwb2x5Z29uIHBvaW50cz0iMzkuNSwyMzMuMyA3OC45LDI1Ni4wIDc4LjksMzAxLjUgMzkuNSwyNzguNyIgZmlsbD0iIzIwOGQ1ZSIvPjxwb2x5Z29uIHBvaW50cz0iMTk3LjAsMjMzLjMgMTU3LjYsMjU2LjAgMTU3LjYsMzAxLjUgMTk3LjAsMjc4LjciIGZpbGw9IiMyZmNmOGEiLz48cG9seWdvbiBwb2ludHM9IjExOC4yLDE0Mi40IDE1Ny42LDE2NS4xIDExOC4yLDE4Ny44IDc4LjksMTY1LjEiIGZpbGw9IiM3MmRlYWYiLz48cG9seWdvbiBwb2ludHM9Ijc4LjksMTY1LjEgMTE4LjIsMTg3LjggMTE4LjIsMjMzLjMgNzguOSwyMTAuNSIgZmlsbD0iIzIwOGQ1ZSIvPjxwb2x5Z29uIHBvaW50cz0iMTk3LjAsMTQyLjQgMjM2LjMsMTY1LjEgMTk3LjAsMTg3LjggMTU3LjYsMTY1LjEiIGZpbGw9IiM3MmRlYWYiLz48cG9seWdvbiBwb2ludHM9IjIzNi4zLDE2NS4xIDE5Ny4wLDE4Ny44IDE5Ny4wLDIzMy4zIDIzNi4zLDIxMC41IiBmaWxsPSIjMmZjZjhhIi8+PHBvbHlnb24gcG9pbnRzPSIxMTguMiwyMzMuMyAxNTcuNiwyNTYuMCAxMTguMiwyNzguNyA3OC45LDI1Ni4wIiBmaWxsPSIjNzJkZWFmIi8+PHBvbHlnb24gcG9pbnRzPSI3OC45LDI1Ni4wIDExOC4yLDI3OC43IDExOC4yLDMyNC4yIDc4LjksMzAxLjUiIGZpbGw9IiMyMDhkNWUiLz48cG9seWdvbiBwb2ludHM9IjE1Ny42LDI1Ni4wIDExOC4yLDI3OC43IDExOC4yLDMyNC4yIDE1Ny42LDMwMS41IiBmaWxsPSIjMmZjZjhhIi8+PHBvbHlnb24gcG9pbnRzPSIxNTcuNiwxNjUuMSAxOTcuMCwxODcuOCAxNTcuNiwyMTAuNSAxMTguMiwxODcuOCIgZmlsbD0iIzcyZGVhZiIvPjxwb2x5Z29uIHBvaW50cz0iMTE4LjIsMTg3LjggMTU3LjYsMjEwLjUgMTU3LjYsMjU2LjAgMTE4LjIsMjMzLjMiIGZpbGw9IiMyMDhkNWUiLz48cG9seWdvbiBwb2ludHM9IjE5Ny4wLDE4Ny44IDE1Ny42LDIxMC41IDE1Ny42LDI1Ni4wIDE5Ny4wLDIzMy4zIiBmaWxsPSIjMmZjZjhhIi8+Cjwvc3ZnPg==">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<script>// App mode: this page runs as a module inside the app shell (app/index.html loads it in a frame with ?app).
+<script>// The author's preview on the web (2026-12-19): ?key=<the author's word> unlocks Training (with the course) and the Rhythm
+// Devices Module on this browser, as if bought; ?key=0 turns it off. Only the word's SHA-256 is here (salted
+// "ecgstudio:"), so the page's source does not give it away. Inserted by tools/build.py at the top of the scripts that read
+// the purchases (src/app.js, src/clinic.js, src/learn.js, src/training.js); it writes the same browser storage they read.
+(() => {
+  const q = /[?&]key=([^&#]*)/.exec(location.search); if (!q) return;
+  const HASH = '38c9025ad40f031bbaa03dc6141654102ec75e325e8cad7b766772b444d3182b';
+  const sha256 = (str) => {
+    const K = [], H = [], isP = (n) => { for (let f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; }, frac = (x) => ((x - Math.floor(x)) * 4294967296) | 0;
+    for (let n = 2, i = 0; i < 64; n++) if (isP(n)) { if (i < 8) H[i] = frac(Math.pow(n, 1 / 2)); K[i++] = frac(Math.pow(n, 1 / 3)); }
+    const b = Array.from(new TextEncoder().encode(str)), l = b.length * 8; b.push(0x80); while (b.length % 64 !== 56) b.push(0);
+    for (let i = 7; i >= 0; i--) b.push(i > 3 ? 0 : (l >>> (i * 8)) & 255);
+    const r = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let o = 0; o < b.length; o += 64) {
+      const w = []; for (let i = 0; i < 16; i++) w[i] = (b[o + 4 * i] << 24) | (b[o + 4 * i + 1] << 16) | (b[o + 4 * i + 2] << 8) | b[o + 4 * i + 3];
+      for (let i = 16; i < 64; i++) { const s0 = r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+      let [a, bb, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+      }
+      [a, bb, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) | 0; });
+    }
+    return H.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
+  };
+  const KEYS = ['ecgstudio.premiumPreview', 'ecgstudio.owned.training', 'ecgstudio.devicesPreview', 'ecgstudio.owned.devices'];
+  try {
+    const v = decodeURIComponent(q[1]);
+    if (v === '0') KEYS.forEach((k) => localStorage.removeItem(k));
+    else if (sha256('ecgstudio:' + v) === HASH) KEYS.forEach((k) => localStorage.setItem(k, '1'));
+  } catch (e) { /* no storage */ }
+})();
+
+// App mode: this page runs as a module inside the app shell (app/index.html loads it in a frame with ?app).
 // The shell draws the module tabs over the left of this page's header (html.inapp reserves --tabs-w there);
 // this script tells the shell when that header is covered (full-screen views, help and other pages: a page's own
 // header counts only when marked .app-bar), and passes the shell's show/hide and the other modules' requests on.
@@ -65,7 +98,7 @@
   function check() {
     queued = false;
     const el = document.elementFromPoint(4, 25);
-    const on = !!(el && el.closest('header, .app-bar'));
+    const on = !!(el && el.closest('header:not(.mbar), .app-bar'));   // (.mbar: a screen's own bar, no tabs over it)
     if (on !== last) { last = on; api.post('chrome', { on }); }
   }
   function soon() { if (!queued) { queued = true; requestAnimationFrame(check); } }
@@ -221,7 +254,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #app { position: fixed; top: 0; bottom: 0; left: 0; right: 0; max-width: 440px; margin: 0 auto; background: var(--bg); display: flex; flex-direction: column;
   padding: var(--sa-t) 0 0; box-sizing: border-box; overflow: hidden; }
 header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; min-height: 36px; }
-#menuBtn, #homeMenuBtn { font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 999px; background: var(--surface); }
+#menuBtn, #homeMenuBtn, #etMenuBtn { font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 999px; background: var(--surface); }
 .menu { position: absolute; z-index: 25; top: calc(var(--sa-t) + 48px); right: 10px; min-width: 210px; background: var(--raised); border: 1px solid #33434f; border-radius: 10px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
 .menu button, .menu a { all: unset; display: block; padding: 12px 12px; border-radius: 6px; font-size: 15px; cursor: pointer; color: var(--fg); }
 .menu button:active, .menu a:active { background: rgba(255,255,255,0.08); }
@@ -253,7 +286,8 @@ header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; m
 .red { color: var(--accent); }
 #home { z-index: 23; }
 #home .phead { justify-content: space-between; }
-#home .pbody { display: flex; flex-direction: column; gap: 10px; }
+#home .pbody, #etrain .pbody { display: flex; flex-direction: column; gap: 10px; }
+#home .pbody.hub { gap: 14px; }
 .hstats { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; }
 .hstats > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .hstats b { font: 600 20px/1.1 var(--font-data); }
@@ -268,6 +302,7 @@ header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; m
 .hcard.main { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .hcard.main .hs { color: rgba(22,10,13,0.75); }
 .hcard.daily { border-color: #f0b429; }
+.hcard.clinic { border-color: rgba(90,162,255,0.55); }
 /* the course (index.html?learn): its Continue card, as in the course's own list (src/learn.js .l-cont) */
 .hcard.course { display: block; width: 100%; box-sizing: border-box; border: 1px solid rgba(239,91,122,0.55); background: linear-gradient(135deg, rgba(239,91,122,0.16), rgba(240,180,41,0.06)); padding: 14px 16px 16px; border-radius: 14px; }
 .hcard.course .k { font: 600 11.5px/1 var(--font-data); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
@@ -277,12 +312,21 @@ header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; m
 .hcard.course .go svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .hcard.course .w { font: 500 12.5px/1.2 var(--font-data); color: var(--muted); }
 .hcard.course .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); margin-top: 10px; overflow: hidden; }
+.hcard .k { font: 600 11.5px/1 var(--font-data); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.hcard.etcard { cursor: pointer; border: 1px solid rgba(240,180,41,0.5); border-radius: 14px; }
+.hcard.etcard .k { color: #f0b429; }
+.hcard.clinic { border-radius: 14px; }
+.hcard.clinic .k { color: #5aa2ff; }
+.etcard .hrow { display: flex; gap: 8px; align-items: center; align-self: stretch; margin-top: 4px; }
+.etcard .hrow button { padding: 11px 20px; font-size: 15px; border-radius: 10px; }
+.etcard .hrow .go { margin-left: auto; font-size: 24px; line-height: 1; color: var(--muted); }
+.etcard .hfree:empty { display: none; }
 .hcard.course .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 /* premium: locked cards and the unlock page */
 .lock { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: none; align-self: center; }
 body.locked .lock { display: inline-block; }
 body.locked.freeleft #btnTrain .lock { display: none; }   /* (the day's free Train ECGs left: no lock yet) */
-body.locked #btnReviews, body.locked #btnStats, body.locked .hskills button { opacity: 0.6; }
+body.locked #btnReviews, body.locked .hskills button { opacity: 0.6; }
 .hskills button .lock { margin-left: 8px; }
 body.locked .hskills button { justify-content: flex-start; }
 body.locked .hskills button b { margin-right: auto; }
@@ -315,6 +359,14 @@ html.inapp header, html.inapp .app-bar { min-height: 50px; box-sizing: border-bo
 html.inapp #home .phead { justify-content: flex-end; }
 html.inapp #app { max-width: none; }   /* (tablets: the full width, under the tabs; the wider layout comes in app phase 4) */
 html.inapp #home .phead h2, html.inapp .tlogo, html.inapp .menu a[href]:not(.contact), html.inapp .menu hr { display: none; }
+/* the practice screen's own bar (the author, 2026-12-15): the logo (back to Training's home), the name, ⋯; in the app the
+   shell's tabs stay off over it (src/inapp.js: header.mbar) */
+header.mbar, .page .phead.mbar { min-height: 52px; box-sizing: border-box; padding: 0 12px; border-bottom: 1px solid var(--line); }
+html.inapp header.mbar { padding-left: 12px; min-height: 52px; }
+header.mbar .mb-logo, .phead.mbar .mb-logo { all: unset; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-left: -6px; border-radius: 19px; cursor: pointer; flex: none; }
+html.inapp header.mbar .tlogo, html.inapp .phead.mbar .tlogo { display: flex; }
+header.mbar .mb-name, .page .phead.mbar .mb-name { margin: 0; flex: 1; min-width: 0; font: 600 18px/1.1 var(--font-display); letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.mbar #menuBtn, #etMenuBtn { width: 42px; height: 34px; padding: 0; border: 0; }
 /* website: the logo at the left of the headers, where the app shell puts it (the ⋯ menu links back to the simulator) */
 .tlogo { display: inline-flex; flex: none; } .tlogo .logo { width: 26px; height: 26px; }
 #home .phead h2 { display: flex; align-items: center; gap: 9px; }
@@ -497,22 +549,26 @@ body.tabl #kbd { margin-top: 0; padding: 10px 10px calc(var(--sa-b) + 12px); gap
 body.tabl #kbd .row { gap: 6px; }
 body.tabl #kbd button { height: 54px; font-size: 20px; border-radius: 8px; }
 body.tabl #kbd .wide, body.tabl #kbd .fn, body.tabl #kbd .space { font-size: 15px; }
-/* sideways, Training home: a dashboard in two columns (the day's ECG and Train on the left; reviews, statistics and the
-   skills on the right) */
-body.tabl #home .pbody.hbody { max-width: 1040px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; gap: 14px 18px; align-content: start; padding-top: 22px; }
+/* sideways: Training's main menu, its three cards side by side; ECG training, two columns (Train on the left; the
+   day's ECG, reviews and the skills on the right) */
+body.tabl #home .pbody.hub { max-width: 1040px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-content: start; padding-top: 28px; }
+body.tabl #home .hub > .hcard { min-height: 210px; justify-content: flex-start; }
+body.tabl #home .hub > .hcard.course { display: flex; flex-direction: column; }
+body.tabl #home .hub .hcard.course .bar { margin-top: auto; }
+body.tabl #home .hub .etcard .hrow { margin-top: auto; }
+body.tabl #etrain .pbody.hbody { max-width: 1040px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; gap: 14px 18px; align-content: start; padding-top: 22px; }
 body.tabl .hbody > .hstats { grid-column: 1 / -1; grid-template-columns: 1fr 1fr 2fr; gap: 14px; }
 body.tabl .hstats > div { padding: 14px 16px; border-radius: 12px; }
 body.tabl .hstats b { font-size: 26px; }
 body.tabl .hstats .hlevel b { font-size: 18px; }
 body.tabl .hstats span { font-size: 12.5px; }
-body.tabl .hbody > #btnDaily { grid-column: 1; grid-row: 2; }
-body.tabl .hbody > #btnTrain { grid-column: 1; grid-row: 3 / span 3; justify-content: flex-end; min-height: 200px; padding: 22px; }
-body.tabl .hbody > #btnTrain .ht { font-size: 30px; }
-body.tabl .hbody > #btnTrain .hs { font-size: 15px; max-width: 34ch; }
-body.tabl .hbody > #btnReviews { grid-column: 2; grid-row: 2; }
-body.tabl .hbody > #btnStats { grid-column: 2; grid-row: 3; }
-body.tabl .hbody > h3 { grid-column: 2; grid-row: 4; margin: 6px 0 0; }
-body.tabl .hbody > #hSkills { grid-column: 2; grid-row: 5; }
+body.tabl #etrain .hbody > #btnTrain { grid-column: 1; grid-row: 2 / span 4; justify-content: flex-end; min-height: 200px; padding: 22px; }
+body.tabl #etrain .hbody > #btnTrain .ht { font-size: 30px; }
+body.tabl #etrain .hbody > #btnTrain .hs { font-size: 15px; max-width: 34ch; }
+body.tabl #etrain .hbody > #btnDaily { grid-column: 2; grid-row: 2; }
+body.tabl #etrain .hbody > #btnReviews { grid-column: 2; grid-row: 3; }
+body.tabl #etrain .hbody > h3 { grid-column: 2; grid-row: 4; margin: 6px 0 0; }
+body.tabl #etrain .hbody > #hSkills { grid-column: 2; grid-row: 5; }
 body.tabl .hcard { padding: 18px 20px; }
 body.tabl .hcard .ht { font-size: 20px; }
 body.tabl .hcard .hs { font-size: 14px; }
@@ -546,10 +602,10 @@ body.fsforced #fsClose { display: none; }
 </head>
 <body>
 <div id="app">
-  <header>
-    <span class="tlogo"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <header class="mbar">
+    <button type="button" class="tlogo mb-logo" id="hdrLogo" aria-label="Training home"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="236.3,437.8 275.7,460.5 275.7,506.0 236.3,483.3" fill="#a66f81"/><polygon points="315.0,437.8 275.7,460.5 275.7,506.0 315.0,483.3" fill="#f4a3bd"/><polygon points="354.4,369.6 315.0,392.4 315.0,437.8 354.4,415.1" fill="#f4a3bd"/><polygon points="393.8,301.5 354.4,324.2 354.4,369.6 393.8,346.9" fill="#f4a3bd"/><polygon points="433.1,233.3 393.8,256.0 393.8,301.5 433.1,278.7" fill="#f4a3bd"/><polygon points="472.5,165.1 433.1,187.8 433.1,233.3 472.5,210.5" fill="#f4a3bd"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#a66f81"/><polygon points="315.0,392.4 275.7,415.1 275.7,460.5 315.0,437.8" fill="#f4a3bd"/><polygon points="354.4,324.2 315.0,346.9 315.0,392.4 354.4,369.6" fill="#f4a3bd"/><polygon points="393.8,256.0 354.4,278.7 354.4,324.2 393.8,301.5" fill="#f4a3bd"/><polygon points="433.1,187.8 393.8,210.5 393.8,256.0 433.1,233.3" fill="#f4a3bd"/><polygon points="472.5,119.6 433.1,142.4 433.1,187.8 472.5,165.1" fill="#f4a3bd"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#f4a3bd"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#f4a3bd"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#f4a3bd"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#f4a3bd"/><polygon points="433.1,142.4 393.8,165.1 393.8,210.5 433.1,187.8" fill="#f4a3bd"/><polygon points="433.1,51.5 472.5,74.2 433.1,96.9 393.8,74.2" fill="#f8c0d2"/><polygon points="472.5,74.2 433.1,96.9 433.1,142.4 472.5,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#2049ad"/><polygon points="275.7,369.6 236.3,392.4 236.3,437.8 275.7,415.1" fill="#f4a3bd"/><polygon points="315.0,301.5 275.7,324.2 275.7,369.6 315.0,346.9" fill="#f4a3bd"/><polygon points="354.4,233.3 315.0,256.0 315.0,301.5 354.4,278.7" fill="#f4a3bd"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#f4a3bd"/><polygon points="433.1,96.9 393.8,119.6 393.8,165.1 433.1,142.4" fill="#f4a3bd"/><polygon points="354.4,6.0 393.8,28.7 354.4,51.5 315.0,28.7" fill="#f8c0d2"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#2049ad"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#a5c0ff"/><polygon points="275.7,96.9 315.0,119.6 275.7,142.4 236.3,119.6" fill="#729aff"/><polygon points="236.3,119.6 275.7,142.4 275.7,187.8 236.3,165.1" fill="#2049ad"/><polygon points="393.8,119.6 354.4,142.4 354.4,187.8 393.8,165.1" fill="#f4a3bd"/><polygon points="315.0,28.7 354.4,51.5 315.0,74.2 275.7,51.5" fill="#f8c0d2"/><polygon points="275.7,51.5 315.0,74.2 315.0,119.6 275.7,96.9" fill="#a66f81"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="433.1,51.5 393.8,74.2 393.8,119.6 433.1,96.9" fill="#f4a3bd"/><polygon points="236.3,392.4 275.7,415.1 236.3,437.8 197.0,415.1" fill="#729aff"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#2049ad"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#2f6bff"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#536ead"/><polygon points="236.3,346.9 197.0,369.6 197.0,415.1 236.3,392.4" fill="#7aa2ff"/><polygon points="275.7,324.2 315.0,346.9 275.7,369.6 236.3,346.9" fill="#729aff"/><polygon points="236.3,346.9 275.7,369.6 275.7,415.1 236.3,392.4" fill="#2049ad"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#2f6bff"/><polygon points="275.7,278.7 236.3,301.5 236.3,346.9 275.7,324.2" fill="#7aa2ff"/><polygon points="315.0,256.0 354.4,278.7 315.0,301.5 275.7,278.7" fill="#729aff"/><polygon points="275.7,278.7 315.0,301.5 315.0,346.9 275.7,324.2" fill="#2049ad"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#2f6bff"/><polygon points="275.7,187.8 315.0,210.5 275.7,233.3 236.3,210.5" fill="#a5c0ff"/><polygon points="315.0,210.5 275.7,233.3 275.7,278.7 315.0,256.0" fill="#7aa2ff"/><polygon points="315.0,210.5 354.4,233.3 354.4,278.7 315.0,256.0" fill="#2049ad"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#2f6bff"/><polygon points="315.0,119.6 354.4,142.4 315.0,165.1 275.7,142.4" fill="#729aff"/><polygon points="275.7,142.4 315.0,165.1 315.0,210.5 275.7,187.8" fill="#2049ad"/><polygon points="354.4,51.5 393.8,74.2 354.4,96.9 315.0,74.2" fill="#f8c0d2"/><polygon points="315.0,74.2 354.4,96.9 354.4,142.4 315.0,119.6" fill="#a66f81"/><polygon points="393.8,74.2 354.4,96.9 354.4,142.4 393.8,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#536ead"/><polygon points="197.0,369.6 157.6,392.4 157.6,437.8 197.0,415.1" fill="#7aa2ff"/><polygon points="236.3,301.5 197.0,324.2 197.0,369.6 236.3,346.9" fill="#7aa2ff"/><polygon points="275.7,233.3 236.3,256.0 236.3,301.5 275.7,278.7" fill="#7aa2ff"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#8bcfd8"/><polygon points="354.4,142.4 393.8,165.1 354.4,187.8 315.0,165.1" fill="#729aff"/><polygon points="315.0,165.1 354.4,187.8 354.4,233.3 315.0,210.5" fill="#2049ad"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#2f6bff"/><polygon points="39.5,324.2 78.9,346.9 78.9,392.4 39.5,369.6" fill="#3a7e86"/><polygon points="197.0,324.2 157.6,346.9 157.6,392.4 197.0,369.6" fill="#55b9c5"/><polygon points="236.3,256.0 197.0,278.7 197.0,324.2 236.3,301.5" fill="#55b9c5"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#8bcfd8"/><polygon points="275.7,187.8 236.3,210.5 236.3,256.0 275.7,233.3" fill="#55b9c5"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#3a7e86"/><polygon points="157.6,346.9 118.2,369.6 118.2,415.1 157.6,392.4" fill="#55b9c5"/><polygon points="39.5,278.7 78.9,301.5 78.9,346.9 39.5,324.2" fill="#208d5e"/><polygon points="197.0,278.7 157.6,301.5 157.6,346.9 197.0,324.2" fill="#2fcf8a"/><polygon points="236.3,210.5 197.0,233.3 197.0,278.7 236.3,256.0" fill="#2fcf8a"/><polygon points="157.6,119.6 197.0,142.4 157.6,165.1 118.2,142.4" fill="#72deaf"/><polygon points="78.9,301.5 118.2,324.2 118.2,369.6 78.9,346.9" fill="#208d5e"/><polygon points="157.6,301.5 118.2,324.2 118.2,369.6 157.6,346.9" fill="#2fcf8a"/><polygon points="78.9,210.5 118.2,233.3 78.9,256.0 39.5,233.3" fill="#72deaf"/><polygon points="39.5,233.3 78.9,256.0 78.9,301.5 39.5,278.7" fill="#208d5e"/><polygon points="197.0,233.3 157.6,256.0 157.6,301.5 197.0,278.7" fill="#2fcf8a"/><polygon points="118.2,142.4 157.6,165.1 118.2,187.8 78.9,165.1" fill="#72deaf"/><polygon points="78.9,165.1 118.2,187.8 118.2,233.3 78.9,210.5" fill="#208d5e"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#72deaf"/><polygon points="236.3,165.1 197.0,187.8 197.0,233.3 236.3,210.5" fill="#2fcf8a"/><polygon points="118.2,233.3 157.6,256.0 118.2,278.7 78.9,256.0" fill="#72deaf"/><polygon points="78.9,256.0 118.2,278.7 118.2,324.2 78.9,301.5" fill="#208d5e"/><polygon points="157.6,256.0 118.2,278.7 118.2,324.2 157.6,301.5" fill="#2fcf8a"/><polygon points="157.6,165.1 197.0,187.8 157.6,210.5 118.2,187.8" fill="#72deaf"/><polygon points="118.2,187.8 157.6,210.5 157.6,256.0 118.2,233.3" fill="#208d5e"/><polygon points="197.0,187.8 157.6,210.5 157.6,256.0 197.0,233.3" fill="#2fcf8a"/>
-</svg></span><span class="hspace"></span>
+</svg></button><h1 class="mb-name">ECG training</h1>
     <button type="button" id="menuBtn" aria-label="Menu" aria-expanded="false">⋯</button>
   </header>
   <div class="menu" id="menu" hidden>
@@ -595,21 +651,37 @@ body.fsforced #fsClose { display: none; }
   </div>
   </div>
 
+  <!-- Training's main menu (the author, 2026-12-16): one card per module: the course, ECG training, the Device clinic -->
   <div class="page" id="home">
     <div class="phead app-bar"><h2><span class="tlogo"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="236.3,437.8 275.7,460.5 275.7,506.0 236.3,483.3" fill="#a66f81"/><polygon points="315.0,437.8 275.7,460.5 275.7,506.0 315.0,483.3" fill="#f4a3bd"/><polygon points="354.4,369.6 315.0,392.4 315.0,437.8 354.4,415.1" fill="#f4a3bd"/><polygon points="393.8,301.5 354.4,324.2 354.4,369.6 393.8,346.9" fill="#f4a3bd"/><polygon points="433.1,233.3 393.8,256.0 393.8,301.5 433.1,278.7" fill="#f4a3bd"/><polygon points="472.5,165.1 433.1,187.8 433.1,233.3 472.5,210.5" fill="#f4a3bd"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#a66f81"/><polygon points="315.0,392.4 275.7,415.1 275.7,460.5 315.0,437.8" fill="#f4a3bd"/><polygon points="354.4,324.2 315.0,346.9 315.0,392.4 354.4,369.6" fill="#f4a3bd"/><polygon points="393.8,256.0 354.4,278.7 354.4,324.2 393.8,301.5" fill="#f4a3bd"/><polygon points="433.1,187.8 393.8,210.5 393.8,256.0 433.1,233.3" fill="#f4a3bd"/><polygon points="472.5,119.6 433.1,142.4 433.1,187.8 472.5,165.1" fill="#f4a3bd"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#f4a3bd"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#f4a3bd"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#f4a3bd"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#f4a3bd"/><polygon points="433.1,142.4 393.8,165.1 393.8,210.5 433.1,187.8" fill="#f4a3bd"/><polygon points="433.1,51.5 472.5,74.2 433.1,96.9 393.8,74.2" fill="#f8c0d2"/><polygon points="472.5,74.2 433.1,96.9 433.1,142.4 472.5,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#2049ad"/><polygon points="275.7,369.6 236.3,392.4 236.3,437.8 275.7,415.1" fill="#f4a3bd"/><polygon points="315.0,301.5 275.7,324.2 275.7,369.6 315.0,346.9" fill="#f4a3bd"/><polygon points="354.4,233.3 315.0,256.0 315.0,301.5 354.4,278.7" fill="#f4a3bd"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#f4a3bd"/><polygon points="433.1,96.9 393.8,119.6 393.8,165.1 433.1,142.4" fill="#f4a3bd"/><polygon points="354.4,6.0 393.8,28.7 354.4,51.5 315.0,28.7" fill="#f8c0d2"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#2049ad"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#a5c0ff"/><polygon points="275.7,96.9 315.0,119.6 275.7,142.4 236.3,119.6" fill="#729aff"/><polygon points="236.3,119.6 275.7,142.4 275.7,187.8 236.3,165.1" fill="#2049ad"/><polygon points="393.8,119.6 354.4,142.4 354.4,187.8 393.8,165.1" fill="#f4a3bd"/><polygon points="315.0,28.7 354.4,51.5 315.0,74.2 275.7,51.5" fill="#f8c0d2"/><polygon points="275.7,51.5 315.0,74.2 315.0,119.6 275.7,96.9" fill="#a66f81"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="433.1,51.5 393.8,74.2 393.8,119.6 433.1,96.9" fill="#f4a3bd"/><polygon points="236.3,392.4 275.7,415.1 236.3,437.8 197.0,415.1" fill="#729aff"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#2049ad"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#2f6bff"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#536ead"/><polygon points="236.3,346.9 197.0,369.6 197.0,415.1 236.3,392.4" fill="#7aa2ff"/><polygon points="275.7,324.2 315.0,346.9 275.7,369.6 236.3,346.9" fill="#729aff"/><polygon points="236.3,346.9 275.7,369.6 275.7,415.1 236.3,392.4" fill="#2049ad"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#2f6bff"/><polygon points="275.7,278.7 236.3,301.5 236.3,346.9 275.7,324.2" fill="#7aa2ff"/><polygon points="315.0,256.0 354.4,278.7 315.0,301.5 275.7,278.7" fill="#729aff"/><polygon points="275.7,278.7 315.0,301.5 315.0,346.9 275.7,324.2" fill="#2049ad"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#2f6bff"/><polygon points="275.7,187.8 315.0,210.5 275.7,233.3 236.3,210.5" fill="#a5c0ff"/><polygon points="315.0,210.5 275.7,233.3 275.7,278.7 315.0,256.0" fill="#7aa2ff"/><polygon points="315.0,210.5 354.4,233.3 354.4,278.7 315.0,256.0" fill="#2049ad"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#2f6bff"/><polygon points="315.0,119.6 354.4,142.4 315.0,165.1 275.7,142.4" fill="#729aff"/><polygon points="275.7,142.4 315.0,165.1 315.0,210.5 275.7,187.8" fill="#2049ad"/><polygon points="354.4,51.5 393.8,74.2 354.4,96.9 315.0,74.2" fill="#f8c0d2"/><polygon points="315.0,74.2 354.4,96.9 354.4,142.4 315.0,119.6" fill="#a66f81"/><polygon points="393.8,74.2 354.4,96.9 354.4,142.4 393.8,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#536ead"/><polygon points="197.0,369.6 157.6,392.4 157.6,437.8 197.0,415.1" fill="#7aa2ff"/><polygon points="236.3,301.5 197.0,324.2 197.0,369.6 236.3,346.9" fill="#7aa2ff"/><polygon points="275.7,233.3 236.3,256.0 236.3,301.5 275.7,278.7" fill="#7aa2ff"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#8bcfd8"/><polygon points="354.4,142.4 393.8,165.1 354.4,187.8 315.0,165.1" fill="#729aff"/><polygon points="315.0,165.1 354.4,187.8 354.4,233.3 315.0,210.5" fill="#2049ad"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#2f6bff"/><polygon points="39.5,324.2 78.9,346.9 78.9,392.4 39.5,369.6" fill="#3a7e86"/><polygon points="197.0,324.2 157.6,346.9 157.6,392.4 197.0,369.6" fill="#55b9c5"/><polygon points="236.3,256.0 197.0,278.7 197.0,324.2 236.3,301.5" fill="#55b9c5"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#8bcfd8"/><polygon points="275.7,187.8 236.3,210.5 236.3,256.0 275.7,233.3" fill="#55b9c5"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#3a7e86"/><polygon points="157.6,346.9 118.2,369.6 118.2,415.1 157.6,392.4" fill="#55b9c5"/><polygon points="39.5,278.7 78.9,301.5 78.9,346.9 39.5,324.2" fill="#208d5e"/><polygon points="197.0,278.7 157.6,301.5 157.6,346.9 197.0,324.2" fill="#2fcf8a"/><polygon points="236.3,210.5 197.0,233.3 197.0,278.7 236.3,256.0" fill="#2fcf8a"/><polygon points="157.6,119.6 197.0,142.4 157.6,165.1 118.2,142.4" fill="#72deaf"/><polygon points="78.9,301.5 118.2,324.2 118.2,369.6 78.9,346.9" fill="#208d5e"/><polygon points="157.6,301.5 118.2,324.2 118.2,369.6 157.6,346.9" fill="#2fcf8a"/><polygon points="78.9,210.5 118.2,233.3 78.9,256.0 39.5,233.3" fill="#72deaf"/><polygon points="39.5,233.3 78.9,256.0 78.9,301.5 39.5,278.7" fill="#208d5e"/><polygon points="197.0,233.3 157.6,256.0 157.6,301.5 197.0,278.7" fill="#2fcf8a"/><polygon points="118.2,142.4 157.6,165.1 118.2,187.8 78.9,165.1" fill="#72deaf"/><polygon points="78.9,165.1 118.2,187.8 118.2,233.3 78.9,210.5" fill="#208d5e"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#72deaf"/><polygon points="236.3,165.1 197.0,187.8 197.0,233.3 236.3,210.5" fill="#2fcf8a"/><polygon points="118.2,233.3 157.6,256.0 118.2,278.7 78.9,256.0" fill="#72deaf"/><polygon points="78.9,256.0 118.2,278.7 118.2,324.2 78.9,301.5" fill="#208d5e"/><polygon points="157.6,256.0 118.2,278.7 118.2,324.2 157.6,301.5" fill="#2fcf8a"/><polygon points="157.6,165.1 197.0,187.8 157.6,210.5 118.2,187.8" fill="#72deaf"/><polygon points="118.2,187.8 157.6,210.5 157.6,256.0 118.2,233.3" fill="#208d5e"/><polygon points="197.0,187.8 157.6,210.5 157.6,256.0 197.0,233.3" fill="#2fcf8a"/>
 </svg></span><span>ECG <span class="red">Studio</span> Training</span></h2><button type="button" id="homeMenuBtn" aria-label="Menu" aria-expanded="false">⋯</button></div>
+    <div class="pbody hbody hub">
+      <button type="button" class="hcard course" id="btnCourse"></button>
+      <div class="hcard etcard" id="btnETrain" role="button" tabindex="0">
+        <span class="k">ECG training</span>
+        <span class="ht">Read ECGs, get rated <svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+        <span class="hs" id="hETLine"></span>
+        <span class="hrow"><button type="button" class="primary" id="hubTrain">Train</button><button type="button" id="hubDaily">Daily ECG</button><b class="go">›</b></span>
+        <span class="hs hfree" id="hETFree"></span>
+      </div>
+      <button type="button" class="hcard clinic" id="btnClinic" hidden><span class="k">Device clinic</span><span class="ht">See pacemaker patients</span><span class="hs" id="hClinicLine">Rating – · 0 patients seen</span></button>
+    </div>
+  </div>
+  <!-- ECG training: the rating, Train, the daily ECG, reviews and the skills (Statistics: in ⋯) -->
+  <div class="page" id="etrain" hidden>
+    <div class="phead mbar"><button type="button" class="tlogo mb-logo" id="etLogo" aria-label="Training home"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="236.3,437.8 275.7,460.5 275.7,506.0 236.3,483.3" fill="#a66f81"/><polygon points="315.0,437.8 275.7,460.5 275.7,506.0 315.0,483.3" fill="#f4a3bd"/><polygon points="354.4,369.6 315.0,392.4 315.0,437.8 354.4,415.1" fill="#f4a3bd"/><polygon points="393.8,301.5 354.4,324.2 354.4,369.6 393.8,346.9" fill="#f4a3bd"/><polygon points="433.1,233.3 393.8,256.0 393.8,301.5 433.1,278.7" fill="#f4a3bd"/><polygon points="472.5,165.1 433.1,187.8 433.1,233.3 472.5,210.5" fill="#f4a3bd"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#a66f81"/><polygon points="315.0,392.4 275.7,415.1 275.7,460.5 315.0,437.8" fill="#f4a3bd"/><polygon points="354.4,324.2 315.0,346.9 315.0,392.4 354.4,369.6" fill="#f4a3bd"/><polygon points="393.8,256.0 354.4,278.7 354.4,324.2 393.8,301.5" fill="#f4a3bd"/><polygon points="433.1,187.8 393.8,210.5 393.8,256.0 433.1,233.3" fill="#f4a3bd"/><polygon points="472.5,119.6 433.1,142.4 433.1,187.8 472.5,165.1" fill="#f4a3bd"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#f4a3bd"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#f4a3bd"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#f4a3bd"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#f4a3bd"/><polygon points="433.1,142.4 393.8,165.1 393.8,210.5 433.1,187.8" fill="#f4a3bd"/><polygon points="433.1,51.5 472.5,74.2 433.1,96.9 393.8,74.2" fill="#f8c0d2"/><polygon points="472.5,74.2 433.1,96.9 433.1,142.4 472.5,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#2049ad"/><polygon points="275.7,369.6 236.3,392.4 236.3,437.8 275.7,415.1" fill="#f4a3bd"/><polygon points="315.0,301.5 275.7,324.2 275.7,369.6 315.0,346.9" fill="#f4a3bd"/><polygon points="354.4,233.3 315.0,256.0 315.0,301.5 354.4,278.7" fill="#f4a3bd"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#f4a3bd"/><polygon points="433.1,96.9 393.8,119.6 393.8,165.1 433.1,142.4" fill="#f4a3bd"/><polygon points="354.4,6.0 393.8,28.7 354.4,51.5 315.0,28.7" fill="#f8c0d2"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#2049ad"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#a5c0ff"/><polygon points="275.7,96.9 315.0,119.6 275.7,142.4 236.3,119.6" fill="#729aff"/><polygon points="236.3,119.6 275.7,142.4 275.7,187.8 236.3,165.1" fill="#2049ad"/><polygon points="393.8,119.6 354.4,142.4 354.4,187.8 393.8,165.1" fill="#f4a3bd"/><polygon points="315.0,28.7 354.4,51.5 315.0,74.2 275.7,51.5" fill="#f8c0d2"/><polygon points="275.7,51.5 315.0,74.2 315.0,119.6 275.7,96.9" fill="#a66f81"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="433.1,51.5 393.8,74.2 393.8,119.6 433.1,96.9" fill="#f4a3bd"/><polygon points="236.3,392.4 275.7,415.1 236.3,437.8 197.0,415.1" fill="#729aff"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#2049ad"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#2f6bff"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#536ead"/><polygon points="236.3,346.9 197.0,369.6 197.0,415.1 236.3,392.4" fill="#7aa2ff"/><polygon points="275.7,324.2 315.0,346.9 275.7,369.6 236.3,346.9" fill="#729aff"/><polygon points="236.3,346.9 275.7,369.6 275.7,415.1 236.3,392.4" fill="#2049ad"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#2f6bff"/><polygon points="275.7,278.7 236.3,301.5 236.3,346.9 275.7,324.2" fill="#7aa2ff"/><polygon points="315.0,256.0 354.4,278.7 315.0,301.5 275.7,278.7" fill="#729aff"/><polygon points="275.7,278.7 315.0,301.5 315.0,346.9 275.7,324.2" fill="#2049ad"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#2f6bff"/><polygon points="275.7,187.8 315.0,210.5 275.7,233.3 236.3,210.5" fill="#a5c0ff"/><polygon points="315.0,210.5 275.7,233.3 275.7,278.7 315.0,256.0" fill="#7aa2ff"/><polygon points="315.0,210.5 354.4,233.3 354.4,278.7 315.0,256.0" fill="#2049ad"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#2f6bff"/><polygon points="315.0,119.6 354.4,142.4 315.0,165.1 275.7,142.4" fill="#729aff"/><polygon points="275.7,142.4 315.0,165.1 315.0,210.5 275.7,187.8" fill="#2049ad"/><polygon points="354.4,51.5 393.8,74.2 354.4,96.9 315.0,74.2" fill="#f8c0d2"/><polygon points="315.0,74.2 354.4,96.9 354.4,142.4 315.0,119.6" fill="#a66f81"/><polygon points="393.8,74.2 354.4,96.9 354.4,142.4 393.8,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#536ead"/><polygon points="197.0,369.6 157.6,392.4 157.6,437.8 197.0,415.1" fill="#7aa2ff"/><polygon points="236.3,301.5 197.0,324.2 197.0,369.6 236.3,346.9" fill="#7aa2ff"/><polygon points="275.7,233.3 236.3,256.0 236.3,301.5 275.7,278.7" fill="#7aa2ff"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#8bcfd8"/><polygon points="354.4,142.4 393.8,165.1 354.4,187.8 315.0,165.1" fill="#729aff"/><polygon points="315.0,165.1 354.4,187.8 354.4,233.3 315.0,210.5" fill="#2049ad"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#2f6bff"/><polygon points="39.5,324.2 78.9,346.9 78.9,392.4 39.5,369.6" fill="#3a7e86"/><polygon points="197.0,324.2 157.6,346.9 157.6,392.4 197.0,369.6" fill="#55b9c5"/><polygon points="236.3,256.0 197.0,278.7 197.0,324.2 236.3,301.5" fill="#55b9c5"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#8bcfd8"/><polygon points="275.7,187.8 236.3,210.5 236.3,256.0 275.7,233.3" fill="#55b9c5"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#3a7e86"/><polygon points="157.6,346.9 118.2,369.6 118.2,415.1 157.6,392.4" fill="#55b9c5"/><polygon points="39.5,278.7 78.9,301.5 78.9,346.9 39.5,324.2" fill="#208d5e"/><polygon points="197.0,278.7 157.6,301.5 157.6,346.9 197.0,324.2" fill="#2fcf8a"/><polygon points="236.3,210.5 197.0,233.3 197.0,278.7 236.3,256.0" fill="#2fcf8a"/><polygon points="157.6,119.6 197.0,142.4 157.6,165.1 118.2,142.4" fill="#72deaf"/><polygon points="78.9,301.5 118.2,324.2 118.2,369.6 78.9,346.9" fill="#208d5e"/><polygon points="157.6,301.5 118.2,324.2 118.2,369.6 157.6,346.9" fill="#2fcf8a"/><polygon points="78.9,210.5 118.2,233.3 78.9,256.0 39.5,233.3" fill="#72deaf"/><polygon points="39.5,233.3 78.9,256.0 78.9,301.5 39.5,278.7" fill="#208d5e"/><polygon points="197.0,233.3 157.6,256.0 157.6,301.5 197.0,278.7" fill="#2fcf8a"/><polygon points="118.2,142.4 157.6,165.1 118.2,187.8 78.9,165.1" fill="#72deaf"/><polygon points="78.9,165.1 118.2,187.8 118.2,233.3 78.9,210.5" fill="#208d5e"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#72deaf"/><polygon points="236.3,165.1 197.0,187.8 197.0,233.3 236.3,210.5" fill="#2fcf8a"/><polygon points="118.2,233.3 157.6,256.0 118.2,278.7 78.9,256.0" fill="#72deaf"/><polygon points="78.9,256.0 118.2,278.7 118.2,324.2 78.9,301.5" fill="#208d5e"/><polygon points="157.6,256.0 118.2,278.7 118.2,324.2 157.6,301.5" fill="#2fcf8a"/><polygon points="157.6,165.1 197.0,187.8 157.6,210.5 118.2,187.8" fill="#72deaf"/><polygon points="118.2,187.8 157.6,210.5 157.6,256.0 118.2,233.3" fill="#208d5e"/><polygon points="197.0,187.8 157.6,210.5 157.6,256.0 197.0,233.3" fill="#2fcf8a"/>
+</svg></button><h2 class="mb-name">ECG training</h2><button type="button" id="etMenuBtn" aria-label="Menu" aria-expanded="false">⋯</button></div>
     <div class="pbody hbody">
       <div class="hstats">
         <div><b id="hRating">1500</b><span id="hRatingLabel">Rating</span></div>
         <div><b id="hStreak">0</b><span>Day streak</span></div>
         <div class="hlevel"><b id="hTitle">Medical student</b><span id="hTitleNext"></span></div>
       </div>
-      <button type="button" class="hcard course" id="btnCourse"></button>
-      <button type="button" class="hcard daily" id="btnDaily"><span class="ht">Daily ECG <small id="hDailyDate"></small></span><span class="hs" id="hDailyState"></span></button>
       <button type="button" class="hcard main" id="btnTrain"><span class="ht">Train <svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs" id="hTrainSub">ECGs chosen for your level, mixed skills</span></button>
+      <button type="button" class="hcard daily" id="btnDaily"><span class="ht">Daily ECG <small id="hDailyDate"></small></span><span class="hs" id="hDailyState"></span></button>
       <button type="button" class="hcard" id="btnReviews"><span class="ht">Reviews <small id="hReviews"></small><svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs">ECGs you missed</span></button>
-      <button type="button" class="hcard" id="btnStats"><span class="ht">Statistics <svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="hs" id="hStatsSub">Your ratings, statistics, and review recent ECGs</span></button>
       <h3>Practice by skill</h3>
       <div class="hskills" id="hSkills"></div>
     </div>
@@ -792,6 +864,18 @@ body.fsforced #fsClose { display: none; }
   // Tissue labels (from tools/build_anatomy.py)
   // ---------------------------------------------------------------------------
   const LAB = { LV: 1, RV: 2, LA: 3, RA: 4, AO: 5, PA: 6, MV: 7, TV: 8, AOV: 9, PUV: 10, VEIN: 11 };
+  // VT exit sites (claude/pacemaker round 59; tools/vtsites.js measures them on the app's heart): an endocardial cell at height
+  // z (apex 0, base 1) and angle phi around the ventricle (0 septum, + anterior, − inferior, ±π lateral). Measured:
+  //   infbasal  RBBB-like, axis about −90°, positive precordial concordance     lateral  RBBB-like, about −125°, negative V4–V6
+  //   antlat    RBBB-like, about +150° (I negative)                              apical   RBBB-like, about −105°, negative V3–V6
+  //   septal    LBBB-like, about −35°, transition V5                             lvot     LBBB-like, about +80°, transition V3
+  //   rvot      LBBB-like, about +95°, transition V4                             rvapex   LBBB-like, about −70°, transition V5
+  const VT_EXITS = {
+    infbasal: { name: 'Inferior-basal LV', lab: 1, z: 0.8, phi: -2 }, lateral: { name: 'Lateral LV', lab: 1, z: 0.5, phi: -3 },
+    antlat: { name: 'Anterolateral LV', lab: 1, z: 0.5, phi: 2 }, apical: { name: 'LV apex', lab: 1, z: 0.2, phi: 2 },
+    septal: { name: 'LV septum', lab: 1, z: 0.5, phi: 0 }, lvot: { name: 'Anterior-basal septum (LV outflow)', lab: 1, z: 0.8, phi: 1 },
+    rvot: { name: 'RV outflow (RVOT)', lab: 2, z: 0.95, phi: 2 }, rvapex: { name: 'RV apex', lab: 2, z: 0.3, phi: -2 },
+  };
 
   // Cell kinds. Voxel cells are myocardium; the rest are "overlay" nodes of the
   // specialised conduction system, which is electrically insulated from the
@@ -877,6 +961,7 @@ body.fsforced #fsClose { display: none; }
     pmjAntero: 2,          // Purkinje -> muscle junction delay (ms)
     pmjRetro: 20,          // muscle -> Purkinje (retrograde) junction delay (ms)
     pmjRetroRV: 35,        // retrograde PMJ delay in the RV (thin wall, sparse junctions)
+    hfPmjRetroExtra: 40,   // heart failure (Sim.setHeartFailure): this much longer muscle -> LV Purkinje entry (20 + 40 = 60 ms)
 
     // Action potential durations (ms) at long diastolic interval
     apdVent: 295,          // modulated by transmural / apicobasal gradients below
@@ -914,12 +999,39 @@ body.fsforced #fsClose { display: none; }
     // refractoriness that varies from cell to cell (×(1 ± fibHet)), so AF wavefronts break into wavelets
     // instead of sweeping the atria as one; in sinus rhythm the P wave is broader.
     fibCv: 1, fibHet: 0.45,
-    afAvnTopJitter: 150, afRrScale: 0.8, afRrGain: 0.06, afLongShort: 0.55, afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2,   // AF ventricular response: mean rate, ±fraction of RR
+    afAvnTopJitter: 150, afRrScale: 0.8, afRrGain: 0.15, afLongShort: 0.55, afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2.5, afRrAvg: 0.15, afSMin: 0.05, afJitterExp: 1.5,   // AF ventricular response: mean rate, ±fraction of RR
     afQtGap: -100, afQtJitter: 80, afJoinToQrs: 40,   // AF: the next conducted QRS no earlier than the last beat's T end (qtEnd) plus afQtGap and a random 0–afQtJitter (on the T's last tail at most, as in fast AF); the lower AV node to QRS onset (ms)
     flutterRingSlow: 1.1, flutterIsthmusSlow: 2.8, flutterGateTol: 0.03, flutterRadius: 25, flutterBachmannSlow: 40,
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
     vtCl: 330,
+    // scar-related VT (claude/pacemaker round 59): once an occlusion's infarct has healed (ischaemia time above scarVtH hours),
+    // a ventricular extrastimulus on the T wave starts a reentrant VT that exits at the scar's border (a living cell next to
+    // the scar, chosen at random: one infarct can give several VTs), at a cycle length of scarVtClMin–Max ms
+    scarVtH: 48, scarVtClMin: 300, scarVtClMax: 400,
+    // reentrant VT (ICD module, the author 2026-12-18: ATP must work on a real circuit). The circuit is abstract (its loop is
+    // not drawn in the voxels): it exits at one ventricular cell every cycle length (CL). A wave from outside (a paced or a
+    // conducted beat) that reaches that cell, timed from the circuit's last wave:
+    //   from erpO × CL on: it enters the excitable gap and resets the circuit (entrainment: the next exit one CL later);
+    //   in the window just before (erpO − win to erpO): a paced wave ends the VT with the episode's chance pEnd (it collides
+    //     with the circuit's wave and blocks in the slow zone); otherwise it resets it, or with a fast train speeds it up
+    //     (chance vtcAccBase + vtcAccSlope × how far the train's interval is under vtcAccFrac × CL; × vtcAccMul; below
+    //     vtcVfCl, VF). A conducted (not paced) wave only resets it;
+    //   earlier: the entrance is still refractory, nothing happens.
+    // Each episode draws its own erpO (vtcErpOMin–Max, lower for fast VTs: vtcFastShift at 240/min), win and pEnd, so the
+    // same therapy works on one VT and fails on another; a case can set them (opts.erpO, win, pEnd). Targets (ICD trials):
+    // one burst sequence ends about 3 in 4 slow VTs and 2 in 3 fast ones, a ramp fewer, acceleration a few per cent
+    vtcErpOMin: 0.82, vtcErpOMax: 0.96, vtcFastShift: 0.02, vtcWinMin: 0.08, vtcWinMax: 0.16, vtcPEndMin: 0.2, vtcPEndMax: 0.5,
+    vtcAccBase: 0.004, vtcAccSlope: 1.0, vtcAccFrac: 0.72, vtcAccMul: 0.8, vtcVfCl: 230,
+    vtcJitter: 0.02,   // (the window moves beat to beat by ±2% of the cycle)
+    // shocks with an energy (ICD): success follows a logistic curve on energy − the patient's defibrillation threshold (J,
+    // drawn once per patient between dftMin and dftMax unless set: sim.dftJ), width shockWidth J; VT is cardioverted at a
+    // third of it. First shocks that work: 35 J 91%, 40 J 95%, 20 J 57% (trials: 83–93% at the maximum)
+    dftMin: 10, dftMax: 26, shockWidth: 7,
     tdpCl: 230, tdpSteps: 16,   // torsades: cycle length (ms, ±8%) and beats per full turn of the axis
+    // torsades in runs (opts.runs: the simulator, the Device clinic): each run lasts tdpRunMin–Max ms and stops by itself;
+    // after tdpPauseMin–Max ms of the patient's own rhythm it comes back, until a shock or another rhythm. A run turns into
+    // VF instead of stopping with the chance tdpVfP
+    tdpRunMin: 3000, tdpRunMax: 12000, tdpPauseMin: 2500, tdpPauseMax: 6000, tdpVfP: 0.03,
     vfFoci: 12, vfClMin: 140, vfClMax: 240,
     // VF as scattered wavelets (the author, 2026-11-28: VF looked like torsades): 6 random spots of ventricular muscle every
     // 10–30 ms, only recovered patches responding, and a patchwork of refractoriness (vfApdHet: each cell's APD 0–20% longer,
@@ -1008,6 +1120,9 @@ body.fsforced #fsClose { display: none; }
 
     // Automaticity (cycle lengths, ms)
     sinusRate: 72,
+    leadRingMm: 10, leadApexGapMm: 8, leadRaGapMm: 15, leadRaLowGapMm: 10, leadSeptumZ: 0.55, leadSeptumPvMm: [28, 36], paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75], egmGain: 0.0327, egmTipMm: 1.0,   // (pacemaker
+    // module: the ring 10 mm behind the tip; the spike's width (ms), its size in the largest lead (mm) at paceRefV volts, bipolar
+    // and unipolar; the can's torso position)
     junctionalRate: 48,
     escapeSuppression: 1.5,   // (partial-block escapes, simulator: the first escape interval after conducted beats, × the escape cycle)
     ventEscapeRate: 32,
@@ -1750,6 +1865,253 @@ body.fsforced #fsClose { display: none; }
     // Accessory pathway endpoints: the ventricular voxel on the AV ring in the
     // named direction from the valve centre (torso frame), and the nearest
     // voxel of the atrium across the ring.
+    // ---- Pacing lead sites (pacemaker module, phase 1) ----------------------
+    // Tip and ring cells of the transvenous leads: RA appendage (the most anterior part of the upper right atrium), RV apex (the
+    // most apical RV endocardial cell 12 mm or more from the LV), RV septum (the anterior mid-to-high septum). The ring sits
+    // ringMm back along the lead: toward the tricuspid valve for the RV leads, toward the SVC for the RA lead; the nearest cell
+    // of the same chamber stands in for it (the ring itself lies in the blood).
+    leadSites() {
+      if (this._leadSites) return this._leadSites;
+      const A = this.A, P = this.P, T = (c) => this.toTorso(A.p(c));
+      const near = (c, lab, rmm) => { const r = Math.ceil(rmm / A.h); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) { if (a * a + b * b + e * e > r * r) continue; const w = A.at(A.ii[c] + a, A.jj[c] + b, A.kk[c] + e); if (w >= 0 && A.label[w] === lab) return true; } return false; };
+      const rvEndo = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RV && A.endo[c] && this.kind[c] === KIND.VENT) rvEndo.push(c);
+      // (RV apex: in the trabeculated apex, at least leadApexGapMm from LV muscle: the very tip, the apical septum, reached the LV
+      // in 5 ms and its paced QRS was 128 ms, narrower than septal pacing (the author, 2026-12-14); 8 mm: ~150 ms, axis about
+      // −55° (12 mm sat higher: 160 ms but −31°, the inferior leads lost the apical pattern))
+      const apexOk = rvEndo.filter((c) => !near(c, LAB.LV, P.leadApexGapMm));
+      const rvApex = apexOk.reduce((b, c) => (A.zuvc[c] < A.zuvc[b] ? c : b), apexOk[0]);
+      // (RV septum: the anterior mid septum, the cell nearest the middle of the septal cells at zuvc leadSeptumZ ± 0.03 and
+      // leadSeptumPvMm below the pulmonary valve: QRS ~142 ms, axis ~105°, inferior R ~20–23 mm. The high septum under the
+      // outflow tract paced narrower (122–137 ms) but its inferior R was 27–37 mm: a wave from the top sweeps the whole heart
+      // one way, little cancels (the engine's ectopic beats are large); the author, 2026-12-14: too big, the mid septum)
+      const pv = A.landmarks.PuV.c, dpv = (c) => { const q = A.p(c); return Math.hypot(q[0] - pv[0], q[1] - pv[1], q[2] - pv[2]); };
+      const septal = rvEndo.filter((c) => near(c, LAB.LV, 12));
+      let region = septal.filter((c) => Math.abs(A.zuvc[c] - P.leadSeptumZ) <= 0.03 && dpv(c) >= P.leadSeptumPvMm[0] && dpv(c) <= P.leadSeptumPvMm[1]);
+      if (!region.length) region = septal;
+      const mid = [0, 1, 2].map((a) => region.reduce((m, c) => m + A.p(c)[a], 0) / region.length);
+      const rvSeptum = region.reduce((b, c) => { const q = A.p(c), d = Math.hypot(q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]); return !b || d < b.d ? { c, d } : b; }, null).c;
+      const ra = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RA && this.kind[c] === KIND.ATRIAL && !this.seg[c] && (A.endo[c] & (1 << LAB.RA))) ra.push(c);   // (endocardial: the lead's tip faces the RA cavity; the appendage's outer tip had none beside it)
+      const raT = ra.map((c) => [c, T(c)]), yMax = Math.max(...raT.map(([, q]) => q[1])), yMin = Math.min(...raT.map(([, q]) => q[1])), yAt = (f) => yMin + f * (yMax - yMin);
+      // (RA appendage: the most anterior cell of the upper RA at least leadRaGapMm from ventricular muscle. The far-field R on
+      // the atrial lead is set by how near the ventricles the tip is (after the sense filter, sinus rhythm: 11 mm 0.71 mV,
+      // 15 mm 0.39 mV with P 2.1 mV, 17 mm 0.31 mV with P 1.8 mV); the author, 2026-12-14: most patients do not have far-field
+      // sensing: below the nominal 0.5 mV)
+      const nearVent = (c, rmm) => { const r = Math.ceil(rmm / A.h), p = A.p(c); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) { const w = A.at(A.ii[c] + a, A.jj[c] + b, A.kk[c] + e); if (w < 0 || this.kind[w] !== KIND.VENT) continue; const q = A.p(w); if (Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < rmm) return true; } return false; };
+      const upper = raT.filter(([, q]) => q[1] > yAt(0.6)), upperOk = upper.filter(([c]) => !nearVent(c, P.leadRaGapMm));
+      const raAppendage = (upperOk.length ? upperOk : upper).sort((a, b) => b[1][2] - a[1][2])[0][0];
+      // (RA lateral wall: the rightmost cell at 90% of the RA's height, the high lateral wall: paced P upright inferiorly (II 2.2,
+      // aVF 1.1 mm); lower on the wall it turned negative (at 50–65%: II −1.3 to 0.5, III about −2 mm, a low atrial pattern).
+      // Low septal, near the
+      // tricuspid annulus: the cell at 5–20% of the RA's height, at least leadRaLowGapMm (10) from ventricular muscle, nearest
+      // the annulus toward the septum: P 2.4 mV, far-field R 0.27 mV, paced P negative inferiorly. At 40% the paced P was
+      // positive; 4–6 mm from the ventricle the far-field R was 0.4–2.5 mV, sensed at the nominal 0.5 mV (the author: no AR
+      // under typical circumstances))
+      const raLateral = raT.filter(([, q]) => Math.abs(q[1] - yAt(0.9)) < 3).sort((a, b) => a[1][0] - b[1][0])[0][0];
+      const tvc = A.landmarks.TV.c, dTV = (c) => { const q = A.p(c); return Math.hypot(q[0] - tvc[0], q[1] - tvc[1], q[2] - tvc[2]); };
+      const low = raT.filter(([, q]) => q[1] >= yAt(0.05) && q[1] <= yAt(0.2)), lowOk = low.filter(([c]) => !nearVent(c, P.leadRaLowGapMm));
+      const raLowSeptal = (lowOk.length ? lowOk : low).sort((a, b) => (dTV(a[0]) - 0.3 * a[1][0]) - (dTV(b[0]) - 0.3 * b[1][0]))[0][0];
+      const ring = (tip, toward, lab) => {
+        const p = A.p(tip), dir = sub(toward, p), L = Math.hypot(...dir), q = add(p, mul(dir, (P.leadRingMm || 10) / L));
+        return A.nearest(q, (c) => A.label[c] === lab && !!this.kind[c] && c !== tip);
+      };
+      const tv = A.landmarks.TV.c, svc = A.landmarks.SVC.c;
+      this._leadSites = {
+        ra: { tip: raAppendage, ring: ring(raAppendage, svc, LAB.RA), chamber: 'atrium', name: 'RA appendage' },
+        raLateral: { tip: raLateral, ring: ring(raLateral, svc, LAB.RA), chamber: 'atrium', name: 'RA lateral wall' },
+        raLowSeptal: { tip: raLowSeptal, ring: ring(raLowSeptal, svc, LAB.RA), chamber: 'atrium', name: 'RA low septum' },
+        rvApex: { tip: rvApex, ring: ring(rvApex, tv, LAB.RV), chamber: 'ventricle', name: 'RV apex' },
+        rvSeptum: { tip: rvSeptum, ring: ring(rvSeptum, tv, LAB.RV), chamber: 'ventricle', name: 'RV septum' },
+      };
+      // (the Device clinic, claude/pacemaker round 45: an RV lead screwed through the septum, its tip on the LV side: the LV
+      // endocardial cell nearest the RV septal site; the ring stays in the RV. Not offered in the simulator's lead lists)
+      { const q = A.p(rvSeptum), lvSep = A.nearest(q, (c) => A.label[c] === LAB.LV && (A.endo[c] & (1 << LAB.LV)) && this.kind[c] === KIND.VENT);
+        this._leadSites.lvSeptum = { tip: lvSep, ring: rvSeptum, chamber: 'ventricle', name: 'LV septum (through the septum)' }; }
+      // CRT (the author, 2026-12-17): the LV lead in a coronary-sinus branch, on the LV epicardium. Rotational UVC (phi):
+      // anterior interventricular groove ~1.7 (the LAD), the lateral wall ±π, the posterior (inferior) groove ~−1.7; zuvc
+      // apex 0 → base 1. The veins: anterior (anterior interventricular vein), anterolateral, lateral, posterolateral, and
+      // the middle cardiac vein in the inferior groove; the lateral vein also apical and basal. The ring (the next
+      // electrode of a quadripolar lead) lies up the vein, toward the base.
+      const lvEpi = (phi, zz) => this._nearestWhere((c) => A.label[c] === LAB.LV && A.epi[c] && A.zuvc[c] >= 0 && !!this.kind[c], (c) => {
+        let dp = Math.abs(A.phi[c] - phi); if (dp > Math.PI) dp = 2 * Math.PI - dp;
+        return dp * 25 + Math.abs(A.zuvc[c] - zz) * 80;
+      });
+      for (const [k, phi, zz, name] of [['lvAnterior', 1.95, 0.5, 'LV anterior vein'], ['lvAnterolateral', 2.45, 0.5, 'LV anterolateral vein'], ['lvLateral', 3.05, 0.5, 'LV lateral vein'],
+        ['lvPosterolateral', -2.5, 0.5, 'LV posterolateral vein'], ['lvInferior', -1.9, 0.45, 'LV middle cardiac vein'], ['lvLateralApical', 3.05, 0.25, 'LV lateral vein, apical'], ['lvLateralBasal', 3.05, 0.75, 'LV lateral vein, basal']]) {
+        // a quadripolar lead (claude/pacemaker round 44): the electrodes D1 (the tip), M2, M3, P4 up the vein toward the base
+        // (about 20, 10 and 17 mm apart); the programmed pacing vector's cathode is the one that paces
+        const poles = [0, 0.17, 0.25, 0.38].map((dz) => lvEpi(phi, Math.min(0.95, zz + dz)));
+        this._leadSites[k] = { tip: poles[0], ring: poles[1], poles, phi, z: zz, chamber: 'lv', name };
+      }
+      return this._leadSites;
+    }
+
+    // Electrogram electrodes (pacemaker module): an electrode in the blood next to the endocardial cell c, offMm from its
+    // centre toward its own chamber's cavity (the thin atrial wall has blood or pericardium on either side). Returns a model-frame point.
+    egmPoint(c, offMm) {
+      const A = this.A, n = [0, 0, 0], [nx, ny, nz] = A.dims;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) {
+        if (!a && !b && !e) continue;
+        const i = A.ii[c] + a, j = A.jj[c] + b, k = A.kk[c] + e;
+        if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue;
+        const cid = A.cavityComp[(i * ny + j) * nz + k];
+        if (cid > 0 && A.cavityLabel[cid] === A.label[c]) { const l = Math.hypot(a, b, e); n[0] += a / l; n[1] += b / l; n[2] += e / l; }
+      }
+      // (an epicardial cell, the LV lead in a vein: no cavity beside it; off toward the outside, the empty voxels)
+      if (!n[0] && !n[1] && !n[2]) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) {
+        if (!a && !b && !e) continue;
+        const i = A.ii[c] + a, j = A.jj[c] + b, k = A.kk[c] + e;
+        if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) { const l = Math.hypot(a, b, e); n[0] += a / l; n[1] += b / l; n[2] += e / l; continue; }
+        if (A.at(i, j, k) < 0 && !(A.cavityComp[(i * ny + j) * nz + k] > 0)) { const l = Math.hypot(a, b, e); n[0] += a / l; n[1] += b / l; n[2] += e / l; }
+      }
+      const l = Math.hypot(n[0], n[1], n[2]) || 1;
+      return add(A.p(c), mul(n, offMm / l));
+    }
+    // a lead's electrode points (model frame): the tip in the blood offMm off its cell, the ring leadRingMm up the lead (toward
+    // the tricuspid valve, or the SVC for the RA lead) from the tip, in the blood
+    egmLeadPoints(site, offMm = 1.5) {
+      const A = this.A, s = typeof site === 'string' ? this.leadSites()[site] : site, p = this.egmPoint(s.tip, offMm);
+      const to = (s.chamber === 'atrium' ? A.landmarks.SVC : A.landmarks.TV).c, d = sub(to, p), L = Math.hypot(...d);
+      return { tip: p, ring: add(p, mul(d, (this.P.leadRingMm || 10) / L)) };
+    }
+    // The course of a transvenous lead through the heart, for drawing it (pacemaker module): from the SVC's opening into the RA
+    // to the tip cell, through the blood of the RA and RV cavities (and the tricuspid valve), kept toward the middle of the
+    // cavity (the cost of a step grows near the wall), then smoothed. With the slack an implanter leaves (the author,
+    // 2026-12-14): it passes through way points, the atrial lead dropping into the low RA and hooking up into the appendage
+    // (the J), the RV lead sagging toward the RA floor before the valve, and a septal lead going down toward the apex before
+    // it curves up onto the septum. Model-frame points, the first at the SVC, the last the tip's electrode point. Cached.
+    leadPath(site) {
+      const key = typeof site === 'string' ? site : site.tip, cache = this._leadPaths || (this._leadPaths = {});
+      if (cache[key]) return cache[key];
+      const A = this.A, s = typeof site === 'string' ? this.leadSites()[site] : site, [nx, ny, nz] = A.dims, N = nx * ny * nz, h = A.h;
+      const idx = (i, j, k) => (i * ny + j) * nz + k, ijk = (v) => [(v / (ny * nz)) | 0, ((v / nz) | 0) % ny, v % nz];
+      const o = [0, 1, 2].map((a) => A.p(0)[a] - [A.ii[0], A.jj[0], A.kk[0]][a] * h), at = (v) => { const [i, j, k] = ijk(v); return [o[0] + i * h, o[1] + j * h, o[2] + k * h]; };
+      let G = this._leadGrid;
+      if (!G) {
+        // open voxels: the RA (1) and RV (4) cavities, the tricuspid valve (2), and the vein cap of the SVC (3, where the lead comes in)
+        const open = new Uint8Array(N), comp = A.cavityComp, CL = A.cavityLabel;
+        for (let v = 0; v < N; v++) { const id = comp[v]; if (id > 0 && CL[id] === LAB.RA) open[v] = 1; else if (id > 0 && CL[id] === LAB.RV) open[v] = 4; }
+        const svc = A.landmarks.SVC.c, start = [];
+        for (let c = 0; c < A.n; c++) {
+          const L = A.label[c]; if (L !== LAB.TV && L !== LAB.VEIN) continue;
+          const v = idx(A.ii[c], A.jj[c], A.kk[c]);
+          if (L === LAB.TV) open[v] = 2;
+          else { const q = A.p(c); if (Math.hypot(q[0] - svc[0], q[1] - svc[1], q[2] - svc[2]) < 15) { open[v] = 3; start.push(v); } }
+        }
+        // distance from the wall, in voxels
+        const dt = new Float32Array(N), q = [], F6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+        const inside = (i, j, k) => i >= 0 && j >= 0 && k >= 0 && i < nx && j < ny && k < nz;
+        for (let v = 0; v < N; v++) {
+          if (!open[v]) continue; dt[v] = 1e9; const [i, j, k] = ijk(v);
+          if (F6.some(([a, b, e]) => !inside(i + a, j + b, k + e) || !open[idx(i + a, j + b, k + e)])) { dt[v] = 1; q.push(v); }
+        }
+        for (let n = 0; n < q.length; n++) { const v = q[n], [i, j, k] = ijk(v); for (const [a, b, e] of F6) { if (!inside(i + a, j + b, k + e)) continue; const w = idx(i + a, j + b, k + e); if (open[w] && dt[w] > dt[v] + 1) { dt[w] = dt[v] + 1; q.push(w); } } }
+        const NB = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) if (a || b || e) NB.push([a, b, e, Math.hypot(a, b, e)]);
+        G = this._leadGrid = { open, dt, start, NB, inside };
+      }
+      const { open, dt, start, NB, inside } = G;
+      // the shortest path (wall-shy) from a set of voxels to another
+      const route = (from, goal) => {
+        const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), H = [];
+        const push = (d, v) => { H.push([d, v]); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
+        const pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return top; };
+        for (const v of from) { dist[v] = 0; push(0, v); }
+        let end = -1;
+        while (H.length) {
+          const [d, v] = pop(); if (d > dist[v]) continue;
+          if (goal.has(v)) { end = v; break; }
+          const [i, j, k] = ijk(v);
+          for (const [a, b, e, l] of NB) {
+            if (!inside(i + a, j + b, k + e)) continue; const w = idx(i + a, j + b, k + e); if (!open[w]) continue;
+            const nd = d + l * (1 + 8 / (dt[w] * dt[w])); if (nd < dist[w]) { dist[w] = nd; prev[w] = v; push(nd, w); }
+          }
+        }
+        const out = []; for (let v = end; v >= 0; v = prev[v]) out.unshift(v); return out;
+      };
+      // a way point: the open voxel of the given kind, at least 3 voxels from the wall, nearest the target point
+      const way = (p, kind) => { let best = -1, bd = Infinity; for (let v = 0; v < N; v++) { if (open[v] !== kind || dt[v] < 3) continue; const q = at(v), d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (d < bd) { bd = d; best = v; } } return best; };
+      const lm = A.landmarks, svc = lm.SVC.c, ivc = lm.IVC.c, tv = lm.TV.c, lerp = (a, b, t) => [0, 1, 2].map((x) => a[x] + (b[x] - a[x]) * t);
+      const tipP = A.p(s.tip), vias = [];
+      if (s.chamber === 'lv') return (cache[key] = this._lvLeadPath(s, route, way, start, open, inside, idx, at, lerp));
+      if (s.chamber === 'atrium') {
+        // down the RA toward the IVC, then (the appendage) a hook forward and up into it
+        const low = lerp(svc, ivc, s.name === 'RA appendage' ? 0.62 : 0.45);
+        vias.push(way(s.name === 'RA appendage' ? lerp(low, tv, 0.25) : low, 1));
+      } else {
+        // slack along the RA floor, then the valve; a septal lead first heads toward the apex
+        vias.push(way(lerp(lerp(svc, ivc, 0.6), tv, 0.45), 1));
+        const apex = A.p(this.leadSites().rvApex.tip);
+        if (s.name !== 'RV apex') vias.push(way(lerp(tv, apex, 0.72), 4));
+      }
+      // goal: cavity voxels within two voxels of the tip cell
+      const goal = new Set(), ti = A.ii[s.tip], tj = A.jj[s.tip], tk = A.kk[s.tip];
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let e = -2; e <= 2; e++) if (inside(ti + a, tj + b, tk + e) && (open[idx(ti + a, tj + b, tk + e)] === 1 || open[idx(ti + a, tj + b, tk + e)] === 4)) goal.add(idx(ti + a, tj + b, tk + e));
+      let from = start, vox = [];
+      for (const w of vias.filter((v) => v >= 0)) { const seg = route(from, new Set([w])); vox = vox.concat(vox.length ? seg.slice(1) : seg); from = [w]; }
+      const last = route(from, goal); vox = vox.concat(vox.length ? last.slice(1) : last);
+      const raw = vox.map(at);
+      // every third voxel, then a few passes of neighbour averaging with the ends held, ending at the tip's electrode point
+      let pts = raw.filter((_, i) => i % 3 === 0); pts.push(this.egmPoint(s.tip, 0.5));
+      for (let it = 0; it < 4; it++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [0, 1, 2].map((a) => 0.25 * pts[i - 1][a] + 0.5 * p[a] + 0.25 * pts[i + 1][a])));
+      return (cache[key] = pts);
+    }
+    // The LV lead's course (CRT, claude/pacemaker round 44): down the RA to the coronary sinus ostium (low on the septum,
+    // by the IVC), then outside the heart: around the left AV groove in the coronary sinus and great cardiac vein (from the
+    // posterior crux, past the lateral wall toward the front) to the target vein's phi, and down that vein on the LV
+    // epicardium to the tip. The middle cardiac vein leaves the coronary sinus at the crux. Points a little off the surface.
+    _lvLeadPath(s, route, way, start, open, inside, idx, at, lerp) {
+      const A = this.A, lm = A.landmarks, svc = lm.SVC.c, ivc = lm.IVC.c, cs = A.p(this.csCell);
+      const w1 = way(lerp(lerp(svc, ivc, 0.6), cs, 0.5), 1);
+      const goal = new Set(), ti = A.ii[this.csCell], tj = A.jj[this.csCell], tk = A.kk[this.csCell];
+      for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) for (let e = -3; e <= 3; e++) if (inside(ti + a, tj + b, tk + e) && open[idx(ti + a, tj + b, tk + e)] === 1) goal.add(idx(ti + a, tj + b, tk + e));
+      let vox = w1 >= 0 ? route(start, new Set([w1])) : [];
+      const last = route(w1 >= 0 ? [w1] : start, goal); vox = vox.concat(vox.length ? last.slice(1) : last);
+      const ra = vox.map(at).filter((_, i) => i % 3 === 0);
+      const epi = (phi, zz) => this.egmPoint(this._lvEpi(phi, zz), 2.5);
+      // around the groove: from the crux (phi -1.75) the short way round through the lateral wall (phi ±π) to the vein
+      const crux = -1.75, out = [], zg = 0.97;
+      let to = s.phi; if (to > 0) to -= 2 * Math.PI;   // (anterior veins: past −π, through the lateral wall)
+      const n = Math.max(1, Math.ceil(Math.abs(to - crux) / 0.18));
+      if (s.phi < crux + 0.01 && s.phi > -2.2 && to > -2.2) out.push(epi(crux, zg));   // (the middle cardiac vein: straight down from the crux)
+      else for (let i = 0; i <= n; i++) { let ph = crux + (to - crux) * i / n; if (ph < -Math.PI) ph += 2 * Math.PI; out.push(epi(ph, zg)); }
+      for (let z = zg - 0.06; z > s.z + 0.01; z -= 0.06) out.push(epi(s.phi, z));
+      out.push(this.egmPoint(s.tip, 1.5));
+      let pts = ra.concat(out);
+      for (let it = 0; it < 3; it++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [0, 1, 2].map((a) => 0.25 * pts[i - 1][a] + 0.5 * p[a] + 0.25 * pts[i + 1][a])));
+      return pts;
+    }
+    _lvEpi(phi, zz) {
+      const A = this.A;
+      return this._nearestWhere((c) => A.label[c] === LAB.LV && A.epi[c] && A.zuvc[c] >= 0 && !!this.kind[c], (c) => {
+        let dp = Math.abs(A.phi[c] - phi); if (dp > Math.PI) dp = 2 * Math.PI - dp;
+        return dp * 25 + Math.abs(A.zuvc[c] - zz) * 80;
+      });
+    }
+    // Lead weights of an electrogram: the potential at point p minus at point q (q null: a distant reference, the can),
+    // an infinite homogeneous medium: φ(p) = −Σ_pairs (Vm_w − Vm_c)·∂(1/r)/∂x_a·h² (no anisotropy, no torso). Only cells within
+    // radiusMm of either point; returns sparse { idx, w } with Σ w·(Vm − Vrest) in arbitrary units (egmGain makes mV)
+    egmWeights(p, q, radiusMm) {
+      const A = this.A, h = A.h, n = A.n, acc = new Map(), r2 = radiusMm * radiusMm;
+      const pts = q ? [[p, 1], [q, -1]] : [[p, 1]];
+      const d2 = (x, y) => (x[0] - y[0]) ** 2 + (x[1] - y[1]) ** 2 + (x[2] - y[2]) ** 2;
+      for (let c = 0; c < n; c++) {
+        const kc = this.kind[c]; if (!kc) continue;
+        const sc = kc === KIND.VENT ? this.P.ventSourceGain : this.P.atrialSourceGain;   // (the engine's source strengths, as for the ECG)
+        const pc = A.p(c); if (!pts.some(([x]) => d2(pc, x) < r2)) continue;
+        for (let a = 0; a < 3; a++) {
+          const w = A.at(A.ii[c] + (a === 0), A.jj[c] + (a === 1), A.kk[c] + (a === 2));
+          if (w < 0 || this.kind[w] !== kc) continue;
+          const m = lerp(pc, A.p(w), 0.5); let cc = 0;
+          for (const [x, sg] of pts) { const r = Math.max(Math.sqrt(d2(m, x)), 0.5 * h); cc += sg * (m[a] - x[a]) / (r * r * r); }
+          cc *= h * h * sc;   // −∂(1/r)/∂x_a = (x_a − e_a)/r³ at the pair's midpoint: −Σ(Vm_w − Vm_c)∂(1/r)/∂x_a
+          acc.set(w, (acc.get(w) || 0) + cc); acc.set(c, (acc.get(c) || 0) - cc);
+        }
+      }
+      // (weights under 1e-4 of the largest dropped: half the cells, under 0.5% change in the EGM)
+      let mx = 0; for (const v of acc.values()) mx = Math.max(mx, Math.abs(v));
+      const keep = [...acc.entries()].filter(([, v]) => Math.abs(v) >= 1e-4 * mx);
+      return { idx: Int32Array.from(keep.map((e) => e[0])), w: Float64Array.from(keep.map((e) => e[1])) };
+    }
+
     accessorySite(loc) {
       this._apSites = this._apSites || {};
       if (this._apSites[loc]) return this._apSites[loc];
@@ -2449,6 +2811,36 @@ body.fsforced #fsClose { display: none; }
         if ((pm.name === 'ventricular' || pm.name === 'idioventricular') && this.escapeRates.ventricular !== undefined) pm.cl = cl(this.escapeRates.ventricular);
       }
     }
+    // an implanted pacemaker (src/device.js): cfg { mode, aLead, vLead, ... } (Device settings), or null to remove it
+    setDevice(cfg) { this.device = null; this.deviceCfg = cfg ? { ...cfg } : null; this.deviceTemp = null; }
+    // the patient's actions (the Device clinic): walking (0–1, the rate-responsive sensor's activity) and a provocation
+    // ('arm': pressing the palms together, 'cough': a deep breath and cough) for ms milliseconds: src/device.js reads them
+    setDeviceActivity(x) { this.deviceActivity = Math.max(0, Math.min(1, +x || 0)); }
+    setDeviceProvoke(kind, ms) { this.deviceProvoke = kind ? { kind, until: this.t + (ms || 6000) } : null; }
+    // the programmer's tests: temporary settings (test mode, rate, output), or null to return to the programmed ones
+    setDeviceTemp(changes) {
+      if (!this.deviceCfg) return;
+      const prev = this.deviceTemp; this.deviceTemp = changes ? JSON.parse(JSON.stringify(changes)) : null;
+      if (!this.device) return;
+      if (this.deviceTemp) this.device.program(this.deviceTemp);
+      else if (prev) {
+        const base = { ...JSON.parse(JSON.stringify(this.device.constructor.NOMINAL)), ...this.deviceCfg }, back = {};
+        for (const k of Object.keys(prev)) back[k] = base[k];
+        this.device.program(JSON.parse(JSON.stringify(back)));
+      }
+    }
+    // the programmer's Program button: new settings for the implanted device, kept if the device is rebuilt
+    setDeviceProgram(changes) {
+      if (!this.deviceCfg) return;
+      const c = JSON.parse(JSON.stringify(changes));
+      Object.assign(this.deviceCfg, c); if (this.device) this.device.program(c);
+    }
+    _makeDevice() {
+      const D = typeof ECGDevice !== 'undefined' ? ECGDevice : (typeof self !== 'undefined' && self.ECGDevice) || (typeof require === 'function' ? require('./device.js') : null);
+      if (!D) { this.deviceCfg = null; return; }
+      this.device = new D(this, this.deviceCfg);
+      if (this.deviceTemp) this.device.program(JSON.parse(JSON.stringify(this.deviceTemp)));
+    }
     setRate(bpm) {
       this.sinusBpm = bpm;
       this._avnTone = Math.pow(72 / bpm, this.P.avnToneExp);
@@ -2714,6 +3106,11 @@ body.fsforced #fsClose { display: none; }
     setPericarditis(on) { this.pericarditis = !!on; this._applyMyocardialDisease(); }
     setNonspecificSTT(on) { this.nsstt = !!on; this._applyMyocardialDisease(); }
     setBrugada(on) { this.brugada = !!on; this._applyMyocardialDisease(); }
+    // Heart failure (claude/pacemaker round 43): the CRT substrate. A failing, dilated LV takes up a wave from its own
+    // muscle into its Purkinje network poorly, so in LBBB (or paced from the RV, or a left-sided ectopic beat) the LV is
+    // activated slowly through the muscle: LBBB about 160 ms instead of 125, the inferolateral wall last, and
+    // biventricular pacing narrows it. Antegrade conduction (normal beats, RBBB, fascicular blocks) is unchanged.
+    setHeartFailure(on) { this.heartFailure = !!on; this._hfRetro = on ? this.P.hfPmjRetroExtra : 0; }
     // Wellens syndrome (Round 52): a critical proximal LAD lesion that reperfused before the muscle died: no necrosis, no Q
     // waves, ST back to baseline; the anterior wall (the mid-LAD territory) keeps prolonged action potentials, most in the
     // outer wall (the transmural gradient reverses): type 'A' biphasic T, type 'B' deep symmetric T inversion in V2–V4
@@ -3156,9 +3553,12 @@ body.fsforced #fsClose { display: none; }
       this.stimLog.push(rec); if (this.stimLog.length > 40) this.stimLog.shift();
       if (this.blocked[c] || t < this.refEnd[c]) return rec;      // refractory: no capture
       this.schedule(c, t); this._pendingStim = rec;
-      if (k === KIND.VENT && this.vulnerable()) {
+      if (k === KIND.VENT && (this.vulnerable() || (!this.arrhythmia && this.scarSubstrate()))) {
         const vb = this.log.vent[this.log.vent.length - 1];
-        if (vb && t > vb.on + 0.6 * (vb.repEnd - vb.on) && t < vb.repEnd + 20) { this._pendingRonT = c; rec.ronT = true; }
+        if (vb && t > vb.on + 0.6 * (vb.repEnd - vb.on) && t < vb.repEnd + 20) {
+          if (this.vulnerable()) { this._pendingRonT = c; rec.ronT = true; }
+          else { this._pendingScarVt = c; rec.ronT = true; rec.scarVt = true; }   // (healed scar: VT from its border)
+        }
       }
       return rec;
     }
@@ -3224,6 +3624,12 @@ body.fsforced #fsClose { display: none; }
         // cycle lengths vary ±25% around the atrial rate (the sinus rate setting)
         const sinus = this.pacemakers.find((pm) => pm.name === 'sinus');
         this.drivers.push({ kind: 'rotate', cells: foci, next: this.t + 200, cl: () => (sinus ? sinus.cl : 500) * (0.75 + 0.5 * r()) });
+      } else if (type === 'vt' && opts.circuit) {
+        // (a reentrant circuit: see vtcErpOMin)
+        const c = opts.cell !== undefined ? opts.cell : pick(vent, 1)[0], cl = opts.cl || P.vtCl;
+        const fast = Math.max(0, Math.min(1, (400 - cl) / 150)), erpO = opts.erpO || P.vtcErpOMin + (P.vtcErpOMax - P.vtcErpOMin) * r() - P.vtcFastShift * fast;
+        const win = opts.win || P.vtcWinMin + (P.vtcWinMax - P.vtcWinMin) * r(), pEnd = opts.pEnd !== undefined ? opts.pEnd : P.vtcPEndMin + (P.vtcPEndMax - P.vtcPEndMin) * r();
+        this.drivers.push({ kind: 'circuit', cell: c, cl, erpA: (erpO - win) * cl, erpO: erpO * cl, pEnd, head: this.t - cl, next: this.t, fired: -1e9, seen: this.tAct[c] });
       } else if (type === 'vt') {
         const c = opts.cell !== undefined ? opts.cell : pick(vent, 1)[0];
         this.drivers.push({ kind: 'focus', cell: c, next: this.t, cl: () => opts.cl || P.vtCl });
@@ -3238,7 +3644,7 @@ body.fsforced #fsClose { display: none; }
           for (let c = 0; c < M.nVox; c++) if (vent(c) && A.label[c] === LAB.LV && A.epi[c]) { let dp = Math.abs(A.phi[c] - ph); if (dp > Math.PI) dp = 2 * Math.PI - dp; const d = dp * dp + 4 * (A.zuvc[c] - z) ** 2; if (d < bd) { bd = d; best = c; } }
           if (best >= 0) path.push(best);
         }
-        this.drivers.push({ kind: 'tdp', cells: path, i: 0, next: this.t, cl: () => P.tdpCl * (0.92 + 0.16 * r()) });
+        this.drivers.push({ kind: 'tdp', cells: path, i: 0, next: this.t, cl: () => P.tdpCl * (0.92 + 0.16 * r()), end: opts.runs ? this.t + P.tdpRunMin + (P.tdpRunMax - P.tdpRunMin) * r() : Infinity, runs: !!opts.runs });
       } else if (type === 'vf') {
         if (P.vfScatter) {
           // (scattered wavelets: each stimulus at a new random spot in the ventricular muscle, every vfScatterMin–Max ms; only
@@ -3249,12 +3655,42 @@ body.fsforced #fsClose { display: none; }
         } else for (const c of pick(vent, P.vfFoci)) this.drivers.push({ kind: 'focus', cell: c, next: this.t + r() * 120, cl: rand(P.vfClMin, P.vfClMax) });
       } else throw new Error('unknown arrhythmia ' + type);
       this.arrhythmia = { type, t: this.t, cell: opts.cell, clockwise: !!opts.clockwise };
+      if (opts.exit) this.arrhythmia.exit = opts.exit;   // (VT: its exit site, a VT_EXITS key or 'scar')
       this.rhythmChangedAt = this.t;
       if (type === 'vt' || type === 'vf' || type === 'tdp') { this._ventArr = true; this._applyAvn(); }
     }
     // substrate for R-on-T ventricular fibrillation: acute ischaemia (minutes
     // to ~2 days after onset)
     vulnerable() { return this.insults.length > 0 && this.ischemiaHours >= 0.1 && this.ischemiaHours <= 48; }
+    // a healed infarct (an occlusion, ischaemia time above scarVtH) with scar in it: the substrate for scar-related VT
+    scarSubstrate() { return this.ischemiaHours > this.P.scarVtH && this.nDead > 0 && this.insults.some((x) => x.kind === 'occlusion'); }
+    // the scar's border: living ventricular cells next to a healed infarct's scar (the LV endocardial ones when there are
+    // any: the exit of most scar VTs); scarExitCell(u), u in [0, 1), picks one (the sim's rand when omitted)
+    scarBorderCells() {
+      const M = this.M, A = M.A, ph = this.phantom, all = [], endo = [];
+      if (!ph) return all;
+      if (!this.scarSubstrate()) return all;
+      for (let c = 0; c < M.nVox; c++) {   // (any living cell next to the scar: a salvaged rim can sit inside or outside the territory)
+        if (M.kind[c] !== KIND.VENT || ph[c] || this.blocked[c]) continue;
+        let edge = false; for (let e = M.start[c]; e < M.start[c + 1]; e++) if (ph[M.nbr[e]]) { edge = true; break; }
+        // (off the septum: next to the Purkinje-rich septal endocardium the VT spreads too fast, a QRS under 120 ms on the
+        // app's heart (round 59); nor at the very apex, where the angle around the ventricle has no meaning)
+        if (edge) { all.push(c); if (A.endo[c] && A.label[c] === LAB.LV && Math.abs(A.phi[c]) > 0.6 && A.zuvc[c] > 0.1) endo.push(c); }
+      }
+      return endo.length >= 8 ? endo : all;   // (the LV's inner border: most scar VTs exit there; an RV-only scar uses its own border)
+    }
+    scarExitCell(u) { const b = this.scarBorderCells(); return b.length ? b[Math.min(b.length - 1, Math.floor((u === undefined ? this.rand() : u) * b.length))] : -1; }
+    // the cell of a named VT exit site (VT_EXITS)
+    vtExitCell(key) {
+      const x = VT_EXITS[key], M = this.M, A = M.A; if (!x) return -1;
+      let best = -1, bd = Infinity;
+      for (let c = 0; c < M.nVox; c++) {
+        if (M.kind[c] !== KIND.VENT || A.label[c] !== x.lab || !A.endo[c]) continue;
+        const dp = Math.atan2(Math.sin(A.phi[c] - x.phi), Math.cos(A.phi[c] - x.phi)), d = (A.zuvc[c] - x.z) ** 2 + 0.25 * dp * dp;
+        if (d < bd) { bd = d; best = c; }
+      }
+      return best;
+    }
 
     // the end of the last beat's T wave, in ms after its QRS onset: 90% of the ventricular myocardium that beat activated has
     // finished repolarising (each cell's repolarisation window is centred on its APD, repW wide). Cached per beat once the
@@ -3317,7 +3753,15 @@ body.fsforced #fsClose { display: none; }
     }
 
     _runDrivers(t) {
-      for (const d of this.drivers) {
+      for (const d of this.drivers.slice()) {
+        if (d.kind === 'circuit') { this._runCircuit(d, t); continue; }
+        if (d.kind === 'tdp' && t >= d.end) {   // (torsades in runs: this run stops by itself, or turns into VF)
+          const P = this.P, r = this.rand;
+          if (r() < P.tdpVfP) { this.startArrhythmia('vf'); return; }
+          this.drivers = this.drivers.filter((x) => x !== d); this._ventArr = false; this._applyAvn(); this.rhythmChangedAt = t;
+          this.arrhythmia.pausedRun = { cells: d.cells, resumeAt: t + P.tdpPauseMin + (P.tdpPauseMax - P.tdpPauseMin) * r() };
+          continue;
+        }
         if (d.kind === 'watch') {                                // flutter: measure the circuit's cycle length
           const a = this.tAct[d.cell];
           if (a !== d.lastAct) {
@@ -3337,6 +3781,33 @@ body.fsforced #fsClose { display: none; }
       }
     }
 
+    // a reentrant VT circuit (see vtcErpOMin): watch its exit cell for waves from outside, and fire it every cycle
+    _runCircuit(d, t) {
+      const P = this.P, a = this.tAct[d.cell], log = (k) => { (this.vtcLog = this.vtcLog || []).push({ t, k, cl: d.cl }); if (this.vtcLog.length > 60) this.vtcLog.shift(); };
+      if (a !== d.seen) {
+        d.seen = a;
+        if (Math.abs(a - d.fired) > 6) {   // (not its own exit: a wave from outside reached the circuit)
+          const iv = a - d.head, j = (this.rand() * 2 - 1) * P.vtcJitter * d.cl, erpO = d.erpO + j, erpA = d.erpA + j;
+          const paced = a - this._lastVPace < 1.2 * d.cl;   // (a paced wave: a ventricular pulse within the last cycle)
+          if (iv >= erpO || (iv >= erpA && (!paced || d.lock))) { d.head = a; d.next = a + d.cl; log('reset'); }   // (just sped up by this train: its other pulses entrain the new circuit)
+          else if (iv >= erpA) {
+            const pa = P.vtcAccBase + P.vtcAccSlope * Math.max(0, P.vtcAccFrac - (this.lastPaceIv || 1e9) / d.cl);
+            if (this.rand() < d.pEnd) { this.drivers = this.drivers.filter((x) => x !== d); log('end'); if (!this.drivers.length) this.stopArrhythmia(); return; }
+            if (this.rand() < pa) {
+              const cl = Math.round(d.cl * P.vtcAccMul); log('accel');
+              if (cl < P.vtcVfCl) { this.drivers = this.drivers.filter((x) => x !== d); this.startArrhythmia('vf'); return; }
+              Object.assign(d, { cl, erpA: d.erpA / d.cl * cl, erpO: d.erpO / d.cl * cl, head: a, next: a + cl, lock: true });
+            } else { d.head = a; d.next = a + d.cl; log('reset'); }
+          }
+          // (earlier: the circuit's entrance is still refractory; the wave goes no further)
+        }
+      }
+      if (t >= d.next) {
+        if (d.lock && !(t - this._lastVPace < 1.5 * d.cl)) d.lock = false;   // (the train is over)
+        if (t >= this.refEnd[d.cell] && !this.blocked[d.cell]) { this.schedule(d.cell, t); d.fired = t; }   // (else: exit block, the tissue outside still refractory)
+        d.head = t; d.next = t + d.cl;
+      }
+    }
     // DC shock: every excitable cell is depolarised at once, so no wavefront
     // can find excitable tissue ahead of it; drivers stop; the sinus node
     // (reset by the shock) takes over again.
@@ -3351,7 +3822,14 @@ body.fsforced #fsClose { display: none; }
       }
       this.rhythmChangedAt = t;
     }
-    shock() {
+    // (opts.energy, J: an ICD shock, which can fail (see dft); none: always succeeds, as before. Returns true when it worked)
+    shock(opts = {}) {
+      if (opts.energy !== undefined && this.drivers.length) {
+        if (this.dftJ === undefined) this.dftJ = this.P.dftMin + (this.P.dftMax - this.P.dftMin) * this.rand();
+        const vt = this.arrhythmia && this.arrhythmia.type === 'vt', need = this.dftJ * (vt ? 1 / 3 : 1);
+        const p = 1 / (1 + Math.exp(-(opts.energy - need) / this.P.shockWidth));
+        if (this.rand() >= p) { this.shockLog = (this.shockLog || []).concat([{ t: this.t, failed: true, energy: opts.energy }]).slice(-10); return false; }
+      }
       this.stopArrhythmia();
       const M = this.M, t = this.t;
       // (tissue already refractory has its refractoriness prolonged by the
@@ -3363,6 +3841,7 @@ body.fsforced #fsClose { display: none; }
       }
       this.shockLog = (this.shockLog || []).concat([{ t }]).slice(-10);
       this.rhythmChangedAt = t;
+      return true;
     }
 
     // Adenosine (IV bolus): after ~1 s, transient complete AV-nodal block for
@@ -3372,6 +3851,28 @@ body.fsforced #fsClose { display: none; }
     giveAdenosine() { this.adenosine = { start: this.t + this.P.adenosineDelay, end: this.t + this.P.adenosineDelay + this.P.adenosineBlock }; this.rhythmChangedAt = this.adenosine.start; }
 
     // a stimulus delivered at a set (future) time; refractory tissue ignores it
+    // a pacing pulse from a lead (pacemaker module): the stimulus at the tip (captures unless refractory or blocked) and its
+    // spike on the ECG. site: a leadSites() key or { tip, ring }; opts.unipolar: tip to can (a large spike), else tip to ring;
+    // opts.volts: the output (the spike's size scales with it; paceRefV, the nominal 2.0 V, if not given); opts.capture: false
+    // for a pulse below threshold
+    pace(site, opts = {}) {
+      const s = typeof site === 'string' ? this.M.leadSites()[site] : site, t = Math.max(opts.time || this.t, this.t);
+      // (opts.capture false: the output is below the lead's threshold: the spike without a capture)
+      const rec = opts.capture === false ? { t, cell: s.tip, kind: s.chamber, captured: false } : this.stimulate(s.tip, t); rec.paced = true;
+      if (s.chamber === 'ventricle') { this.lastPaceIv = this._lastVPace !== undefined ? t - this._lastVPace : null; this._lastVPace = t; }
+      (this.paceSpikes = this.paceSpikes || []).push({ t, tip: s.tip, ring: s.ring, unipolar: !!opts.unipolar, amp: (opts.volts || this.P.paceRefV) / this.P.paceRefV });
+      if (this.paceSpikes.length > 8) this.paceSpikes.shift();
+      return rec;
+    }
+    // an electrogram sample (pacemaker module): Σ w·(Vm − Vrest) over the channel's cells (Model.egmWeights), × egmGain (mV)
+    egmSample(ch, t = this.t) {
+      const idx = ch.idx, w = ch.w, tA = this.tAct, apd = this.apd, rw = this.repW; let s = 0;
+      for (let i = 0; i < idx.length; i++) {
+        const c = idx[i], q = t - tA[c]; if (q <= 0 || q >= apd[c] + 0.5 * rw[c]) continue;   // (at rest: nothing)
+        s += w[i] * (this.vm(c, t) - this.vRest[c]);
+      }
+      return s * this.P.egmGain;
+    }
     stimulateAt(c, time) { (this.timedStims = this.timedStims || []).push({ c, time: Math.round(time) }); }
     // time of the next sinus discharge
     nextSinus() { const pm = this.pacemakers.find((p) => p.name === 'sinus'); return pm ? Math.max(this.t, this.tAct[pm.cell] + pm.cl) : this.t; }
@@ -3436,6 +3937,7 @@ body.fsforced #fsClose { display: none; }
       const M = this.M, st = M.start, nb = M.nbr, w0 = M.w0, nVox = M.nVox;
       const cvE = this.cvElec, blocked = this.blocked, cvMul = this.cvMul, refEnd = this.refEnd, repEnd = this.repEnd, cvK = this.cvK, cvTau = this.cvTau, arrive = this.arrive, tAct = this.tAct;
       const fg = this._flutterGate, iaSlow = this._iaSlow;
+      const hfR = this._hfRetro, segs = M.seg;
       // AF: an impulse reaching the lower AV node (where the pathways join) before the last beat's T wave has ended (less
       // afQtGap) does not go on: the next QRS would land on that T. The random RR drawn below knew nothing of the QT, so
       // with a long QT (hypocalcaemia, hypothermia, hypokalaemia) the short cycles put the QRS on the T (the author: R on T).
@@ -3446,6 +3948,7 @@ body.fsforced #fsClose { display: none; }
         const j = nb[e];
         if (blocked[j]) { if (this._pOn && this.phantom[j] && ta + w0[e] * cvMul[j] - this._pAct[j] >= P.scarRefractory) this.schedule(j, ta + w0[e] * cvMul[j]); continue; }
         let tau = w0[e] * cvMul[j] * cvE[j];
+        if (hfR && j >= nVox && c < nVox && segs[j] === SEG.PURK_LV) tau += hfR;   // (heart failure: slow LV Purkinje entry)
         if (fg && j < nVox && c < nVox) {          // one-way conduction around the annulus (flutter circuit)
           const a = fg.ang[c], b = fg.ang[j];
           if (a === a && b === b) { let d = b - a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; if (d * fg.dir < -fg.tol) continue; }
@@ -3468,15 +3971,20 @@ body.fsforced #fsClose { display: none; }
       const avnJoin = this.M.avn[this.M.avn.length - 2];
       // (and at the top of the node: each impulse that enters leaves it refractory a random while longer, so it does
       // not fire on its own recovery clock and the response is not whole multiples of one cycle)
-      if (P.afAvnTopJitter && (c === this.M.avn[0] || c === (this.M.avnSlow || [])[0]) && this.arrhythmia && this.arrhythmia.type === 'af') this.refEnd[c] += P.afAvnTopJitter * Math.min(1, 60000 / (this.vResponse || P.afDefaultRate) / 600) * this.rand();   // (less at fast rates, so a rapid response is reachable)
+      if (P.afAvnTopJitter && (c === this.M.avn[0] || c === (this.M.avnSlow || [])[0]) && this.arrhythmia && this.arrhythmia.type === 'af') this.refEnd[c] += P.afAvnTopJitter * Math.pow(Math.min(1, 60000 / (this.vResponse || P.afDefaultRate) / 600), P.afJitterExp) * this.rand();   // (less at fast rates, so a rapid response is reachable)
       if (c === avnJoin && this.arrhythmia && this.arrhythmia.type === 'af') {
         // the mean rate meets the setting: the gate's wait is scaled by _afS (from afRrScale), which follows the beats
         // conducted, eased toward the setting a little each beat (afRrGain), since the wait for the next wave after the
         // gate reopens differs with the rate and the atria
         const target = 60000 / (this.vResponse || P.afDefaultRate);
-        if (this._afS === undefined || this._afTarget !== target) { if (this._afS === undefined) this._afS = P.afRrScale; this._afTarget = target; this._afJoin = null; }
+        if (this._afS === undefined || this._afTarget !== target) { if (this._afS === undefined) this._afS = P.afRrScale; this._afTarget = target; this._afJoin = null; this._afM = 0; }
         let lastRR = 0;
-        if (this._afJoin !== null && this._afJoin !== undefined) { const got = ta - this._afJoin; lastRR = got; if (got > 0 && got < 3 * target) this._afS = Math.max(0.3, Math.min(1.3, this._afS * Math.pow(target / got, P.afRrGain))); }
+        if (this._afJoin !== null && this._afJoin !== undefined) { const got = ta - this._afJoin; lastRR = got; if (got > 0 && got < 3 * target) {
+          // (claude/pacemaker round 58: corrected on the running mean of the intervals (afRrAvg), not each one, so the
+          // irregular intervals do not jerk it; the arithmetic mean meets the setting; floor afSMin)
+          this._afM = this._afM ? this._afM + P.afRrAvg * (got - this._afM) : got;
+          this._afS = Math.max(P.afSMin, Math.min(1.3, this._afS * Math.pow(target / this._afM, P.afRrGain)));
+        } }
         this._afJoin = ta;
         const rr = target * this._afS;
         // (no very short interval straight after a long one, at least afLongShort of it: a long-short pair at fast rates
@@ -3492,6 +4000,11 @@ body.fsforced #fsClose { display: none; }
       // vulnerable period: a ventricular stimulus captured on the T wave of an
       // ischaemic heart degenerates into ventricular fibrillation
       if (this._pendingRonT && c === this._pendingRonT) { this._pendingRonT = null; this.startArrhythmia('vf'); this.arrhythmia.trigger = 'R-on-T'; }
+      // (a healed scar: the extrastimulus starts a reentrant VT exiting at the scar's border)
+      if (this._pendingScarVt && c === this._pendingScarVt) {
+        this._pendingScarVt = null; const x = this.scarExitCell(), P = this.P;
+        if (x >= 0) { this.startArrhythmia('vt', { cell: x, circuit: true, cl: P.scarVtClMin + (P.scarVtClMax - P.scarVtClMin) * this.rand(), exit: 'scar' }); this.arrhythmia.trigger = 'scar'; }
+      }
       // accessory pathway: fast, non-decremental, conducts both ways
       const ap = this.ap;
       if (ap && (c === ap.a || (c === ap.v && !ap.antegradeOnly)) && ta >= ap.refEnd) {   // (antegradeOnly: no retrograde conduction)
@@ -3650,6 +4163,8 @@ body.fsforced #fsClose { display: none; }
     }    // Advance one millisecond
     step() {
       const t = this.t;
+      if (this.deviceCfg && !this.device) this._makeDevice();   // (built at the first step: the page's replica never steps, and never computes the lead weights)
+      if (this.device) this.device.tick(t);   // (an implanted pacemaker: its timing, sensing and pacing; src/device.js)
       // 0. recurring sinus pauses: at a random moment the node stops for a random 2–3 s, then the next is drawn
       if (this.sinusPauses && t >= this.sinusPauses.nextAt) {
         const P = this.P, d = P.sinusPauseMin + this.rand() * (P.sinusPauseMax - P.sinusPauseMin);
@@ -3685,6 +4200,11 @@ body.fsforced #fsClose { display: none; }
       }
       // 1b. arrhythmia drivers (fibrillatory foci, flutter circuit, MAT, VT)
       if (this.drivers.length) this._runDrivers(t);
+      else if (this.arrhythmia && this.arrhythmia.pausedRun && t >= this.arrhythmia.pausedRun.resumeAt) {   // (torsades in runs: the next run)
+        const P = this.P, r = this.rand, pr = this.arrhythmia.pausedRun; this.arrhythmia.pausedRun = null;
+        this.drivers.push({ kind: 'tdp', cells: pr.cells, i: Math.floor(r() * pr.cells.length), next: t, cl: () => P.tdpCl * (0.92 + 0.16 * r()), end: t + P.tdpRunMin + (P.tdpRunMax - P.tdpRunMin) * r(), runs: true });
+        this._ventArr = true; this._applyAvn(); this.rhythmChangedAt = t;
+      }
       if (this.timedStims && this.timedStims.length) {
         for (const q of this.timedStims) if (q.time <= t) this.stimulate(q.c, t);
         this.timedStims = this.timedStims.filter((q) => q.time > t);
@@ -3855,6 +4375,28 @@ body.fsforced #fsClose { display: none; }
       if (this._vfG === undefined) this._vfG = 1;
       if (this._vfG !== gT) { this._vfG += (gT - this._vfG) / 500; if (Math.abs(this._vfG - gT) < 1e-4) this._vfG = gT; }
       if (this._vfG !== 1) for (let k = 0; k < 12; k++) L[k] *= this._vfG;
+      // pacing spikes (pacemaker module): the pulse as a current dipole in the torso frame, from the lead tip to the ring
+      // (bipolar, ~10 mm) or to the can in the left infraclavicular pocket (unipolar), projected as the heart vector is:
+      // Einthoven's axes for the limb leads, each chest lead's direction for V1–V6; paceSpikeMs long, so a 250 Hz strip
+      // shows it
+      if (this.paceSpikes && this.paceSpikes.length) {
+        const P = this.P, M = this.M, dir = M.leadDir;
+        for (const sp of this.paceSpikes) {
+          if (t <= sp.t || t > sp.t + P.paceSpikeMs) continue;   // (the ECG is output after each step, at t + 1: the pulse's paceSpikeMs samples follow it)
+          if (!sp.p) {
+            // (the tip is the cathode, the ring or can the anode: the dipole points from the tip to it. Its direction gives each
+            // lead's polarity; its size is set so the largest lead shows paceSpikeBiMm / paceSpikeUniMm at paceRefV, in
+            // proportion to the output (the author, 2026-12-14: an RV apical bipolar spike projected at ~1 mm was too small)
+            const tip = M.toTorso(M.A.p(sp.tip)), ref = sp.unipolar ? P.paceCan : M.toTorso(M.A.p(sp.ring)), u = [0, 1, 2].map((a) => ref[a] - tip[a]);
+            const lead = (q) => { const l2 = 0.5 * q[0] - 0.8660254 * q[1]; return [q[0], l2, l2 - q[0], -(q[0] + l2) / 2, (2 * q[0] - l2) / 2, (2 * l2 - q[0]) / 2].concat([0, 1, 2, 3, 4, 5].map((k) => q[0] * dir[k][0] + q[1] * dir[k][1] + q[2] * dir[k][2])); };
+            const big = Math.max(...lead(u).map(Math.abs)) || 1, mm = sp.unipolar ? P.paceSpikeUniMm : P.paceSpikeBiMm;
+            sp.p = u.map((x) => x * (mm / 10) * sp.amp / big);
+          }
+          const [px, py] = sp.p, d = [px, 0.5 * px - 0.8660254 * py];
+          L[0] += d[0]; L[1] += d[1]; L[2] += d[1] - d[0]; L[3] += -(d[0] + d[1]) / 2; L[4] += (2 * d[0] - d[1]) / 2; L[5] += (2 * d[1] - d[0]) / 2;
+          for (let k = 0; k < 6; k++) L[6 + k] += sp.p[0] * dir[k][0] + sp.p[1] * dir[k][1] + sp.p[2] * dir[k][2];
+        }
+      }
       for (const f of this.listeners) f(t, L);
     }
 
@@ -3916,7 +4458,7 @@ body.fsforced #fsClose { display: none; }
     lpfb: { lpfTerrLo: -2.9, lpfTerrHi: 1.2, purkCrossSlow: 10, lsfTie: 'LPF', lsfTieDelay: 3, septalTerrHalf: 0.2, lpfApexZ: 0.2, lvSourceGain: 0.6, lpfPhi: -1.8, lpfZ: 0.4, fascConnectFrac: 0.35, cvVentLong: 0.45, rvSourceGain: 0.7, purkCrossFastPhi: null },
   };
 
-  const api = { hypertrophyOptions, BLOCK_PRESETS, Anatomy, Model, Sim, DEFAULTS, LAB, KIND, SEG, SEG_NAME, PHASE, LEADS, rng, setDefaultTorso, setDefaultTorso2, lvThickenWeight, rvThickenWeight };
+  const api = { hypertrophyOptions, BLOCK_PRESETS, VT_EXITS, Anatomy, Model, Sim, DEFAULTS, LAB, KIND, SEG, SEG_NAME, PHASE, LEADS, rng, setDefaultTorso, setDefaultTorso2, lvThickenWeight, rvThickenWeight };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ECGStudio = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -4801,6 +5343,10 @@ return module.exports; })();
     if (R.atrialFoci) rec.focus = R.atrialFoci[Math.floor(rand() * R.atrialFoci.length)];
     if (escR) rec.esc = { rate: escR };
     if (R.escRate) { rec.esc = { rate: Math.round(R.escRate[0] + rand() * (R.escRate[1] - R.escRate[0])) }; if (R.escFoci) rec.esc.focus = R.escFoci[Math.floor(rand() * R.escFoci.length)]; }
+    // VT: its exit site (claude/pacemaker round 59, engine VT_EXITS), a named site at random, so VT items show the range of
+    // shapes (RBBB- or LBBB-like, any axis) instead of one. (VT items carry no other finding, so no scar exit: an old infarct's
+    // Q waves cannot be read during VT; rec.vx 'scar' with rec.vxu in [0, 1) picks a border cell if a recipe asks for it)
+    if (R.vt && LH.VT_EXITS) { const ks = Object.keys(LH.VT_EXITS); rec.vx = ks[Math.floor(rand() * ks.length)]; }
     if (rhythm === 'sinusArr') rec.sa = [+(0.15 + 0.07 * rand()).toFixed(2), Math.round(4000 + 2000 * rand())];
     if (abn.some((a) => a.k === 'sinusPause')) rec.pauseEscape = rand() < 0.5;
     if (art) rec.art = art;
@@ -4937,7 +5483,7 @@ return module.exports; })();
       const M = recModel(rec), R = RHYTHMS[rec.rhythm];
       let S;
       if (R.induce) S = induce(M, rec);
-      else { S = base(M, rec); if (R.start) R.start(S, rec, M, { matFoci }); if (R.vt) { S.run(2000); S.startArrhythmia('vt', { cell: vtCell(M.A) }); } }
+      else { S = base(M, rec); if (R.start) R.start(S, rec, M, { matFoci }); if (R.vt) { S.run(2000); const c = rec.vx === 'scar' ? S.scarExitCell(rec.vxu) : rec.vx ? S.vtExitCell(rec.vx) : -1; S.startArrhythmia('vt', c >= 0 ? { cell: c, circuit: true, exit: rec.vx } : { cell: vtCell(M.A) }); } }   // (VT recipes without vx: the old site)
       if (!S) return null;
       S.run(R.induce || rec.rhythm === 'flutter' || rec.rhythm === 'flutterVar' ? 1500 : SETTLE);   // (flutter and the induced tachycardias have run 3–5 s in their own start-up)
       const rec12 = []; let t0 = null; const atr = new Set(), ven = new Set(), stims = [], fired = new Set();
@@ -5326,6 +5872,7 @@ return module.exports; })();
       const q = [], R = RHYTHMS[rec.rhythm], blocks = [], struct = [];
       q.push(`r=${R.rate ? rec.rate : 72}`);
       if (R.link) q.push(R.link);
+      if (rec.vx) q.push(`vx=${rec.vx}`);   // (VT exit site)
       const sevLink = (v) => `${v.site}.s${Math.round(v.s * 100)}`;   // (the simulator's AV conduction sliders)
       if (rec.avs) blocks.push(sevLink(rec.avs)); else if (R.block) blocks.push(`${R.block[0]}.${R.block[1]}`);
       if (R.block2) blocks.push(`${R.block2[0]}.${R.block2[1]}`);
@@ -6295,11 +6842,11 @@ self.onmessage = (e) => {
   // ------------------------------------------------------------------ premium (docs/APP.md, "Billing")
   // The simulator and the daily ECG are free; Train, practice by skill and Reviews are unlocked by one purchase. While
   // the switch is off (the default until billing is ready) everything stays as before: nothing locked, the daily ECG not
-  // rated. A preview turns it on for this device: ?premium=1 in the address (?premium=0 turns it off).
+  // rated. A preview turns it on for this device: ?key= in the address (src/previewkey.js; ?key=0 turns it off).
   const PREMIUM_KEY = 'ecgstudio.premiumPreview', OWNED_KEY = 'ecgstudio.owned.training';
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* no storage */ } } };
   // (opening the preview link again also locks this device again, to try the purchase flow once more)
-  { const q = /[?&]premium=([01])/.exec(location.search); if (q) { store.set(PREMIUM_KEY, q[1] === '1' ? '1' : null); store.set(OWNED_KEY, null); } }
+  { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */; if (q) { store.set(PREMIUM_KEY, q[1] === '1' ? '1' : null); store.set(OWNED_KEY, null); } }
   // premium for everyone: site.json "premium" (the build's meta tag); a preview: this device only
   const premiumLive = ((document.querySelector('meta[name="premium"]') || {}).content || '') === '1';
   const premiumOn = () => premiumLive || store.get(PREMIUM_KEY) === '1';
@@ -6327,7 +6874,7 @@ self.onmessage = (e) => {
     if (['train', 'skill', 'review'].includes(mode) && !ownsTraining() && !(mode === 'train' && freeLeft() > 0)) { showPaywall(); return; }
     st.rateDaily = mode === 'daily' && dailyRated();
     st.mode = mode; st.focus = focus; st.reviewRun = mode === 'review' ? dueReviews().map((r) => r.id) : [];
-    $('home').hidden = true; nextItem(); fill();
+    $('home').hidden = true; $('etrain').hidden = true; nextItem(); fill();
   }
   // the interactive tutorial (src/tutorial.js) answers one fixed ECG, not rated: sinus rhythm with an anterior STEMI
   // (mid LAD, as in the simulator's step), prepared in the background while the simulator's steps run
@@ -6340,7 +6887,8 @@ self.onmessage = (e) => {
     tour.asked = true;
     request({ type: 'build', recipe: TOUR_RECIPE }, (item) => { tour.asked = false; tour.item = item; const w = tour.wait; tour.wait = null; if (w) w(item); });
   }
-  function goHome() { st.mode = null; st.item = null; gen.waiting = false; setLoading(null); renderHome(); $('home').hidden = false; fill(); }
+  function goHome() { st.mode = null; st.item = null; gen.waiting = false; setLoading(null); renderHome(); $('etrain').hidden = true; $('home').hidden = false; fill(); }
+  function openETrain() { renderHome(); $('etrain').hidden = false; }
   function showItem(item) {
     if (!item) { toast('Could not prepare that ECG'); goHome(); return; }
     setLoading(null); st.item = item; st.t0 = performance.now(); setPage(0, false); render();
@@ -6456,7 +7004,7 @@ self.onmessage = (e) => {
   // a past ECG from Statistics: rebuilt from its recipe and shown with the answer given then (not rated again)
   function openPast(hi) {
     const h = st.hist[hi]; if (!h || !h.recipe) return;
-    $('stats').hidden = true; $('home').hidden = true;
+    $('stats').hidden = true; $('home').hidden = true; $('etrain').hidden = true;
     // (phase 'wait': no answer field or keyboard while the ECG is rebuilt; this ECG is only looked at)
     st.mode = 'view'; st.fromStats = true; st.item = null; st.phase = 'wait'; st.picked = []; st.score = null; setLoading('Recording the ECG…'); render();
     request({ type: 'build', recipe: h.recipe }, (item) => {
@@ -6805,9 +7353,13 @@ self.onmessage = (e) => {
     document.body.classList.toggle('freeleft', locked && fl > 0);
     $('hTrainSub').textContent = !locked ? 'ECGs chosen for your level, mixed skills' : fl > 0 ? `${fl} free ECG${fl > 1 ? 's' : ''} left today · unlock for unlimited` : `Free ECGs used today · unlock for unlimited · ${price()}`;
     $('hRatingLabel').textContent = premiumOn() && ratedCount() < PROVISIONAL_N ? 'Rating · provisional' : 'Rating';
-    $('hStatsSub').textContent = locked ? 'Unlock everything for your ratings by skill' : 'Your ratings, statistics, and review recent ECGs';
     $('hReviews').textContent = due ? `${due} due` : st.reviews.length ? 'none due today' : 'none yet';
     $('btnReviews').disabled = !due && ownsTraining();   // (locked: it opens the unlock page)
+    // the main menu's cards: ECG training (rating, title, streak; Train and today's ECG), the Device clinic
+    $('hETLine').textContent = `${Math.round(overall())} · ${ti.name} · ${streak()}-day streak`;
+    $('hubDaily').hidden = daily !== null;
+    $('hETFree').textContent = locked ? (fl > 0 ? `${fl} free ECG${fl > 1 ? 's' : ''} left today` : 'Free ECGs used today') : '';
+    clinicCard();
     $('hSkills').innerHTML = SKILLS.map((k) => `<button type="button" data-skill="${k}"><b>${SKILL_NAME[k]}</b>${locked ? LOCK : `<small>${Math.round(st.skills[k].r)}</small>`}</button>`).join('');   // (locked: no ratings shown)
   }
   // the course (index.html?learn; in the app, the shell's course module): its card on this home, as the course's own
@@ -6822,11 +7374,18 @@ self.onmessage = (e) => {
       ? `<div class="k">${esc(c.k)}</div><div class="tt"><span>${esc(c.title)}</span><b class="go">${go}</b></div><div class="w">${esc(c.w)}</div><div class="bar"><i style="width:${+c.pct || 0}%"></i></div>`
       : `<div class="k">Course</div><div class="tt"><span>Learn the ECG from the heart</span><b class="go">▶</b></div><div class="w">${ownsTraining() ? '14 units, from the heart\'s wiring to the 12-lead' : 'Lesson 0 and Units 1–4 free'}</div>`;
   }
+  // the Device clinic's card: its rating (the last 10 visits, as in the clinic) and the patients seen (src/clinic.js writes them)
+  const CLINIC_KEY = 'ecgstudio.clinic';
+  function clinicCard() {
+    let v = []; try { v = (JSON.parse(localStorage.getItem(CLINIC_KEY)) || {}).visits || []; } catch (e) { v = []; }
+    const last = v.slice(-10), r = last.length ? Math.round(last.reduce((a, b) => a + (+b.score || 0), 0) / last.length) : null;
+    $('hClinicLine').textContent = `Rating ${r === null ? '–' : r} · ${v.length} patient${v.length === 1 ? '' : 's'} seen`;
+  }
   function openCourse() {
     const cont = !!$('btnCourse').dataset.started;
     if (INAPP) window.ECGInApp.go('course', '', cont ? 'continue' : 'home'); else location.href = `../index.html?learn${cont ? '&go=continue' : ''}`;
   }
-  addEventListener('storage', (e) => { if (e.key === COURSE_CARD && !$('home').hidden) courseCard(); });   // (the course moved on, in the app's other frame)
+  addEventListener('storage', (e) => { if (e.key === COURSE_CARD && !$('home').hidden) courseCard(); if (e.key === CLINIC_KEY && !$('home').hidden) clinicCard(); });   // (the course moved on, in the app's other frame)
   // the unlock page. The purchase itself comes with Google Play billing; until then, in the preview, it unlocks this device.
   const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   function payButtons(busy) {
@@ -6961,9 +7520,18 @@ self.onmessage = (e) => {
     $('btnTrain').addEventListener('click', () => startMode('train'));
     $('btnDaily').addEventListener('click', () => startMode('daily'));
     $('btnCourse').addEventListener('click', openCourse);
+    $('hubTrain').addEventListener('click', (e) => { e.stopPropagation(); startMode('train'); });
+    $('hubDaily').addEventListener('click', (e) => { e.stopPropagation(); startMode('daily'); });
+    $('btnETrain').addEventListener('click', openETrain);
+    $('btnETrain').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'btnETrain') { e.preventDefault(); openETrain(); } });
+    $('etLogo').addEventListener('click', () => { showMenu(false); goHome(); });
+    // the Device clinic (src/clinic.js, the simulator page with ?clinic): with the pacemaker programmer, the app's (and ?prog previews)
+    if (INAPP || /[?&]prog\b/.test(location.search)) {
+      $('btnClinic').hidden = false;
+      $('btnClinic').addEventListener('click', () => { if (INAPP) window.ECGInApp.go('clinic', '', 'home'); else location.href = '../index.html?clinic'; });
+    }
     $('btnReviews').addEventListener('click', () => startMode('review'));
     $('hSkills').addEventListener('click', (e) => { const b = e.target.closest('[data-skill]'); if (b) startMode('skill', b.dataset.skill); });
-    $('btnStats').addEventListener('click', () => { if (!ownsTraining()) { showPaywall(); return; } renderStats(); $('stats').hidden = false; });
     $('payBuy').addEventListener('click', buyTraining);
     $('payRestore').addEventListener('click', restoreTraining);
     $('payLater').addEventListener('click', () => { $('paywall').hidden = true; });
@@ -6978,15 +7546,16 @@ self.onmessage = (e) => {
     // menu (from the ECG's header or the home screen's): statistics, help, restart, the simulator; on the home screen
     // without the items about an ECG
     const menu = $('menu'), showMenu = (on) => {
-      const home = !$('home').hidden;
-      for (const b of menu.querySelectorAll('[data-go="home"], [data-go="report"]')) b.hidden = home;
+      const et = !$('etrain').hidden, home = !$('home').hidden && !et;   // (ECG training's screen: no item about an ECG)
+      for (const b of menu.querySelectorAll('[data-go="home"], [data-go="report"]')) b.hidden = home || (et && b.dataset.go === 'report');
       // (tablets held sideways: the answer panel and keyboard on the left or the right)
       $('menuHand').hidden = !document.body.classList.contains('tabl');
       $('menuHand').textContent = document.body.classList.contains('lefty') ? 'Keyboard on the right' : 'Keyboard on the left';
-      menu.hidden = !on; for (const id of ['menuBtn', 'homeMenuBtn']) $(id).setAttribute('aria-expanded', String(on));
+      menu.hidden = !on; for (const id of ['menuBtn', 'homeMenuBtn', 'etMenuBtn']) $(id).setAttribute('aria-expanded', String(on));
     };
-    for (const id of ['menuBtn', 'homeMenuBtn']) $(id).addEventListener('click', (e) => { e.stopPropagation(); showMenu(menu.hidden); });
-    addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#menu, #menuBtn, #homeMenuBtn')) showMenu(false); });
+    $('hdrLogo').addEventListener('click', () => { showMenu(false); goHome(); });
+    for (const id of ['menuBtn', 'homeMenuBtn', 'etMenuBtn']) $(id).addEventListener('click', (e) => { e.stopPropagation(); showMenu(menu.hidden); });
+    addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#menu, #menuBtn, #homeMenuBtn, #etMenuBtn')) showMenu(false); });
     menu.addEventListener('click', (e) => {
       if (e.target.closest('a')) { showMenu(false); return; }   // (Contact, the simulator link: they open by themselves)
       const b = e.target.closest('[data-go]'); if (!b) return;

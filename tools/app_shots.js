@@ -16,9 +16,9 @@ const jpg = (png, name) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pn
     // Training: a question being answered, then its result
     const ctx = await browser.newContext(VIEW), p = await ctx.newPage();
     await p.goto('file://' + unlocked);
-    await p.waitForFunction(() => { const b = document.getElementById('btnTrain'); return b && b.offsetParent; }, null, { timeout: 120000 });
+    await p.waitForFunction(() => { const b = document.getElementById('hubTrain'); return b && b.offsetParent; }, null, { timeout: 120000 });
     await p.waitForTimeout(1500);
-    await p.tap('#btnTrain');
+    await p.tap('#hubTrain');
     // (the ECG is ready when the loading panel is gone and the keyboard is up)
     await p.waitForFunction(() => document.getElementById('loading').hidden && !document.getElementById('kbd').hidden, null, { timeout: 180000, polling: 300 });
     await p.waitForTimeout(1500);
