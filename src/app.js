@@ -781,7 +781,7 @@
   const isIcd = (t) => ICD_TYPES.includes(t);
   const devName = (d) => (isIcd(d.type) ? DEV_TYPES[d.type].name : DEV_TYPES[d.type].name + ' pacemaker');
   const DEV_SITES = { A: ['ra', 'raLateral', 'raLowSeptal'], V: ['rvApex', 'rvSeptum'], L: ['lvAnterior', 'lvAnterolateral', 'lvLateral', 'lvPosterolateral', 'lvInferior', 'lvLateralApical', 'lvLateralBasal'] };
-  const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b, L: 0x3fbf7f };
+  const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b, L: 0x3fbf7f }, COIL_COL = 0xf2c230;   // (COIL_COL: an ICD's shock coil and high-voltage band)
   function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
   function setDevice(d) {
     ui.devRev = (ui.devRev || 0) + 1;
@@ -887,6 +887,8 @@
       pin.rotation.z = Math.PI / 2; pin.position.set(HX, y, z); body.add(pin);
       const seal = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.45, r * 1.45, 3, 14), new THREE.MeshMatcapMaterial({ color: col, matcap: matcap('#c8c8c8', '#ffffff', '#6a6a6a') }));
       seal.rotation.z = Math.PI / 2; seal.position.set(xL - 1.4, y, z); body.add(seal);
+      // (an ICD's RV lead: a yellow band just out of the header, the mark of a high-voltage lead; the author, 2026-12-19)
+      if (ch === 'V' && ui.device && isIcd(ui.device.type)) { const hv = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.3, r * 1.3, 2.6, 14), new THREE.MeshMatcapMaterial({ color: COIL_COL, matcap: matcap('#c8c8c8', '#ffffff', '#6a6a6a') })); hv.rotation.z = Math.PI / 2; hv.position.set(xL - 5.6, y, z); body.add(hv); }
       // the lead out of the side: a little way left, then curving down and away, fading
       const k = i - (n - 1) / 2, curve = new THREE.CatmullRomCurve3([[xL - 3, y, z], [xL - 12, y + 0.5, z - 1], [xL - 22 - k * 3, y - 4, z - 2.5], [xL - 29 - k * 5, y - 14, z - 4], [xL - 31 - k * 6, y - 26, z - 5]].map((p) => new THREE.Vector3(...p)));
       const nF = 8; for (let s2 = 0; s2 < nF; s2++) {
@@ -946,6 +948,13 @@
         ringAt(Math.min(0.985, bj / 400), i === cat ? col : 0);
       }
     } else ringAt(Math.max(0, 1 - (M.P.leadRingMm || 10) / L));
+    // (an ICD's RV lead: the shock coil in yellow, about 5 cm long, starting 14 mm back from the tip; the author, 2026-12-19)
+    if (ch === 'V' && isIcd(d.type)) {
+      const u0 = Math.max(uF + 0.02, 1 - 14 / L), u1 = Math.max(uF + 0.01, 1 - 62 / L), cs = new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => curve.getPointAt(u1 + (u0 - u1) * i / 12)), false, 'centripetal');
+      const cg = new THREE.TubeGeometry(cs, 40, r * 1.4, 10, false);
+      grp.add(new THREE.Mesh(cg, new THREE.MeshPhongMaterial({ color: COIL_COL, specular: 0xffffff, shininess: 70, emissive: COIL_COL, emissiveIntensity: 0.2 })));
+      const cgh = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: COIL_COL, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false })); cgh.renderOrder = 9.5; grp.add(cgh);
+    }
     const tip = new THREE.Mesh(new THREE.SphereGeometry(tr, 16, 12), new THREE.MeshPhongMaterial({ color: col, emissive: col, emissiveIntensity: 0.25 }));
     tip.position.copy(pts[pts.length - 1]); grp.add(tip);
     const tg = new THREE.Mesh(tip.geometry, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false })); tg.renderOrder = 10; tg.position.copy(tip.position); grp.add(tg);

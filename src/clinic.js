@@ -1140,7 +1140,7 @@
           truth: `${n} episode${n > 1 ? 's, each' : ''} in the VT zones, treated with ATP and then a shock: the stored EGMs show an irregular, fast ventricular rhythm whose beats look exactly like the patient's own (the same RV signal), with no sudden onset — atrial fibrillation conducting fast, not ventricular tachycardia. The SVT discriminators were all turned off, so the device judged on rate alone. The leads and the shock coil are normal. The fix is to turn the discriminators back on (morphology above all) and to treat the AF itself: rate control, and anticoagulation with the cardiologist.`,
           goal: (f) => {
             const d = (f.icd && f.icd.disc) || {};
-            if (f.icd && f.icd.tachy === 'off') return { ok: false, harm: true, why: 'Therapy off leaves this patient without protection from the ventricular tachycardia the ICD was implanted for.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off leaves this patient without protection from the ventricular tachycardia the ICD was implanted for.' };
             const mo = d.morph && d.morph.on, sb = d.stab && d.stab.on;   // (the play-through, 2026-12-19: stability is the classic AF discriminator too)
             if (!mo && !sb) return { ok: false, why: 'Morphology and stability discrimination are still off: the next fast AF will be treated in the same way.' };
             return { ok: true, why: mo && sb ? 'Morphology and stability on: fast AF (irregular, beats like the patient\'s own) is no longer treated.' : mo ? 'Morphology discrimination on: a fast rhythm whose beats look like the patient\'s own is no longer treated.' : 'Stability on: the irregular ventricular rate of AF is no longer treated (morphology would add a second check).' };
@@ -1166,7 +1166,7 @@
           truth: `The slowest VT zone was set at ${zone1}/min, inside the rates this patient reaches walking upstairs. The stored EGMs show a regular rhythm that sped up gradually, with beats shaped exactly like the patient's own: sinus tachycardia, treated with ATP and then a shock. The rate histogram shows the same rates reached often. The leads are normal. The fix is to move the first VT zone above the patient's own fast rates (about 170–180/min) and to turn the discriminators on.`,
           goal: (f) => {
             const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
-            if (f.icd && f.icd.tachy === 'off') return { ok: false, harm: true, why: 'Therapy off leaves this patient unprotected.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off leaves this patient unprotected.' };
             const d = (f.icd && f.icd.disc) || {}, dsc = [d.onset && d.onset.on && 'onset', d.morph && d.morph.on && 'morphology'].filter(Boolean);
             if ((!z1 || z1 < 170) && dsc.length) return { ok: true, why: `${dsc.join(' and ')} discrimination on: the gradual, own-shaped sinus tachycardia is now withheld. Raising the first VT zone above 170/min would keep it out of the zone altogether.` };
             if (!z1 || z1 < 170) return { ok: false, why: `The first VT zone is still ${z1 || zone1}/min: the patient's own sinus tachycardia reaches that on exertion and will be treated again.` };
@@ -1191,8 +1191,8 @@
           findings: { ok: ['inapp', 'fracture'], neutral: [] }, steps: { ok: ['referIcd'], neutral: ['cxr', 'remote', 'reassure'] },
           truth: `${n} episodes in the VF zone, some shocked and some where the charge was aborted, all with the patient at rest. The stored EGMs show bursts of spiky, make-break noise on the RV channel with intervals far shorter than any heart can beat (under 150 ms), and the patient's own beats still marching through underneath: the lead is sensing its own fracture, not a rhythm. The pacing impedance has risen from ${last} Ω to about ${impV} Ω, which confirms it. Nothing is wrong with the heart. The lead must be replaced; until then, turning tachy therapy off stops more shocks (the patient should not be left alone and unmonitored).`,
           goal: (f) => {
-            if (!f.icd || f.icd.tachy === 'on') return { ok: false, why: 'Tachy therapy is still on: the broken lead will shock the patient again before it is replaced.' };
-            return { ok: true, why: `Therapy ${f.icd.tachy === 'monitor' ? 'set to monitor only' : 'off'} until the lead is replaced: no more shocks from the noise.` };
+            if (!f.icd || !txOff(f)) return { ok: false, why: 'Therapy is still on in at least one zone: the broken lead will shock the patient again before it is replaced.' };
+            return { ok: true, why: `Every zone ${f.icd.tachy === 'monitor' || f.icd.zones.some((z) => z.mode === 'monitor') ? 'set to monitor only or off' : 'off'} until the lead is replaced: no more shocks from the noise.` };
           },
         };
       },
@@ -1212,7 +1212,7 @@
           findings: { ok: ['inapp', 'myo'], neutral: ['normal'] }, steps: { ok: ['reassure'], neutral: ['fu3', 'remote', 'referCard'] },
           truth: `${n} episode${n > 1 ? 's' : ''} in the VF zone with a shock, both while the patient was using the arms. The stored EGMs show continuous low, ragged noise on the RV channel, with the patient's own beats visible through it — pectoral myopotentials, picked up because RV sensing is programmed unipolar (the lead itself is normal: impedance ${impV} Ω, threshold ${thrV.toFixed(2)} V). Asking the patient to press the palms together reproduces it on the live EGM. The fix is bipolar RV sensing, then provoke again to confirm the noise is gone.`,
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy off leaves a patient who needs the ICD unprotected: the noise, not the device, was the problem.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off leaves a patient who needs the ICD unprotected: the noise, not the device, was the problem.' };
             return String(f.vPolarity).toLowerCase() === 'bipolar'
               ? { ok: true, why: 'RV sensing bipolar: the pectoral muscle is no longer in the sensing circuit.' }
               : { ok: false, why: 'RV sensing is still unipolar: the next time the patient uses the arms, the noise will be counted as VF again.' };
@@ -1239,7 +1239,7 @@
           findings: { ok: ['inapp', 'twos'], neutral: ['smallR', 'vOver', 'sinusTachy'] }, steps: { ok: ['fu3'], neutral: ['revise', 'remote', 'reassure', 'referCard'] },
           truth: `One episode in the VF zone with a shock, on the exercise bike (sinus about 130/min). The stored EGM shows two sensed events for every heartbeat: the R wave, now small (about ${R} mV), and some 230 ms later a tall, sharp T wave, both marked as sensed, so the device counted about 260/min and treated in the VF zone. Lead II shows sinus tachycardia throughout, unchanged by the shock: T-wave oversensing, an inappropriate shock. At the nominal RV sensitivity of 0.3 mV the auto-adjusting threshold has fallen low enough by the time of the T wave to sense it; the small R wave makes this likelier. The fix is a less sensitive RV setting of 0.6 mV: the T wave (about 0.5 mV) is no longer sensed and the R wave still is, with a margin. Not 0.9 mV or more: with an R wave this small, VF could then be missed. Recheck in 3 months; if the R wave falls further, a new lead.`,
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy off leaves a patient who has had a cardiac arrest unprotected: the sensing, not the ICD, was the problem.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off leaves a patient who has had a cardiac arrest unprotected: the sensing, not the ICD, was the problem.' };
             const z = (f.icd && f.icd.zones) || [], vf = z.find((x) => x && x.id === 'VF');
             if (vf && (vf.mode === 'off' || vf.from > 250)) return { ok: false, harm: true, why: 'The VF zone was turned off or raised: fast VF would go untreated.' };
             const v = +f.vSens;
@@ -1266,7 +1266,7 @@
           findings: { ok: ['ffrVt'], neutral: ['vtDiss', 'ffr'] }, steps: { ok: ['fu3'], neutral: ['remote', 'referCard', 'referVT'] },
           truth: `${n} episodes of ventricular tachycardia at about 170–180/min, started on exertion (sinus about 130/min). Each was first classed as SVT and therapy was withheld: then treated late, or not at all when the VT stopped by itself. The atrial channel counted the far-field R wave after every ventricular beat (an atrial mark some 20–30 ms after each one), because the atrial sensitivity is ${aSens} mV and the post-ventricular atrial blanking only 20 ms. The atrial count, the VT rate plus the sinus rate, came out faster than the ventricular one, and A>V said "supraventricular". The same marks follow every beat on the live EGM. The fix is the PVAB back to its nominal 150 ms (at least 60 ms), or the atrial sensitivity to 0.75–1.0 mV (the P wave, about 2 mV, still sensed with a margin). A>V stays on: it is what should have called these VT.`,
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy turned off in a patient with sustained VT.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy turned off in a patient with sustained VT.' };
             const d = (f.icd && f.icd.disc) || {};
             if (d.av && d.av.on === false) return { ok: false, why: 'A>V turned off: the atrial channel still counts the far-field R waves, and the one discriminator that tells VT from SVT with an atrial lead is gone.' };
             const pv = +f.pvab, as = +f.aSens;
@@ -1297,7 +1297,7 @@
           findings: { ok: ['rxOk', 'normal'], neutral: [] }, steps: { ok: ['fu12'], neutral: ['remote', 'echo', 'referCard', 'reassure'] },
           truth: `${n} episode${n > 1 ? 's' : ''} of monomorphic ventricular tachycardia at about 165–175/min, each detected in the VT-1 zone and ended by the first burst of ATP: no shock, and the patient felt only a few seconds of palpitation. The EGMs show a regular, broad ventricular rhythm quite unlike the patient's own beats. The leads, the shock impedance and the battery are all normal. This is the device working as intended: nothing to reprogram. Mention the VT to the cardiologist (medication, ischaemia) but do not change the zones because therapy was given.`,
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy turned off in a patient whose VT the device has been treating successfully.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy turned off in a patient whose VT the device has been treating successfully.' };
             const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
             if (z1 && z1 > 180) return { ok: false, why: `The first VT zone was raised to ${z1}/min: the VT at about 170/min would no longer be treated.` };
             const atp = z[0] && z[0].rx && z[0].rx.some((x) => x.t === 'atp');
@@ -1322,7 +1322,7 @@
           findings: { ok: ['rxOk', 'normal'], neutral: [] }, steps: { ok: ['referCard'], neutral: ['remote', 'echo', 'fu3', 'reassure'] },
           truth: 'One episode of ventricular fibrillation: chaotic ventricular signals with no organised beats, detected in the VF zone and ended by a single 40 J shock after a normal charge of about 7.5 seconds. The collapse and the recovery fit exactly. The lead, the shock impedance and the battery are normal, and the capacitors charged in the expected time. The device saved the patient: nothing to reprogram. What this patient needs now is the cardiologist, for the cause (ischaemia, electrolytes, medication) and for driving advice.',
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy turned off in a patient the device has just resuscitated.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy turned off in a patient the device has just resuscitated.' };
             const z = (f.icd && f.icd.zones) || [], vf = z[2] && z[2].from;
             if (vf && vf > 230) return { ok: false, why: `The VF zone was raised to ${vf}/min: slower fibrillation would be missed.` };
             return { ok: true, why: 'Nothing needed changing: the VF was detected and shocked exactly as programmed.' };
@@ -1345,7 +1345,7 @@
           findings: { ok: ['rxOk', 'atpFail'], neutral: ['normal'] }, steps: { ok: ['referCard'], neutral: ['remote', 'echo', 'fu3', 'reassure'] },
           truth: 'One episode of monomorphic ventricular tachycardia, correctly detected: every ATP sequence was delivered and the VT carried on through all of them (the EGMs show the same tachycardia before and after each burst), and the shock ended it. The therapy was right and in the right order; the patient felt the shock because ATP failed, not because anything was misprogrammed. The leads and the shock impedance are normal. Reprogramming more ATP sequences only delays the shock in a VT that has already proved resistant; the useful next step is the cardiologist (antiarrhythmic medication or VT ablation).',
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy off in a patient with a VT that needed a shock to stop.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off in a patient with a VT that needed a shock to stop.' };
             const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
             if (z1 && z1 > 180) return { ok: false, why: `The first VT zone was raised to ${z1}/min: this patient's VT would no longer be detected.` };
             return { ok: true, why: 'Nothing needed reprogramming: ATP was tried first and the shock ended a VT it could not break.' };
@@ -1370,7 +1370,7 @@
           truth: `${n} episodes of monomorphic ventricular tachycardia at about 145–155/min, each stored but untreated: the VT-1 zone is programmed to monitor only, so the device watched and recorded them. They stopped by themselves, which is why the patient felt light-headed and nothing more. Monitoring a slow VT zone is a reasonable choice when the episodes are short and well tolerated, but these are symptomatic and recurring: turn therapy on in that zone with ATP first (painless, and it ends most slow VT), and tell the cardiologist. The leads, the shock impedance and the battery are normal.`,
           goal: (f) => {
             const z = (f.icd && f.icd.zones) || [], z1 = z[0];
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Tachy therapy off: the device would no longer treat even ventricular fibrillation.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Tachy therapy off: the device would no longer treat even ventricular fibrillation.' };
             if (!z1 || z1.mode !== 'on') return { ok: false, why: 'The VT-1 zone is still monitor only: the patient keeps having symptomatic VT the device watches and does not treat.' };
             const atp = z1.rx && z1.rx.some((x) => x.t === 'atp');
             return atp ? { ok: true, why: 'VT-1 therapy on with ATP first: a slow, well tolerated VT is ended without a shock.' } : { ok: false, why: 'VT-1 therapy is on but with no ATP: a slow VT that ATP would end painlessly is shocked instead.' };
@@ -1397,7 +1397,7 @@
           findings: { ok: ['rxOk', 'vtDiss'], neutral: ['normal'] }, steps: { ok: ['fu12'], neutral: ['remote', 'echo', 'referCard', 'reassure'] },
           truth: `${n} episode${n > 1 ? 's' : ''} of monomorphic ventricular tachycardia at about 170–180/min, each detected in the VT-1 zone and ended by the first burst of ATP. The dual chamber EGMs settle it: the ventricular channel is faster than the atrial one and the two march independently (more V than A, no fixed relation) — ventricular tachycardia, not a fast supraventricular rhythm. The atrial lead, the RV lead, the shock impedance and the battery are all normal. The device did exactly what it was implanted for: change nothing. Tell the cardiologist about the VT (medication, ischaemia, ablation), but do not raise the zones because the patient had an episode.`,
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy turned off in a patient whose VT the device has been ending painlessly.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy turned off in a patient whose VT the device has been ending painlessly.' };
             const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
             if (z1 && z1 > 185) return { ok: false, why: `The first VT zone was raised to ${z1}/min: this patient's VT at about 175/min would no longer be treated.` };
             const d = (f.icd && f.icd.disc) || {};
@@ -1413,7 +1413,8 @@
       id: 'icdDualAf', level: 1, tachy: true, name: 'Dual chamber ICD: fast AF, no shock',
       make(r) {
         const months = step(r, 10, 54, 1), q = std(r, months), n = step(r, 1, 3, 1);
-        const diag = diagFor(r, { days: step(r, 60, 220, 1), sinus: [55, 120], lower: 40, aPaced: 0.02, vPaced: step(r, 0.01, 0.04, 0.01), icdEps: { kind: 'daf-ok', n, base: step(r, 0, 2, 1) } });
+        const diag = diagFor(r, { days: step(r, 60, 220, 1), sinus: [55, 120], lower: 40, aPaced: 0.02, vPaced: step(r, 0.01, 0.04, 0.01), icdEps: { kind: 'daf-ok', n, base: step(r, 0, 2, 1) },
+          af: { n: step(r, 8, 15, 1), chb: false, long: [2 * 86400, 6 * 86400] } });   // (the author, 2026-12-19: the AF on and off for weeks, as AHR and mode switch episodes and a burden)
         return {
           type: 'icdDual', leads: { A: 'ra', V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
           patient: { indication: 'Dilated cardiomyopathy, ejection fraction 27%: ICD for primary prevention', months, reason: `A racing, irregular heartbeat on and off for weeks, sometimes for an hour. No shock${n > 1 ? ', which the patient finds hard to believe' : ''}.` },
@@ -1425,7 +1426,7 @@
           truth: `${n} episode${n > 1 ? 's' : ''} reached the VT zones and ${n > 1 ? 'were' : 'was'} correctly left untreated. The EGMs show an irregular ventricular rhythm whose beats look exactly like the patient's own, and an atrial channel faster still and disorganised: atrial fibrillation conducting fast. The discriminators (A faster than V, stability, morphology) all said supraventricular, so the device withheld therapy — this is the right answer, and the reason the patient felt no shock. The device, the leads and the battery are normal. What needs treating is the AF itself: rate control, and anticoagulation with the cardiologist. Do not turn the discriminators off because an episode was "missed": nothing was missed.`,
           goal: (f) => {
             const d = (f.icd && f.icd.disc) || {};
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy off leaves this patient without the protection the ICD was implanted for.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off leaves this patient without the protection the ICD was implanted for.' };
             if (d.morph && d.morph.on === false) return { ok: false, harm: true, why: 'Morphology discrimination turned off: the next fast AF would be shocked.' };
             if (d.av && d.av.on === false) return { ok: false, harm: true, why: 'The A>V discriminator turned off: the measurement that showed the atria were leading.' };
             return { ok: true, why: 'Discriminators left on: the device goes on withholding therapy for fast AF.' };
@@ -1451,7 +1452,7 @@
           truth: `No treated episodes at all — but ${n} high ventricular rate (VHR) episodes, the fastest about ${fastest}/min and the longest ${longest} s. ${va ? 'Their EGMs show a sudden run of fast, regular ventricular beats with a new shape (the far-field and lead II change from the sinus beats), and an atrial activation after every one of them: 1:1 retrograde (VA) conduction, so the atrial channel runs at the same rate and A versus V cannot decide; the sudden onset, the stable cycle and the changed morphology say ventricular tachycardia.' : 'Their EGMs show fast, regular ventricular beats with a new shape, faster than the atrial channel, which carries on at the sinus rate, independent of them (AV dissociation): ventricular tachycardia.'} Each lasted well over the 10 s or so a VT zone needs to detect it. The reason the device did nothing is in the programming: the slowest VT zone starts at ${zone1}/min, well above this patient's VT, so the episodes were only counted, never detected as tachycardia. The leads, the shock impedance and the battery are all normal. The fix is to bring the first VT zone down to about 160–170/min, with ATP first (this VT is slow and well tolerated, and ATP usually ends it without a shock), and to tell the cardiologist. A patient implanted after a VT arrest must not have zones programmed above the VT that nearly killed them.`,
           goal: (f) => {
             const z = (f.icd && f.icd.zones) || [], z1 = z[0], from = z1 && z1.from;
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Tachy therapy off: this patient would not even be treated for ventricular fibrillation.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Tachy therapy off: this patient would not even be treated for ventricular fibrillation.' };
             if (!from || from > 180) return { ok: false, why: `The first VT zone is still ${from || zone1}/min: the patient's VT at about ${fastest}/min goes on being counted and never treated.` };
             if (from < 140) return { ok: false, why: `VT-1 at ${from}/min treats the VT, but also reaches the patient's own sinus rate on exertion: about 10–30/min below the VT (150–160/min) is enough.` };
             if (z1.mode && z1.mode !== 'on') return { ok: false, why: 'The first VT zone is low enough now but set to monitor only: the episodes are still not treated.' };
@@ -1480,7 +1481,7 @@
           goal: (f) => {
             const g = goalCrt(f); if (!g.ok) return g;
             const z = (f.icd && f.icd.zones) || [], z1 = z[0], from = z1 && z1.from;
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Tachy therapy off in a defibrillator patient with documented ventricular tachycardia.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Tachy therapy off in a defibrillator patient with documented ventricular tachycardia.' };
             if (!from || from > 180) return { ok: false, why: `The first VT zone is still ${from || zone1}/min: the VT at about ${fastest}/min goes on being counted and never treated.` };
             if (from < 140) return { ok: false, why: `VT-1 at ${from}/min treats the VT, but also reaches the patient's own sinus rate on exertion: about 10–30/min below the VT (150–160/min) is enough.` };
             if (z1.mode && z1.mode !== 'on') return { ok: false, why: 'The first VT zone is low enough now but set to monitor only: the episodes are still not treated.' };
@@ -1510,6 +1511,11 @@
       },
     };
   }
+  // (an ICD's therapy, set zone by zone since the author's 2026-12-19 change (no master switch; an older setting's tachy
+  // still counts): vfOff, the VF zone not treating (harm in a patient who needs the ICD); txOff, no zone treating)
+  const zoneOn = (f, z) => f.icd.tachy === 'on' && z.mode === 'on';
+  const vfOff = (f) => !!f.icd && !zoneOn(f, f.icd.zones[f.icd.zones.length - 1]);
+  const txOff = (f) => !!f.icd && !f.icd.zones.some((z) => zoneOn(f, z));
   // (a CRT patient: the ventricles paced on every beat, both of them, ahead of the own conduction)
   function goalCrt(f) {
     const m = baseMode(f.mode);
@@ -1960,8 +1966,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     if (A && A.clinic) A.clinic.device(null);
     const last = store.visits.slice(-8).reverse();
     const card = (k) => { const r = rating(k), n = visitsOf(k).length; return `<button type="button" class="big clin" id="c_${k}"${A ? '' : ' disabled'}><span>${A ? CLINICS[k].name : 'Loading the heart…'}<small>${CLINICS[k].sub}</small></span><em>${r === null ? '–' : r}<small>${n ? `rating · ${n} seen` : 'no visits yet'}</small></em>${owns() ? '' : `<i class="cl">${k === 'tachy' ? 'Rhythm Devices' : freeLeft() > 0 ? 'Free visit today' : 'Next free visit tomorrow'}</i>`}</button>`; };
-    show(`<div class="stats"><div><b>${store.visits.length}</b><span>Patients seen</span></div></div>
-      ${card('brady')}${card('tachy')}<p class="muted">Rating: your last 10 visits in that clinic, out of 100.</p>${owns() ? '' : `<button type="button" class="big sec" id="cUnlock">Unlock Rhythm Devices · ${esc(price())}</button>`}${DEV.on ? `<button type="button" class="big sec" id="cDev"${A ? '' : ' disabled'}>Developer console</button>` : ''}
+    show(`${card('brady')}${card('tachy')}<p class="muted">Rating: your last 10 visits in that clinic, out of 100.</p>${owns() ? '' : `<button type="button" class="big sec" id="cUnlock">Unlock Rhythm Devices · ${esc(price())}</button>`}${DEV.on ? `<button type="button" class="big sec" id="cDev"${A ? '' : ' disabled'}>Developer console</button>` : ''}
       <h3>Recent visits</h3>
       ${last.length ? `<div class="list">${last.map((v) => `<div><span>${esc(v.title)}<br><small>${CLINICS[v.clinic || 'brady'].name} · ${new Date(v.t).toLocaleDateString()}</small></span><b>${v.score}</b></div>`).join('')}</div>` : '<p class="muted">No visits yet.</p>'}`);
     on('c_brady', () => startClinic('brady')); on('c_tachy', () => startClinic('tachy')); on('cDev', devScreen);

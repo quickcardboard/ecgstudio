@@ -6312,6 +6312,37 @@ Two ICD cases (T-wave oversensing; far-field R waves on the atrial channel), and
   200 ms and icdFfrVt over 150 ms (real atrial beats blanked, AF undercounted). Test handles: `ECGClinic.open(id)`,
   `ECGClinic.pairs()`.
 
+## claude/pacemaker round 69
+
+The author's notes from testing the debug app (2026-12-19).
+
+- **Hold to suppress pacing** acted as a plain button on the phone. In Chromium (desktop and a touch Pixel 7) it held; the
+  likely cause on the phone: the button was redrawn under the finger and a long press can send a pointercancel. Now the
+  button changes in place, and only lifting the finger or mouse (pointerup, touchend, touchcancel, mouseup, blur)
+  releases it; a pointercancel no longer does.
+- **End session:** "Export report" only exports (the session stays); End session is its own button.
+- **Tachy parameters:** no master "Therapies on / Monitor only / Off"; each zone's own switch. The badge on every screen
+  reads Tachy therapies off (every zone off), Monitor only (none treating) or VF therapy off. The grading: `vfOff` (the
+  VF zone not treating: harm, as therapy off was) and `txOff` (no zone treating: icdFx's fix), both still reading an
+  older setting's `tachy`.
+- **Clinic home:** no "Patients seen" card (each clinic's card has its count).
+- **Scroll:** Summary, Diagnostics and each Parameters page (Brady, Tachy) come back where they were left (`st.scr`,
+  kept as the page scrolls; restored on a tab, a Back, the end of a test, reopening); a new interrogation opens them at
+  the top. Checked: Summary at 300 px, Parameters, Summary again at 300.
+- **Atrial episodes on ICDs:** a dual chamber ICD or CRT-D lists High atrial rate (AHR) and Mode switch under Monitored
+  (they were detected but the ICD Summary never showed them). icdDualAf's memory now holds its AF (8–15 episodes, one of
+  2–6 days: burden about 1–5%; it had none, 0%). An event both AHR and VHR is now a VHR episode only: no AHR during a
+  VHR, and a VHR starting during an AHR replaces it (it was the other way round).
+- **Programmer mode:** the dual chamber ICD and the CRT-D had no mode list, so their mode could not be changed (in the
+  simulator and the clinic). Now: DDD(R), AAI(R)-DDD(R) (dual ICD only), DDI(R), VDD, VVI(R); no asynchronous modes.
+- **Shock coil:** an ICD's RV lead shows its coil in yellow (about 5 cm, from 14 mm behind the tip) and a yellow band
+  where it leaves the header (a high-voltage lead).
+- **EGM slowing in capture tests** (measured, no change yet): the simulation's cost grows with the heart rate, and a paced
+  beat costs about 1.5 times a sinus beat: per simulated second on this machine, sinus 72 0.08–0.1 s, sinus 120 0.24 s,
+  paced 120 0.36 s, paced 150 0.39–0.49 s. A phone 3–4 times slower falls behind real time at test rates. The page
+  itself stays light (60 frames a second, a quarter of the main thread). Where the time goes (paced 150): activating cells
+  30%, the EGM channels 13%, the 12-lead sums 24%, the step 10%.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

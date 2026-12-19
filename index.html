@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-19 (4baf93a)">
+<meta name="version" content="2026-12-19 (c274fde)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1038,7 +1038,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (4baf93a).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (c274fde).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1083,7 +1083,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (4baf93a).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (c274fde).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -6566,7 +6566,7 @@ THE SOFTWARE.
 // Opened by tapping the generator or from the Devices sheet; over the heart's pane when the 12-lead shows beside or under it
 // (desktop, tablets), else the whole screen. The live EGM panel at the top (atrial EGM and markers, ventricular EGM and
 // markers, lead II, the rates); tabs at the bottom: Summary (battery, mode, rates, AF burden, the leads with their manual
-// tests, pacing, episodes; Export report and end session), Diagnostics (pacing, rate histograms, trends since implant),
+// tests, pacing, episodes; Export report, End session), Diagnostics (pacing, rate histograms, trends since implant),
 // Parameters (sections that fold, drum pickers, changes waiting in amber until Program or Undo). Minimize keeps the session.
 // The device runs in the simulation (src/device.js); the page passes its feed here each frame (feed) with lead II (sample).
 //   const P = ECGProgrammer({ device, program, temp, rev, paneHost });   P.show(), P.hide(), P.open, P.feed(d), P.sample(t, mV)
@@ -6842,7 +6842,9 @@ THE SOFTWARE.
     crtPace: ['Ventricular pacing', '', ['Biventricular', 'LV only', 'RV only']],
     pvab: ['PVAB', 'ms', range(20, 300, 10)], vBlankAfterAP: ['V blanking after A pace', 'ms', [12, 16, 20, 24, 28, 30, 32, 36, 40, 44, 48, 52]],
   };
-  const MODES = { dual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'], crtp: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR', 'DOO', 'VOO'], icd: ['VVI', 'VVIR'] };
+  const MODES = { dual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'], crtp: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR', 'DOO', 'VOO'], icd: ['VVI', 'VVIR'],
+    // (the author, 2026-12-19: the dual chamber ICD and CRT-D had no list, so their mode could not be changed; no asynchronous modes in a defibrillator)
+    icdDual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR'], crtd: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR'] };
   // the device's settings as the programmer shows them (and back)
   const CRT_PACE = { BiV: 'Biventricular', LV: 'LV only', RV: 'RV only' };
   function view(s) {
@@ -6967,7 +6969,8 @@ THE SOFTWARE.
       const fresh = !st.session;
       if (!st.session) { st.session = { start: view(L() ? L().set : d.cfg), t: tDev }; st.tab = 'Summary'; }   // (a new session: the settings it began with, for the report; it opens at the Summary's top)
       st.open = true; el.hidden = false; st.sub = st.test ? st.sub : null; $('pgPat').hidden = !(api.patientStatus && api.patientStatus());
-      place(); render(); if (fresh) { $('pgBody').scrollTop = 0; requestAnimationFrame(() => { $('pgBody').scrollTop = 0; }); }
+      if (fresh) st.scr = {};
+      scrWatch(); place(); render(); scrBack();
       cancelAnimationFrame(raf); const tick = () => { if (!st.open) return; drawEgm(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick);
       if (api.onShow) api.onShow(true);
     }
@@ -6978,10 +6981,11 @@ THE SOFTWARE.
       st.open = false; el.hidden = true; $('pgModal').hidden = true; cancelAnimationFrame(raf);
       if (api.onShow) api.onShow(false);
     }
-    // the End session button (the tab bar's right, the author 2026-12-18): export the report and end, or end only
+    // the End session button (the tab bar's right, the author 2026-12-18): export the report (the session stays: the author,
+    // 2026-12-19), or end
     function endAsk() {
-      modal(`<h3>End session</h3><p class="now">Export the session report before ending?</p><div class="mcol"><button class="btn pri" type="button" data-ex>Export report and end</button><button class="btn" type="button" data-en>End session</button><button class="btn" type="button" data-x>Cancel</button></div>`,
-        (box) => { box.querySelector('[data-ex]').onclick = () => { closeModal(); report().then(endSession); }; box.querySelector('[data-en]').onclick = () => { closeModal(); endSession(); }; });
+      modal(`<h3>End session</h3><p class="now">Export the session report before ending?</p><div class="mcol"><button class="btn pri" type="button" data-ex>Export report</button><button class="btn" type="button" data-en>End session</button><button class="btn" type="button" data-x>Cancel</button></div>`,
+        (box) => { box.querySelector('[data-ex]').onclick = () => { closeModal(); report(); }; box.querySelector('[data-en]').onclick = () => { closeModal(); endSession(); }; });
     }
     // end the session (the report is its own button): the session's state (new episodes seen, tests to do again next time)
     function endSession() {
@@ -7067,8 +7071,10 @@ THE SOFTWARE.
         const mean = (arr[n] - arr[0]) / n, rate = 60000 / mean;
         // (no new episode while a test runs: a device suspends detection under temporary programming; by the device's own
         // time, as the markers come in batches after the test has ended. One event, one episode (the author, 2026-12-17):
-        // no AHR during a mode switch, no VHR during an atrial episode)
-        const busy = type === 'ahr' ? !!st.msOn : !!(st.msOn || st.inAhr);
+        // no AHR during a mode switch; the author, 2026-12-19: an event both AHR and VHR is a VHR episode only, so no AHR during a
+        // VHR, and a VHR starting during an AHR episode replaces it)
+        const busy = type === 'ahr' ? !!(st.msOn || st.inVhr) : !!st.msOn;
+        if (type === 'vhr' && mean < lim && !st[key] && !busy && st.inAhr && !inTest(arr[0]) && !inTest(t) && !(st.test && st.test.phase === 'run')) { st.eps = st.eps.filter((e) => e !== st.inAhr); st.inAhr = null; st.ahr = []; }
         if (mean < lim && !st[key] && !busy && !inTest(arr[0]) && !inTest(t) && !(st.test && st.test.phase === 'run')) {
           // (a run starting within 20 s of the last one's end continues it: one episode for a rhythm that hovers at the rate)
           const p = st.eps.filter((e) => e.type === type && !e.past).pop();
@@ -7255,6 +7261,11 @@ THE SOFTWARE.
         lastSense: trend.sense[ch][trend.iLast], lastThr: trend.thr[ch][trend.iLast], lastImp: trend.imp[ch][trend.iLast],
       };
     }
+    // (the author, 2026-12-19: Summary, Diagnostics and each Parameters page come back where they were left; a new
+    // interrogation opens them at the top. st.scr: the scroll position of each, kept as the list is scrolled)
+    const scrKey = () => (st.sub ? null : st.tab + (st.tab === 'Parameters' ? ':' + (st.ptab || '') : ''));
+    function scrBack() { const b = $('pgBody'), k = scrKey(), y = (k && st.scr && st.scr[k]) || 0; b.scrollTop = y; requestAnimationFrame(() => { b.scrollTop = y; }); }
+    function scrWatch() { const b = $('pgBody'); if (b._scr) return; b._scr = true; b.addEventListener('scroll', () => { const k = scrKey(); if (k && st.open && !el.hidden) (st.scr = st.scr || {})[k] = b.scrollTop; }, { passive: true }); }
     function render() {
       if (!el || !st.open) return;
       const d = dev(); if (!d) { st.session = null; hide(); return; }
@@ -7262,7 +7273,7 @@ THE SOFTWARE.
       header();
       $('pgTabs').innerHTML = ['Summary', 'Diagnostics', 'Parameters'].map((x) => `<button type="button" class="${x === st.tab && !(st.sub && st.sub.k === 'test') ? 'on' : ''}">${x}</button>`).join('') + '<button type="button" class="endb" id="pgEndB">End session</button>';
       $('pgEndB').onclick = endAsk;
-      $('pgTabs').querySelectorAll('button:not(.endb)').forEach((b) => { b.onclick = () => { if (st.test && st.test.phase === 'run') stopTest(); st.tab = b.textContent; st.sub = null; render(); $('pgBody').scrollTop = 0; }; });
+      $('pgTabs').querySelectorAll('button:not(.endb)').forEach((b) => { b.onclick = () => { if (st.test && st.test.phase === 'run') stopTest(); st.tab = b.textContent; st.sub = null; render(); scrBack(); }; });
       const B = $('pgIn');
       if (st.sub) subRender(B, d);
       else if (st.tab === 'Summary') summary(B, d, V, u);
@@ -7273,14 +7284,17 @@ THE SOFTWARE.
       const vk = st.sub && st.sub.k === 'test' && st.test ? `test:${st.test.kind}:${st.test.phase}` : null;
       if (vk && vk !== st.viewKey) { $('pgBody').scrollTop = 0; requestAnimationFrame(() => { $('pgBody').scrollTop = 0; }); }
       st.viewKey = vk;
+      { const k = scrKey(); if (k && k !== st.scrLast) scrBack(); st.scrLast = k; }   // (back on a tab from anywhere: where it was left)
     }
     function header() {
       const d = dev(); if (!d || !el) return;
       const V = view((L() && L().set) || d.cfg), u = uses(V.mode), Ld = L();
       $('pgName').textContent = d.cfg.icd ? d.name : d.name + ' pacemaker';   // (a defibrillator is not called a pacemaker)
       // (an ICD with therapies off or monitor only: a badge on every screen)
-      const ti = d.cfg.icd ? icdProg(d).tachy : 'on', bg = $('pgBadge');
-      bg.hidden = ti === 'on'; bg.className = 'tz-badge ' + ti; bg.textContent = ti === 'off' ? 'Tachy therapies off' : 'Monitor only';
+      // (the author, 2026-12-19: set zone by zone, no master switch: off when every zone is off, monitor when none treats)
+      const IP = d.cfg.icd ? icdProg(d) : null, zm = IP ? IP.zones.map((z) => (IP.tachy !== 'on' ? IP.tachy : z.mode)) : [];
+      const ti = !IP || zm.includes('on') ? 'on' : zm.every((m) => m === 'off') ? 'off' : 'monitor', vfOff = IP && ti === 'on' && zm[zm.length - 1] !== 'on', bg = $('pgBadge');
+      bg.hidden = ti === 'on' && !vfOff; bg.className = 'tz-badge ' + (vfOff ? 'off' : ti); bg.textContent = vfOff ? 'VF therapy off' : ti === 'off' ? 'Tachy therapies off' : 'Monitor only';
       const sub = u.adm && Ld && Ld.adm ? ` · in ${Ld.adm.sub}` : '';
       $('pgSub').textContent = `${V.mode}${sub} · ${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min${Ld && Ld.switched ? ' · mode switched' : ''}${st.test && st.test.phase === 'run' ? ' · test running' : ''}`;
     }
@@ -7314,7 +7328,10 @@ THE SOFTWARE.
         const E = X.E.filter((e) => icdCat(e) === k); if (!E.length) return '';
         const zz = [...new Set(E.map((e) => e.zone))].join(', ');
         return `<tr class="tap one" data-ic="${k}"><td>${n}<span class="lng">${zz}</span></td><td class="v">${E.length}</td></tr>`;
-      }).join('') + (vhr.length ? `<tr class="tap one" data-ep="vhr"><td>High ventricular rate (VHR)<span class="lng">counted, below the zones</span></td><td class="v">${vhr.length}</td></tr>` : '');
+      }).join('') + (vhr.length ? `<tr class="tap one" data-ep="vhr"><td>High ventricular rate (VHR)<span class="lng">counted, below the zones</span></td><td class="v">${vhr.length}</td></tr>` : '')
+        // (the author, 2026-12-19: an ICD with an atrial lead stores the atrial episodes too, as a pacemaker does)
+        + (d.leads.A ? [['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']].map(([k, n]) => { const E = st.eps.filter((e) => e.type === k); if (!E.length) return ''; const nn = E.filter((e) => !e.seen).length, lg = k !== 'ms' ? Math.max(...E.map(epLen)) : 0;
+          return `<tr class="tap one" data-ep="${k}"><td>${n}${nn ? `<span class="new">${nn} new</span>` : ''}${lg ? `<span class="lng">Longest ${dur(lg)}</span>` : ''}</td><td class="v">${E.length}</td></tr>`; }).join('') : '');
       return `<div class="sect">Therapies delivered</div>
         ${rows ? `<table><tbody>${rows}</tbody></table>` : '<p class="sim">No therapy delivered</p>'}
         <div class="sect">Monitored</div>
@@ -7354,7 +7371,7 @@ THE SOFTWARE.
       B.innerHTML = icd ? topH + epsH + '<div class="sect"></div>' + leadsH : topH + leadsH + epsH;
       B.querySelectorAll('tr.tap[data-t]').forEach((r) => { r.onclick = (e) => { const td = e.target.closest('td[data-ch]'); openTest(r.dataset.t, td ? td.dataset.ch : (d.leads.V ? 'V' : chs[0])); }; });
       B.querySelectorAll('tr.tap[data-ep]').forEach((r) => { r.onclick = () => { st.sub = { k: 'eps', type: r.dataset.ep, open: -1 }; render(); $('pgBody').scrollTop = 0; }; });
-      $('pgPaced').onclick = () => { st.tab = 'Diagnostics'; render(); $('pgBody').scrollTop = 0; };
+      $('pgPaced').onclick = () => { st.tab = 'Diagnostics'; render(); scrBack(); };
       if ($('pgVec')) $('pgVec').onclick = () => openTest('lvauto', 'L');
       if ($('pgHv')) $('pgHv').onclick = () => openTest('hv', 'V');
       B.querySelectorAll('[data-iz]').forEach((r) => { r.onclick = () => { st.sub = { k: 'icdeps', zone: r.dataset.iz, open: null }; render(); $('pgBody').scrollTop = 0; }; });
@@ -7522,7 +7539,7 @@ THE SOFTWARE.
     const getP = (o, p) => p.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
     const isPend = (d, p) => !!st.pIcd && JSON.stringify(getP(st.pIcd, p)) !== JSON.stringify(getP(icdProg(d), p));
     function ptabs(d) { return d.cfg.icd ? `<div class="tz-seg pt" id="pgPt">${['Brady', 'Tachy'].map((x) => `<button type="button" class="${st.ptab === x ? 'on' : ''}">${x}</button>`).join('')}</div>` : ''; }
-    function bindPtabs(B) { B.querySelectorAll('#pgPt button').forEach((b) => { b.onclick = () => { st.ptab = b.textContent; render(); $('pgBody').scrollTop = 0; }; }); }
+    function bindPtabs(B) { B.querySelectorAll('#pgPt button').forEach((b) => { b.onclick = () => { st.ptab = b.textContent; render(); scrBack(); }; }); }
     const ZCOL = ['var(--z1)', 'var(--z2)', 'var(--z3)'], ZHEX = ['#f0b429', '#ff8a3d', '#ef4444'], R0 = 120, R1 = 280;   // (the axis: the zones' own range, 120–280/min)
     const msOf = (bpm) => Math.round(60000 / bpm);
     // the patient on the graph: the fastest own rate counted since the session began (the rate histogram), the device's
@@ -7596,14 +7613,12 @@ THE SOFTWARE.
       };
       const pt = patientRates(d, I), ws = warnings(d);
       B.innerHTML = ptabs(d)
-        + `<div class="tz-seg master" id="pgMaster">${[['on', 'Therapies on'], ['monitor', 'Monitor only'], ['off', 'Off']].map(([v, n]) => `<button type="button" data-v="${v}" class="${I.tachy === v ? 'on' : ''}${I.tachy === v && isPend(d, 'tachy') ? ' pend' : ''}">${n}</button>`).join('')}</div>`
         + `<div class="tz-sect">Zones<em>drag an edge, or tap a zone</em></div>`
         + `<div class="tz-card"><div class="tz-graph" id="pgGw">${graphSvg(d, gw)}</div><div class="tz-legend">${pt.eps.length ? '<span><i style="background:#ff9a9a"></i>treated episode</span><span><i style="background:#f6c95a"></i>not treated</span>' : ''}${pt.fast ? `<span><i style="border:1.5px dashed #7fdcaa"></i>fastest own rate ${pt.fast}</span>` : ''}${pt.brady ? `<span><i style="border:1.5px dashed #cfd8df"></i>${pt.brady[0]} ${pt.brady[1]}</span>` : ''}</div></div>`
         + `<p class="tz-warn" id="pgGwarn"${ws.length ? '' : ' hidden'}>${ws.map(esc).join('<br>')}</p>`
         + `<div class="tz-sect">Discriminators<em>VT zones only</em></div><div class="tz-card"><button type="button" class="tz-kv" data-svt><span>SVT limit</span><b class="${isPend(d, 'svtLimit') ? 'pend' : ''}">${I.svtLimit}/min</b></button>${DISC.filter(([k]) => k !== 'av' || d.leads.A).map(discRow).join('')}</div>`
         + `<p class="tz-note">Used at the first detection in the VT zones, below the SVT limit: therapy is withheld when one of them says SVT.</p>`;
       bindPtabs(B);
-      B.querySelectorAll('#pgMaster button').forEach((b) => { b.onclick = () => icdEdit(d, (P) => { P.tachy = b.dataset.v; }); });
       const sv = B.querySelector('[data-svt]'); sv.onclick = () => drum('SVT limit', '/min', range(150, 260, 5), I.svtLimit, icdProg(d).svtLimit, (v) => icdEdit(d, (P) => { P.svtLimit = v; }));
       B.querySelectorAll('[data-dt]').forEach((b) => { b.onclick = () => icdEdit(d, (P) => { P.disc[b.dataset.dt].on = !P.disc[b.dataset.dt].on; }); });
       B.querySelectorAll('[data-dv]').forEach((b) => { b.onclick = () => { const [k, n, u, vals] = DISC.find((x) => x[0] === b.dataset.dv); drum(n, u, vals, I.disc[k].v, icdProg(d).disc[k].v, (v) => icdEdit(d, (P) => { P.disc[k].v = v; })); }; });
@@ -7960,12 +7975,18 @@ THE SOFTWARE.
       const hb = $('pgHold');
       if (hb) {
         hb.oncontextmenu = (e) => e.preventDefault();
-        hb.onpointerdown = (e) => {
-          e.preventDefault(); if (T.hold || T.phase !== 'setup') return;
-          T.hold = true; setTemp({ mode: dev().leads.A ? 'ODO' : 'OVO' }); render();
-          const up = () => { removeEventListener('pointerup', up); removeEventListener('pointercancel', up); T.hold = false; if (st.test === T && T.phase === 'setup') setTemp(null); if (st.test === T) render(); };
-          addEventListener('pointerup', up); addEventListener('pointercancel', up);
+        // (the author, 2026-12-19: on a phone it acted as a plain button. The button is now changed in place, not redrawn under
+        // the finger, and only lifting the finger (or the mouse) releases it: a pointercancel, which a phone can send during a
+        // long press, no longer does)
+        const look = (on) => { hb.classList.toggle('on', on); hb.textContent = on ? 'Pacing suppressed: release to pace' : 'Hold to suppress pacing'; };
+        const EV = ['pointerup', 'touchend', 'touchcancel', 'mouseup', 'blur'];
+        const down = (e) => {
+          if (e.cancelable) e.preventDefault(); if (T.hold || T.phase !== 'setup') return;
+          T.hold = true; setTemp({ mode: dev().leads.A ? 'ODO' : 'OVO' }); look(true);
+          const up = () => { EV.forEach((k) => removeEventListener(k, up)); if (!T.hold) return; T.hold = false; if (st.test === T && T.phase === 'setup') setTemp(null); if (st.test === T) { const h = $('pgHold'); if (h === hb) look(false); else render(); } };
+          EV.forEach((k) => addEventListener(k, up));
         };
+        hb.onpointerdown = down; hb.addEventListener('touchstart', down, { passive: false });
       }
       on('pgKept', () => finishTest({ [c.ch]: { v: null, why: `Capture was kept down to ${T.volts.toFixed(2)} V: the threshold is below that.`, low: T.volts } }));
       on('pgLost', captureLost); on('pgAgain', () => { st.test = { kind: T.kind, phase: 'setup', cfg: c }; render(); });
@@ -8010,7 +8031,7 @@ THE SOFTWARE.
         B.querySelectorAll('tr.tap[data-i]').forEach((r) => { r.onclick = () => { const i = +r.dataset.i; S.open = S.open === i ? -1 : i; if (S.open === i) st.eps[i].viewed = true; render(); }; });
         const oe = S.open >= 0 && st.eps[S.open]; if (oe && $('pgStrip')) requestAnimationFrame(() => { const c = $('pgStrip'); if (c) drawStrip(c, oe.strip); });
       }
-      $('pgBack').onclick = () => { st.sub = null; render(); $('pgBody').scrollTop = 0; };
+      $('pgBack').onclick = () => { st.sub = null; render(); scrBack(); };
     }
     // an ICD zone's episodes, newest first: the therapies in order (the successful one ticked), the cycle length, the
     // duration and the outcome; tapped, the episode's EGM clips open in place (detection, then each therapy)
@@ -8032,7 +8053,7 @@ THE SOFTWARE.
         <p class="note">Tap an episode to see its EGMs: the detection and each therapy, with the markers (TD/FD detection, SVT withheld, TP ATP pulses, CE charge end, CD shock). Check the box to print.</p>`;
       B.querySelectorAll('[data-irep]').forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); const t0 = +b.dataset.irep; if (st.icdRep.has(t0)) st.icdRep.delete(t0); else st.icdRep.add(t0); render(); }; });
       B.querySelectorAll('tr.tap[data-t0]').forEach((r) => { r.onclick = () => { const t0 = +r.dataset.t0; S.open = S.open === t0 ? null : t0; if (S.open === t0) st.icdSeen.add(t0); render(); }; });
-      $('pgBack').onclick = () => { st.sub = null; render(); $('pgBody').scrollTop = 0; };
+      $('pgBack').onclick = () => { st.sub = null; render(); scrBack(); };
       if (S.open !== null) { const EO = E.find((e) => e.t0 === S.open), C = EO && EO.past ? icdPastClips(EO) : (st.clips.get(S.open) || []).filter(Boolean); requestAnimationFrame(() => B.querySelectorAll('canvas[data-c]').forEach((c) => { const k = C[+c.dataset.c]; if (k && k.strip) drawStrip(c, k.strip, null, { at: k.at }); })); }
     }
     // a strip: the EGMs with their markers below each (as on the live EGM), then lead II. opt.pv: outputs to write beside
@@ -9044,7 +9065,7 @@ THE SOFTWARE.
   const isIcd = (t) => ICD_TYPES.includes(t);
   const devName = (d) => (isIcd(d.type) ? DEV_TYPES[d.type].name : DEV_TYPES[d.type].name + ' pacemaker');
   const DEV_SITES = { A: ['ra', 'raLateral', 'raLowSeptal'], V: ['rvApex', 'rvSeptum'], L: ['lvAnterior', 'lvAnterolateral', 'lvLateral', 'lvPosterolateral', 'lvInferior', 'lvLateralApical', 'lvLateralBasal'] };
-  const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b, L: 0x3fbf7f };
+  const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b, L: 0x3fbf7f }, COIL_COL = 0xf2c230;   // (COIL_COL: an ICD's shock coil and high-voltage band)
   function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
   function setDevice(d) {
     ui.devRev = (ui.devRev || 0) + 1;
@@ -9150,6 +9171,8 @@ THE SOFTWARE.
       pin.rotation.z = Math.PI / 2; pin.position.set(HX, y, z); body.add(pin);
       const seal = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.45, r * 1.45, 3, 14), new THREE.MeshMatcapMaterial({ color: col, matcap: matcap('#c8c8c8', '#ffffff', '#6a6a6a') }));
       seal.rotation.z = Math.PI / 2; seal.position.set(xL - 1.4, y, z); body.add(seal);
+      // (an ICD's RV lead: a yellow band just out of the header, the mark of a high-voltage lead; the author, 2026-12-19)
+      if (ch === 'V' && ui.device && isIcd(ui.device.type)) { const hv = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.3, r * 1.3, 2.6, 14), new THREE.MeshMatcapMaterial({ color: COIL_COL, matcap: matcap('#c8c8c8', '#ffffff', '#6a6a6a') })); hv.rotation.z = Math.PI / 2; hv.position.set(xL - 5.6, y, z); body.add(hv); }
       // the lead out of the side: a little way left, then curving down and away, fading
       const k = i - (n - 1) / 2, curve = new THREE.CatmullRomCurve3([[xL - 3, y, z], [xL - 12, y + 0.5, z - 1], [xL - 22 - k * 3, y - 4, z - 2.5], [xL - 29 - k * 5, y - 14, z - 4], [xL - 31 - k * 6, y - 26, z - 5]].map((p) => new THREE.Vector3(...p)));
       const nF = 8; for (let s2 = 0; s2 < nF; s2++) {
@@ -9209,6 +9232,13 @@ THE SOFTWARE.
         ringAt(Math.min(0.985, bj / 400), i === cat ? col : 0);
       }
     } else ringAt(Math.max(0, 1 - (M.P.leadRingMm || 10) / L));
+    // (an ICD's RV lead: the shock coil in yellow, about 5 cm long, starting 14 mm back from the tip; the author, 2026-12-19)
+    if (ch === 'V' && isIcd(d.type)) {
+      const u0 = Math.max(uF + 0.02, 1 - 14 / L), u1 = Math.max(uF + 0.01, 1 - 62 / L), cs = new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => curve.getPointAt(u1 + (u0 - u1) * i / 12)), false, 'centripetal');
+      const cg = new THREE.TubeGeometry(cs, 40, r * 1.4, 10, false);
+      grp.add(new THREE.Mesh(cg, new THREE.MeshPhongMaterial({ color: COIL_COL, specular: 0xffffff, shininess: 70, emissive: COIL_COL, emissiveIntensity: 0.2 })));
+      const cgh = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: COIL_COL, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false })); cgh.renderOrder = 9.5; grp.add(cgh);
+    }
     const tip = new THREE.Mesh(new THREE.SphereGeometry(tr, 16, 12), new THREE.MeshPhongMaterial({ color: col, emissive: col, emissiveIntensity: 0.25 }));
     tip.position.copy(pts[pts.length - 1]); grp.add(tip);
     const tg = new THREE.Mesh(tip.geometry, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false })); tg.renderOrder = 10; tg.position.copy(tip.position); grp.add(tg);
@@ -16394,7 +16424,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           truth: `${n} episode${n > 1 ? 's, each' : ''} in the VT zones, treated with ATP and then a shock: the stored EGMs show an irregular, fast ventricular rhythm whose beats look exactly like the patient's own (the same RV signal), with no sudden onset — atrial fibrillation conducting fast, not ventricular tachycardia. The SVT discriminators were all turned off, so the device judged on rate alone. The leads and the shock coil are normal. The fix is to turn the discriminators back on (morphology above all) and to treat the AF itself: rate control, and anticoagulation with the cardiologist.`,
           goal: (f) => {
             const d = (f.icd && f.icd.disc) || {};
-            if (f.icd && f.icd.tachy === 'off') return { ok: false, harm: true, why: 'Therapy off leaves this patient without protection from the ventricular tachycardia the ICD was implanted for.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off leaves this patient without protection from the ventricular tachycardia the ICD was implanted for.' };
             const mo = d.morph && d.morph.on, sb = d.stab && d.stab.on;   // (the play-through, 2026-12-19: stability is the classic AF discriminator too)
             if (!mo && !sb) return { ok: false, why: 'Morphology and stability discrimination are still off: the next fast AF will be treated in the same way.' };
             return { ok: true, why: mo && sb ? 'Morphology and stability on: fast AF (irregular, beats like the patient\'s own) is no longer treated.' : mo ? 'Morphology discrimination on: a fast rhythm whose beats look like the patient\'s own is no longer treated.' : 'Stability on: the irregular ventricular rate of AF is no longer treated (morphology would add a second check).' };
@@ -16420,7 +16450,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           truth: `The slowest VT zone was set at ${zone1}/min, inside the rates this patient reaches walking upstairs. The stored EGMs show a regular rhythm that sped up gradually, with beats shaped exactly like the patient's own: sinus tachycardia, treated with ATP and then a shock. The rate histogram shows the same rates reached often. The leads are normal. The fix is to move the first VT zone above the patient's own fast rates (about 170–180/min) and to turn the discriminators on.`,
           goal: (f) => {
             const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
-            if (f.icd && f.icd.tachy === 'off') return { ok: false, harm: true, why: 'Therapy off leaves this patient unprotected.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off leaves this patient unprotected.' };
             const d = (f.icd && f.icd.disc) || {}, dsc = [d.onset && d.onset.on && 'onset', d.morph && d.morph.on && 'morphology'].filter(Boolean);
             if ((!z1 || z1 < 170) && dsc.length) return { ok: true, why: `${dsc.join(' and ')} discrimination on: the gradual, own-shaped sinus tachycardia is now withheld. Raising the first VT zone above 170/min would keep it out of the zone altogether.` };
             if (!z1 || z1 < 170) return { ok: false, why: `The first VT zone is still ${z1 || zone1}/min: the patient's own sinus tachycardia reaches that on exertion and will be treated again.` };
@@ -16445,8 +16475,8 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           findings: { ok: ['inapp', 'fracture'], neutral: [] }, steps: { ok: ['referIcd'], neutral: ['cxr', 'remote', 'reassure'] },
           truth: `${n} episodes in the VF zone, some shocked and some where the charge was aborted, all with the patient at rest. The stored EGMs show bursts of spiky, make-break noise on the RV channel with intervals far shorter than any heart can beat (under 150 ms), and the patient's own beats still marching through underneath: the lead is sensing its own fracture, not a rhythm. The pacing impedance has risen from ${last} Ω to about ${impV} Ω, which confirms it. Nothing is wrong with the heart. The lead must be replaced; until then, turning tachy therapy off stops more shocks (the patient should not be left alone and unmonitored).`,
           goal: (f) => {
-            if (!f.icd || f.icd.tachy === 'on') return { ok: false, why: 'Tachy therapy is still on: the broken lead will shock the patient again before it is replaced.' };
-            return { ok: true, why: `Therapy ${f.icd.tachy === 'monitor' ? 'set to monitor only' : 'off'} until the lead is replaced: no more shocks from the noise.` };
+            if (!f.icd || !txOff(f)) return { ok: false, why: 'Therapy is still on in at least one zone: the broken lead will shock the patient again before it is replaced.' };
+            return { ok: true, why: `Every zone ${f.icd.tachy === 'monitor' || f.icd.zones.some((z) => z.mode === 'monitor') ? 'set to monitor only or off' : 'off'} until the lead is replaced: no more shocks from the noise.` };
           },
         };
       },
@@ -16466,7 +16496,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           findings: { ok: ['inapp', 'myo'], neutral: ['normal'] }, steps: { ok: ['reassure'], neutral: ['fu3', 'remote', 'referCard'] },
           truth: `${n} episode${n > 1 ? 's' : ''} in the VF zone with a shock, both while the patient was using the arms. The stored EGMs show continuous low, ragged noise on the RV channel, with the patient's own beats visible through it — pectoral myopotentials, picked up because RV sensing is programmed unipolar (the lead itself is normal: impedance ${impV} Ω, threshold ${thrV.toFixed(2)} V). Asking the patient to press the palms together reproduces it on the live EGM. The fix is bipolar RV sensing, then provoke again to confirm the noise is gone.`,
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy off leaves a patient who needs the ICD unprotected: the noise, not the device, was the problem.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off leaves a patient who needs the ICD unprotected: the noise, not the device, was the problem.' };
             return String(f.vPolarity).toLowerCase() === 'bipolar'
               ? { ok: true, why: 'RV sensing bipolar: the pectoral muscle is no longer in the sensing circuit.' }
               : { ok: false, why: 'RV sensing is still unipolar: the next time the patient uses the arms, the noise will be counted as VF again.' };
@@ -16493,7 +16523,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           findings: { ok: ['inapp', 'twos'], neutral: ['smallR', 'vOver', 'sinusTachy'] }, steps: { ok: ['fu3'], neutral: ['revise', 'remote', 'reassure', 'referCard'] },
           truth: `One episode in the VF zone with a shock, on the exercise bike (sinus about 130/min). The stored EGM shows two sensed events for every heartbeat: the R wave, now small (about ${R} mV), and some 230 ms later a tall, sharp T wave, both marked as sensed, so the device counted about 260/min and treated in the VF zone. Lead II shows sinus tachycardia throughout, unchanged by the shock: T-wave oversensing, an inappropriate shock. At the nominal RV sensitivity of 0.3 mV the auto-adjusting threshold has fallen low enough by the time of the T wave to sense it; the small R wave makes this likelier. The fix is a less sensitive RV setting of 0.6 mV: the T wave (about 0.5 mV) is no longer sensed and the R wave still is, with a margin. Not 0.9 mV or more: with an R wave this small, VF could then be missed. Recheck in 3 months; if the R wave falls further, a new lead.`,
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy off leaves a patient who has had a cardiac arrest unprotected: the sensing, not the ICD, was the problem.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off leaves a patient who has had a cardiac arrest unprotected: the sensing, not the ICD, was the problem.' };
             const z = (f.icd && f.icd.zones) || [], vf = z.find((x) => x && x.id === 'VF');
             if (vf && (vf.mode === 'off' || vf.from > 250)) return { ok: false, harm: true, why: 'The VF zone was turned off or raised: fast VF would go untreated.' };
             const v = +f.vSens;
@@ -16520,7 +16550,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           findings: { ok: ['ffrVt'], neutral: ['vtDiss', 'ffr'] }, steps: { ok: ['fu3'], neutral: ['remote', 'referCard', 'referVT'] },
           truth: `${n} episodes of ventricular tachycardia at about 170–180/min, started on exertion (sinus about 130/min). Each was first classed as SVT and therapy was withheld: then treated late, or not at all when the VT stopped by itself. The atrial channel counted the far-field R wave after every ventricular beat (an atrial mark some 20–30 ms after each one), because the atrial sensitivity is ${aSens} mV and the post-ventricular atrial blanking only 20 ms. The atrial count, the VT rate plus the sinus rate, came out faster than the ventricular one, and A>V said "supraventricular". The same marks follow every beat on the live EGM. The fix is the PVAB back to its nominal 150 ms (at least 60 ms), or the atrial sensitivity to 0.75–1.0 mV (the P wave, about 2 mV, still sensed with a margin). A>V stays on: it is what should have called these VT.`,
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy turned off in a patient with sustained VT.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy turned off in a patient with sustained VT.' };
             const d = (f.icd && f.icd.disc) || {};
             if (d.av && d.av.on === false) return { ok: false, why: 'A>V turned off: the atrial channel still counts the far-field R waves, and the one discriminator that tells VT from SVT with an atrial lead is gone.' };
             const pv = +f.pvab, as = +f.aSens;
@@ -16551,7 +16581,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           findings: { ok: ['rxOk', 'normal'], neutral: [] }, steps: { ok: ['fu12'], neutral: ['remote', 'echo', 'referCard', 'reassure'] },
           truth: `${n} episode${n > 1 ? 's' : ''} of monomorphic ventricular tachycardia at about 165–175/min, each detected in the VT-1 zone and ended by the first burst of ATP: no shock, and the patient felt only a few seconds of palpitation. The EGMs show a regular, broad ventricular rhythm quite unlike the patient's own beats. The leads, the shock impedance and the battery are all normal. This is the device working as intended: nothing to reprogram. Mention the VT to the cardiologist (medication, ischaemia) but do not change the zones because therapy was given.`,
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy turned off in a patient whose VT the device has been treating successfully.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy turned off in a patient whose VT the device has been treating successfully.' };
             const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
             if (z1 && z1 > 180) return { ok: false, why: `The first VT zone was raised to ${z1}/min: the VT at about 170/min would no longer be treated.` };
             const atp = z[0] && z[0].rx && z[0].rx.some((x) => x.t === 'atp');
@@ -16576,7 +16606,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           findings: { ok: ['rxOk', 'normal'], neutral: [] }, steps: { ok: ['referCard'], neutral: ['remote', 'echo', 'fu3', 'reassure'] },
           truth: 'One episode of ventricular fibrillation: chaotic ventricular signals with no organised beats, detected in the VF zone and ended by a single 40 J shock after a normal charge of about 7.5 seconds. The collapse and the recovery fit exactly. The lead, the shock impedance and the battery are normal, and the capacitors charged in the expected time. The device saved the patient: nothing to reprogram. What this patient needs now is the cardiologist, for the cause (ischaemia, electrolytes, medication) and for driving advice.',
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy turned off in a patient the device has just resuscitated.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy turned off in a patient the device has just resuscitated.' };
             const z = (f.icd && f.icd.zones) || [], vf = z[2] && z[2].from;
             if (vf && vf > 230) return { ok: false, why: `The VF zone was raised to ${vf}/min: slower fibrillation would be missed.` };
             return { ok: true, why: 'Nothing needed changing: the VF was detected and shocked exactly as programmed.' };
@@ -16599,7 +16629,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           findings: { ok: ['rxOk', 'atpFail'], neutral: ['normal'] }, steps: { ok: ['referCard'], neutral: ['remote', 'echo', 'fu3', 'reassure'] },
           truth: 'One episode of monomorphic ventricular tachycardia, correctly detected: every ATP sequence was delivered and the VT carried on through all of them (the EGMs show the same tachycardia before and after each burst), and the shock ended it. The therapy was right and in the right order; the patient felt the shock because ATP failed, not because anything was misprogrammed. The leads and the shock impedance are normal. Reprogramming more ATP sequences only delays the shock in a VT that has already proved resistant; the useful next step is the cardiologist (antiarrhythmic medication or VT ablation).',
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy off in a patient with a VT that needed a shock to stop.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off in a patient with a VT that needed a shock to stop.' };
             const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
             if (z1 && z1 > 180) return { ok: false, why: `The first VT zone was raised to ${z1}/min: this patient's VT would no longer be detected.` };
             return { ok: true, why: 'Nothing needed reprogramming: ATP was tried first and the shock ended a VT it could not break.' };
@@ -16624,7 +16654,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           truth: `${n} episodes of monomorphic ventricular tachycardia at about 145–155/min, each stored but untreated: the VT-1 zone is programmed to monitor only, so the device watched and recorded them. They stopped by themselves, which is why the patient felt light-headed and nothing more. Monitoring a slow VT zone is a reasonable choice when the episodes are short and well tolerated, but these are symptomatic and recurring: turn therapy on in that zone with ATP first (painless, and it ends most slow VT), and tell the cardiologist. The leads, the shock impedance and the battery are normal.`,
           goal: (f) => {
             const z = (f.icd && f.icd.zones) || [], z1 = z[0];
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Tachy therapy off: the device would no longer treat even ventricular fibrillation.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Tachy therapy off: the device would no longer treat even ventricular fibrillation.' };
             if (!z1 || z1.mode !== 'on') return { ok: false, why: 'The VT-1 zone is still monitor only: the patient keeps having symptomatic VT the device watches and does not treat.' };
             const atp = z1.rx && z1.rx.some((x) => x.t === 'atp');
             return atp ? { ok: true, why: 'VT-1 therapy on with ATP first: a slow, well tolerated VT is ended without a shock.' } : { ok: false, why: 'VT-1 therapy is on but with no ATP: a slow VT that ATP would end painlessly is shocked instead.' };
@@ -16651,7 +16681,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           findings: { ok: ['rxOk', 'vtDiss'], neutral: ['normal'] }, steps: { ok: ['fu12'], neutral: ['remote', 'echo', 'referCard', 'reassure'] },
           truth: `${n} episode${n > 1 ? 's' : ''} of monomorphic ventricular tachycardia at about 170–180/min, each detected in the VT-1 zone and ended by the first burst of ATP. The dual chamber EGMs settle it: the ventricular channel is faster than the atrial one and the two march independently (more V than A, no fixed relation) — ventricular tachycardia, not a fast supraventricular rhythm. The atrial lead, the RV lead, the shock impedance and the battery are all normal. The device did exactly what it was implanted for: change nothing. Tell the cardiologist about the VT (medication, ischaemia, ablation), but do not raise the zones because the patient had an episode.`,
           goal: (f) => {
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy turned off in a patient whose VT the device has been ending painlessly.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy turned off in a patient whose VT the device has been ending painlessly.' };
             const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
             if (z1 && z1 > 185) return { ok: false, why: `The first VT zone was raised to ${z1}/min: this patient's VT at about 175/min would no longer be treated.` };
             const d = (f.icd && f.icd.disc) || {};
@@ -16667,7 +16697,8 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       id: 'icdDualAf', level: 1, tachy: true, name: 'Dual chamber ICD: fast AF, no shock',
       make(r) {
         const months = step(r, 10, 54, 1), q = std(r, months), n = step(r, 1, 3, 1);
-        const diag = diagFor(r, { days: step(r, 60, 220, 1), sinus: [55, 120], lower: 40, aPaced: 0.02, vPaced: step(r, 0.01, 0.04, 0.01), icdEps: { kind: 'daf-ok', n, base: step(r, 0, 2, 1) } });
+        const diag = diagFor(r, { days: step(r, 60, 220, 1), sinus: [55, 120], lower: 40, aPaced: 0.02, vPaced: step(r, 0.01, 0.04, 0.01), icdEps: { kind: 'daf-ok', n, base: step(r, 0, 2, 1) },
+          af: { n: step(r, 8, 15, 1), chb: false, long: [2 * 86400, 6 * 86400] } });   // (the author, 2026-12-19: the AF on and off for weeks, as AHR and mode switch episodes and a burden)
         return {
           type: 'icdDual', leads: { A: 'ra', V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
           patient: { indication: 'Dilated cardiomyopathy, ejection fraction 27%: ICD for primary prevention', months, reason: `A racing, irregular heartbeat on and off for weeks, sometimes for an hour. No shock${n > 1 ? ', which the patient finds hard to believe' : ''}.` },
@@ -16679,7 +16710,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           truth: `${n} episode${n > 1 ? 's' : ''} reached the VT zones and ${n > 1 ? 'were' : 'was'} correctly left untreated. The EGMs show an irregular ventricular rhythm whose beats look exactly like the patient's own, and an atrial channel faster still and disorganised: atrial fibrillation conducting fast. The discriminators (A faster than V, stability, morphology) all said supraventricular, so the device withheld therapy — this is the right answer, and the reason the patient felt no shock. The device, the leads and the battery are normal. What needs treating is the AF itself: rate control, and anticoagulation with the cardiologist. Do not turn the discriminators off because an episode was "missed": nothing was missed.`,
           goal: (f) => {
             const d = (f.icd && f.icd.disc) || {};
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy off leaves this patient without the protection the ICD was implanted for.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off leaves this patient without the protection the ICD was implanted for.' };
             if (d.morph && d.morph.on === false) return { ok: false, harm: true, why: 'Morphology discrimination turned off: the next fast AF would be shocked.' };
             if (d.av && d.av.on === false) return { ok: false, harm: true, why: 'The A>V discriminator turned off: the measurement that showed the atria were leading.' };
             return { ok: true, why: 'Discriminators left on: the device goes on withholding therapy for fast AF.' };
@@ -16705,7 +16736,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           truth: `No treated episodes at all — but ${n} high ventricular rate (VHR) episodes, the fastest about ${fastest}/min and the longest ${longest} s. ${va ? 'Their EGMs show a sudden run of fast, regular ventricular beats with a new shape (the far-field and lead II change from the sinus beats), and an atrial activation after every one of them: 1:1 retrograde (VA) conduction, so the atrial channel runs at the same rate and A versus V cannot decide; the sudden onset, the stable cycle and the changed morphology say ventricular tachycardia.' : 'Their EGMs show fast, regular ventricular beats with a new shape, faster than the atrial channel, which carries on at the sinus rate, independent of them (AV dissociation): ventricular tachycardia.'} Each lasted well over the 10 s or so a VT zone needs to detect it. The reason the device did nothing is in the programming: the slowest VT zone starts at ${zone1}/min, well above this patient's VT, so the episodes were only counted, never detected as tachycardia. The leads, the shock impedance and the battery are all normal. The fix is to bring the first VT zone down to about 160–170/min, with ATP first (this VT is slow and well tolerated, and ATP usually ends it without a shock), and to tell the cardiologist. A patient implanted after a VT arrest must not have zones programmed above the VT that nearly killed them.`,
           goal: (f) => {
             const z = (f.icd && f.icd.zones) || [], z1 = z[0], from = z1 && z1.from;
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Tachy therapy off: this patient would not even be treated for ventricular fibrillation.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Tachy therapy off: this patient would not even be treated for ventricular fibrillation.' };
             if (!from || from > 180) return { ok: false, why: `The first VT zone is still ${from || zone1}/min: the patient's VT at about ${fastest}/min goes on being counted and never treated.` };
             if (from < 140) return { ok: false, why: `VT-1 at ${from}/min treats the VT, but also reaches the patient's own sinus rate on exertion: about 10–30/min below the VT (150–160/min) is enough.` };
             if (z1.mode && z1.mode !== 'on') return { ok: false, why: 'The first VT zone is low enough now but set to monitor only: the episodes are still not treated.' };
@@ -16734,7 +16765,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
           goal: (f) => {
             const g = goalCrt(f); if (!g.ok) return g;
             const z = (f.icd && f.icd.zones) || [], z1 = z[0], from = z1 && z1.from;
-            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Tachy therapy off in a defibrillator patient with documented ventricular tachycardia.' };
+            if (vfOff(f)) return { ok: false, harm: true, why: 'Tachy therapy off in a defibrillator patient with documented ventricular tachycardia.' };
             if (!from || from > 180) return { ok: false, why: `The first VT zone is still ${from || zone1}/min: the VT at about ${fastest}/min goes on being counted and never treated.` };
             if (from < 140) return { ok: false, why: `VT-1 at ${from}/min treats the VT, but also reaches the patient's own sinus rate on exertion: about 10–30/min below the VT (150–160/min) is enough.` };
             if (z1.mode && z1.mode !== 'on') return { ok: false, why: 'The first VT zone is low enough now but set to monitor only: the episodes are still not treated.' };
@@ -16764,6 +16795,11 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       },
     };
   }
+  // (an ICD's therapy, set zone by zone since the author's 2026-12-19 change (no master switch; an older setting's tachy
+  // still counts): vfOff, the VF zone not treating (harm in a patient who needs the ICD); txOff, no zone treating)
+  const zoneOn = (f, z) => f.icd.tachy === 'on' && z.mode === 'on';
+  const vfOff = (f) => !!f.icd && !zoneOn(f, f.icd.zones[f.icd.zones.length - 1]);
+  const txOff = (f) => !!f.icd && !f.icd.zones.some((z) => zoneOn(f, z));
   // (a CRT patient: the ventricles paced on every beat, both of them, ahead of the own conduction)
   function goalCrt(f) {
     const m = baseMode(f.mode);
@@ -17214,8 +17250,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     if (A && A.clinic) A.clinic.device(null);
     const last = store.visits.slice(-8).reverse();
     const card = (k) => { const r = rating(k), n = visitsOf(k).length; return `<button type="button" class="big clin" id="c_${k}"${A ? '' : ' disabled'}><span>${A ? CLINICS[k].name : 'Loading the heart…'}<small>${CLINICS[k].sub}</small></span><em>${r === null ? '–' : r}<small>${n ? `rating · ${n} seen` : 'no visits yet'}</small></em>${owns() ? '' : `<i class="cl">${k === 'tachy' ? 'Rhythm Devices' : freeLeft() > 0 ? 'Free visit today' : 'Next free visit tomorrow'}</i>`}</button>`; };
-    show(`<div class="stats"><div><b>${store.visits.length}</b><span>Patients seen</span></div></div>
-      ${card('brady')}${card('tachy')}<p class="muted">Rating: your last 10 visits in that clinic, out of 100.</p>${owns() ? '' : `<button type="button" class="big sec" id="cUnlock">Unlock Rhythm Devices · ${esc(price())}</button>`}${DEV.on ? `<button type="button" class="big sec" id="cDev"${A ? '' : ' disabled'}>Developer console</button>` : ''}
+    show(`${card('brady')}${card('tachy')}<p class="muted">Rating: your last 10 visits in that clinic, out of 100.</p>${owns() ? '' : `<button type="button" class="big sec" id="cUnlock">Unlock Rhythm Devices · ${esc(price())}</button>`}${DEV.on ? `<button type="button" class="big sec" id="cDev"${A ? '' : ' disabled'}>Developer console</button>` : ''}
       <h3>Recent visits</h3>
       ${last.length ? `<div class="list">${last.map((v) => `<div><span>${esc(v.title)}<br><small>${CLINICS[v.clinic || 'brady'].name} · ${new Date(v.t).toLocaleDateString()}</small></span><b>${v.score}</b></div>`).join('')}</div>` : '<p class="muted">No visits yet.</p>'}`);
     on('c_brady', () => startClinic('brady')); on('c_tachy', () => startClinic('tachy')); on('cDev', devScreen);

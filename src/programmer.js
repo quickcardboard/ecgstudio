@@ -2,7 +2,7 @@
 // Opened by tapping the generator or from the Devices sheet; over the heart's pane when the 12-lead shows beside or under it
 // (desktop, tablets), else the whole screen. The live EGM panel at the top (atrial EGM and markers, ventricular EGM and
 // markers, lead II, the rates); tabs at the bottom: Summary (battery, mode, rates, AF burden, the leads with their manual
-// tests, pacing, episodes; Export report and end session), Diagnostics (pacing, rate histograms, trends since implant),
+// tests, pacing, episodes; Export report, End session), Diagnostics (pacing, rate histograms, trends since implant),
 // Parameters (sections that fold, drum pickers, changes waiting in amber until Program or Undo). Minimize keeps the session.
 // The device runs in the simulation (src/device.js); the page passes its feed here each frame (feed) with lead II (sample).
 //   const P = ECGProgrammer({ device, program, temp, rev, paneHost });   P.show(), P.hide(), P.open, P.feed(d), P.sample(t, mV)
@@ -278,7 +278,9 @@
     crtPace: ['Ventricular pacing', '', ['Biventricular', 'LV only', 'RV only']],
     pvab: ['PVAB', 'ms', range(20, 300, 10)], vBlankAfterAP: ['V blanking after A pace', 'ms', [12, 16, 20, 24, 28, 30, 32, 36, 40, 44, 48, 52]],
   };
-  const MODES = { dual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'], crtp: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR', 'DOO', 'VOO'], icd: ['VVI', 'VVIR'] };
+  const MODES = { dual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'], crtp: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR', 'DOO', 'VOO'], icd: ['VVI', 'VVIR'],
+    // (the author, 2026-12-19: the dual chamber ICD and CRT-D had no list, so their mode could not be changed; no asynchronous modes in a defibrillator)
+    icdDual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR'], crtd: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR'] };
   // the device's settings as the programmer shows them (and back)
   const CRT_PACE = { BiV: 'Biventricular', LV: 'LV only', RV: 'RV only' };
   function view(s) {
@@ -403,7 +405,8 @@
       const fresh = !st.session;
       if (!st.session) { st.session = { start: view(L() ? L().set : d.cfg), t: tDev }; st.tab = 'Summary'; }   // (a new session: the settings it began with, for the report; it opens at the Summary's top)
       st.open = true; el.hidden = false; st.sub = st.test ? st.sub : null; $('pgPat').hidden = !(api.patientStatus && api.patientStatus());
-      place(); render(); if (fresh) { $('pgBody').scrollTop = 0; requestAnimationFrame(() => { $('pgBody').scrollTop = 0; }); }
+      if (fresh) st.scr = {};
+      scrWatch(); place(); render(); scrBack();
       cancelAnimationFrame(raf); const tick = () => { if (!st.open) return; drawEgm(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick);
       if (api.onShow) api.onShow(true);
     }
@@ -414,10 +417,11 @@
       st.open = false; el.hidden = true; $('pgModal').hidden = true; cancelAnimationFrame(raf);
       if (api.onShow) api.onShow(false);
     }
-    // the End session button (the tab bar's right, the author 2026-12-18): export the report and end, or end only
+    // the End session button (the tab bar's right, the author 2026-12-18): export the report (the session stays: the author,
+    // 2026-12-19), or end
     function endAsk() {
-      modal(`<h3>End session</h3><p class="now">Export the session report before ending?</p><div class="mcol"><button class="btn pri" type="button" data-ex>Export report and end</button><button class="btn" type="button" data-en>End session</button><button class="btn" type="button" data-x>Cancel</button></div>`,
-        (box) => { box.querySelector('[data-ex]').onclick = () => { closeModal(); report().then(endSession); }; box.querySelector('[data-en]').onclick = () => { closeModal(); endSession(); }; });
+      modal(`<h3>End session</h3><p class="now">Export the session report before ending?</p><div class="mcol"><button class="btn pri" type="button" data-ex>Export report</button><button class="btn" type="button" data-en>End session</button><button class="btn" type="button" data-x>Cancel</button></div>`,
+        (box) => { box.querySelector('[data-ex]').onclick = () => { closeModal(); report(); }; box.querySelector('[data-en]').onclick = () => { closeModal(); endSession(); }; });
     }
     // end the session (the report is its own button): the session's state (new episodes seen, tests to do again next time)
     function endSession() {
@@ -503,8 +507,10 @@
         const mean = (arr[n] - arr[0]) / n, rate = 60000 / mean;
         // (no new episode while a test runs: a device suspends detection under temporary programming; by the device's own
         // time, as the markers come in batches after the test has ended. One event, one episode (the author, 2026-12-17):
-        // no AHR during a mode switch, no VHR during an atrial episode)
-        const busy = type === 'ahr' ? !!st.msOn : !!(st.msOn || st.inAhr);
+        // no AHR during a mode switch; the author, 2026-12-19: an event both AHR and VHR is a VHR episode only, so no AHR during a
+        // VHR, and a VHR starting during an AHR episode replaces it)
+        const busy = type === 'ahr' ? !!(st.msOn || st.inVhr) : !!st.msOn;
+        if (type === 'vhr' && mean < lim && !st[key] && !busy && st.inAhr && !inTest(arr[0]) && !inTest(t) && !(st.test && st.test.phase === 'run')) { st.eps = st.eps.filter((e) => e !== st.inAhr); st.inAhr = null; st.ahr = []; }
         if (mean < lim && !st[key] && !busy && !inTest(arr[0]) && !inTest(t) && !(st.test && st.test.phase === 'run')) {
           // (a run starting within 20 s of the last one's end continues it: one episode for a rhythm that hovers at the rate)
           const p = st.eps.filter((e) => e.type === type && !e.past).pop();
@@ -691,6 +697,11 @@
         lastSense: trend.sense[ch][trend.iLast], lastThr: trend.thr[ch][trend.iLast], lastImp: trend.imp[ch][trend.iLast],
       };
     }
+    // (the author, 2026-12-19: Summary, Diagnostics and each Parameters page come back where they were left; a new
+    // interrogation opens them at the top. st.scr: the scroll position of each, kept as the list is scrolled)
+    const scrKey = () => (st.sub ? null : st.tab + (st.tab === 'Parameters' ? ':' + (st.ptab || '') : ''));
+    function scrBack() { const b = $('pgBody'), k = scrKey(), y = (k && st.scr && st.scr[k]) || 0; b.scrollTop = y; requestAnimationFrame(() => { b.scrollTop = y; }); }
+    function scrWatch() { const b = $('pgBody'); if (b._scr) return; b._scr = true; b.addEventListener('scroll', () => { const k = scrKey(); if (k && st.open && !el.hidden) (st.scr = st.scr || {})[k] = b.scrollTop; }, { passive: true }); }
     function render() {
       if (!el || !st.open) return;
       const d = dev(); if (!d) { st.session = null; hide(); return; }
@@ -698,7 +709,7 @@
       header();
       $('pgTabs').innerHTML = ['Summary', 'Diagnostics', 'Parameters'].map((x) => `<button type="button" class="${x === st.tab && !(st.sub && st.sub.k === 'test') ? 'on' : ''}">${x}</button>`).join('') + '<button type="button" class="endb" id="pgEndB">End session</button>';
       $('pgEndB').onclick = endAsk;
-      $('pgTabs').querySelectorAll('button:not(.endb)').forEach((b) => { b.onclick = () => { if (st.test && st.test.phase === 'run') stopTest(); st.tab = b.textContent; st.sub = null; render(); $('pgBody').scrollTop = 0; }; });
+      $('pgTabs').querySelectorAll('button:not(.endb)').forEach((b) => { b.onclick = () => { if (st.test && st.test.phase === 'run') stopTest(); st.tab = b.textContent; st.sub = null; render(); scrBack(); }; });
       const B = $('pgIn');
       if (st.sub) subRender(B, d);
       else if (st.tab === 'Summary') summary(B, d, V, u);
@@ -709,14 +720,17 @@
       const vk = st.sub && st.sub.k === 'test' && st.test ? `test:${st.test.kind}:${st.test.phase}` : null;
       if (vk && vk !== st.viewKey) { $('pgBody').scrollTop = 0; requestAnimationFrame(() => { $('pgBody').scrollTop = 0; }); }
       st.viewKey = vk;
+      { const k = scrKey(); if (k && k !== st.scrLast) scrBack(); st.scrLast = k; }   // (back on a tab from anywhere: where it was left)
     }
     function header() {
       const d = dev(); if (!d || !el) return;
       const V = view((L() && L().set) || d.cfg), u = uses(V.mode), Ld = L();
       $('pgName').textContent = d.cfg.icd ? d.name : d.name + ' pacemaker';   // (a defibrillator is not called a pacemaker)
       // (an ICD with therapies off or monitor only: a badge on every screen)
-      const ti = d.cfg.icd ? icdProg(d).tachy : 'on', bg = $('pgBadge');
-      bg.hidden = ti === 'on'; bg.className = 'tz-badge ' + ti; bg.textContent = ti === 'off' ? 'Tachy therapies off' : 'Monitor only';
+      // (the author, 2026-12-19: set zone by zone, no master switch: off when every zone is off, monitor when none treats)
+      const IP = d.cfg.icd ? icdProg(d) : null, zm = IP ? IP.zones.map((z) => (IP.tachy !== 'on' ? IP.tachy : z.mode)) : [];
+      const ti = !IP || zm.includes('on') ? 'on' : zm.every((m) => m === 'off') ? 'off' : 'monitor', vfOff = IP && ti === 'on' && zm[zm.length - 1] !== 'on', bg = $('pgBadge');
+      bg.hidden = ti === 'on' && !vfOff; bg.className = 'tz-badge ' + (vfOff ? 'off' : ti); bg.textContent = vfOff ? 'VF therapy off' : ti === 'off' ? 'Tachy therapies off' : 'Monitor only';
       const sub = u.adm && Ld && Ld.adm ? ` · in ${Ld.adm.sub}` : '';
       $('pgSub').textContent = `${V.mode}${sub} · ${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min${Ld && Ld.switched ? ' · mode switched' : ''}${st.test && st.test.phase === 'run' ? ' · test running' : ''}`;
     }
@@ -750,7 +764,10 @@
         const E = X.E.filter((e) => icdCat(e) === k); if (!E.length) return '';
         const zz = [...new Set(E.map((e) => e.zone))].join(', ');
         return `<tr class="tap one" data-ic="${k}"><td>${n}<span class="lng">${zz}</span></td><td class="v">${E.length}</td></tr>`;
-      }).join('') + (vhr.length ? `<tr class="tap one" data-ep="vhr"><td>High ventricular rate (VHR)<span class="lng">counted, below the zones</span></td><td class="v">${vhr.length}</td></tr>` : '');
+      }).join('') + (vhr.length ? `<tr class="tap one" data-ep="vhr"><td>High ventricular rate (VHR)<span class="lng">counted, below the zones</span></td><td class="v">${vhr.length}</td></tr>` : '')
+        // (the author, 2026-12-19: an ICD with an atrial lead stores the atrial episodes too, as a pacemaker does)
+        + (d.leads.A ? [['ahr', 'High atrial rate (AHR)'], ['ms', 'Mode switch']].map(([k, n]) => { const E = st.eps.filter((e) => e.type === k); if (!E.length) return ''; const nn = E.filter((e) => !e.seen).length, lg = k !== 'ms' ? Math.max(...E.map(epLen)) : 0;
+          return `<tr class="tap one" data-ep="${k}"><td>${n}${nn ? `<span class="new">${nn} new</span>` : ''}${lg ? `<span class="lng">Longest ${dur(lg)}</span>` : ''}</td><td class="v">${E.length}</td></tr>`; }).join('') : '');
       return `<div class="sect">Therapies delivered</div>
         ${rows ? `<table><tbody>${rows}</tbody></table>` : '<p class="sim">No therapy delivered</p>'}
         <div class="sect">Monitored</div>
@@ -790,7 +807,7 @@
       B.innerHTML = icd ? topH + epsH + '<div class="sect"></div>' + leadsH : topH + leadsH + epsH;
       B.querySelectorAll('tr.tap[data-t]').forEach((r) => { r.onclick = (e) => { const td = e.target.closest('td[data-ch]'); openTest(r.dataset.t, td ? td.dataset.ch : (d.leads.V ? 'V' : chs[0])); }; });
       B.querySelectorAll('tr.tap[data-ep]').forEach((r) => { r.onclick = () => { st.sub = { k: 'eps', type: r.dataset.ep, open: -1 }; render(); $('pgBody').scrollTop = 0; }; });
-      $('pgPaced').onclick = () => { st.tab = 'Diagnostics'; render(); $('pgBody').scrollTop = 0; };
+      $('pgPaced').onclick = () => { st.tab = 'Diagnostics'; render(); scrBack(); };
       if ($('pgVec')) $('pgVec').onclick = () => openTest('lvauto', 'L');
       if ($('pgHv')) $('pgHv').onclick = () => openTest('hv', 'V');
       B.querySelectorAll('[data-iz]').forEach((r) => { r.onclick = () => { st.sub = { k: 'icdeps', zone: r.dataset.iz, open: null }; render(); $('pgBody').scrollTop = 0; }; });
@@ -958,7 +975,7 @@
     const getP = (o, p) => p.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
     const isPend = (d, p) => !!st.pIcd && JSON.stringify(getP(st.pIcd, p)) !== JSON.stringify(getP(icdProg(d), p));
     function ptabs(d) { return d.cfg.icd ? `<div class="tz-seg pt" id="pgPt">${['Brady', 'Tachy'].map((x) => `<button type="button" class="${st.ptab === x ? 'on' : ''}">${x}</button>`).join('')}</div>` : ''; }
-    function bindPtabs(B) { B.querySelectorAll('#pgPt button').forEach((b) => { b.onclick = () => { st.ptab = b.textContent; render(); $('pgBody').scrollTop = 0; }; }); }
+    function bindPtabs(B) { B.querySelectorAll('#pgPt button').forEach((b) => { b.onclick = () => { st.ptab = b.textContent; render(); scrBack(); }; }); }
     const ZCOL = ['var(--z1)', 'var(--z2)', 'var(--z3)'], ZHEX = ['#f0b429', '#ff8a3d', '#ef4444'], R0 = 120, R1 = 280;   // (the axis: the zones' own range, 120–280/min)
     const msOf = (bpm) => Math.round(60000 / bpm);
     // the patient on the graph: the fastest own rate counted since the session began (the rate histogram), the device's
@@ -1032,14 +1049,12 @@
       };
       const pt = patientRates(d, I), ws = warnings(d);
       B.innerHTML = ptabs(d)
-        + `<div class="tz-seg master" id="pgMaster">${[['on', 'Therapies on'], ['monitor', 'Monitor only'], ['off', 'Off']].map(([v, n]) => `<button type="button" data-v="${v}" class="${I.tachy === v ? 'on' : ''}${I.tachy === v && isPend(d, 'tachy') ? ' pend' : ''}">${n}</button>`).join('')}</div>`
         + `<div class="tz-sect">Zones<em>drag an edge, or tap a zone</em></div>`
         + `<div class="tz-card"><div class="tz-graph" id="pgGw">${graphSvg(d, gw)}</div><div class="tz-legend">${pt.eps.length ? '<span><i style="background:#ff9a9a"></i>treated episode</span><span><i style="background:#f6c95a"></i>not treated</span>' : ''}${pt.fast ? `<span><i style="border:1.5px dashed #7fdcaa"></i>fastest own rate ${pt.fast}</span>` : ''}${pt.brady ? `<span><i style="border:1.5px dashed #cfd8df"></i>${pt.brady[0]} ${pt.brady[1]}</span>` : ''}</div></div>`
         + `<p class="tz-warn" id="pgGwarn"${ws.length ? '' : ' hidden'}>${ws.map(esc).join('<br>')}</p>`
         + `<div class="tz-sect">Discriminators<em>VT zones only</em></div><div class="tz-card"><button type="button" class="tz-kv" data-svt><span>SVT limit</span><b class="${isPend(d, 'svtLimit') ? 'pend' : ''}">${I.svtLimit}/min</b></button>${DISC.filter(([k]) => k !== 'av' || d.leads.A).map(discRow).join('')}</div>`
         + `<p class="tz-note">Used at the first detection in the VT zones, below the SVT limit: therapy is withheld when one of them says SVT.</p>`;
       bindPtabs(B);
-      B.querySelectorAll('#pgMaster button').forEach((b) => { b.onclick = () => icdEdit(d, (P) => { P.tachy = b.dataset.v; }); });
       const sv = B.querySelector('[data-svt]'); sv.onclick = () => drum('SVT limit', '/min', range(150, 260, 5), I.svtLimit, icdProg(d).svtLimit, (v) => icdEdit(d, (P) => { P.svtLimit = v; }));
       B.querySelectorAll('[data-dt]').forEach((b) => { b.onclick = () => icdEdit(d, (P) => { P.disc[b.dataset.dt].on = !P.disc[b.dataset.dt].on; }); });
       B.querySelectorAll('[data-dv]').forEach((b) => { b.onclick = () => { const [k, n, u, vals] = DISC.find((x) => x[0] === b.dataset.dv); drum(n, u, vals, I.disc[k].v, icdProg(d).disc[k].v, (v) => icdEdit(d, (P) => { P.disc[k].v = v; })); }; });
@@ -1396,12 +1411,18 @@
       const hb = $('pgHold');
       if (hb) {
         hb.oncontextmenu = (e) => e.preventDefault();
-        hb.onpointerdown = (e) => {
-          e.preventDefault(); if (T.hold || T.phase !== 'setup') return;
-          T.hold = true; setTemp({ mode: dev().leads.A ? 'ODO' : 'OVO' }); render();
-          const up = () => { removeEventListener('pointerup', up); removeEventListener('pointercancel', up); T.hold = false; if (st.test === T && T.phase === 'setup') setTemp(null); if (st.test === T) render(); };
-          addEventListener('pointerup', up); addEventListener('pointercancel', up);
+        // (the author, 2026-12-19: on a phone it acted as a plain button. The button is now changed in place, not redrawn under
+        // the finger, and only lifting the finger (or the mouse) releases it: a pointercancel, which a phone can send during a
+        // long press, no longer does)
+        const look = (on) => { hb.classList.toggle('on', on); hb.textContent = on ? 'Pacing suppressed: release to pace' : 'Hold to suppress pacing'; };
+        const EV = ['pointerup', 'touchend', 'touchcancel', 'mouseup', 'blur'];
+        const down = (e) => {
+          if (e.cancelable) e.preventDefault(); if (T.hold || T.phase !== 'setup') return;
+          T.hold = true; setTemp({ mode: dev().leads.A ? 'ODO' : 'OVO' }); look(true);
+          const up = () => { EV.forEach((k) => removeEventListener(k, up)); if (!T.hold) return; T.hold = false; if (st.test === T && T.phase === 'setup') setTemp(null); if (st.test === T) { const h = $('pgHold'); if (h === hb) look(false); else render(); } };
+          EV.forEach((k) => addEventListener(k, up));
         };
+        hb.onpointerdown = down; hb.addEventListener('touchstart', down, { passive: false });
       }
       on('pgKept', () => finishTest({ [c.ch]: { v: null, why: `Capture was kept down to ${T.volts.toFixed(2)} V: the threshold is below that.`, low: T.volts } }));
       on('pgLost', captureLost); on('pgAgain', () => { st.test = { kind: T.kind, phase: 'setup', cfg: c }; render(); });
@@ -1446,7 +1467,7 @@
         B.querySelectorAll('tr.tap[data-i]').forEach((r) => { r.onclick = () => { const i = +r.dataset.i; S.open = S.open === i ? -1 : i; if (S.open === i) st.eps[i].viewed = true; render(); }; });
         const oe = S.open >= 0 && st.eps[S.open]; if (oe && $('pgStrip')) requestAnimationFrame(() => { const c = $('pgStrip'); if (c) drawStrip(c, oe.strip); });
       }
-      $('pgBack').onclick = () => { st.sub = null; render(); $('pgBody').scrollTop = 0; };
+      $('pgBack').onclick = () => { st.sub = null; render(); scrBack(); };
     }
     // an ICD zone's episodes, newest first: the therapies in order (the successful one ticked), the cycle length, the
     // duration and the outcome; tapped, the episode's EGM clips open in place (detection, then each therapy)
@@ -1468,7 +1489,7 @@
         <p class="note">Tap an episode to see its EGMs: the detection and each therapy, with the markers (TD/FD detection, SVT withheld, TP ATP pulses, CE charge end, CD shock). Check the box to print.</p>`;
       B.querySelectorAll('[data-irep]').forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); const t0 = +b.dataset.irep; if (st.icdRep.has(t0)) st.icdRep.delete(t0); else st.icdRep.add(t0); render(); }; });
       B.querySelectorAll('tr.tap[data-t0]').forEach((r) => { r.onclick = () => { const t0 = +r.dataset.t0; S.open = S.open === t0 ? null : t0; if (S.open === t0) st.icdSeen.add(t0); render(); }; });
-      $('pgBack').onclick = () => { st.sub = null; render(); $('pgBody').scrollTop = 0; };
+      $('pgBack').onclick = () => { st.sub = null; render(); scrBack(); };
       if (S.open !== null) { const EO = E.find((e) => e.t0 === S.open), C = EO && EO.past ? icdPastClips(EO) : (st.clips.get(S.open) || []).filter(Boolean); requestAnimationFrame(() => B.querySelectorAll('canvas[data-c]').forEach((c) => { const k = C[+c.dataset.c]; if (k && k.strip) drawStrip(c, k.strip, null, { at: k.at }); })); }
     }
     // a strip: the EGMs with their markers below each (as on the live EGM), then lead II. opt.pv: outputs to write beside
