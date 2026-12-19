@@ -6243,6 +6243,7 @@ The author's decisions on the EGM review (2026-12-19).
 - ICD combinations (`ICD_PAIRS`): an ICD scenario with one pacemaker problem, never two ICD scenarios: the battery cases
   with any ICD; a rising atrial threshold or small P waves with icdDualVt and icdDualZone; a rising atrial threshold with
   crtdZone. One tachy patient in four once three tachy visits are done, as for brady.
+- Two lead fractures in one patient (rvFx + aFx) dropped from the combinations (the author: contrived); 184 left.
 - Measured for the author: the far-field R on the atrial channel is about 0.4 mV in every dual chamber patient (P 2.1 mV),
   inside the 150 ms PVAB and below the 0.5 mV sensitivity, so sensed only in the ffr case. Recording an episode live costs
   0.2 (sinus) to 1.1 s (VF) of computing per simulated second on this machine, more on a phone: left as stored recordings.

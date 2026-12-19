@@ -1458,10 +1458,10 @@
     msOff: { fam: 'chb', set: ['modeSwitch'], diag: true },
     msRate: { fam: 'chb', set: ['modeSwitch', 'modeSwitchRate', 'ahrRate'], diag: true, heart: true, asense: true },
     aUnder: { fam: 'chb', set: ['aSens'], lead: ['A'], asense: true },
-    rvFx: { fam: 'chb', phase: 'late', lead: ['V'] },
+    rvFx: { fam: 'chb', phase: 'late', lead: ['V'], fx: true },
     myo: { fam: 'chb', phase: 'late', set: ['vPolarity', 'vPacePolarity'], lead: ['V'], eps: true },
     myoBip: { fam: 'chb', phase: 'late', set: ['vSens'], lead: ['V'], eps: true },
-    aFx: { fam: 'chb', phase: 'late', set: ['modeSwitch'], lead: ['A'], eps: true, asense: true },
+    aFx: { fam: 'chb', phase: 'late', set: ['modeSwitch'], lead: ['A'], eps: true, asense: true, fx: true },
     ffr: { fam: 'chb', phase: 'late', set: ['modeSwitch', 'aSens', 'pvab'], lead: ['A'], eps: true, asense: true },
     battDrop: { fam: 'chb', phase: 'late', batt: true, set: ['vOutput'], lead: ['V'] },
     ddiBack: { fam: 'chb', phase: 'late', set: ['mode', 'modeSwitch'], flags: ['pmSyn'] },
@@ -1493,6 +1493,7 @@
   function pairOk(ia, ib) {
     const a = OWN[ia], b = OWN[ib];
     if (a.fam === '*' && b.fam === '*') return false;
+    if (a.fx && b.fx) return false;   // (the author, 2026-12-19: two lead fractures in one patient look contrived)
     if (a.fam !== '*' && b.fam !== '*' && (a.fam !== b.fam || a.fam === 'own')) return false;
     if ((a.phase === 'early' && b.phase === 'late') || (a.phase === 'late' && b.phase === 'early')) return false;
     // (an early problem sets the visit in the first weeks: the other may not bring a year of counters, nor be early-only itself on a later patient)
