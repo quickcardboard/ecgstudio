@@ -36,8 +36,9 @@ const WAVES_WPW = [
   { from: 215, to: 432, at: 330, name: 'T', text: 'the ventricles recover', col: '#3dbb7a', lab: [318, 1] },
 ];
 const V = {
-  sinus: { waves: WAVES_SINUS, title: '<small>From ECG Studio</small>One heartbeat, slowed down 10×', rule: 'Arrow toward lead II = the line goes up', heart: {}, out: 'ecgstudio-one-heartbeat.mp4' },
-  wpw: { waves: WAVES_WPW, title: '<small>From ECG Studio</small>WPW, slowed down 10×', rule: 'Shortcut = short PR + delta wave', heart: { ap: true }, ghost: true, out: 'ecgstudio-wpw-slowed.mp4' },
+  sinus: { waves: WAVES_SINUS, title: '<small>From ECG Studio</small>One heartbeat, slowed down 10×', rule: 'Arrow toward lead II = the line goes up', heart: {}, out: 'ecgstudio-one-heartbeat.mp4', strip: { h: 140, base: 0.64, gain: 0.8 } },
+  wpw: { waves: WAVES_WPW, title: '<small>From ECG Studio</small>WPW, slowed down 10×', rule: 'Shortcut = short PR + delta wave', heart: { ap: true }, ghost: true, out: 'ecgstudio-wpw-slowed.mp4',
+    strip: { h: 205, base: 0.78, gain: 0.39 } },   // (WPW's R in II is ~1.9 mV on this heart: a taller strip, less gain, so it fits)
 }[VARIANT];
 if (!V) throw new Error('no variant ' + VARIANT);
 const WAVES = V.waves;
@@ -53,12 +54,12 @@ const clipOf = (z, cx, cy) => { const w = VW / z, h = VH / z; return { x: Math.m
 
 // the overlay: the strip (lead II, ECG paper, 10 mm/mV, scrolling at the slowed time), the current beat's shaded waves and
 // labels, and the rule; everything a function of the simulation's time, so the loop's end matches its start
-const OVERLAY_JS = ([WAVES, RULE, PERIOD, RULE_TEXT, GHOST]) => {
+const OVERLAY_JS = ([WAVES, RULE, PERIOD, RULE_TEXT, GHOST, STRIP]) => {
   const S = window.ECGStudioApp.sim, dpr = 4, cv = document.createElement('canvas');
   cv.width = 432 * dpr; cv.height = 768 * dpr; cv.style.cssText = 'position:fixed;left:0;top:0;width:432px;height:768px;z-index:2147483646;pointer-events:none';
   document.body.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const buf = []; S.onSample((t, v) => { buf.push([t, v[1]]); if (buf.length > 12000) buf.splice(0, 4000); });
-  const X0 = 14, X1 = 418, TOP = 520, H = 140, WIN = PERIOD, PX = (X1 - X0) / WIN, MM = PX * 40, BASE = TOP + H * 0.64, MV = 10 * MM * 0.8, ERASE = 40;
+  const X0 = 14, X1 = 418, TOP = 520, H = STRIP.h, WIN = PERIOD, PX = (X1 - X0) / WIN, MM = PX * 40, BASE = TOP + H * STRIP.base, MV = 10 * MM * STRIP.gain, ERASE = 40;
   // (a sweep exactly one beat wide, starting LEAD before each P wave: the new beat is drawn over the last one, so the
   // strip at the loop's end is the strip at its start)
   window.__overlay = (st) => {
@@ -155,7 +156,7 @@ async function recordTake(browser, url, file) {
   // only the heart: the lesson's header, sheet, buttons and speed badge hidden
   await pg.addStyleTag({ content: '#learn .l-top, #learn .l-body, #learn .l-btns, #learn .l-speed, #learn .l-sheet, #learn .l-bar, #learn header { visibility: hidden !important; }' });
   await pg.waitForTimeout(1200);
-  await pg.evaluate(OVERLAY_JS, [WAVES, RULE, PERIOD, V.rule, GHOST]);
+  await pg.evaluate(OVERLAY_JS, [WAVES, RULE, PERIOD, V.rule, GHOST, V.strip]);
   await pg.evaluate(() => {
     let q = []; window.__t = performance.now(); performance.now = () => window.__t;
     window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
