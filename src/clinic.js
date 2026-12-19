@@ -1735,7 +1735,7 @@
 #clinic .pay .big{margin:0}
 #clinic .payhero{display:flex;justify-content:center;padding:6px 0 0}
 #clinic .payhero .logo{width:96px;height:96px}
-#clinic .paytitle{margin:4px 0 2px;font:600 24px/1.2 var(--font-display,inherit);text-align:center}
+#clinic h3.paytitle{margin:4px 0 2px;font:600 24px/1.2 var(--font-display,inherit);text-align:center;text-transform:none;letter-spacing:0;color:#e3eaf0}
 #clinic .paywhy{margin:0;text-align:center;color:var(--c-warn)}
 #clinic .paylist{list-style:none;padding:0;margin:6px 0;display:flex;flex-direction:column;gap:8px}
 #clinic .paylist li{background:var(--c-surface);border:1px solid var(--c-line);border-radius:10px;padding:11px 13px;font-size:14.5px;line-height:1.5}
@@ -1931,8 +1931,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   }
   // (back from the purchase page: to the simulator when it came from there, else the clinic's home)
   let payFrom = null;
-  function payBack() { if (payFrom === 'prog') { payFrom = null; if (INAPP) window.ECGInApp.go('simulator'); else location.href = location.href.split(/[?#]/)[0]; } else home(); }
-  function unlockedNow(msg) { if (screen === 'pay') home(); if (msg) toastC(msg); }
+  function payBack() { if (payFrom === 'prog') { payFrom = null; if (INAPP) window.ECGInApp.go('simulator'); else location.href = location.href.split(/[?#]/)[0] + '?prog'; } else home(); }
+  function unlockedNow(msg) { if (msg) toastC(msg); if (screen === 'pay') { if (payFrom === 'prog') setTimeout(payBack, msg ? 1200 : 0); else home(); } }
   function buyDevices() {
     if (shop.app) { const b = $('cBuy'); if (b) { b.disabled = true; b.textContent = `Opening ${shop.store}…`; } window.ECGInApp.post('buy', { product: 'devices' }); return; }
     if (webStore()) { if (INAPP) window.ECGInApp.post('open', { url: PLAY_URL }); else window.open(PLAY_URL, '_blank', 'noopener'); return; }
@@ -2399,7 +2399,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     });
     window.ECGInApp.listen('cmd', (d) => { if (d && d.cmd === 'pay') { if (screen !== 'visit' && screen !== 'conclude') { payFrom = 'prog'; paywall('prog'); } return; } if (screen !== 'visit' && screen !== 'conclude') home(); });
   }
-  home();
+  if (location.hash === '#pay') { payFrom = 'prog'; paywall('prog'); } else home();   // (from the simulator's locked programmer on the website's preview)
   const wait = setInterval(() => {
     if (!window.ECGStudioApp || !window.ECGStudioApp.clinic || !window.ECGStudioApp.sim || !window.ECGStudioApp.clinic.programmer) return;
     clearInterval(wait); A = window.ECGStudioApp;

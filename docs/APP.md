@@ -61,8 +61,9 @@ How it was made: `docs/archive/APP_PLAN.md`, "Release signing".
 - **One purchase unlocks everything** (2026-12-08, same product `training`, same price): unlimited Training and the course's
   units 5–14. Free: the simulator, the course's Lesson 0 and Units 1–4, Training's daily ECG and 2 Train ECGs a day
   (`FREE_TRAIN` in `src/training.js`, counted per day when one is shown).
-- **Devices** (2026-12-19, a second product, id `devices`): the Device clinic beyond one free Brady clinic visit a day (the
-  Tachy clinic, further Brady visits). Free: the simulator and its programmer in the app, one Brady visit a day (counted
+- **Rhythm Devices Module** (2026-12-19, a second product, id `devices`): the Device clinic beyond one free Brady clinic
+  visit a day (the Tachy clinic, further Brady visits) and the simulator's programmer (its purchase page: `paywall()` in
+  `src/clinic.js`, opened from the simulator with `cmd: 'pay'`). Free: the simulator with devices at nominal settings, one Brady visit a day with its programmer (counted
   when it starts). Not on the website: `index.html` there has devices at nominal settings and lead positions only; `?prog`
   and `?clinic` work on the website only with the preview `?devices=1` (and always in the app, on raw.githack previews
   and local files). Preview on the web: `?devices=1` turns on the stand-in purchase for that browser ("Unlock Devices"

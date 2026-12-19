@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-19 (7416ad5)">
+<meta name="version" content="2026-12-19 (f5aa613)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1038,7 +1038,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (7416ad5).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (f5aa613).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1083,7 +1083,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (7416ad5).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (f5aa613).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -8256,6 +8256,17 @@ THE SOFTWARE.
   const LH = window.ECGStudio;
   const $ = (id) => document.getElementById(id);
   const INAPP = !!(window.ECGInApp && window.ECGInApp.active);   // (a module inside the app shell: src/inapp.js)
+  // the programmer in the simulator comes with the Rhythm Devices Module (store product 'devices', the author 2026-12-19;
+  // src/clinic.js): the same switches. The clinic's own page (?clinic) always has it (its free visit needs it); in the app
+  // what the store says; elsewhere the preview's stand-in purchase (?devices=1), or open on branch previews and local files
+  const PROG_PREMIUM = true, PROG_CLINIC = /(^|[?&])clinic\b/.test(location.search.slice(1));
+  const progShop = { app: false, dev: false, ents: {} };
+  function progOwned() {
+    if (PROG_CLINIC || !PROG_PREMIUM) return true;
+    if (progShop.app) return progShop.dev || !!progShop.ents.devices;
+    let pv = false, own = false; try { pv = localStorage.getItem('ecgstudio.devicesPreview') === '1'; own = localStorage.getItem('ecgstudio.owned.devices') === '1'; } catch (e) { /* no storage */ }
+    return pv ? own : /(^|\.)githack\.com$/.test(location.hostname) || location.protocol === 'file:';
+  }
   // the pacemaker programmer (src/programmer.js): the app's (also ?prog, for previews on the website); made at start-up
   let PG = null;
 
@@ -9050,6 +9061,12 @@ THE SOFTWARE.
     S.setDeviceProgram(changes); renderDevices(); interpret(true);
     if ('lvPacePolarity' in changes && ui.device.leads.L && g3.devLeads) buildLead('L');   // (the cathode shown on the lead)
   }
+  // (locked: the Rhythm Devices page instead, in the clinic module; the website's preview: the clinic page)
+  function openProgrammer() {
+    if (progOwned()) { PG.show(); return; }
+    if (INAPP) window.ECGInApp.go('clinic', '', 'pay'); else location.href = location.href.split(/[?#]/)[0] + '?clinic#pay';
+  }
+  if (INAPP) window.ECGInApp.listen('ents', (d) => { progShop.app = !!d.billing; progShop.dev = !!d.dev; progShop.ents = d.ents || {}; if (ui.device) renderDevices(); });
   function applyDevice() { ui.devRev = (ui.devRev || 0) + 1; if (S) S.setDevice(ui.device ? devCfg(ui.device) : null); }
   // the Devices tab (desktop): the device cards, the leads, the nominal settings; the programmer is the app's
   const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Pacemaker'], ['icd', 'ICD', 'Defibrillator'], ['icdDual', 'Dual chamber ICD', 'Defibrillator'], ['crtd', 'CRT-D', 'Defibrillator']];   // (S-ICD dropped, the author 2026-12-18)
@@ -9063,10 +9080,10 @@ THE SOFTWARE.
     if (!d) { L.innerHTML = ''; return; }
     const S0 = M.leadSites(), lab = { A: 'Atrial lead', V: 'RV lead', L: 'LV lead' };
     L.innerHTML = Object.keys(d.leads).map((ch) => `<div class="devlead"><span>${lab[ch]}</span><select data-ch="${ch}" aria-label="${lab[ch]} site">${DEV_SITES[ch].map((k) => `<option value="${k}"${d.leads[ch] === k ? ' selected' : ''}>${S0[k].name}</option>`).join('')}</select></div>`).join('')
-      + `<div class="devlead"><span>Settings</span><span>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal'}</span></div>${PG ? '<button type="button" id="devProg" class="devprog">Open programmer</button>' : ''}<button type="button" id="devRemove">Remove device</button>`;
+      + `<div class="devlead"><span>Settings</span><span>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal'}</span></div>${PG ? `<button type="button" id="devProg" class="devprog">${progOwned() ? 'Open programmer' : 'Programmer · Rhythm Devices'}</button>` : ''}<button type="button" id="devRemove">Remove device</button>`;
     L.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => { ui.device.leads[sel.dataset.ch] = sel.value; buildLead(sel.dataset.ch); applyDevice(); }));
     $('devRemove').addEventListener('click', () => setDevice(null));
-    if (PG) $('devProg').addEventListener('click', () => { if (document.body.classList.contains('m')) closeLayer('sheet'); PG.show(); });
+    if (PG) $('devProg').addEventListener('click', () => { if (document.body.classList.contains('m')) closeLayer('sheet'); openProgrammer(); });
   }
   function buildDevice3D() {
     if (g3.devLeads) { disposeGroup(g3.devLeads); g3.devLeads = null; }
@@ -9233,7 +9250,7 @@ THE SOFTWARE.
     const b = $('genIcon'), pop = $('genPop'); if (!b) return;
     b.addEventListener('click', () => {
       if (ui.onGenerator) return ui.onGenerator(ui.device);
-      if (PG && ui.device) { PG.show(); return; }
+      if (PG && ui.device) { openProgrammer(); return; }
       const d = ui.device; if (!d) return;
       const names = Object.values(d.leads).map((k) => M.leadSites()[k].name).join(', ');
       pop.innerHTML = `<b>${devName(d)}</b>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal settings'}<br>Leads: ${names}<br><span style="opacity:.7">The programmer is in the app.</span>`;
@@ -16959,7 +16976,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
 #clinic .pay .big{margin:0}
 #clinic .payhero{display:flex;justify-content:center;padding:6px 0 0}
 #clinic .payhero .logo{width:96px;height:96px}
-#clinic .paytitle{margin:4px 0 2px;font:600 24px/1.2 var(--font-display,inherit);text-align:center}
+#clinic h3.paytitle{margin:4px 0 2px;font:600 24px/1.2 var(--font-display,inherit);text-align:center;text-transform:none;letter-spacing:0;color:#e3eaf0}
 #clinic .paywhy{margin:0;text-align:center;color:var(--c-warn)}
 #clinic .paylist{list-style:none;padding:0;margin:6px 0;display:flex;flex-direction:column;gap:8px}
 #clinic .paylist li{background:var(--c-surface);border:1px solid var(--c-line);border-radius:10px;padding:11px 13px;font-size:14.5px;line-height:1.5}
@@ -17155,8 +17172,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   }
   // (back from the purchase page: to the simulator when it came from there, else the clinic's home)
   let payFrom = null;
-  function payBack() { if (payFrom === 'prog') { payFrom = null; if (INAPP) window.ECGInApp.go('simulator'); else location.href = location.href.split(/[?#]/)[0]; } else home(); }
-  function unlockedNow(msg) { if (screen === 'pay') home(); if (msg) toastC(msg); }
+  function payBack() { if (payFrom === 'prog') { payFrom = null; if (INAPP) window.ECGInApp.go('simulator'); else location.href = location.href.split(/[?#]/)[0] + '?prog'; } else home(); }
+  function unlockedNow(msg) { if (msg) toastC(msg); if (screen === 'pay') { if (payFrom === 'prog') setTimeout(payBack, msg ? 1200 : 0); else home(); } }
   function buyDevices() {
     if (shop.app) { const b = $('cBuy'); if (b) { b.disabled = true; b.textContent = `Opening ${shop.store}…`; } window.ECGInApp.post('buy', { product: 'devices' }); return; }
     if (webStore()) { if (INAPP) window.ECGInApp.post('open', { url: PLAY_URL }); else window.open(PLAY_URL, '_blank', 'noopener'); return; }
@@ -17623,7 +17640,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     });
     window.ECGInApp.listen('cmd', (d) => { if (d && d.cmd === 'pay') { if (screen !== 'visit' && screen !== 'conclude') { payFrom = 'prog'; paywall('prog'); } return; } if (screen !== 'visit' && screen !== 'conclude') home(); });
   }
-  home();
+  if (location.hash === '#pay') { payFrom = 'prog'; paywall('prog'); } else home();   // (from the simulator's locked programmer on the website's preview)
   const wait = setInterval(() => {
     if (!window.ECGStudioApp || !window.ECGStudioApp.clinic || !window.ECGStudioApp.sim || !window.ECGStudioApp.clinic.programmer) return;
     clearInterval(wait); A = window.ECGStudioApp;

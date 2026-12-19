@@ -60,7 +60,7 @@ html = html.replace('/*__PROGRAMMER__*/', prog, 1)
 simw = (src / 'simworker.js').read_text()
 assert '</script' not in simw
 html = html.replace('/*__SIMWORKER__*/', simw, 1)
-html = html.replace('/*__APP__*/', (src / 'app.js').read_text(), 1)
+html = html.replace('/*__APP__*/', (src / 'app.js').read_text().replace('/*__PREMIUM__*/false', 'true' if site.get('premium') else 'false', 1), 1)   # (the programmer: the Rhythm Devices purchase)
 tour = (src / 'tutorial.js').read_text()   # (the interactive tutorial: the simulator's steps and Training's)
 assert '</script' not in tour
 html = html.replace('/*__TOUR__*/', tour, 1)

@@ -6,6 +6,17 @@
   const LH = window.ECGStudio;
   const $ = (id) => document.getElementById(id);
   const INAPP = !!(window.ECGInApp && window.ECGInApp.active);   // (a module inside the app shell: src/inapp.js)
+  // the programmer in the simulator comes with the Rhythm Devices Module (store product 'devices', the author 2026-12-19;
+  // src/clinic.js): the same switches. The clinic's own page (?clinic) always has it (its free visit needs it); in the app
+  // what the store says; elsewhere the preview's stand-in purchase (?devices=1), or open on branch previews and local files
+  const PROG_PREMIUM = /*__PREMIUM__*/false, PROG_CLINIC = /(^|[?&])clinic\b/.test(location.search.slice(1));
+  const progShop = { app: false, dev: false, ents: {} };
+  function progOwned() {
+    if (PROG_CLINIC || !PROG_PREMIUM) return true;
+    if (progShop.app) return progShop.dev || !!progShop.ents.devices;
+    let pv = false, own = false; try { pv = localStorage.getItem('ecgstudio.devicesPreview') === '1'; own = localStorage.getItem('ecgstudio.owned.devices') === '1'; } catch (e) { /* no storage */ }
+    return pv ? own : /(^|\.)githack\.com$/.test(location.hostname) || location.protocol === 'file:';
+  }
   // the pacemaker programmer (src/programmer.js): the app's (also ?prog, for previews on the website); made at start-up
   let PG = null;
 
@@ -800,6 +811,12 @@
     S.setDeviceProgram(changes); renderDevices(); interpret(true);
     if ('lvPacePolarity' in changes && ui.device.leads.L && g3.devLeads) buildLead('L');   // (the cathode shown on the lead)
   }
+  // (locked: the Rhythm Devices page instead, in the clinic module; the website's preview: the clinic page)
+  function openProgrammer() {
+    if (progOwned()) { PG.show(); return; }
+    if (INAPP) window.ECGInApp.go('clinic', '', 'pay'); else location.href = location.href.split(/[?#]/)[0] + '?clinic#pay';
+  }
+  if (INAPP) window.ECGInApp.listen('ents', (d) => { progShop.app = !!d.billing; progShop.dev = !!d.dev; progShop.ents = d.ents || {}; if (ui.device) renderDevices(); });
   function applyDevice() { ui.devRev = (ui.devRev || 0) + 1; if (S) S.setDevice(ui.device ? devCfg(ui.device) : null); }
   // the Devices tab (desktop): the device cards, the leads, the nominal settings; the programmer is the app's
   const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Pacemaker'], ['icd', 'ICD', 'Defibrillator'], ['icdDual', 'Dual chamber ICD', 'Defibrillator'], ['crtd', 'CRT-D', 'Defibrillator']];   // (S-ICD dropped, the author 2026-12-18)
@@ -813,10 +830,10 @@
     if (!d) { L.innerHTML = ''; return; }
     const S0 = M.leadSites(), lab = { A: 'Atrial lead', V: 'RV lead', L: 'LV lead' };
     L.innerHTML = Object.keys(d.leads).map((ch) => `<div class="devlead"><span>${lab[ch]}</span><select data-ch="${ch}" aria-label="${lab[ch]} site">${DEV_SITES[ch].map((k) => `<option value="${k}"${d.leads[ch] === k ? ' selected' : ''}>${S0[k].name}</option>`).join('')}</select></div>`).join('')
-      + `<div class="devlead"><span>Settings</span><span>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal'}</span></div>${PG ? '<button type="button" id="devProg" class="devprog">Open programmer</button>' : ''}<button type="button" id="devRemove">Remove device</button>`;
+      + `<div class="devlead"><span>Settings</span><span>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal'}</span></div>${PG ? `<button type="button" id="devProg" class="devprog">${progOwned() ? 'Open programmer' : 'Programmer · Rhythm Devices'}</button>` : ''}<button type="button" id="devRemove">Remove device</button>`;
     L.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => { ui.device.leads[sel.dataset.ch] = sel.value; buildLead(sel.dataset.ch); applyDevice(); }));
     $('devRemove').addEventListener('click', () => setDevice(null));
-    if (PG) $('devProg').addEventListener('click', () => { if (document.body.classList.contains('m')) closeLayer('sheet'); PG.show(); });
+    if (PG) $('devProg').addEventListener('click', () => { if (document.body.classList.contains('m')) closeLayer('sheet'); openProgrammer(); });
   }
   function buildDevice3D() {
     if (g3.devLeads) { disposeGroup(g3.devLeads); g3.devLeads = null; }
@@ -983,7 +1000,7 @@
     const b = $('genIcon'), pop = $('genPop'); if (!b) return;
     b.addEventListener('click', () => {
       if (ui.onGenerator) return ui.onGenerator(ui.device);
-      if (PG && ui.device) { PG.show(); return; }
+      if (PG && ui.device) { openProgrammer(); return; }
       const d = ui.device; if (!d) return;
       const names = Object.values(d.leads).map((k) => M.leadSites()[k].name).join(', ');
       pop.innerHTML = `<b>${devName(d)}</b>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal settings'}<br>Leads: ${names}<br><span style="opacity:.7">The programmer is in the app.</span>`;

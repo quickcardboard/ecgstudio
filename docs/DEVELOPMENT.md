@@ -6261,6 +6261,12 @@ The Devices purchase, and the biventricular QRS (2026-12-19).
   author's preview `?devices=1` (a stand-in purchase on that browser; `?devices=0` off). The developer console and
   `?case=` links are not counted. Checked in Chromium (phone size): the free visit, the wall for Tachy and the second Brady
   visit, the stand-in unlock, and a website host with and without the preview.
+- **Rhythm Devices Module** (the author, 2026-12-19): the purchase page laid out as Training's (logo, headline, the
+  features as cards, price, buy, restore, Not now, what stays free), named "Rhythm Devices Module" and promoting the
+  scenarios of each clinic, the visit itself, the grading and the simulator's programmer. The programmer is part of the
+  purchase: in the simulator the Devices card's button reads "Programmer · Rhythm Devices" and opens the page
+  (`openProgrammer`, `PROG_PREMIUM` written by the build; `?clinic#pay`, or the clinic module with `cmd: 'pay'`), and Back
+  or "Not now" returns to the simulator. The clinic's own page keeps the programmer, since the free daily visit needs it.
 - **Biventricular QRS** (measured, no change): on the CRT patient's heart (heart failure, LBBB, first-degree AV block,
   sinus 70, LV lead lateral vein), the ventricles' activation time: own LBBB 159 ms, RV only 189, LV only 183, BiV D1–M2
   simultaneous 154, LV first by 40 ms 165, RV first by 40 ms 183, BiV M3–P4 145, P4–RV 144. The same numbers in the
