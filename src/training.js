@@ -370,11 +370,11 @@
   // ------------------------------------------------------------------ premium (docs/APP.md, "Billing")
   // The simulator and the daily ECG are free; Train, practice by skill and Reviews are unlocked by one purchase. While
   // the switch is off (the default until billing is ready) everything stays as before: nothing locked, the daily ECG not
-  // rated. A preview turns it on for this device: ?premium=1 in the address (?premium=0 turns it off).
+  // rated. A preview turns it on for this device: ?key= in the address (src/previewkey.js; ?key=0 turns it off).
   const PREMIUM_KEY = 'ecgstudio.premiumPreview', OWNED_KEY = 'ecgstudio.owned.training';
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* no storage */ } } };
   // (opening the preview link again also locks this device again, to try the purchase flow once more)
-  { const q = /[?&]premium=([01])/.exec(location.search); if (q) { store.set(PREMIUM_KEY, q[1] === '1' ? '1' : null); store.set(OWNED_KEY, null); } }
+  { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */; if (q) { store.set(PREMIUM_KEY, q[1] === '1' ? '1' : null); store.set(OWNED_KEY, null); } }
   // premium for everyone: site.json "premium" (the build's meta tag); a preview: this device only
   const premiumLive = ((document.querySelector('meta[name="premium"]') || {}).content || '') === '1';
   const premiumOn = () => premiumLive || store.get(PREMIUM_KEY) === '1';

@@ -17,12 +17,12 @@
   // ------------------------------------------------------------------ the purchase (docs/APP.md, "Billing")
   // Lesson 0 and units 1–4 are free; units 5 on (lessons and tests) come with the one purchase that unlocks Training (store
   // product 'training'; the author, 2026-12-08). The same switches as Training (src/training.js): site.json "premium" (the
-  // build writes it here), a preview on this device (?premium=1, shared with Training), in the app what the store says.
+  // build writes it here), a preview on this device (?key=, src/previewkey.js), in the app what the store says.
   const FREE_UNITS = 4, PREMIUM_LIVE = /*__PREMIUM__*/false;
   const INAPP = !!(window.ECGInApp && window.ECGInApp.active);
   const PREMIUM_KEY = 'ecgstudio.premiumPreview', OWNED_KEY = 'ecgstudio.owned.training', CARD_KEY = 'ecgstudio.learn.card';
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* no storage */ } } };
-  { const q = /[?&]premium=([01])/.exec(location.search); if (q) { ls.set(PREMIUM_KEY, q[1] === '1' ? '1' : null); ls.set(OWNED_KEY, null); } }
+  { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */; if (q) { ls.set(PREMIUM_KEY, q[1] === '1' ? '1' : null); ls.set(OWNED_KEY, null); } }
   const shop = { app: false, dev: false, ents: {}, prices: {}, store: 'Google Play', account: 'Google account' };
   const preview = () => ls.get(PREMIUM_KEY) === '1';
   const owns = () => !(PREMIUM_LIVE || preview()) || (shop.app ? shop.dev || !!shop.ents.training : preview() && ls.get(OWNED_KEY) === '1');

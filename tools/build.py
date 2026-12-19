@@ -18,7 +18,7 @@ LOGO_INLINE = re.sub(r'\s(width|height)="\d+"', '', logo_svg, count=2).replace('
 def with_logo(h):
     return h.replace('{{LOGO_URI}}', LOGO_URI).replace('{{LOGO_SVG}}', LOGO_INLINE)
 html = with_logo(html)
-inapp = (src / 'inapp.js').read_text() + '\n' + (src / 'loader.js').read_text()   # (app mode, and the loading heart: both pages)
+inapp = (src / 'previewkey.js').read_text() + '\n' + (src / 'inapp.js').read_text() + '\n' + (src / 'loader.js').read_text()   # (the author's ?key= preview, app mode, and the loading heart: both pages)
 assert '</script' not in inapp
 html = html.replace('/*__INAPP__*/', inapp, 1)
 # author and version (site.json; version = build date + commit)
@@ -138,7 +138,7 @@ if not APP_ONLY:
 version = datetime.date.today().isoformat() + (f' ({rev})' if rev else '')
 def shell(urls):
     h = with_logo((src / 'shell.html').read_text()).replace('{{AUTHOR}}', htmlmod.escape(site['author'])).replace('{{VERSION}}', version)
-    return h.replace('/*__URLS__*/', json.dumps(urls), 1)
+    return h.replace('/*__URLS__*/', json.dumps(urls), 1).replace('<script>', '<script>' + (src / 'previewkey.js').read_text() + '\n', 1)   # (?key= on the app's own address too)
 if not APP_ONLY:
     (root / 'app').mkdir(exist_ok=True)
     (root / 'app' / 'index.html').write_text(shell({'simulator': '../index.html?app', 'course': '../index.html?learn&app', 'clinic': '../index.html?clinic&app', 'training': 'training.html?app'}))

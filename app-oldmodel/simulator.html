@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-19 (c274fde)">
+<meta name="version" content="2026-12-19 (4884d01)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -22,7 +22,40 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHBvbHlnb24gcG9pbnRzPSIxOTcuMCw0MTUuMSAyMzYuMyw0MzcuOCAyMzYuMyw0ODMuMyAxOTcuMCw0NjAuNSIgZmlsbD0iI2E2NmY4MSIvPjxwb2x5Z29uIHBvaW50cz0iMjM2LjMsNDM3LjggMjc1LjcsNDYwLjUgMjc1LjcsNTA2LjAgMjM2LjMsNDgzLjMiIGZpbGw9IiNhNjZmODEiLz48cG9seWdvbiBwb2ludHM9IjMxNS4wLDQzNy44IDI3NS43LDQ2MC41IDI3NS43LDUwNi4wIDMxNS4wLDQ4My4zIiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSIzNTQuNCwzNjkuNiAzMTUuMCwzOTIuNCAzMTUuMCw0MzcuOCAzNTQuNCw0MTUuMSIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsMzAxLjUgMzU0LjQsMzI0LjIgMzU0LjQsMzY5LjYgMzkzLjgsMzQ2LjkiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjQzMy4xLDIzMy4zIDM5My44LDI1Ni4wIDM5My44LDMwMS41IDQzMy4xLDI3OC43IiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSI0NzIuNSwxNjUuMSA0MzMuMSwxODcuOCA0MzMuMSwyMzMuMyA0NzIuNSwyMTAuNSIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMTU3LjYsMzkyLjQgMTk3LjAsNDE1LjEgMTk3LjAsNDYwLjUgMTU3LjYsNDM3LjgiIGZpbGw9IiNhNjZmODEiLz48cG9seWdvbiBwb2ludHM9IjMxNS4wLDM5Mi40IDI3NS43LDQxNS4xIDI3NS43LDQ2MC41IDMxNS4wLDQzNy44IiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSIzNTQuNCwzMjQuMiAzMTUuMCwzNDYuOSAzMTUuMCwzOTIuNCAzNTQuNCwzNjkuNiIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsMjU2LjAgMzU0LjQsMjc4LjcgMzU0LjQsMzI0LjIgMzkzLjgsMzAxLjUiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjQzMy4xLDE4Ny44IDM5My44LDIxMC41IDM5My44LDI1Ni4wIDQzMy4xLDIzMy4zIiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSI0NzIuNSwxMTkuNiA0MzMuMSwxNDIuNCA0MzMuMSwxODcuOCA0NzIuNSwxNjUuMSIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsMjguNyA0MzMuMSw1MS41IDM5My44LDc0LjIgMzU0LjQsNTEuNSIgZmlsbD0iI2Y4YzBkMiIvPjxwb2x5Z29uIHBvaW50cz0iMTk3LjAsNDE1LjEgMjM2LjMsNDM3LjggMjM2LjMsNDgzLjMgMTk3LjAsNDYwLjUiIGZpbGw9IiNhNjZmODEiLz48cG9seWdvbiBwb2ludHM9IjI3NS43LDQxNS4xIDIzNi4zLDQzNy44IDIzNi4zLDQ4My4zIDI3NS43LDQ2MC41IiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSIzMTUuMCwzNDYuOSAyNzUuNywzNjkuNiAyNzUuNyw0MTUuMSAzMTUuMCwzOTIuNCIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMzU0LjQsMjc4LjcgMzE1LjAsMzAxLjUgMzE1LjAsMzQ2LjkgMzU0LjQsMzI0LjIiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjM5My44LDIxMC41IDM1NC40LDIzMy4zIDM1NC40LDI3OC43IDM5My44LDI1Ni4wIiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSI0MzMuMSwxNDIuNCAzOTMuOCwxNjUuMSAzOTMuOCwyMTAuNSA0MzMuMSwxODcuOCIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iNDMzLjEsNTEuNSA0NzIuNSw3NC4yIDQzMy4xLDk2LjkgMzkzLjgsNzQuMiIgZmlsbD0iI2Y4YzBkMiIvPjxwb2x5Z29uIHBvaW50cz0iNDcyLjUsNzQuMiA0MzMuMSw5Ni45IDQzMy4xLDE0Mi40IDQ3Mi41LDExOS42IiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSIxMTguMiwzNjkuNiAxNTcuNiwzOTIuNCAxNTcuNiw0MzcuOCAxMTguMiw0MTUuMSIgZmlsbD0iIzIwNDlhZCIvPjxwb2x5Z29uIHBvaW50cz0iMjc1LjcsMzY5LjYgMjM2LjMsMzkyLjQgMjM2LjMsNDM3LjggMjc1LjcsNDE1LjEiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjMxNS4wLDMwMS41IDI3NS43LDMyNC4yIDI3NS43LDM2OS42IDMxNS4wLDM0Ni45IiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSIzNTQuNCwyMzMuMyAzMTUuMCwyNTYuMCAzMTUuMCwzMDEuNSAzNTQuNCwyNzguNyIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsMTY1LjEgMzU0LjQsMTg3LjggMzU0LjQsMjMzLjMgMzkzLjgsMjEwLjUiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjQzMy4xLDk2LjkgMzkzLjgsMTE5LjYgMzkzLjgsMTY1LjEgNDMzLjEsMTQyLjQiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjM1NC40LDYuMCAzOTMuOCwyOC43IDM1NC40LDUxLjUgMzE1LjAsMjguNyIgZmlsbD0iI2Y4YzBkMiIvPjxwb2x5Z29uIHBvaW50cz0iMTU3LjYsMzkyLjQgMTk3LjAsNDE1LjEgMTk3LjAsNDYwLjUgMTU3LjYsNDM3LjgiIGZpbGw9IiMyMDQ5YWQiLz48cG9seWdvbiBwb2ludHM9IjIzNi4zLDE2NS4xIDI3NS43LDE4Ny44IDIzNi4zLDIxMC41IDE5Ny4wLDE4Ny44IiBmaWxsPSIjYTVjMGZmIi8+PHBvbHlnb24gcG9pbnRzPSIyNzUuNyw5Ni45IDMxNS4wLDExOS42IDI3NS43LDE0Mi40IDIzNi4zLDExOS42IiBmaWxsPSIjNzI5YWZmIi8+PHBvbHlnb24gcG9pbnRzPSIyMzYuMywxMTkuNiAyNzUuNywxNDIuNCAyNzUuNywxODcuOCAyMzYuMywxNjUuMSIgZmlsbD0iIzIwNDlhZCIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsMTE5LjYgMzU0LjQsMTQyLjQgMzU0LjQsMTg3LjggMzkzLjgsMTY1LjEiIGZpbGw9IiNmNGEzYmQiLz48cG9seWdvbiBwb2ludHM9IjMxNS4wLDI4LjcgMzU0LjQsNTEuNSAzMTUuMCw3NC4yIDI3NS43LDUxLjUiIGZpbGw9IiNmOGMwZDIiLz48cG9seWdvbiBwb2ludHM9IjI3NS43LDUxLjUgMzE1LjAsNzQuMiAzMTUuMCwxMTkuNiAyNzUuNyw5Ni45IiBmaWxsPSIjYTY2ZjgxIi8+PHBvbHlnb24gcG9pbnRzPSIzOTMuOCwyOC43IDQzMy4xLDUxLjUgMzkzLjgsNzQuMiAzNTQuNCw1MS41IiBmaWxsPSIjZjhjMGQyIi8+PHBvbHlnb24gcG9pbnRzPSI0MzMuMSw1MS41IDM5My44LDc0LjIgMzkzLjgsMTE5LjYgNDMzLjEsOTYuOSIgZmlsbD0iI2Y0YTNiZCIvPjxwb2x5Z29uIHBvaW50cz0iMjM2LjMsMzkyLjQgMjc1LjcsNDE1LjEgMjM2LjMsNDM3LjggMTk3LjAsNDE1LjEiIGZpbGw9IiM3MjlhZmYiLz48cG9seWdvbiBwb2ludHM9IjE5Ny4wLDQxNS4xIDIzNi4zLDQzNy44IDIzNi4zLDQ4My4zIDE5Ny4wLDQ2MC41IiBmaWxsPSIjMjA0OWFkIi8+PHBvbHlnb24gcG9pbnRzPSIyNzUuNyw0MTUuMSAyMzYuMyw0MzcuOCAyMzYuMyw0ODMuMyAyNzUuNyw0NjAuNSIgZmlsbD0iIzJmNmJmZiIvPjxwb2x5Z29uIHBvaW50cz0iNzguOSwzNDYuOSAxMTguMiwzNjkuNiAxMTguMiw0MTUuMSA3OC45LDM5Mi40IiBmaWxsPSIjNTM2ZWFkIi8+PHBvbHlnb24gcG9pbnRzPSIyMzYuMywzNDYuOSAxOTcuMCwzNjkuNiAxOTcuMCw0MTUuMSAyMzYuMywzOTIuNCIgZmlsbD0iIzdhYTJmZiIvPjxwb2x5Z29uIHBvaW50cz0iMjc1LjcsMzI0LjIgMzE1LjAsMzQ2LjkgMjc1LjcsMzY5LjYgMjM2LjMsMzQ2LjkiIGZpbGw9IiM3MjlhZmYiLz48cG9seWdvbiBwb2ludHM9IjIzNi4zLDM0Ni45IDI3NS43LDM2OS42IDI3NS43LDQxNS4xIDIzNi4zLDM5Mi40IiBmaWxsPSIjMjA0OWFkIi8+PHBvbHlnb24gcG9pbnRzPSIzMTUuMCwzNDYuOSAyNzUuNywzNjkuNiAyNzUuNyw0MTUuMSAzMTUuMCwzOTIuNCIgZmlsbD0iIzJmNmJmZiIvPjxwb2x5Z29uIHBvaW50cz0iMjc1LjcsMjc4LjcgMjM2LjMsMzAxLjUgMjM2LjMsMzQ2LjkgMjc1LjcsMzI0LjIiIGZpbGw9IiM3YWEyZmYiLz48cG9seWdvbiBwb2ludHM9IjMxNS4wLDI1Ni4wIDM1NC40LDI3OC43IDMxNS4wLDMwMS41IDI3NS43LDI3OC43IiBmaWxsPSIjNzI5YWZmIi8+PHBvbHlnb24gcG9pbnRzPSIyNzUuNywyNzguNyAzMTUuMCwzMDEuNSAzMTUuMCwzNDYuOSAyNzUuNywzMjQuMiIgZmlsbD0iIzIwNDlhZCIvPjxwb2x5Z29uIHBvaW50cz0iMzU0LjQsMjc4LjcgMzE1LjAsMzAxLjUgMzE1LjAsMzQ2LjkgMzU0LjQsMzI0LjIiIGZpbGw9IiMyZjZiZmYiLz48cG9seWdvbiBwb2ludHM9IjI3NS43LDE4Ny44IDMxNS4wLDIxMC41IDI3NS43LDIzMy4zIDIzNi4zLDIxMC41IiBmaWxsPSIjYTVjMGZmIi8+PHBvbHlnb24gcG9pbnRzPSIzMTUuMCwyMTAuNSAyNzUuNywyMzMuMyAyNzUuNywyNzguNyAzMTUuMCwyNTYuMCIgZmlsbD0iIzdhYTJmZiIvPjxwb2x5Z29uIHBvaW50cz0iMzE1LjAsMjEwLjUgMzU0LjQsMjMzLjMgMzU0LjQsMjc4LjcgMzE1LjAsMjU2LjAiIGZpbGw9IiMyMDQ5YWQiLz48cG9seWdvbiBwb2ludHM9IjM5My44LDIxMC41IDM1NC40LDIzMy4zIDM1NC40LDI3OC43IDM5My44LDI1Ni4wIiBmaWxsPSIjMmY2YmZmIi8+PHBvbHlnb24gcG9pbnRzPSIzMTUuMCwxMTkuNiAzNTQuNCwxNDIuNCAzMTUuMCwxNjUuMSAyNzUuNywxNDIuNCIgZmlsbD0iIzcyOWFmZiIvPjxwb2x5Z29uIHBvaW50cz0iMjc1LjcsMTQyLjQgMzE1LjAsMTY1LjEgMzE1LjAsMjEwLjUgMjc1LjcsMTg3LjgiIGZpbGw9IiMyMDQ5YWQiLz48cG9seWdvbiBwb2ludHM9IjM1NC40LDUxLjUgMzkzLjgsNzQuMiAzNTQuNCw5Ni45IDMxNS4wLDc0LjIiIGZpbGw9IiNmOGMwZDIiLz48cG9seWdvbiBwb2ludHM9IjMxNS4wLDc0LjIgMzU0LjQsOTYuOSAzNTQuNCwxNDIuNCAzMTUuMCwxMTkuNiIgZmlsbD0iI2E2NmY4MSIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsNzQuMiAzNTQuNCw5Ni45IDM1NC40LDE0Mi40IDM5My44LDExOS42IiBmaWxsPSIjZjRhM2JkIi8+PHBvbHlnb24gcG9pbnRzPSIxMTguMiwzNjkuNiAxNTcuNiwzOTIuNCAxNTcuNiw0MzcuOCAxMTguMiw0MTUuMSIgZmlsbD0iIzUzNmVhZCIvPjxwb2x5Z29uIHBvaW50cz0iMTk3LjAsMzY5LjYgMTU3LjYsMzkyLjQgMTU3LjYsNDM3LjggMTk3LjAsNDE1LjEiIGZpbGw9IiM3YWEyZmYiLz48cG9seWdvbiBwb2ludHM9IjIzNi4zLDMwMS41IDE5Ny4wLDMyNC4yIDE5Ny4wLDM2OS42IDIzNi4zLDM0Ni45IiBmaWxsPSIjN2FhMmZmIi8+PHBvbHlnb24gcG9pbnRzPSIyNzUuNywyMzMuMyAyMzYuMywyNTYuMCAyMzYuMywzMDEuNSAyNzUuNywyNzguNyIgZmlsbD0iIzdhYTJmZiIvPjxwb2x5Z29uIHBvaW50cz0iMTk3LjAsMTQyLjQgMjM2LjMsMTY1LjEgMTk3LjAsMTg3LjggMTU3LjYsMTY1LjEiIGZpbGw9IiM4YmNmZDgiLz48cG9seWdvbiBwb2ludHM9IjM1NC40LDE0Mi40IDM5My44LDE2NS4xIDM1NC40LDE4Ny44IDMxNS4wLDE2NS4xIiBmaWxsPSIjNzI5YWZmIi8+PHBvbHlnb24gcG9pbnRzPSIzMTUuMCwxNjUuMSAzNTQuNCwxODcuOCAzNTQuNCwyMzMuMyAzMTUuMCwyMTAuNSIgZmlsbD0iIzIwNDlhZCIvPjxwb2x5Z29uIHBvaW50cz0iMzkzLjgsMTY1LjEgMzU0LjQsMTg3LjggMzU0LjQsMjMzLjMgMzkzLjgsMjEwLjUiIGZpbGw9IiMyZjZiZmYiLz48cG9seWdvbiBwb2ludHM9IjM5LjUsMzI0LjIgNzguOSwzNDYuOSA3OC45LDM5Mi40IDM5LjUsMzY5LjYiIGZpbGw9IiMzYTdlODYiLz48cG9seWdvbiBwb2ludHM9IjE5Ny4wLDMyNC4yIDE1Ny42LDM0Ni45IDE1Ny42LDM5Mi40IDE5Ny4wLDM2OS42IiBmaWxsPSIjNTViOWM1Ii8+PHBvbHlnb24gcG9pbnRzPSIyMzYuMywyNTYuMCAxOTcuMCwyNzguNyAxOTcuMCwzMjQuMiAyMzYuMywzMDEuNSIgZmlsbD0iIzU1YjljNSIvPjxwb2x5Z29uIHBvaW50cz0iMjM2LjMsMTY1LjEgMjc1LjcsMTg3LjggMjM2LjMsMjEwLjUgMTk3LjAsMTg3LjgiIGZpbGw9IiM4YmNmZDgiLz48cG9seWdvbiBwb2ludHM9IjI3NS43LDE4Ny44IDIzNi4zLDIxMC41IDIzNi4zLDI1Ni4wIDI3NS43LDIzMy4zIiBmaWxsPSIjNTViOWM1Ii8+PHBvbHlnb24gcG9pbnRzPSI3OC45LDM0Ni45IDExOC4yLDM2OS42IDExOC4yLDQxNS4xIDc4LjksMzkyLjQiIGZpbGw9IiMzYTdlODYiLz48cG9seWdvbiBwb2ludHM9IjE1Ny42LDM0Ni45IDExOC4yLDM2OS42IDExOC4yLDQxNS4xIDE1Ny42LDM5Mi40IiBmaWxsPSIjNTViOWM1Ii8+PHBvbHlnb24gcG9pbnRzPSIzOS41LDI3OC43IDc4LjksMzAxLjUgNzguOSwzNDYuOSAzOS41LDMyNC4yIiBmaWxsPSIjMjA4ZDVlIi8+PHBvbHlnb24gcG9pbnRzPSIxOTcuMCwyNzguNyAxNTcuNiwzMDEuNSAxNTcuNiwzNDYuOSAxOTcuMCwzMjQuMiIgZmlsbD0iIzJmY2Y4YSIvPjxwb2x5Z29uIHBvaW50cz0iMjM2LjMsMjEwLjUgMTk3LjAsMjMzLjMgMTk3LjAsMjc4LjcgMjM2LjMsMjU2LjAiIGZpbGw9IiMyZmNmOGEiLz48cG9seWdvbiBwb2ludHM9IjE1Ny42LDExOS42IDE5Ny4wLDE0Mi40IDE1Ny42LDE2NS4xIDExOC4yLDE0Mi40IiBmaWxsPSIjNzJkZWFmIi8+PHBvbHlnb24gcG9pbnRzPSI3OC45LDMwMS41IDExOC4yLDMyNC4yIDExOC4yLDM2OS42IDc4LjksMzQ2LjkiIGZpbGw9IiMyMDhkNWUiLz48cG9seWdvbiBwb2ludHM9IjE1Ny42LDMwMS41IDExOC4yLDMyNC4yIDExOC4yLDM2OS42IDE1Ny42LDM0Ni45IiBmaWxsPSIjMmZjZjhhIi8+PHBvbHlnb24gcG9pbnRzPSI3OC45LDIxMC41IDExOC4yLDIzMy4zIDc4LjksMjU2LjAgMzkuNSwyMzMuMyIgZmlsbD0iIzcyZGVhZiIvPjxwb2x5Z29uIHBvaW50cz0iMzkuNSwyMzMuMyA3OC45LDI1Ni4wIDc4LjksMzAxLjUgMzkuNSwyNzguNyIgZmlsbD0iIzIwOGQ1ZSIvPjxwb2x5Z29uIHBvaW50cz0iMTk3LjAsMjMzLjMgMTU3LjYsMjU2LjAgMTU3LjYsMzAxLjUgMTk3LjAsMjc4LjciIGZpbGw9IiMyZmNmOGEiLz48cG9seWdvbiBwb2ludHM9IjExOC4yLDE0Mi40IDE1Ny42LDE2NS4xIDExOC4yLDE4Ny44IDc4LjksMTY1LjEiIGZpbGw9IiM3MmRlYWYiLz48cG9seWdvbiBwb2ludHM9Ijc4LjksMTY1LjEgMTE4LjIsMTg3LjggMTE4LjIsMjMzLjMgNzguOSwyMTAuNSIgZmlsbD0iIzIwOGQ1ZSIvPjxwb2x5Z29uIHBvaW50cz0iMTk3LjAsMTQyLjQgMjM2LjMsMTY1LjEgMTk3LjAsMTg3LjggMTU3LjYsMTY1LjEiIGZpbGw9IiM3MmRlYWYiLz48cG9seWdvbiBwb2ludHM9IjIzNi4zLDE2NS4xIDE5Ny4wLDE4Ny44IDE5Ny4wLDIzMy4zIDIzNi4zLDIxMC41IiBmaWxsPSIjMmZjZjhhIi8+PHBvbHlnb24gcG9pbnRzPSIxMTguMiwyMzMuMyAxNTcuNiwyNTYuMCAxMTguMiwyNzguNyA3OC45LDI1Ni4wIiBmaWxsPSIjNzJkZWFmIi8+PHBvbHlnb24gcG9pbnRzPSI3OC45LDI1Ni4wIDExOC4yLDI3OC43IDExOC4yLDMyNC4yIDc4LjksMzAxLjUiIGZpbGw9IiMyMDhkNWUiLz48cG9seWdvbiBwb2ludHM9IjE1Ny42LDI1Ni4wIDExOC4yLDI3OC43IDExOC4yLDMyNC4yIDE1Ny42LDMwMS41IiBmaWxsPSIjMmZjZjhhIi8+PHBvbHlnb24gcG9pbnRzPSIxNTcuNiwxNjUuMSAxOTcuMCwxODcuOCAxNTcuNiwyMTAuNSAxMTguMiwxODcuOCIgZmlsbD0iIzcyZGVhZiIvPjxwb2x5Z29uIHBvaW50cz0iMTE4LjIsMTg3LjggMTU3LjYsMjEwLjUgMTU3LjYsMjU2LjAgMTE4LjIsMjMzLjMiIGZpbGw9IiMyMDhkNWUiLz48cG9seWdvbiBwb2ludHM9IjE5Ny4wLDE4Ny44IDE1Ny42LDIxMC41IDE1Ny42LDI1Ni4wIDE5Ny4wLDIzMy4zIiBmaWxsPSIjMmZjZjhhIi8+Cjwvc3ZnPg==">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>// App mode: this page runs as a module inside the app shell (app/index.html loads it in a frame with ?app).
+<script>// The author's preview on the web (2026-12-19): ?key=<the author's word> unlocks Training (with the course) and the Rhythm
+// Devices Module on this browser, as if bought; ?key=0 turns it off. Only the word's SHA-256 is here (salted
+// "ecgstudio:"), so the page's source does not give it away. Inserted by tools/build.py at the top of the scripts that read
+// the purchases (src/app.js, src/clinic.js, src/learn.js, src/training.js); it writes the same browser storage they read.
+(() => {
+  const q = /[?&]key=([^&#]*)/.exec(location.search); if (!q) return;
+  const HASH = '38c9025ad40f031bbaa03dc6141654102ec75e325e8cad7b766772b444d3182b';
+  const sha256 = (str) => {
+    const K = [], H = [], isP = (n) => { for (let f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; }, frac = (x) => ((x - Math.floor(x)) * 4294967296) | 0;
+    for (let n = 2, i = 0; i < 64; n++) if (isP(n)) { if (i < 8) H[i] = frac(Math.pow(n, 1 / 2)); K[i++] = frac(Math.pow(n, 1 / 3)); }
+    const b = Array.from(new TextEncoder().encode(str)), l = b.length * 8; b.push(0x80); while (b.length % 64 !== 56) b.push(0);
+    for (let i = 7; i >= 0; i--) b.push(i > 3 ? 0 : (l >>> (i * 8)) & 255);
+    const r = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let o = 0; o < b.length; o += 64) {
+      const w = []; for (let i = 0; i < 16; i++) w[i] = (b[o + 4 * i] << 24) | (b[o + 4 * i + 1] << 16) | (b[o + 4 * i + 2] << 8) | b[o + 4 * i + 3];
+      for (let i = 16; i < 64; i++) { const s0 = r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+      let [a, bb, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+      }
+      [a, bb, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) | 0; });
+    }
+    return H.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
+  };
+  const KEYS = ['ecgstudio.premiumPreview', 'ecgstudio.owned.training', 'ecgstudio.devicesPreview', 'ecgstudio.owned.devices'];
+  try {
+    const v = decodeURIComponent(q[1]);
+    if (v === '0') KEYS.forEach((k) => localStorage.removeItem(k));
+    else if (sha256('ecgstudio:' + v) === HASH) KEYS.forEach((k) => localStorage.setItem(k, '1'));
+  } catch (e) { /* no storage */ }
+})();
+
+// App mode: this page runs as a module inside the app shell (app/index.html loads it in a frame with ?app).
 // The shell draws the module tabs over the left of this page's header (html.inapp reserves --tabs-w there);
 // this script tells the shell when that header is covered (full-screen views, help and other pages: a page's own
 // header counts only when marked .app-bar), and passes the shell's show/hide and the other modules' requests on.
@@ -1038,7 +1071,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (c274fde).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (4884d01).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1083,7 +1116,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (c274fde).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-19 (4884d01).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -8294,7 +8327,7 @@ THE SOFTWARE.
   const INAPP = !!(window.ECGInApp && window.ECGInApp.active);   // (a module inside the app shell: src/inapp.js)
   // the programmer in the simulator comes with the Rhythm Devices Module (store product 'devices', the author 2026-12-19;
   // src/clinic.js): the same switches. The clinic's own page (?clinic) always has it (its free visit needs it); in the app
-  // what the store says; elsewhere the preview's stand-in purchase (?devices=1), or open on branch previews and local files
+  // what the store says; elsewhere the preview's stand-in purchase (?key=, src/previewkey.js), or open on branch previews and local files
   const PROG_PREMIUM = true, PROG_CLINIC = /(^|[?&])clinic\b/.test(location.search.slice(1));
   const progShop = { app: false, dev: false, ents: {} };
   function progOwned() {
@@ -13058,8 +13091,8 @@ body.only .chips { margin-top: 0; }
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
     // (the website: a device at nominal settings and its lead positions only, the author 2026-12-19; the programmer and the
     // Device clinic are the app's. ?prog and ?clinic open them on the branch previews, a local file, and on the website only
-    // with the Devices preview on this browser, ?devices=1: the author's testing and demonstrations; src/clinic.js)
-    const devPreview = (() => { const q = /[?&]devices=([01])/.exec(location.search); try { if (q) { if (q[1] === '1') localStorage.setItem('ecgstudio.devicesPreview', '1'); else localStorage.removeItem('ecgstudio.devicesPreview'); } return localStorage.getItem('ecgstudio.devicesPreview') === '1'; } catch (e) { return false; } })();
+    // with the Devices preview on this browser, ?key=: the author's testing and demonstrations; src/clinic.js)
+    const devPreview = (() => { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */; try { if (q) { if (q[1] === '1') localStorage.setItem('ecgstudio.devicesPreview', '1'); else localStorage.removeItem('ecgstudio.devicesPreview'); } return localStorage.getItem('ecgstudio.devicesPreview') === '1'; } catch (e) { return false; } })();
     const devHost = /(^|\.)githack\.com$/.test(location.hostname) || location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     if (window.ECGProgrammer && (INAPP || (/(^|[?&])(prog|clinic)\b/.test(location.search.slice(1)) && (devHost || devPreview)) || /(^|\.)githack\.com$/.test(location.hostname))) {   // (and on the branch previews)
       PG = window.ECGProgrammer({
@@ -13548,12 +13581,12 @@ window.ECGModBar = function (o) {
   // ------------------------------------------------------------------ the purchase (docs/APP.md, "Billing")
   // Lesson 0 and units 1–4 are free; units 5 on (lessons and tests) come with the one purchase that unlocks Training (store
   // product 'training'; the author, 2026-12-08). The same switches as Training (src/training.js): site.json "premium" (the
-  // build writes it here), a preview on this device (?premium=1, shared with Training), in the app what the store says.
+  // build writes it here), a preview on this device (?key=, src/previewkey.js), in the app what the store says.
   const FREE_UNITS = 4, PREMIUM_LIVE = true;
   const INAPP = !!(window.ECGInApp && window.ECGInApp.active);
   const PREMIUM_KEY = 'ecgstudio.premiumPreview', OWNED_KEY = 'ecgstudio.owned.training', CARD_KEY = 'ecgstudio.learn.card';
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* no storage */ } } };
-  { const q = /[?&]premium=([01])/.exec(location.search); if (q) { ls.set(PREMIUM_KEY, q[1] === '1' ? '1' : null); ls.set(OWNED_KEY, null); } }
+  { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */; if (q) { ls.set(PREMIUM_KEY, q[1] === '1' ? '1' : null); ls.set(OWNED_KEY, null); } }
   const shop = { app: false, dev: false, ents: {}, prices: {}, store: 'Google Play', account: 'Google account' };
   const preview = () => ls.get(PREMIUM_KEY) === '1';
   const owns = () => !(PREMIUM_LIVE || preview()) || (shop.app ? shop.dev || !!shop.ents.training : preview() && ls.get(OWNED_KEY) === '1');
@@ -15298,9 +15331,9 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
 (function () {
   'use strict';
   if (!/(^|[?&])clinic\b/.test(location.search.slice(1))) return;
-  // (the website has no Device clinic: only in the app, the branch previews, a local file, or with the Devices preview, ?devices=1;
+  // (the website has no Device clinic: only in the app, the branch previews, a local file, or with the author's preview, ?key=;
   // src/app.js opens the programmer under the same rule)
-  { const q = /[?&]devices=([01])/.exec(location.search), web = !(window.ECGInApp && window.ECGInApp.active) && !/(^|\.)githack\.com$/.test(location.hostname) && location.protocol !== 'file:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */, web = !(window.ECGInApp && window.ECGInApp.active) && !/(^|\.)githack\.com$/.test(location.hostname) && location.protocol !== 'file:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     let pv = false; try { pv = (q ? q[1] === '1' : localStorage.getItem('ecgstudio.devicesPreview') === '1'); } catch (e) { /* no storage */ }
     if (web && !pv) return; }
   const $ = (id) => document.getElementById(id);
@@ -15313,11 +15346,11 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   // A store product of its own, 'devices' (students rarely need both; ECG techs moving to devices do not need Training or
   // the course). Free: one Brady clinic visit a day. The Tachy clinic and further Brady visits come with the purchase. The
   // same switches as Training: site.json "premium" (the build writes it here); in the app what the store says (a debug
-  // build owns everything); elsewhere a preview on this browser, ?devices=1 (?devices=0 off), with a stand-in purchase
+  // build owns everything); elsewhere a preview on this browser, ?key= (src/previewkey.js; ?key=0 off), with a stand-in purchase
   // that unlocks it, for the author's testing and demonstrations. The developer console and ?case= links are not counted.
   const PREMIUM_LIVE = true, PREVIEW_KEY = 'ecgstudio.devicesPreview', OWNED_KEY = 'ecgstudio.owned.devices', FREE_BRADY = 1;
   const lset = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* no storage */ } };
-  { const q = /[?&]devices=([01])/.exec(location.search); if (q) { lset(PREVIEW_KEY, q[1] === '1' ? '1' : null); lset(OWNED_KEY, null); } }
+  { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */; if (q) { lset(PREVIEW_KEY, q[1] === '1' ? '1' : null); lset(OWNED_KEY, null); } }
   const shop = { app: false, dev: false, ents: {}, prices: {}, store: 'Google Play', account: 'Google account' };
   const preview = () => ls.get(PREVIEW_KEY) === '1';
   const owns = () => !(PREMIUM_LIVE || preview()) || (shop.app ? shop.dev || !!shop.ents.devices : preview() && ls.get(OWNED_KEY) === '1');

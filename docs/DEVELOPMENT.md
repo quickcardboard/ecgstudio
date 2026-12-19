@@ -6343,6 +6343,17 @@ The author's notes from testing the debug app (2026-12-19).
   itself stays light (60 frames a second, a quarter of the main thread). Where the time goes (paced 150): activating cells
   30%, the EGM channels 13%, the 12-lead sums 24%, the step 10%.
 
+## claude/pacemaker round 70
+
+A private preview address (the author, 2026-12-19).
+
+- `?key=<the author's word>` on any page (the simulator, Training, `/app/`) unlocks Training, the course and the Rhythm
+  Devices Module on that browser, as if bought; `?key=0` turns it off (`src/previewkey.js`, put by the build at the top of
+  both pages' first script and of the app shell's). Only the word's SHA-256 is in the code (salted `ecgstudio:`): reading
+  the page's source does not give it away. It replaced `?premium=1` and `?devices=1`, which were easy to guess (both
+  now do nothing). Checked in Chromium on a stand-in website address: the old switches, a wrong word and `?key=0` leave
+  the website without the clinic; the word opens it, unlocked.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

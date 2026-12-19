@@ -65,9 +65,8 @@ How it was made: `docs/archive/APP_PLAN.md`, "Release signing".
   visit a day (the Tachy clinic, further Brady visits) and the simulator's programmer (its purchase page: `paywall()` in
   `src/clinic.js`, opened from the simulator with `cmd: 'pay'`). Free: the simulator with devices at nominal settings, one Brady visit a day with its programmer (counted
   when it starts). Not on the website: `index.html` there has devices at nominal settings and lead positions only; `?prog`
-  and `?clinic` work on the website only with the preview `?devices=1` (and always in the app, on raw.githack previews
-  and local files). Preview on the web: `?devices=1` turns on the stand-in purchase for that browser ("Unlock Devices"
-  unlocks it), `?devices=0` turns it off. Created in the Play Console on 2026-12-19 (id
+  and `?clinic` work on the website only with the author's preview `?key=` (and always in the app, on raw.githack
+  previews and local files). Created in the Play Console on 2026-12-19 (id
   `devices`, purchase option `buy`, $9.99); App Store Connect still to do (a Non-Consumable, id `devices`). The page shows
   $9.99 until the store's price arrives.
 - **The course in the app:** a module without a tab (`course`, `simulator.html?learn&app`), opened from the course card on
@@ -87,9 +86,11 @@ How it was made: `docs/archive/APP_PLAN.md`, "Release signing".
 
 - **Debug builds own everything:** `app/android/app/src/debug/assets/public/dev-unlock.json` exists only in debug APKs; the
   shell finds it and treats every product as owned. Release builds never have it.
-- **Previews on the web:** `?premium=1` in Training's address turns on a stand-in purchase for that browser ("Unlock
-  Training" unlocks it, nothing is charged); `?premium=0` turns it off. It is kept in the browser's site data, so it also
-  applies to `/app/`. Do not give the link to students.
+- **Previews on the web** (2026-12-19): `?key=<the author's word>` on any page (the simulator, Training, `/app/`)
+  unlocks Training, the course and the Rhythm Devices Module on that browser, as if bought; `?key=0` turns it off. Only
+  the word's SHA-256 is in the code (`src/previewkey.js`, salted `ecgstudio:`); the word is the author's, kept outside
+  the repository. To change it: put the new word's hash (`printf 'ecgstudio:<word>' | sha256sum`) in `HASH` and rebuild.
+  It replaced `?premium=1` and `?devices=1`, which were easy to guess. Do not give the link to students.
 - **License testing** (Play Console > Settings) was skipped: testers buying in a Play build pay for real.
 
 ## Play Console notes

@@ -12,9 +12,9 @@
 (function () {
   'use strict';
   if (!/(^|[?&])clinic\b/.test(location.search.slice(1))) return;
-  // (the website has no Device clinic: only in the app, the branch previews, a local file, or with the Devices preview, ?devices=1;
+  // (the website has no Device clinic: only in the app, the branch previews, a local file, or with the author's preview, ?key=;
   // src/app.js opens the programmer under the same rule)
-  { const q = /[?&]devices=([01])/.exec(location.search), web = !(window.ECGInApp && window.ECGInApp.active) && !/(^|\.)githack\.com$/.test(location.hostname) && location.protocol !== 'file:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */, web = !(window.ECGInApp && window.ECGInApp.active) && !/(^|\.)githack\.com$/.test(location.hostname) && location.protocol !== 'file:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     let pv = false; try { pv = (q ? q[1] === '1' : localStorage.getItem('ecgstudio.devicesPreview') === '1'); } catch (e) { /* no storage */ }
     if (web && !pv) return; }
   const $ = (id) => document.getElementById(id);
@@ -27,11 +27,11 @@
   // A store product of its own, 'devices' (students rarely need both; ECG techs moving to devices do not need Training or
   // the course). Free: one Brady clinic visit a day. The Tachy clinic and further Brady visits come with the purchase. The
   // same switches as Training: site.json "premium" (the build writes it here); in the app what the store says (a debug
-  // build owns everything); elsewhere a preview on this browser, ?devices=1 (?devices=0 off), with a stand-in purchase
+  // build owns everything); elsewhere a preview on this browser, ?key= (src/previewkey.js; ?key=0 off), with a stand-in purchase
   // that unlocks it, for the author's testing and demonstrations. The developer console and ?case= links are not counted.
   const PREMIUM_LIVE = /*__PREMIUM__*/false, PREVIEW_KEY = 'ecgstudio.devicesPreview', OWNED_KEY = 'ecgstudio.owned.devices', FREE_BRADY = 1;
   const lset = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* no storage */ } };
-  { const q = /[?&]devices=([01])/.exec(location.search); if (q) { lset(PREVIEW_KEY, q[1] === '1' ? '1' : null); lset(OWNED_KEY, null); } }
+  { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */; if (q) { lset(PREVIEW_KEY, q[1] === '1' ? '1' : null); lset(OWNED_KEY, null); } }
   const shop = { app: false, dev: false, ents: {}, prices: {}, store: 'Google Play', account: 'Google account' };
   const preview = () => ls.get(PREVIEW_KEY) === '1';
   const owns = () => !(PREMIUM_LIVE || preview()) || (shop.app ? shop.dev || !!shop.ents.devices : preview() && ls.get(OWNED_KEY) === '1');

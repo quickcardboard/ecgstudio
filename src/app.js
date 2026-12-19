@@ -8,7 +8,7 @@
   const INAPP = !!(window.ECGInApp && window.ECGInApp.active);   // (a module inside the app shell: src/inapp.js)
   // the programmer in the simulator comes with the Rhythm Devices Module (store product 'devices', the author 2026-12-19;
   // src/clinic.js): the same switches. The clinic's own page (?clinic) always has it (its free visit needs it); in the app
-  // what the store says; elsewhere the preview's stand-in purchase (?devices=1), or open on branch previews and local files
+  // what the store says; elsewhere the preview's stand-in purchase (?key=, src/previewkey.js), or open on branch previews and local files
   const PROG_PREMIUM = /*__PREMIUM__*/false, PROG_CLINIC = /(^|[?&])clinic\b/.test(location.search.slice(1));
   const progShop = { app: false, dev: false, ents: {} };
   function progOwned() {
@@ -4772,8 +4772,8 @@ body.only .chips { margin-top: 0; }
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
     // (the website: a device at nominal settings and its lead positions only, the author 2026-12-19; the programmer and the
     // Device clinic are the app's. ?prog and ?clinic open them on the branch previews, a local file, and on the website only
-    // with the Devices preview on this browser, ?devices=1: the author's testing and demonstrations; src/clinic.js)
-    const devPreview = (() => { const q = /[?&]devices=([01])/.exec(location.search); try { if (q) { if (q[1] === '1') localStorage.setItem('ecgstudio.devicesPreview', '1'); else localStorage.removeItem('ecgstudio.devicesPreview'); } return localStorage.getItem('ecgstudio.devicesPreview') === '1'; } catch (e) { return false; } })();
+    // with the Devices preview on this browser, ?key=: the author's testing and demonstrations; src/clinic.js)
+    const devPreview = (() => { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */; try { if (q) { if (q[1] === '1') localStorage.setItem('ecgstudio.devicesPreview', '1'); else localStorage.removeItem('ecgstudio.devicesPreview'); } return localStorage.getItem('ecgstudio.devicesPreview') === '1'; } catch (e) { return false; } })();
     const devHost = /(^|\.)githack\.com$/.test(location.hostname) || location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     if (window.ECGProgrammer && (INAPP || (/(^|[?&])(prog|clinic)\b/.test(location.search.slice(1)) && (devHost || devPreview)) || /(^|\.)githack\.com$/.test(location.hostname))) {   // (and on the branch previews)
       PG = window.ECGProgrammer({
