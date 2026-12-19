@@ -6193,6 +6193,33 @@ Programmer fixes (the author, 2026-12-18).
 Checks: devicecheck 16/16, icdcheck 10/10, disccheck 11/11, parse check clean; each change seen in Chromium (screenshots,
 the report image).
 
+## claude/pacemaker round 65
+
+ICD episode lists, the patient's replies, and an audit of every stored EGM (the author, 2026-12-19).
+
+- **Two ICD episode lists.** The summary's "Tachy episodes" is now "Therapies delivered" (by zone: the episodes with ATP or
+  a shock given, "n by ATP · n with a shock") and "Monitored" (by what happened: SVT therapy withheld, charge aborted with
+  no therapy, monitor zone, ended before therapy, in progress, and the VHR counts). Each row opens its episodes
+  (`icdCat`, `ICDCAT`, `icdEpsRender` filtered by `st.sub.cat`); a monitored episode's line names its zone.
+- **icdAtp showed no stored episodes.** `st.icdPast` (the stored ICD episodes) was never cleared for a new patient: after a
+  case whose diagnostics had an empty `icdEps` (the VT-zone cases), every later ICD patient showed none, and after another
+  ICD case it showed that patient's. Cleared in `checkRev` and keyed to the patient's diagnostics; checked with eight tachy
+  patients in a row.
+- **Arm exercise and cough replies follow the heart.** The reply was "dizzy" or "skipped beats" whenever the lead picked up
+  noise, even with the patient's own rhythm underneath. Now it is measured: the longest gap between ventricular beats during
+  the action and 1.5 s after it; 3 s or more is dizzy, a light-headed spell (the slow-rate status) says so, a gap over 1.5 s
+  and 1.6 times the patient's usual interval is a skipped beat, otherwise "Nothing unusual." Audited on all 55 cases before
+  and after (icdMyo, icdFx, aFx, rvFx, myoBip and myo changed).
+- **daf-ok re-recorded** (same signals): the device keeps its last 400 markers, and 70 s of AF lost the atrial markers of
+  the first 1.5–4 s of the strip. `tools/clinic_icd.js` now keeps every marker.
+- The report note under an episode reads "Tick to print these EGMs in the report" until it is ticked.
+- **Audit for review** (published as a review page with every strip): 30 ICD and 50 pacemaker episodes, 153 strips. To
+  decide: the VT-below-zones runs are 3–4 s and two of three show 1:1 VA conduction (the case says A<V); myo-shock is
+  bursty noise and #0 lacks its shock window; fx-shock #0/#2 and af-shock #1 have no delivered shock, so icdFx and icdAf
+  can show no shock; "terminated by" a therapy for sinus tachycardia and AF; dvt-atp recorded in complete heart block with
+  P waves lost in blanking; the three myo and three afx clips are one strip each; the eight shock-adjudication cases are
+  single chamber (no atrial EGM). Combinations to drop: atrial undersensing with AHRE or mode switch off, two lead fractures.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

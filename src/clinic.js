@@ -2102,14 +2102,17 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   function actLog(text, say) { const M = V.mon; M.log.push({ t: A.sim.t - M.t0, lv: 'a', text, say }); }
   function act(k) {
     if (!V || screen !== 'visit' || !V.mon || V.busy) return;
-    const s = V.spec, LP = s.set.leadProps, set = nowSet(), uniV = set.vPolarity === 'unipolar';
+    const s = V.spec;
     V.acts = V.acts || {}; V.acts[k] = true;
     if (k === 'wound') actLog('Checked the wound', s.wound || (s.patient.months <= 3 ? WOUND.healing : WOUND.healed));
     else if (k === 'arm' || k === 'cough') {
       const ms = k === 'arm' ? 6000 : 5000; A.sim.setDeviceProvoke(k, ms);
       actLog(k === 'arm' ? 'Arm exercise: pressing the palms together for 6 s' : 'Deep breaths and a cough');
-      const MY = LP.ventricle.myo, hit = k === 'arm' ? MY && (uniV || (MY.bip && (set.vSens || 2.5) < 0.7 * MY.bip)) : (LP.ventricle.ringFx && (set.vPolarity || 'bipolar') !== 'unipolar') || (LP.atrium && LP.atrium.ringFx && (set.aPolarity || 'bipolar') !== 'unipolar');
-      V.busy = { k, until: A.sim.t + ms, reply: hit ? (k === 'arm' ? 'That made me feel dizzy, like when I carry the shopping.' : 'I felt my heart skip a few beats then.') : 'Nothing unusual.' };
+      // (the reply follows what the heart did, the author 2026-12-19: noise on the lead matters only when it stops the
+      // pacing the patient needs; with their own rhythm underneath, nothing is felt. Measured at the end, actTick)
+      const vs0 = (A.sim.log && A.sim.log.vent) || [];
+      const iv = vs0.slice(-7).map((v, i, a) => (i ? v.on - a[i - 1].on : 0)).slice(1).sort((a, b) => a - b), usual = iv.length ? iv[iv.length >> 1] : 1000;
+      V.busy = { k, until: A.sim.t + ms, t0: A.sim.t, last: vs0.length ? vs0[vs0.length - 1].on : A.sim.t, usual };
     } else if (k === 'walk') {
       const base = s.heart.rate || 72, slow = /^Sick sinus/.test(s.patient.indication);   // (a diseased sinus node barely speeds up)
       if (!s.heart.rhythm) A.sim.setRate(Math.min(118, base + (slow ? 6 : 38)));
@@ -2132,7 +2135,17 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
       if (!V.spec.heart.rhythm) A.sim.setRate(B.base); A.sim.setDeviceActivity(0);
       const say = (V.spec.walkSay && V.spec.walkSay(nowSet())) || (B.peak < 85 ? 'I had to slow down: out of breath, and my legs felt heavy.' : 'That was fine, no trouble.');
       actLog(`Back from the walk: the pulse reached about ${B.peak}/min`, say); V.said = { txt: say, until: t + 8000 };
-    } else { A.sim.setDeviceProvoke(null); actLog('Done', B.reply); V.said = { txt: B.reply, until: t + 8000 }; }
+    } else {
+      // the longest time without a ventricular beat during the action (and the 1.5 s after it, to catch a pause that ends late)
+      let last = B.last, gap = 0; for (const v of vs) if (v.on > B.t0) { gap = Math.max(gap, v.on - last); last = v.on; }
+      if (!B.off) { B.off = true; A.sim.setDeviceProvoke(null); }
+      if (t < B.until + 1500 && t - last < 3000) return;   // (wait a moment for the beat after the noise)
+      gap = Math.max(gap, t - last);
+      const M = V.mon, felt = M.log.some((e) => typeof e.lv === 'number' && e.lv >= 1 && /^(Lightheaded|About|Fainted)/.test(e.text) && e.t + M.t0 >= B.t0);
+      const reply = gap >= 3000 ? (B.k === 'arm' ? 'That made me feel dizzy, like when I carry the shopping.' : 'My heart seemed to stop for a moment then, and I went dizzy.')
+        : felt ? 'I went a bit light-headed then.' : gap >= Math.max(1500, 1.6 * B.usual) ? 'I think my heart skipped a beat then.' : 'Nothing unusual.';
+      actLog('Done', reply); V.said = { txt: reply, until: t + 8000 };
+    }
     V.busy = null; refreshPat();
   }
   // (the patient sheet, when open, follows the visit: status, log and the actions)

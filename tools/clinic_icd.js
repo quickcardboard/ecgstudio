@@ -73,6 +73,8 @@ for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
   if (run.zone0) icd.zones = Device.ICD_NOMINAL.zones.map((z, i) => Object.assign(JSON.parse(JSON.stringify(z)), i === 0 ? run.zone0 : {}));
   const leadProps = { ventricle: { ...(run.ringFx ? { ringFx: run.ringFx } : {}), ...(run.myo ? { myo: run.myo } : {}) } };
   const dev = new Device(S, run.dual ? { mode: 'DDD', lowerRate: 40, upperTrackRate: 140, icd, leadProps } : { mode: 'VVI', lowerRate: 40, icd, ...(run.uni ? { vPolarity: 'unipolar' } : {}), leadProps });
+  // (every marker: the device keeps only its last 400, and a long run of fast AF would lose the first window's)
+  const allM = [], mark0 = dev.mark.bind(dev); dev.mark = (t, code, lab) => { allM.push(lab ? { t, code, lab } : { t, code }); return mark0(t, code, lab); };
   S.device = dev; S.run(2500);
   const t0 = S.t, n = run.ms, rec = { A: new Float32Array(n), V: new Float32Array(n), II: new Float32Array(n) };
   let i = 0;
@@ -93,7 +95,7 @@ for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
   const ep = dev.icdEpisodes[0];
   if (ep) ep.dual = true === run.dual || undefined;
   if (!ep) { console.log(run.kind, run.seed, '— nothing detected, skipped'); continue; }
-  const mk = dev.markers.filter((m) => m.t >= t0 && m.t < t0 + n).map((m) => (m.lab ? [Math.round(m.t - t0), m.code, m.lab] : [Math.round(m.t - t0), m.code]));
+  const mk = allM.filter((m) => m.t >= t0 && m.t < t0 + n).map((m) => (m.lab ? [Math.round(m.t - t0), m.code, m.lab] : [Math.round(m.t - t0), m.code]));
   const cut = (at, label, lead) => {
     const a = Math.max(0, Math.min(n - 6000, Math.round(at - t0) - lead)), b = a + 6000;
     return { label, at: lead, A: b64(rec.A.slice(a, b)), V: b64(rec.V.slice(a, b)), II4: b64(rec.II.slice(a, b).filter((x, k) => k % 4 === 0)), m: mk.filter((m) => m[0] >= a && m[0] < b).map((m) => [m[0] - a, m[1], m[2]].filter((x) => x !== undefined)) };

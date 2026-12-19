@@ -442,7 +442,8 @@
     // a new device (implanted again, a lead moved, the simulation restarted): everything starts over
     function checkRev() {
       const r = api.rev(); if (r === st.rev) return;
-      st.rev = r; st.pend = {}; st.eps = []; st.clips = new Map(); st.icdSeen = new Set(); st.icdRep = new Set(); st.hv0 = null; st.ahr = []; st.vhr = []; st.inAhr = st.inVhr = null; st.msOn = null; st.last = null;
+      st.rev = r; st.pend = {}; st.eps = []; st.clips = new Map(); st.icdSeen = new Set(); st.icdRep = new Set(); st.hv0 = null; st.icdPast = null;   // (the stored ICD episodes belong to the patient: the author 2026-12-19, icdAtp showed none after another visit)
+      st.ahr = []; st.vhr = []; st.inAhr = st.inVhr = null; st.msOn = null; st.last = null;
       st.tests = {}; st.done = {}; st.progAt = null; st.since = null; st.progLog = []; st.test = null; st.tw = null; st.tws = []; st.histFrom = null; st.session = null; st.hist = { A: { p: new Array(18).fill(0), s: new Array(18).fill(0) }, V: { p: new Array(18).fill(0), s: new Array(18).fill(0) } }; st.lastEv = { A: null, V: null }; st.trend = null; st.seeded = false;
       if (st.sub && st.sub.k === 'test') st.sub = null;
       for (const k in buf) buf[k].fill(NaN); tDev = -1; tII = -1; marks = [];
@@ -546,7 +547,7 @@
     let ICDJ;
     function icdStored() {
       const D = diag(); if (!D || !D.icdEps) return [];
-      if (st.icdPast) return st.icdPast;
+      if (st.icdPast && st.icdPastD === D) return st.icdPast;
       if (ICDJ === undefined) { try { ICDJ = JSON.parse(document.getElementById('clinic-icd').textContent); } catch (e) { ICDJ = null; } }
       const out = [];
       for (const e of D.icdEps) {
@@ -556,7 +557,7 @@
         out.push(ep);
       }
       out.sort((a, b) => a.t0 - b.t0);
-      st.icdPast = out;
+      st.icdPast = out; st.icdPastD = D;
       return out;
     }
     // a stored episode's EGM windows, decoded on first view
@@ -732,16 +733,29 @@
     const hvLast = () => { const h = L() && L().set && L().set.history; return (h && h.hv) || hvNow() + Math.round((rng(91 + (st.rev || 0))() - 0.5) * 8); };
     const zoneIdx = (d, id) => Math.max(0, icdProg(d).zones.findIndex((z) => z.id === id));
     const epTreated = (e) => e.rx.some((r) => r.k === 'atp' || r.delivered);
+    // (the author, 2026-12-19: two lists. "Therapies delivered", by zone: the episodes with ATP or a shock given. "Monitored":
+    // everything else the device stored, by what happened: therapy withheld for SVT, a charge aborted with nothing
+    // delivered, a monitor-only zone, a tachycardia that ended before therapy, one still being detected, and the VHR counts)
+    const ICDCAT = [['svt', 'SVT: therapy withheld'], ['abort', 'Charge aborted, no therapy'], ['mon', 'Monitor zone'], ['ended', 'Ended before therapy'], ['now', 'In progress']];
+    const icdCat = (e) => (epTreated(e) ? 'rx' : e.svt || e.result === 'withheld' ? 'svt' : e.rx.some((r) => r.aborted) ? 'abort' : e.result === 'monitored' ? 'mon' : !e.result ? 'now' : 'ended');
     function icdEpsHtml(d, X) {
       const zs = icdProg(d).zones.slice().reverse(), vhr = st.eps.filter((e) => e.type === 'vhr');
       const rows = zs.map((z) => {
-        const E = X.E.filter((e) => e.zone === z.id); if (!E.length) return '';
-        const tr = E.filter(epTreated).length, wh = E.filter((e) => e.svt && !epTreated(e)).length, mo = E.filter((e) => e.result === 'monitored').length, on = E.filter((e) => !e.result && !e.svt).length;
-        const sub = [tr ? `${tr} treated` : '', wh ? `${wh} withheld` : '', mo ? `${mo} monitored` : '', E.length - tr - wh - mo - on > 0 ? `${E.length - tr - wh - mo - on} untreated` : '', on ? 'ongoing' : ''].filter(Boolean).join(' · ');
+        const E = X.E.filter((e) => e.zone === z.id && icdCat(e) === 'rx'); if (!E.length) return '';
+        const atp = E.filter((e) => !e.rx.some((r) => r.delivered)).length, sh = E.length - atp;
+        const sub = [atp ? `${atp} by ATP` : '', sh ? `${sh} with a shock` : ''].filter(Boolean).join(' · ');
         return `<tr class="tap one" data-iz="${z.id}"><td><i class="tz-dot" style="background:${ZHEX[zoneIdx(d, z.id)]}"></i>${z.id === 'VF' ? 'VF' : z.id}<span class="lng">${sub}</span></td><td class="v">${E.length}</td></tr>`;
-      }).join('') + (vhr.length ? `<tr class="tap one" data-ep="vhr"><td>High ventricular rate (VHR)</td><td class="v">${vhr.length}</td></tr>` : '');
-      return `<div class="sect">Tachy episodes</div>
-        ${rows ? `<table><tbody>${rows}</tbody></table><p class="note">Tap a row to see its episodes and EGMs.</p>` : '<p class="sim">No tachy episodes monitored</p>'}
+      }).join('');
+      const mons = ICDCAT.map(([k, n]) => {
+        const E = X.E.filter((e) => icdCat(e) === k); if (!E.length) return '';
+        const zz = [...new Set(E.map((e) => e.zone))].join(', ');
+        return `<tr class="tap one" data-ic="${k}"><td>${n}<span class="lng">${zz}</span></td><td class="v">${E.length}</td></tr>`;
+      }).join('') + (vhr.length ? `<tr class="tap one" data-ep="vhr"><td>High ventricular rate (VHR)<span class="lng">counted, below the zones</span></td><td class="v">${vhr.length}</td></tr>` : '');
+      return `<div class="sect">Therapies delivered</div>
+        ${rows ? `<table><tbody>${rows}</tbody></table>` : '<p class="sim">No therapy delivered</p>'}
+        <div class="sect">Monitored</div>
+        ${mons ? `<table><tbody>${mons}</tbody></table>` : '<p class="sim">No episodes</p>'}
+        ${rows || mons ? '<p class="note">Tap a row to see its episodes and EGMs.</p>' : ''}
 `;
     }
     function summary(B, d, V, u) {
@@ -780,6 +794,7 @@
       if ($('pgVec')) $('pgVec').onclick = () => openTest('lvauto', 'L');
       if ($('pgHv')) $('pgHv').onclick = () => openTest('hv', 'V');
       B.querySelectorAll('[data-iz]').forEach((r) => { r.onclick = () => { st.sub = { k: 'icdeps', zone: r.dataset.iz, open: null }; render(); $('pgBody').scrollTop = 0; }; });
+      B.querySelectorAll('[data-ic]').forEach((r) => { r.onclick = () => { st.sub = { k: 'icdeps', cat: r.dataset.ic, open: null }; render(); $('pgBody').scrollTop = 0; }; });
       if ($('pgVVrow')) $('pgVVrow').onclick = () => { openTest('lvauto', 'L'); st.test.vv = { name: String(cur('lvPacePolarity') || 'D1–M2').replace('-', '–'), solo: true }; st.test.phase = 'run'; startTest(); };
     }
     // ----- diagnostics: pacing, rate histograms, trends -----
@@ -1436,7 +1451,7 @@
     // an ICD zone's episodes, newest first: the therapies in order (the successful one ticked), the cycle length, the
     // duration and the outcome; tapped, the episode's EGM clips open in place (detection, then each therapy)
     function icdEpsRender(B, d) {
-      const S = st.sub, E = icdAll().filter((e) => e.zone === S.zone).sort((a, b) => b.t0 - a.t0);
+      const S = st.sub, E = icdAll().filter((e) => (S.cat ? icdCat(e) === S.cat : e.zone === S.zone && icdCat(e) === 'rx')).sort((a, b) => b.t0 - a.t0);
       const rxName = (r) => (r.k === 'atp' ? `${r.type}${r.charging ? ' while charging' : ''}` : `${r.j} J shock`);
       const chip = (r) => `<span class="ftag${r.success ? ' ok' : r.aborted ? ' no' : ''}">${r.k === 'atp' ? `${r.type}${r.charging ? ' (charging)' : ' ' + r.seq}` : r.aborted ? `${r.j} J aborted` : r.delivered ? `Shock ${r.j} J` : `Charging ${r.j} J`}${r.success ? ' ✓' : ''}</span>`;
       const res = (e) => { if (!e.result) return 'Ongoing'; if (e.svt && !e.result) return e.td ? 'Ongoing' : 'SVT: therapy withheld, ongoing'; if (e.result === 'withheld') return 'SVT: therapy withheld'; if (e.result === 'monitored') return 'Monitored: therapy withheld'; if (e.result === 'ended') return 'Ended before a therapy'; const ok = e.rx.find((r) => r.success); return ok ? `Terminated by ${rxName(ok)}` : 'Terminated'; };
@@ -1445,10 +1460,10 @@
       const discTxt = (x) => { if (!x) return ''; const p = (o, t) => (o ? (o.svt ? `<i>${t}</i>` : t) : ''); return [p(x.onset, x.onset && `Onset ${x.onset.pct}%`), p(x.stab, x.stab && `Stability ${x.stab.ms} ms`), p(x.av, x.av && `A ${x.av.a} : V ${x.av.v} /min`), p(x.morph, x.morph && `Morphology ${x.morph.n}/${x.morph.of} match`)].filter(Boolean).join(' · '); };
       const row = (e) => {
         const open = S.open === e.t0, C = e.past ? icdPastClips(e) : (st.clips.get(e.t0) || []).filter(Boolean);
-        return `<tr class="tap${open ? ' open' : ''}" data-t0="${e.t0}" aria-expanded="${open}"><td>${e.svt || e.rx.length ? (e.svt ? '<span class="ftag no">SVT</span>' : '') + e.rx.map(chip).join('') + '<br>' : ''}${e.past ? agoTxt(e.ago) : dur(tDev - e.t0) + ' ago'}<br><small>${e.cl} ms (${Math.round(60000 / e.cl)}/min) · ${e.dur ? dur(e.dur) : 'ongoing'}</small><b class="epres">${res(e)}${e.timeout ? ' (time-out)' : ''}</b>${e.disc ? `<span class="discl">${discTxt(e.disc)}</span>` : ''}</td><td class="v"><span class="egmic${st.icdSeen.has(e.t0) ? ' seen' : ''}">${icon}</span></td></tr>`
-          + (open ? `<tr class="egmrow"><td colspan="2">${C.length ? C.map((c, i) => `<div class="clipl">${esc(c.label)}${c.strip ? '' : '<small>not stored</small>'}</div>${c.strip ? `<canvas class="strip" data-c="${i}"></canvas>` : ''}`).join('') + (C.some((c) => c.strip) ? `<div class="eph"><span><small>Ticked: these EGMs go in the report.</small></span><button type="button" class="repck${st.icdRep.has(e.t0) ? ' on' : ''}" data-irep="${e.t0}" aria-pressed="${st.icdRep.has(e.t0)}"><i></i>Report</button></div>` : '') : '<p class="note">Recording…</p>'}</td></tr>` : '');
+        return `<tr class="tap${open ? ' open' : ''}" data-t0="${e.t0}" aria-expanded="${open}"><td>${e.svt || e.rx.length ? (e.svt ? '<span class="ftag no">SVT</span>' : '') + e.rx.map(chip).join('') + '<br>' : ''}${e.past ? agoTxt(e.ago) : dur(tDev - e.t0) + ' ago'}<br><small>${S.cat ? `${e.zone} zone · ` : ''}${e.cl} ms (${Math.round(60000 / e.cl)}/min) · ${e.dur ? dur(e.dur) : 'ongoing'}</small><b class="epres">${res(e)}${e.timeout ? ' (time-out)' : ''}</b>${e.disc ? `<span class="discl">${discTxt(e.disc)}</span>` : ''}</td><td class="v"><span class="egmic${st.icdSeen.has(e.t0) ? ' seen' : ''}">${icon}</span></td></tr>`
+          + (open ? `<tr class="egmrow"><td colspan="2">${C.length ? C.map((c, i) => `<div class="clipl">${esc(c.label)}${c.strip ? '' : '<small>not stored</small>'}</div>${c.strip ? `<canvas class="strip" data-c="${i}"></canvas>` : ''}`).join('') + (C.some((c) => c.strip) ? `<div class="eph"><span><small>${st.icdRep.has(e.t0) ? 'Ticked: these EGMs go in the report.' : 'Tick to print these EGMs in the report.'}</small></span><button type="button" class="repck${st.icdRep.has(e.t0) ? ' on' : ''}" data-irep="${e.t0}" aria-pressed="${st.icdRep.has(e.t0)}"><i></i>Report</button></div>` : '') : '<p class="note">Recording…</p>'}</td></tr>` : '');
       };
-      B.innerHTML = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0"><span><i class="tz-dot" style="background:${ZHEX[zoneIdx(d, S.zone)]}"></i>${S.zone} · ${E.length}</span></div>
+      B.innerHTML = `<button type="button" class="back" id="pgBack">‹ Summary</button><div class="sect" style="margin-top:0"><span>${S.cat ? `${(ICDCAT.find(([k]) => k === S.cat) || [0, ''])[1]} · ${E.length}` : `<i class="tz-dot" style="background:${ZHEX[zoneIdx(d, S.zone)]}"></i>${S.zone} · therapy delivered · ${E.length}`}</span></div>
         <table class="eps"><tbody>${E.map(row).join('')}</tbody></table>
         <p class="note">Tap an episode to see its EGMs: the detection and each therapy, with the markers (TD/FD detection, SVT withheld, TP ATP pulses, CE charge end, CD shock). Check the box to print.</p>`;
       B.querySelectorAll('[data-irep]').forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); const t0 = +b.dataset.irep; if (st.icdRep.has(t0)) st.icdRep.delete(t0); else st.icdRep.add(t0); render(); }; });
