@@ -6363,3 +6363,9 @@ The author:
   still zooms.
 - Checked: desktop 1440×900 (legend hidden; middle drag pans; the AF message), iPhone 13 (legend hidden); built scripts
   parse.
+
+## Round 71: the pacemaker and ICD module merged; stray screenshots removed (2026-12-19)
+
+- `claude/pacemaker` merged (pull request 63; its rounds are the `claude/pacemaker round N` sections above).
+- 18 test screenshots committed to the repository root on that branch (`dev_*.png`, `c_routine_phone_*.png`,
+  `c_rvThr_phone_*.png`) removed; `.gitignore` now ignores `/*.png` so new ones at the root are not committed.
