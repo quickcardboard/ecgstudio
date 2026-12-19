@@ -6276,6 +6276,42 @@ The Devices purchase, and the biventricular QRS (2026-12-19).
   first or LV only, negative with the RV first; lead I flips between the distal and proximal LV poles. The narrowing
   from the patient's own LBBB is small (5–15 ms; clinically often 20–40).
 
+## claude/pacemaker round 68
+
+Two ICD cases (T-wave oversensing; far-field R waves on the atrial channel), and the clinic play-through (2026-12-19).
+
+- **ICD RV sensitivity** is now a setting: the ICD's sensing floor reads `vSens` (nominal 0.3 mV, the old fixed floor),
+  so the programmer can raise it (0.3, 0.45, 0.6 … mV). The auto-adjusting threshold (half the last R, decaying) is
+  unchanged. The simulator's ICD starts at 0.3. PVAB can now be programmed down to 20 ms.
+- **T waves on the RV lead** (`leads.ventricle.twave {mv, w, from}`, `Device.tWave`): a bump 300 ms × √(RR/850) after
+  each ventricular beat, grown with the heart rate from `from` (/min) to full 30/min higher, so a patient with small R
+  waves counts the T only on exertion. Measured: at rest and walking (100–118/min) one count per beat; at 130–136/min
+  each beat twice (85 events for 44 beats at 0.3 or 0.45 mV), 1:1 at 0.6 mV.
+- **`icdTwos`** "ICD: shocked for T-wave oversensing" (Tachy clinic): VVI ICD, HCM, a shock on the rehab bike. R waves
+  1.1–1.2 mV, RV sensitivity 0.3. The stored episode (`tw-shock`, recorded 3 seeds): sinus 130–136 counted double into
+  the VF zone, one 40 J shock and an aborted charge, then the rate falls slowly. Findings: inappropriate therapy, T-wave
+  oversensing. The fix: RV sensitivity 0.6 mV; 0.3–0.45 fails, ≥ 0.9 mV is harm (VF may be missed), tachy or VF therapy
+  off is harm.
+- **`icdFfrVt`** "Dual chamber ICD: VT treated late (far-field R)": atrial sensitivity 0.25 mV with PVAB 20 ms counts the
+  far-field R (0.4–0.6 mV, 0–40 ms after the V sense), so in VT A ≥ V and the A>V discriminator calls it SVT
+  (`dvt-ffr`, 3 seeds: ATP after 8.6 s and 12.7 s, or withheld until the VT stopped by itself). Finding: far-field R
+  made VT look like SVT. The fix: PVAB 60–150 ms or atrial sensitivity 0.75–1.0 mV; turning the discriminator off fails,
+  tachy therapy off is harm.
+- Recorder (`tools/clinic_icd.js`): runs take `tw` (lead gain and T wave) and `aSens`; the slow rate fall after a shock
+  works for any run with `ramp.afterShock`.
+- **Play-through** (`tools/clinicplay.js`, the author: "run play-through, judge fairness of grading"): every case (2 seeds)
+  and all 182 combinations (1 seed), 302 visits, in Chromium (10 min). For each: the case's goal on the settings as
+  found, on each single programmable change (mode, rates, AV delays, PVARP, PVAB, sensitivities, polarities, outputs, LV
+  vector and timing, ICD zones, discriminators) and on pairs of changes, and the best grade a perfect visit can reach.
+  Every visit can reach 100 (the ddiBack pairs need three changes: DDD, mode switch on, the other fix). Cases with
+  nothing to reprogram pass as found and mark harm only for unsafe changes (AAI in heart block, therapy off). Six goals
+  judged unfair and changed: icdAf now also accepts stability on (the classic AF discriminator in a single chamber ICD);
+  icdSinus accepts onset or morphology on (raising the zone stays the cleaner fix, said in the reason); icdDualZone and
+  crtdZone fail VT-1 below 140/min (exertional sinus enters it); vviPms fails a lower rate under 40/min (the pauses come
+  back); msOff fails AAI-DDD with mode switch still off (its DDD phase tracks AF); ffr (pacemaker) fails a PVAB over
+  200 ms and icdFfrVt over 150 ms (real atrial beats blanked, AF undercounted). Test handles: `ECGClinic.open(id)`,
+  `ECGClinic.pairs()`.
+
 ## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
 
 The author:

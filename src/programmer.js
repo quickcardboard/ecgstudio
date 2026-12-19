@@ -257,7 +257,7 @@
     aVolts: ['Atrial amplitude', 'V', VOLTS], vVolts: ['RV amplitude', 'V', VOLTS],
     aPw: ['Atrial pulse width', 'ms', PW], vPw: ['RV pulse width', 'ms', PW],
     aSens: ['Atrial sensitivity', 'mV', [0.15, 0.25, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 2.8, 4.0]],
-    vSens: ['RV sensitivity', 'mV', [0.45, 0.6, 0.9, 1.2, 1.5, 2.0, 2.5, 2.8, 3.5, 4.0, 5.6, 8.0, 11.3]],
+    vSens: ['RV sensitivity', 'mV', [0.3, 0.45, 0.6, 0.9, 1.2, 1.5, 2.0, 2.5, 2.8, 3.5, 4.0, 5.6, 8.0, 11.3]],
     aPacePolarity: ['Atrial pace polarity', '', POL], vPacePolarity: ['RV pace polarity', '', POL],
     aPolarity: ['Atrial sense polarity', '', POL], vPolarity: ['RV sense polarity', '', POL],
     lowerRate: ['Lower rate', '/min', range(30, 70, 5).concat(range(75, 150, 5))],
@@ -276,7 +276,7 @@
     // (LV 30 ms: the LV paced 30 ms before the RV)
     vvDelay: ['LV–RV timing', '', [80, 70, 60, 50, 40, 30, 20, 10, 0, -10, -20, -30, -40, -50, -60, -70, -80].map((x) => vvLbl(x))],   // (+: the LV paced first; claude/pacemaker round 47)
     crtPace: ['Ventricular pacing', '', ['Biventricular', 'LV only', 'RV only']],
-    pvab: ['PVAB', 'ms', range(50, 300, 10)], vBlankAfterAP: ['V blanking after A pace', 'ms', [12, 16, 20, 24, 28, 30, 32, 36, 40, 44, 48, 52]],
+    pvab: ['PVAB', 'ms', range(20, 300, 10)], vBlankAfterAP: ['V blanking after A pace', 'ms', [12, 16, 20, 24, 28, 30, 32, 36, 40, 44, 48, 52]],
   };
   const MODES = { dual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'], crtp: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR', 'DOO', 'VOO'], icd: ['VVI', 'VVIR'] };
   // the device's settings as the programmer shows them (and back)

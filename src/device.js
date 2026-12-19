@@ -115,6 +115,8 @@
       this.S = sim; this.set = JSON.parse(JSON.stringify(NOMINAL)); this.leads = JSON.parse(JSON.stringify(LEADS));
       Object.assign(this.set, settings);
       if (settings.icd) this.set.icd = Object.assign(JSON.parse(JSON.stringify(ICD_NOMINAL)), settings.icd);   // (an ICD: zones and therapies, ICD_NOMINAL)
+      // (an ICD's RV sensitivity is the floor its auto-adjusting threshold decays to, 0.3 mV nominal; claude/pacemaker round 68)
+      if (settings.icd && settings.vSens === undefined) this.set.vSens = this.set.icd.sensFloor;
       this.icdEpisodes = [];
       // (a case's leads, the Device clinic: threshold, chronaxie, impedance per lead, set in place of the typical values)
       if (settings.leadProps) for (const k of Object.keys(settings.leadProps)) if (this.leads[k]) Object.assign(this.leads[k], settings.leadProps[k]);
@@ -152,7 +154,7 @@
     }
     // one EGM sample through the sense filter (1 kHz)
     sample(ch, t) {
-      const c = this.egm[ch]; c.ts = t; const x = this.S.egmSample(c.w, t) * (this.leads[ch === 'A' ? 'atrium' : ch === 'L' ? 'lv' : 'ventricle'].gain || 1) + (ch === 'L' ? 0 : this.noise(ch, t)),   // (gain: a case's lead that picks up smaller signals, the Device clinic)
+      const c = this.egm[ch]; c.ts = t; const x = this.S.egmSample(c.w, t) * (this.leads[ch === 'A' ? 'atrium' : ch === 'L' ? 'lv' : 'ventricle'].gain || 1) + (ch === 'L' ? 0 : this.noise(ch, t)) + (ch === 'V' ? this.tWave(t) : 0),   // (gain: a case's lead that picks up smaller signals, the Device clinic)
         a = 1 / (1 + 2 * Math.PI * FILTER.hp / 1000), b = 1 - Math.exp(-2 * Math.PI * FILTER.lp / 1000);
       const h1 = a * (c.h1 + x - c.raw), h2 = a * (c.h2 + h1 - c.h1);
       const ad = 1 / (1 + 2 * Math.PI * DISPLAY.hp / 1000), bd = 1 - Math.exp(-2 * Math.PI * DISPLAY.lp / 1000), dh = ad * (c.dh + x - c.raw);
@@ -190,6 +192,19 @@
     // (the Device clinic's lead problems) noise on a channel: a ring-conductor fracture (lead.ringFx, sensing bipolar:
     // make-break spikes in short irregular bursts) and myopotentials (lead.myo, sensing unipolar: the pectoral muscle,
     // longer bursts when the arm is used). Pseudo-random from the time, so a seed replays it.
+    // a tall, peaked T wave on the RV EGM (the Device clinic: T-wave oversensing, claude/pacemaker round 68): leads.ventricle.
+    // twave = { mv, w, from }, a bump of mv (raw, before the filters) and half-width w ms, peaking at the QT of the rate (about
+    // 300 ms at 70/min, 250 ms at 110/min) after each ventricular activation. The computed T is far too slow and small for the
+    // sense amplifier's band to pass; a peaked T (hyperkalaemia, a lead with a small R and a large local T) is not
+    tWave(t) {
+      const T = this.leads.ventricle.twave; if (!T) return 0;
+      const v = this.S.log && this.S.log.vent; if (!v || !v.length) return 0;
+      let k = v.length - 1; while (k > 0 && v[k].on > t) k--;
+      const on = v[k].on, rr = k > 0 ? Math.min(1500, Math.max(300, on - v[k - 1].on)) : 850, pk = on + 300 * Math.sqrt(rr / 850), x = (t - pk) / (T.w || 20);
+      // (from: the rate it appears at, growing to its full size 30/min above it: a T that becomes tall and sharp on exertion)
+      const g = T.from ? Math.max(0, Math.min(1, (60000 / rr - T.from) / 30)) : 1;
+      return t < on ? 0 : (T.mv || 4) * g * Math.exp(-0.5 * x * x);
+    }
     noise(ch, t) {
       const L = this.leads[ch === 'A' ? 'atrium' : 'ventricle']; if (!L.ringFx && !L.myo) return 0;
       const uni = (ch === 'A' ? this.set.aPolarity : this.set.vPolarity) === 'unipolar';
@@ -298,7 +313,7 @@
       const c = this.sample(ch, t);
       if (t < c.blankUntil || t < (ch === 'A' ? this.aBlankUntil : this.vBlankUntil)) return null;
       // (an ICD's ventricular channel: the auto-adjusting threshold, from half the last R wave down to the floor)
-      const thr = ch === 'V' && this.set.icd ? Math.max(this.set.icd.sensFloor, ICD.autoStart * (c.lastPk || 2) * Math.exp(-(t - c.blankUntil) / ICD.autoTau)) : ch === 'A' ? this.set.aSens : this.set.vSens;
+      const thr = ch === 'V' && this.set.icd ? Math.max(this.set.vSens, ICD.autoStart * (c.lastPk || 2) * Math.exp(-(t - c.blankUntil) / ICD.autoTau)) : ch === 'A' ? this.set.aSens : this.set.vSens;
       if (Math.abs(c.f) < thr) return null;
       c.blankUntil = t + (ch === 'A' ? this.set.aSenseBlank : this.set.vSenseBlank);
       c.pkUntil = t + 40; c.pk = Math.abs(c.f);   // (the sensed P or R wave's amplitude: the filtered peak over 40 ms)

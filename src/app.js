@@ -802,7 +802,7 @@
     }
     return I;
   }
-  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' || d.type === 'crtd' ? { sav: 100, pav: 130 } : {}), ...(isIcd(d.type) ? { lowerRate: 40 } : {}), ...(d.set || {}), ...(isIcd(d.type) ? { icd: icdCfg(d.set && d.set.icd) } : {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
+  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' || d.type === 'crtd' ? { sav: 100, pav: 130 } : {}), ...(isIcd(d.type) ? { lowerRate: 40, vSens: window.ECGDevice.ICD_NOMINAL.sensFloor } : {}), ...(d.set || {}), ...(isIcd(d.type) ? { icd: icdCfg(d.set && d.set.icd) } : {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
   // the programmer's Program button: the settings kept with the device (a lead moved or the simulation restarted keeps them)
   function programDevice(changes) {
     if (!changes || !Object.keys(changes).length) return;

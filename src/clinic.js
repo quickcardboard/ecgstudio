@@ -100,6 +100,9 @@
     rxHeld: 'Therapy correctly withheld (the rhythm was supraventricular)',
     vtHigh: 'VT zone set above the patient\'s own VT (no therapy given)',
     vtDiss: 'Ventricles faster than the atria (ventricular tachycardia)',
+    twos: 'T-wave oversensing (each beat counted twice)',
+    smallR: 'Small R waves',
+    ffrVt: 'Far-field R waves on the atrial channel made VT look like SVT (therapy withheld or late)',
   };
   const STEPS = {
     fu12: 'Routine follow-up in 12 months',
@@ -455,7 +458,7 @@
           goal: (f) => {
             const g = goalAvBlock(f); if (!g.ok) return g;
             const m = baseMode(f.mode);
-            if ((m === 'DDD' || m === 'VDD') && !f.modeSwitch) return { ok: false, why: 'Mode switch left off: the next AF episode is paced at the upper rate again.' };
+            if ((m === 'DDD' || m === 'VDD' || m === 'AAI-DDD') && !f.modeSwitch) return { ok: false, why: 'Mode switch left off: the next AF episode is paced at the upper rate again.' };
             return { ok: true, why: m === 'DDI' ? 'DDI never tracks the atria; DDD with mode switch would also keep AV synchrony in sinus rhythm.' : 'Mode switch on: in AF the device stops tracking the atria.' };
           },
         };
@@ -813,6 +816,7 @@
             const fixed = (f.pvab || 150) >= 120 || f.aSens >= 0.5;
             if (!fixed) return { ok: false, why: `PVAB ${f.pvab} ms and atrial sensitivity ${f.aSens} mV: the far-field R is still sensed.` };
             if (f.aSens > 1.0) return { ok: false, why: `Atrial sensitivity ${f.aSens} mV: the far-field R is gone, but the 2.1 mV P waves have less than a 2× margin.` };
+            if ((f.pvab || 150) > 200) return { ok: false, why: `PVAB ${f.pvab} ms: the far-field R is gone, but so are real atrial beats that fall in it; AF is undercounted and mode switch can fail. 120–200 ms is enough.` };
             return { ok: true, why: (f.pvab || 150) >= 120 ? `PVAB ${f.pvab} ms: the far-field R falls inside it.` : `Atrial sensitivity ${f.aSens} mV: above the far-field R, with a 2× margin for the P wave.` };
           },
         };
@@ -1041,7 +1045,7 @@
               diag: diagFor(r, { days: step(r, 150, 300, 1), sinus: [50, 96], lower: 70, aPaced: 0, vPaced: step(r, 0.88, 0.96, 0.01) }) } },
           findings: { ok: ['pms'] }, steps: { ok: ['upgrade'], neutral: ['fu3', 'remote', 'holter'] },
           truth: `Pacemaker syndrome. The sinus node works most of the time (${rate}/min) but the VVI lower rate is 70/min, so the RV is paced on nearly every beat, out of step with the atria: the atria contract against closed valves (the pounding in the neck) and the blood pressure falls. Lower the rate to about 50/min so the patient's own sinus rhythm leads and the pacemaker only steps in for the pauses, and refer for an upgrade to a dual chamber pacemaker.`,
-          goal: (f) => { const m = baseMode(f.mode); if (m !== 'VVI') return { ok: false, why: `${f.mode}: a single RV lead needs VVI.` }; return f.lowerRate <= 50 ? { ok: true, why: `VVI ${f.lowerRate}/min: the own sinus rhythm leads, pacing only in the pauses.` } : { ok: false, why: `VVI ${f.lowerRate}/min: still above the sinus rate (${rate}/min) much of the time, so the pacing stays out of step with the atria.` }; },
+          goal: (f) => { const m = baseMode(f.mode); if (m !== 'VVI') return { ok: false, why: `${f.mode}: a single RV lead needs VVI.` }; return f.lowerRate < 40 ? { ok: false, why: `VVI ${f.lowerRate}/min: so low that the pauses the pacemaker was implanted for come back; about 50/min lets the sinus rhythm lead.` } : f.lowerRate <= 50 ? { ok: true, why: `VVI ${f.lowerRate}/min: the own sinus rhythm leads, pacing only in the pauses.` } : { ok: false, why: `VVI ${f.lowerRate}/min: still above the sinus rate (${rate}/min) much of the time, so the pacing stays out of step with the atria.` }; },
         };
       },
     },
@@ -1137,8 +1141,9 @@
           goal: (f) => {
             const d = (f.icd && f.icd.disc) || {};
             if (f.icd && f.icd.tachy === 'off') return { ok: false, harm: true, why: 'Therapy off leaves this patient without protection from the ventricular tachycardia the ICD was implanted for.' };
-            if (!d.morph || !d.morph.on) return { ok: false, why: 'The morphology discriminator is still off: the next fast AF will be treated in the same way.' };
-            return { ok: true, why: 'Morphology discrimination on: a fast rhythm whose beats look like the patient\'s own is no longer treated.' };
+            const mo = d.morph && d.morph.on, sb = d.stab && d.stab.on;   // (the play-through, 2026-12-19: stability is the classic AF discriminator too)
+            if (!mo && !sb) return { ok: false, why: 'Morphology and stability discrimination are still off: the next fast AF will be treated in the same way.' };
+            return { ok: true, why: mo && sb ? 'Morphology and stability on: fast AF (irregular, beats like the patient\'s own) is no longer treated.' : mo ? 'Morphology discrimination on: a fast rhythm whose beats look like the patient\'s own is no longer treated.' : 'Stability on: the irregular ventricular rate of AF is no longer treated (morphology would add a second check).' };
           },
         };
       },
@@ -1162,6 +1167,8 @@
           goal: (f) => {
             const z = (f.icd && f.icd.zones) || [], z1 = z[0] && z[0].from;
             if (f.icd && f.icd.tachy === 'off') return { ok: false, harm: true, why: 'Therapy off leaves this patient unprotected.' };
+            const d = (f.icd && f.icd.disc) || {}, dsc = [d.onset && d.onset.on && 'onset', d.morph && d.morph.on && 'morphology'].filter(Boolean);
+            if ((!z1 || z1 < 170) && dsc.length) return { ok: true, why: `${dsc.join(' and ')} discrimination on: the gradual, own-shaped sinus tachycardia is now withheld. Raising the first VT zone above 170/min would keep it out of the zone altogether.` };
             if (!z1 || z1 < 170) return { ok: false, why: `The first VT zone is still ${z1 || zone1}/min: the patient's own sinus tachycardia reaches that on exertion and will be treated again.` };
             return { ok: true, why: `The first VT zone at ${z1}/min is above the patient's own fast rates.` };
           },
@@ -1209,6 +1216,65 @@
             return String(f.vPolarity).toLowerCase() === 'bipolar'
               ? { ok: true, why: 'RV sensing bipolar: the pectoral muscle is no longer in the sensing circuit.' }
               : { ok: false, why: 'RV sensing is still unipolar: the next time the patient uses the arms, the noise will be counted as VF again.' };
+          },
+        };
+      },
+    },
+    // ---------------- ICD: sensing problems (claude/pacemaker round 68, the author 2026-12-19) ----------------
+    {
+      id: 'icdTwos', level: 1, tachy: true, name: 'ICD: shocked for T-wave oversensing',
+      make(r) {
+        const months = step(r, 30, 96, 1), bat = battery(r, months), thrV = step(r, 0.5, 1, 0.25), outV = outFor(r, 'V', thrV), impV = step(r, 480, 760, 10);
+        // (the R wave as the device measures it: about 12 mV at a gain of 1, here 1.1–1.2 mV; the T wave grows on exertion from
+        // 100/min and is counted at the nominal 0.3 mV RV sensitivity, not at 0.6: src/device.js tWave, tools/clinic_icd.js tw-shock)
+        const gain = step(r, 0.09, 0.1, 0.005), R = Math.round(gain * 12 * 10) / 10;
+        const diag = diagFor(r, { days: step(r, 30, 150, 1), sinus: [55, 136], lower: 40, aPaced: 0, vPaced: 0.01, icdEps: { kind: 'tw-shock', n: 1, base: step(r, 0, 2, 1) } });
+        return {
+          type: 'icd', leads: { V: 'rvApex' }, skip: ['thrA'], noIncidental: true,
+          patient: { indication: 'Hypertrophic cardiomyopathy: ICD after a cardiac arrest', months, reason: 'A shock on the exercise bike at cardiac rehabilitation, wide awake and feeling well just before it.' },
+          heart: { rate: step(r, 60, 74, 2), esc: { j: 42, v: 30 } },
+          set: { mode: 'VVI', lowerRate: 40, vSens: 0.3, vOutput: { volts: outV, pw: 0.4 }, battery: bat.set,
+            leadProps: { ventricle: { threshold: thrV, impedance: impV, gain, twave: { mv: step(r, 4.5, 4.7, 0.1), w: 12, from: 100 } } },
+            history: { batt: bat.last, thr: { V: thrV }, imp: { V: impV + step(r, -30, 30, 10) }, amp: { V: R, V0: step(r, 9, 12, 0.5) }, diag } },
+          findings: { ok: ['inapp', 'twos'], neutral: ['smallR', 'vOver', 'sinusTachy'] }, steps: { ok: ['fu3'], neutral: ['revise', 'remote', 'reassure', 'referCard'] },
+          truth: `One episode in the VF zone with a shock, on the exercise bike (sinus about 130/min). The stored EGM shows two sensed events for every heartbeat: the R wave, now small (about ${R} mV), and some 230 ms later a tall, sharp T wave, both marked as sensed, so the device counted about 260/min and treated in the VF zone. Lead II shows sinus tachycardia throughout, unchanged by the shock: T-wave oversensing, an inappropriate shock. At the nominal RV sensitivity of 0.3 mV the auto-adjusting threshold has fallen low enough by the time of the T wave to sense it; the small R wave makes this likelier. The fix is a less sensitive RV setting of 0.6 mV: the T wave (about 0.5 mV) is no longer sensed and the R wave still is, with a margin. Not 0.9 mV or more: with an R wave this small, VF could then be missed. Recheck in 3 months; if the R wave falls further, a new lead.`,
+          goal: (f) => {
+            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy off leaves a patient who has had a cardiac arrest unprotected: the sensing, not the ICD, was the problem.' };
+            const z = (f.icd && f.icd.zones) || [], vf = z.find((x) => x && x.id === 'VF');
+            if (vf && (vf.mode === 'off' || vf.from > 250)) return { ok: false, harm: true, why: 'The VF zone was turned off or raised: fast VF would go untreated.' };
+            const v = +f.vSens;
+            if (v < 0.6) return { ok: false, why: `RV sensitivity ${v} mV: the T wave (about 0.5 mV) is still sensed, and the next hard exercise will be counted double again.` };
+            if (v >= 0.9) return { ok: false, harm: true, why: `RV sensitivity ${v} mV against an R wave of about ${R} mV: too little margin, and VF, with its smaller signals, may be missed.` };
+            return { ok: true, why: `RV sensitivity ${v} mV: the T wave is no longer sensed and the ${R} mV R wave still is.` };
+          },
+        };
+      },
+    },
+    {
+      id: 'icdFfrVt', level: 1, tachy: true, name: 'Dual chamber ICD: VT treated late (far-field R)',
+      make(r) {
+        const months = step(r, 12, 60, 1), q = std(r, months), n = step(r, 2, 3, 1), aSens = 0.25;
+        const diag = diagFor(r, { days: step(r, 40, 160, 1), sinus: [55, 134], lower: 40, aPaced: step(r, 0.02, 0.08, 0.01), vPaced: step(r, 0.01, 0.03, 0.01), icdEps: { kind: 'dvt-ffr', n, base: step(r, 0, 2, 1), must: [2] } });
+        return {
+          type: 'icdDual', leads: { A: 'ra', V: 'rvApex' }, noIncidental: true,
+          patient: { indication: 'Ischaemic cardiomyopathy, ejection fraction 30%: ICD after sustained VT', months, reason: 'Long spells of a fast, pounding heartbeat on the stairs, close to fainting, with no shock; one stopped by itself after half a minute. At the last visit the settings were changed for missed P waves.' },
+          heart: { rate: sinusRate(r, 62, 78), esc: { j: 42, v: 30 } },
+          set: { mode: 'DDD', lowerRate: 40, upperTrackRate: 130, aSens, pvab: 20, aOutput: { volts: q.out.a, pw: 0.4 }, vOutput: { volts: q.out.v, pw: 0.4 }, battery: q.bat.set,
+            // (the atrial gain stays 1: the P wave about 2.1 mV and the far-field R about 0.4 mV, as recorded)
+            leadProps: { atrium: { threshold: q.thrA, impedance: q.impA, gain: 1 }, ventricle: { threshold: q.thrV, impedance: q.impV } },
+            history: { batt: q.bat.last, thr: { A: q.thrA, V: q.thrV }, imp: { A: q.impA + step(r, -30, 30, 10), V: q.impV + step(r, -30, 30, 10) }, amp: { A: 2.1 }, diag } },
+          findings: { ok: ['ffrVt'], neutral: ['vtDiss', 'ffr'] }, steps: { ok: ['fu3'], neutral: ['remote', 'referCard', 'referVT'] },
+          truth: `${n} episodes of ventricular tachycardia at about 170–180/min, started on exertion (sinus about 130/min). Each was first classed as SVT and therapy was withheld: then treated late, or not at all when the VT stopped by itself. The atrial channel counted the far-field R wave after every ventricular beat (an atrial mark some 20–30 ms after each one), because the atrial sensitivity is ${aSens} mV and the post-ventricular atrial blanking only 20 ms. The atrial count, the VT rate plus the sinus rate, came out faster than the ventricular one, and A>V said "supraventricular". The same marks follow every beat on the live EGM. The fix is the PVAB back to its nominal 150 ms (at least 60 ms), or the atrial sensitivity to 0.75–1.0 mV (the P wave, about 2 mV, still sensed with a margin). A>V stays on: it is what should have called these VT.`,
+          goal: (f) => {
+            if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Therapy turned off in a patient with sustained VT.' };
+            const d = (f.icd && f.icd.disc) || {};
+            if (d.av && d.av.on === false) return { ok: false, why: 'A>V turned off: the atrial channel still counts the far-field R waves, and the one discriminator that tells VT from SVT with an atrial lead is gone.' };
+            const pv = +f.pvab, as = +f.aSens;
+            if (as > 1.0) return { ok: false, why: `Atrial sensitivity ${as} mV: the P waves (about 2 mV) are no longer sensed with a safe margin.` };
+            if (pv > 150) return { ok: false, why: `PVAB ${pv} ms: the far-field R wave is gone, but so are true atrial beats that fall in it; in AF or flutter the atrial rate is undercounted and A>V can call SVT VT. 60–150 ms is enough.` };
+            if (pv >= 60) return { ok: true, why: `PVAB ${pv} ms: the far-field R wave falls inside the atrial blanking and is no longer counted.` };
+            if (as >= 0.75) return { ok: true, why: `Atrial sensitivity ${as} mV: the far-field R wave (about 0.4–0.5 mV) is no longer sensed, the P wave still is.` };
+            return { ok: false, why: `PVAB ${pv} ms and atrial sensitivity ${as} mV: the far-field R wave is still counted after every ventricular beat${as >= 0.5 ? ' (in VT it reaches about 0.5 mV)' : ''}.` };
           },
         };
       },
@@ -1387,6 +1453,7 @@
             const z = (f.icd && f.icd.zones) || [], z1 = z[0], from = z1 && z1.from;
             if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Tachy therapy off: this patient would not even be treated for ventricular fibrillation.' };
             if (!from || from > 180) return { ok: false, why: `The first VT zone is still ${from || zone1}/min: the patient's VT at about ${fastest}/min goes on being counted and never treated.` };
+            if (from < 140) return { ok: false, why: `VT-1 at ${from}/min treats the VT, but also reaches the patient's own sinus rate on exertion: about 10–30/min below the VT (150–160/min) is enough.` };
             if (z1.mode && z1.mode !== 'on') return { ok: false, why: 'The first VT zone is low enough now but set to monitor only: the episodes are still not treated.' };
             const atp = z1.rx && z1.rx.some((x) => x.t === 'atp');
             return atp === false
@@ -1415,6 +1482,7 @@
             const z = (f.icd && f.icd.zones) || [], z1 = z[0], from = z1 && z1.from;
             if (f.icd && f.icd.tachy !== 'on') return { ok: false, harm: true, why: 'Tachy therapy off in a defibrillator patient with documented ventricular tachycardia.' };
             if (!from || from > 180) return { ok: false, why: `The first VT zone is still ${from || zone1}/min: the VT at about ${fastest}/min goes on being counted and never treated.` };
+            if (from < 140) return { ok: false, why: `VT-1 at ${from}/min treats the VT, but also reaches the patient's own sinus rate on exertion: about 10–30/min below the VT (150–160/min) is enough.` };
             if (z1.mode && z1.mode !== 'on') return { ok: false, why: 'The first VT zone is low enough now but set to monitor only: the episodes are still not treated.' };
             const atp = z1.rx && z1.rx.some((x) => x.t === 'atp');
             return atp === false
@@ -2385,6 +2453,8 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
     get visit() { return V; }, grade: () => grade(), CASES, store,
     // (checks: a new patient from one clinic, as its button would give: tools and browser tests)
     next: (k) => { clinicKind = k || clinicKind; newPatient(); return V; },
+    open: (id) => { endVisit(); newPatient(id); return V; },   // (checks: one named case or pair, a new seed each time)
+    pairs: () => ({ brady: PAIRS.map((p) => p.join('+')), tachy: ICD_PAIRS.map((p) => p.join('+')) }),
   };
 
   if (INAPP) {

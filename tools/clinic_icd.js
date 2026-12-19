@@ -54,6 +54,18 @@ const RUNS = [
   { kind: 'daf-ok', seed: 11, rate: 70, dual: true, af: 185, slowAt: 45000, ms: 70000 },
   { kind: 'daf-ok', seed: 21, rate: 66, dual: true, af: 190, slowAt: 45000, ms: 70000 },
   { kind: 'daf-ok', seed: 35, rate: 74, dual: true, af: 188, slowAt: 45000, ms: 70000 },
+  // (tw-shock, claude/pacemaker round 68: a small R wave (about 1.1 mV) and a tall peaked T on the RV EGM, the RV sensitivity at
+  // 0.3 mV: the T is sensed after every beat; on exertion (sinus 130–136) the doubled count reaches the VF zone and a shock is
+  // given in sinus rhythm, which goes on through it and slows as the patient stops)
+  { kind: 'tw-shock', seed: 6, rate: 132, tw: { gain: 0.095, mv: 4.6, w: 12, from: 100 }, ramp: { afterShock: 3000, to: 74, over: 25000 }, ms: 60000 },
+  { kind: 'tw-shock', seed: 18, rate: 136, tw: { gain: 0.1, mv: 4.7, w: 12, from: 100 }, ramp: { afterShock: 3000, to: 78, over: 25000 }, ms: 60000 },
+  { kind: 'tw-shock', seed: 30, rate: 130, tw: { gain: 0.09, mv: 4.5, w: 12, from: 100 }, ramp: { afterShock: 3000, to: 72, over: 25000 }, ms: 60000 },
+  // (dvt-ffr, claude/pacemaker round 68: a dual chamber ICD with the atrial sensitivity at 0.25 mV and a very short PVAB (20 ms): the
+  // far-field R wave is counted on the atrial channel after every ventricular beat, so in a real VT (atria dissociated) the
+  // atrial count is the VT rate plus the sinus rate: A>V calls it SVT and therapy is withheld; the VT stops by itself)
+  { kind: 'dvt-ffr', seed: 8, rate: 130, dual: true, vaBlock: true, pvab: 20, aSens: 0.25, vt: { cl: 345, erpO: 0.9, win: 0.14, pEnd: 0 }, stopAt: 38000, ms: 55000 },
+  { kind: 'dvt-ffr', seed: 20, rate: 134, dual: true, vaBlock: true, pvab: 20, aSens: 0.25, vt: { cl: 335, erpO: 0.9, win: 0.14, pEnd: 0 }, exit: 'infbasal', stopAt: 32000, ms: 50000 },
+  { kind: 'dvt-ffr', seed: 32, rate: 128, dual: true, vaBlock: true, pvab: 20, aSens: 0.25, vt: { cl: 355, erpO: 0.9, win: 0.14, pEnd: 0 }, exit: 'apical', stopAt: 42000, ms: 60000 },
   { kind: 'vf-shock', seed: 5, rate: 70, vf: true, dft: 10, ms: 35000 },
   { kind: 'vf-shock', seed: 17, rate: 64, vf: true, dft: 15, ms: 35000 },
   { kind: 'vf-shock', seed: 23, rate: 76, vf: true, dft: 12, ms: 35000 },
@@ -71,8 +83,8 @@ for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
   for (const k of run.off || []) icd.disc[k].on = false;
   if (run.icdSet) Object.assign(icd, run.icdSet);
   if (run.zone0) icd.zones = Device.ICD_NOMINAL.zones.map((z, i) => Object.assign(JSON.parse(JSON.stringify(z)), i === 0 ? run.zone0 : {}));
-  const leadProps = { ventricle: { ...(run.ringFx ? { ringFx: run.ringFx } : {}), ...(run.myo ? { myo: run.myo } : {}) } };
-  const dev = new Device(S, run.dual ? { mode: 'DDD', lowerRate: 40, upperTrackRate: 140, icd, leadProps, ...(run.pvab ? { pvab: run.pvab } : {}) } : { mode: 'VVI', lowerRate: 40, icd, ...(run.uni ? { vPolarity: 'unipolar' } : {}), leadProps });
+  const leadProps = { ventricle: { ...(run.ringFx ? { ringFx: run.ringFx } : {}), ...(run.myo ? { myo: run.myo } : {}), ...(run.tw ? { gain: run.tw.gain, twave: { mv: run.tw.mv, w: run.tw.w, from: run.tw.from } } : {}) } };
+  const dev = new Device(S, run.dual ? { mode: 'DDD', lowerRate: 40, upperTrackRate: 140, icd, leadProps, ...(run.pvab ? { pvab: run.pvab } : {}), ...(run.aSens ? { aSens: run.aSens } : {}) } : { mode: 'VVI', lowerRate: 40, icd, ...(run.uni ? { vPolarity: 'unipolar' } : {}), leadProps });
   // (every marker: the device keeps only its last 400, and a long run of fast AF would lose the first window's)
   const allM = [], mark0 = dev.mark.bind(dev); dev.mark = (t, code, lab) => { allM.push(lab ? { t, code, lab } : { t, code }); return mark0(t, code, lab); };
   S.device = dev; S.run(2500);
@@ -96,9 +108,9 @@ for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
     // fall right after a shock reads as a shock that worked, which it cannot be in AF or sinus tachycardia)
     // (af: a shock does not end this AF, the author 2026-12-19: the AF goes on at once, and the rate starts to drift down
     // ramp.afterShock ms after the first shock)
-    if (run.af) {
+    if (run.af || (run.ramp && run.ramp.afterShock)) {
       const ep0 = dev.icdEpisodes[0], nd = ep0 ? ep0.rx.filter((x) => x.delivered).length : 0;
-      if (nd > (run._nd || 0)) { run._nd = nd; if (!S.arrhythmia || S.arrhythmia.type !== 'af') S.startArrhythmia('af'); S.setVentricularResponse(run._vr || run.af); if (run.ramp && run.ramp.afterShock && run.ramp.at === undefined) run.ramp.at = el + run.ramp.afterShock; }
+      if (nd > (run._nd || 0)) { run._nd = nd; if (run.af) { if (!S.arrhythmia || S.arrhythmia.type !== 'af') S.startArrhythmia('af'); S.setVentricularResponse(run._vr || run.af); } if (run.ramp && run.ramp.afterShock && run.ramp.at === undefined) run.ramp.at = el + run.ramp.afterShock; }
     }
     if (run.ramp && el >= run.ramp.at && el <= run.ramp.at + run.ramp.over && el % 1000 === 0) {
       const from = run.af || run.rate, x = Math.round(from + (run.ramp.to - from) * (el - run.ramp.at) / run.ramp.over);
