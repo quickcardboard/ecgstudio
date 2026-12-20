@@ -13,7 +13,8 @@ const SKIP = process.argv.includes('--skip-take');
 const PREVIEW = process.env.AVNRT_PREVIEW ? process.env.AVNRT_PREVIEW.split(',').map(Number) : null;
 const FPS = 60, VW = 432, VH = 768, OUT = 2.5, DSF = 4;
 const SPEED = 0.1, LAPS = 4, LEAD_IN = 90;   // the video starts 90 ms (simulated) before a QRS
-const K = 8, ZOOM = 1.0;                     // the close-up: 8× (a lens zoom); the zoom out and back in (s of video)
+const ZOOM = 1.0;                            // the zoom out and back in (s of video)
+const LAB = { s: [110, 400], f: [320, 140] };   // the pathways' labels (x, y)
 const TITLE = '<small>From ECG Studio</small>AVNRT, slowed down 10×';
 const MID = 'The signal runs in a circle inside the AV node';
 const RULE = 'Loop in the AV node = fast, regular, no P';
@@ -62,28 +63,41 @@ const OVERLAY_JS = ([MID, RULE]) => {
     g.fillStyle = '#5b2430'; g.font = "700 18px 'IBM Plex Sans Condensed'"; g.textAlign = 'left'; g.fillText('II', X0 + 10, TOP + 22);
     // the close-up: the two pathways circled and named
     if (st.paths > 0) {
-      // (each pathway outlined along its length: an ellipse from its first point to its last)
-      const ring = (ids) => { const q = ids.map((i) => app.screenOf(i)), a = q[0], b = q[q.length - 1], c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-        return { c, rx: Math.hypot(b.x - a.x, b.y - a.y) / 2 + 18, ry: 17, rot: Math.atan2(b.y - a.y, b.x - a.x) }; };
-      const sIds = M.avnSlow.concat([M.avn[M.avn.length - 2]]), fIds = M.avn.slice(0, M.avn.length - 1).reverse();   // (in the loop's direction)
-      const slow = ring(sIds), fast = ring(fIds), cen = { x: (slow.c.x + fast.c.x) / 2, y: (slow.c.y + fast.c.y) / 2 };
-      // an arrow beside each pathway, on its outer side, in the direction the signal runs (its dashes moving with it)
-      const arrow = (ids, col) => {
-        const q = ids.map((i) => app.screenOf(i)), c = { x: q.reduce((s, p) => s + p.x, 0) / q.length, y: q.reduce((s, p) => s + p.y, 0) / q.length };
-        const a = q[0], b = q[q.length - 1], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, sg = (c.x - cen.x) * nx + (c.y - cen.y) * ny > 0 ? 1 : -1, o = 34 * sg;
-        const P = q.map((p) => ({ x: p.x + nx * o, y: p.y + ny * o })), A = P[0], B = P[P.length - 1];
-        const s0 = { x: A.x + dx * 0.08, y: A.y + dy * 0.08 }, e0 = { x: B.x - dx * 0.08, y: B.y - dy * 0.08 };
-        g.globalAlpha = st.paths; g.strokeStyle = col; g.lineWidth = 4; g.lineCap = 'round'; g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = 5;
-        g.setLineDash([12, 9]); g.lineDashOffset = -now * 0.12; g.beginPath(); g.moveTo(s0.x, s0.y); g.lineTo(e0.x, e0.y); g.stroke(); g.setLineDash([]);
-        const ux = dx / L, uy = dy / L; g.fillStyle = col; g.beginPath(); g.moveTo(e0.x + ux * 12, e0.y + uy * 12); g.lineTo(e0.x - ux * 6 + nx * 9, e0.y - uy * 6 + ny * 9); g.lineTo(e0.x - ux * 6 - nx * 9, e0.y - uy * 6 - ny * 9); g.closePath(); g.fill();
-        g.shadowColor = 'transparent'; g.lineCap = 'butt';
-        return { x: (s0.x + e0.x) / 2, y: (s0.y + e0.y) / 2 };
+      // each pathway's own tube traced with a thick contour in its colour (the tube, and its colour as the wave passes, seen
+      // inside), and a dashed arrow beside it in the direction the signal runs
+      // (the points traced from the drawn tubes themselves: each ring's centre, projected; the fast pathway is the compact
+      // node's tube up to its last-but-one node, where the slow pathway joins; both in the loop's direction)
+      const g3 = window.__g3, rings = (mesh, upto) => {
+        const pa = mesh.geometry.attributes.position, n = pa.count / 7, out = [], v = new window.THREE.Vector3(), cv2 = g3.renderer.domElement.getBoundingClientRect();
+        for (let r = 0; r <= Math.round((n - 1) * upto); r++) { v.set(0, 0, 0); for (let j = 0; j < 6; j++) v.add(new window.THREE.Vector3().fromBufferAttribute(pa, r * 7 + j)); v.multiplyScalar(1 / 6).applyMatrix4(mesh.matrixWorld).project(g3.camera);
+          out.push({ x: cv2.left + (v.x + 1) / 2 * cv2.width, y: cv2.top + (1 - v.y) / 2 * cv2.height }); }
+        return out;
       };
-      for (const [e, ids, col, name, text, lx, ly] of [[slow, sIds, '#ffd23f', 'Slow pathway', 'down', 120, 360], [fast, fIds, '#ffffff', 'Fast pathway', 'back up', 300, 128]]) {
-        g.globalAlpha = st.paths; g.strokeStyle = col; g.lineWidth = 2.5; g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 6;
-        g.beginPath(); g.ellipse(e.c.x, e.c.y, e.rx, e.ry, e.rot, 0, Math.PI * 2); g.stroke(); g.shadowColor = 'transparent';
-        const m = arrow(ids, col);
-        g.globalAlpha = st.paths; g.lineWidth = 2; g.strokeStyle = col; g.beginPath(); g.moveTo(lx, ly + (ly > m.y ? -18 : 14)); g.lineTo(m.x, m.y); g.stroke();
+      const qS = rings(g3.slowPath, 1), qF = rings(g3.cs.children[0], (M.avn.length - 2) / (M.avn.length - 1)).reverse();
+      const mean = (q) => ({ x: q.reduce((s, p) => s + p.x, 0) / q.length, y: q.reduce((s, p) => s + p.y, 0) / q.length }), cen = mean(qS.concat(qF)), ppu = window.__ppu();
+      const oc = window.__oc || (window.__oc = Object.assign(document.createElement('canvas'), { width: 432 * dpr, height: 768 * dpr })), o = oc.getContext('2d');
+      const poly = (c, q) => { c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))); };
+      const contour = (q, col, w) => {
+        o.setTransform(dpr, 0, 0, dpr, 0, 0); o.clearRect(0, 0, 432, 768); o.lineCap = 'round'; o.lineJoin = 'round';
+        o.strokeStyle = 'rgba(0,0,0,0.55)'; o.lineWidth = w + 14; poly(o, q); o.stroke();
+        o.strokeStyle = col; o.lineWidth = w + 10; poly(o, q); o.stroke();
+        o.globalCompositeOperation = 'destination-out'; o.lineWidth = w; poly(o, q); o.stroke(); o.globalCompositeOperation = 'source-over';
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = st.paths; g.drawImage(oc, 0, 0); g.restore();
+      };
+      const arrow = (q, col, off, other) => {
+        const a = q[0], b = q[q.length - 1], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L; let nx = -uy, ny = ux;
+        const c = mean(q), oc2 = mean(other); if ((c.x - oc2.x) * nx + (c.y - oc2.y) * ny < 0) { nx = -nx; ny = -ny; }
+        const s0 = { x: a.x + nx * off + dx * 0.12, y: a.y + ny * off + dy * 0.12 }, e0 = { x: b.x + nx * off - dx * 0.12, y: b.y + ny * off - dy * 0.12 };
+        g.globalAlpha = st.paths; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 4; g.lineCap = 'round'; g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = 5;
+        g.setLineDash([12, 9]); g.lineDashOffset = -now * 0.12; g.beginPath(); g.moveTo(s0.x, s0.y); g.lineTo(e0.x, e0.y); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.moveTo(e0.x + ux * 13, e0.y + uy * 13); g.lineTo(e0.x - ux * 6 + nx * 10, e0.y - uy * 6 + ny * 10); g.lineTo(e0.x - ux * 6 - nx * 10, e0.y - uy * 6 - ny * 10); g.closePath(); g.fill();
+        g.shadowColor = 'transparent'; g.lineCap = 'butt';
+        return { x: (s0.x + e0.x) / 2 + nx * 8, y: (s0.y + e0.y) / 2 + ny * 8, nx, ny };
+      };
+      for (const [q, r, col, name, text, other] of [[qS, 1.1, '#ff4fd8', 'Slow pathway', 'down', qF], [qF, 1.3, '#2ee6ff', 'Fast pathway', 'back up', qS]]) {
+        const w = 2 * r * ppu + 4; contour(q, col, w);
+        const m = arrow(q, col, w / 2 + 20, other), lx = Math.min(330, Math.max(100, m.x + m.nx * 70)), ly = Math.min(420, Math.max(120, m.y + m.ny * 46));
+        g.globalAlpha = st.paths; g.lineWidth = 2; g.strokeStyle = col; g.beginPath(); g.moveTo(lx, ly); g.lineTo(m.x, m.y); g.stroke();
         box(lx, ly, name, text, col, st.paths);
       }
       card(455, MID, '#ef5b7a', st.paths);
@@ -133,14 +147,35 @@ async function recordTake(browser, url, file) {
   console.log('  AVNRT: RR', m.rr.map(Math.round).join(' '), 'cycle', m.cl.toFixed(1), 'ms; QRS', Math.round(m.qrsDur), 'ms; retrograde atria', Math.round(m.pOff), 'ms after the QRS onset');
   await pg.evaluate((s) => window.ECGStudioApp.learn.speed(s), SPEED); await step(1000 / 60);
   // the camera's two states: the course's whole view and its focus on the AV node (K× closer), in between by a blend
-  await pg.evaluate((K) => {   // (a lens zoom: the camera stays where it is and narrows its angle, so it never enters the heart)
-    const L = window.ECGStudioApp.learn, M = window.ECGStudioApp.model, g3 = window.__g3, target = M.avnSlow[2], cam = g3.camera;
-    // (the two pathways' tubes drawn over the tissue in front of them: the slow pathway and the compact node (the fast one))
-    for (const m of [g3.slowPath, g3.cs.children[0]]) { m.material.depthTest = false; m.renderOrder = 10; }
-    L.focus(null); const W0 = g3.world.position.clone(), F0 = cam.fov;
-    L.focus(target, 1); const W1 = g3.world.position.clone(), T0 = Math.tan(F0 * Math.PI / 360);
-    window.__zoom = (u) => { cam.fov = Math.atan(T0 / Math.pow(K, u)) * 360 / Math.PI; cam.updateProjectionMatrix(); g3.world.position.lerpVectors(W0, W1, u); g3.scene.updateMatrixWorld(true); g3.planeDirty = true; };
-  }, K);
+  // the camera's two states: the course's whole view, and the AV node seen face-on to the plane its two pathways lie in (in
+  // the course's view the slow pathway points almost at the camera and the two overlap), the loop ~250 px across; in between
+  // the view direction turns, the look-at point slides and the lens narrows. The cut stays where the course put it.
+  await pg.evaluate(() => {
+    const L = window.ECGStudioApp.learn, M = window.ECGStudioApp.model, g3 = window.__g3, cam = g3.camera, THREE = window.THREE;
+    for (const m of [g3.slowPath, g3.cs.children[0]]) { m.material.depthTest = false; m.renderOrder = 10; }   // (the pathways over the tissue in front)
+    L.focus(null); g3.scene.updateMatrixWorld(true);
+    g3.controls.update = () => false; g3.controls.enabled = false;   // (the camera is ours; the cut plane stays as the course set it)
+    const w = (i) => new THREE.Vector3(M.x[i], M.y[i], M.z[i]).applyMatrix4(g3.inner.matrixWorld);
+    const sl = M.avnSlow.concat([M.avn[M.avn.length - 2]]).map(w), fa = M.avn.slice(0, M.avn.length - 1).map(w), all = sl.concat(fa);
+    const Fp = all.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / all.length);
+    const T0 = g3.controls.target.clone(), D = cam.position.distanceTo(T0), d0 = cam.position.clone().sub(T0).normalize(), F0 = cam.fov, up = cam.up.clone();
+    const n = sl[sl.length - 1].clone().sub(sl[0]).cross(fa[fa.length - 1].clone().sub(fa[0])).normalize(); if (n.dot(d0) < 0) n.negate();
+    const q1 = new THREE.Quaternion().setFromUnitVectors(d0, n), q0 = new THREE.Quaternion();
+    let K = 1;
+    const set = (u, k) => {
+      const d = d0.clone().applyQuaternion(q0.clone().slerp(q1, u)), t = T0.clone().lerp(Fp, u);
+      cam.position.copy(t).addScaledVector(d, D); cam.up.copy(up); cam.lookAt(t);
+      cam.fov = Math.atan(Math.tan(F0 * Math.PI / 360) / Math.pow(k, u)) * 360 / Math.PI; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    };
+    const cw = g3.renderer.domElement.clientWidth / 2, ch = g3.renderer.domElement.clientHeight / 2;
+    set(1, 1); const sp = (v) => v.clone().project(cam), xs = all.map((p) => sp(p).x * cw), ys = all.map((p) => sp(p).y * ch);
+    K = Math.min(14, Math.max(3, 210 / Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))));
+    window.__zoom = (u) => set(u, K);
+    window.__ppu = () => { const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), a = Fp.clone().project(cam), b = Fp.clone().add(r).project(cam); return Math.hypot((b.x - a.x) * cw, (b.y - a.y) * ch); };
+    window.__K = K; window.__ang = Math.acos(n.dot(d0)) * 180 / Math.PI;
+  });
+  await pg.evaluate(() => window.__zoom(0)); await step(0);   // (one frame drawn at the course's view: the cut plane is laid there, and stays)
+  console.log('  close-up:', await pg.evaluate(() => `${window.__K.toFixed(1)}x, turned ${window.__ang.toFixed(0)} deg`));
   // align: the video starts LEAD_IN before a QRS
   const dSim = 1000 / FPS * SPEED;
   const startAt = await pg.evaluate(([lead, cl]) => { const S = window.ECGStudioApp.sim, v = S.log.vent[S.log.vent.length - 1].on; let n = v; while (n - lead < S.t + 30) n += cl; return n - lead; }, [LEAD_IN, m.cl]);
@@ -162,7 +197,7 @@ async function recordTake(browser, url, file) {
     if (f === 0 && process.env.AVNRT_DEBUG) console.log(await pg.evaluate(() => { const a = window.ECGStudioApp, M = a.model, r = (i) => { const p = a.screenOf(i); return p ? [Math.round(p.x), Math.round(p.y)] : null; }; return JSON.stringify({ slow: M.avnSlow.map(r), avn: M.avn.map(r), his: (M.csSegments.HIS || []).slice(0, 3).map(r), vis: window.__g3.slowPath && window.__g3.slowPath.visible }); }));
     const paths = sm(1 - zo * 2.5) * 1, labels = t > HALF + ZOOM * 0.6 && t < TOTAL - ZOOM * 0.4 ? Math.min(1, (t - HALF - ZOOM * 0.6) / 0.4, (TOTAL - ZOOM * 0.4 - t) / 0.4) : 0;
     const rt = t - (HALF + ZOOM + 2.0), rule = rt > 0 ? Math.min(1, rt / 0.3, (TOTAL - ZOOM - 0.2 - t) / 0.3) : 0;
-    await pg.evaluate((st) => window.__overlay(st), { start: t0, cl: m.cl, paths, labels: Math.max(0, labels), rule: Math.max(0, rule), qrs: lap3, qrsDur: m.qrsDur, p: lap3 + m.pOff, pDur: 70 });
+    await pg.evaluate((st) => window.__overlay(st), { start: t0, cl: m.cl, paths, labels: Math.max(0, labels), rule: Math.max(0, rule), lab: LAB, qrs: lap3, qrsDur: m.qrsDur, p: lap3 + m.pOff, pDur: 70 });
     if (PREVIEW) { if (PREVIEW.some((x) => Math.round(x * FPS) === f)) { const r = await cdp.send('Page.captureScreenshot', { format: 'png', clip }); fs.writeFileSync(path.join(out, `still-${t.toFixed(2)}.png`), Buffer.from(r.data, 'base64')); } if (f > Math.max(...PREVIEW) * FPS) break; continue; }
     const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95, clip });
     if (!ff.stdin.write(Buffer.from(r.data, 'base64'))) await new Promise((res) => ff.stdin.once('drain', res));
@@ -189,7 +224,9 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
     const tmp = path.join(root, '.rec-index.html');
     fs.writeFileSync(tmp, fs.readFileSync(path.join(root, 'index.html'), 'utf8')
       .split('Math.min(1.5, window.devicePixelRatio').join('Math.min(4, window.devicePixelRatio').split('Math.min(2, window.devicePixelRatio').join('Math.min(4, window.devicePixelRatio')
-      .replace('const grp = g3.cs = new THREE.Group();', 'const grp = g3.cs = new THREE.Group(); window.__g3 = g3;'));   // (the camera and the world, for the zoom)
+      .replace('const grp = g3.cs = new THREE.Group();', 'const grp = g3.cs = new THREE.Group(); window.__g3 = g3;')
+      // (the two pathways' tubes thinner, so the close-up shows two neat strands rather than two thick blocks)
+      .replace('{ ids: segs.AVN, r: 2.4, rM: 3.0 }', '{ ids: segs.AVN, r: 1.3, rM: 1.3 }').replace('r: 2.0, rM: 2.6 }', 'r: 1.5, rM: 1.5 }').replace('TubeGeometry(curve, tub, isM() ? 2.2 : 1.4, rad, false)', 'TubeGeometry(curve, tub, 1.1, rad, false)'));   // (the camera and the world, for the zoom)
     try { TOTAL = await recordTake(browser, 'file://' + tmp, take); fs.writeFileSync(lenFile, String(TOTAL)); } finally { fs.rmSync(tmp, { force: true }); }
   } else TOTAL = Number(fs.readFileSync(lenFile, 'utf8'));
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
