@@ -4779,3 +4779,7 @@ app/training.html (iPad Mini) load without page errors; the course walked screen
   Then the whole heart with lead II labels. Lessons: a dolly or lens zoom past ~8× on the plain view shows the voxel
   blocks and hides the pathways under tissue; with `controls.update` stubbed, the cut plane is laid at the first frame drawn
   after a refit, so draw one at the course's view before turning the camera.
+- Recording lesson: on touch (the promo tools' phone viewport) the app draws the 3D at most every 30 ms (`DRAW_GAP`), so a
+  60 fps stepped take redrew the heart only every other frame (the earlier promo videos' heart moves at 30 fps), and a
+  zero-length step draws nothing (the AVNRT take's first frame kept the previous view, breaking the loop).
+  `promo_avnrt.js` sets `DRAW_GAP` to 0 and draws every frame in its temporary page copy; the other promo tools do not yet.

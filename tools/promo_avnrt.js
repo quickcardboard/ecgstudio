@@ -186,6 +186,8 @@ async function recordTake(browser, url, file) {
   const cdp = await ctx.newCDPSession(pg), clip = { x: 0, y: 0, width: VW, height: VH, scale: PREVIEW ? 1 : OUT };
   const ff = PREVIEW ? null : spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-', '-vf', 'scale=1080:1920:flags=lanczos,setsar=1',
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', '-r', String(FPS), file], { stdio: ['pipe', 'inherit', 'inherit'] });
+  // (a warm-up frame at the close-up, thrown away: the first screenshot after a camera change can still show the last view)
+  await pg.evaluate(() => window.__zoom(1)); await step(0); await cdp.send('Page.captureScreenshot', { format: 'jpeg', clip: { ...clip, scale: 0.25 } });
   const sm = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   const lap3 = t0 + LEAD_IN + 2 * m.cl;   // (the QRS of lap 3: the one labelled)
   for (let f = 0; f < n; f++) {
@@ -193,7 +195,7 @@ async function recordTake(browser, url, file) {
     // zoom: in for laps 1–2, out over ZOOM s, whole heart, back in over the last ZOOM s
     const zo = t < HALF ? 0 : t < HALF + ZOOM ? sm((t - HALF) / ZOOM) : t < TOTAL - ZOOM ? 1 : sm((TOTAL - t) / ZOOM);
     await pg.evaluate((u) => window.__zoom(u), 1 - zo);
-    if (f) await step(1000 / FPS); else await step(0);
+    await step(1000 / FPS);   // (every frame steps, the first too: a zero step draws nothing new, and the first frame kept the last view drawn)
     if (f === 0 && process.env.AVNRT_DEBUG) console.log(await pg.evaluate(() => { const a = window.ECGStudioApp, M = a.model, r = (i) => { const p = a.screenOf(i); return p ? [Math.round(p.x), Math.round(p.y)] : null; }; return JSON.stringify({ slow: M.avnSlow.map(r), avn: M.avn.map(r), his: (M.csSegments.HIS || []).slice(0, 3).map(r), vis: window.__g3.slowPath && window.__g3.slowPath.visible }); }));
     const paths = sm(1 - zo * 2.5) * 1, labels = t > HALF + ZOOM * 0.6 && t < TOTAL - ZOOM * 0.4 ? Math.min(1, (t - HALF - ZOOM * 0.6) / 0.4, (TOTAL - ZOOM * 0.4 - t) / 0.4) : 0;
     const rt = t - (HALF + ZOOM + 2.0), rule = rt > 0 ? Math.min(1, rt / 0.3, (TOTAL - ZOOM - 0.2 - t) / 0.3) : 0;
@@ -225,6 +227,8 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
     fs.writeFileSync(tmp, fs.readFileSync(path.join(root, 'index.html'), 'utf8')
       .split('Math.min(1.5, window.devicePixelRatio').join('Math.min(4, window.devicePixelRatio').split('Math.min(2, window.devicePixelRatio').join('Math.min(4, window.devicePixelRatio')
       .replace('const grp = g3.cs = new THREE.Group();', 'const grp = g3.cs = new THREE.Group(); window.__g3 = g3;')
+      // (every frame drawn: the app draws the 3D at most every 30 ms on touch, every other frame of a 60 fps take)
+      .replace("const DRAW_GAP = matchMedia('(pointer: coarse)').matches ? 30 : 14;", 'const DRAW_GAP = 0;').replace('(++Q.frame % Q.every === 0 || ui.paused)', '(++Q.frame, true)')
       // (the two pathways' tubes thinner, so the close-up shows two neat strands rather than two thick blocks)
       .replace('{ ids: segs.AVN, r: 2.4, rM: 3.0 }', '{ ids: segs.AVN, r: 1.3, rM: 1.3 }').replace('r: 2.0, rM: 2.6 }', 'r: 1.5, rM: 1.5 }').replace('TubeGeometry(curve, tub, isM() ? 2.2 : 1.4, rad, false)', 'TubeGeometry(curve, tub, 1.1, rad, false)'));   // (the camera and the world, for the zoom)
     try { TOTAL = await recordTake(browser, 'file://' + tmp, take); fs.writeFileSync(lenFile, String(TOTAL)); } finally { fs.rmSync(tmp, { force: true }); }
