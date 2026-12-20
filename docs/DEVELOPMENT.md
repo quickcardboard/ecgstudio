@@ -4769,3 +4769,13 @@ Validation on the merged defaults: reader **55/57**, scorecard **61/66**, fullch
 −55°, LPFB 92°, LBBB 84°), all as the baselines. Browser: index.html (1440×900, Pixel 7), app/index.html (Pixel 7),
 app/training.html (iPad Mini) load without page errors; the course walked screen by screen on an iPhone 13 and an iPhone SE
 (rounds 47–48). The /ecg/ library images were not re-rendered (`node tools/seo_shots.js`, after engine changes).
+
+## claude/gallant-gates-oigqmh round: AVNRT slowed-down video
+
+- `tools/promo_avnrt.js`: "AVNRT, slowed down 10×" (13.4 s, four laps). Close-up of the dual AV-node pathways for laps 1–2:
+  the camera turns ~58° to face the plane the two pathways lie in (the course's view looks almost down the slow pathway, so
+  the two overlap) and narrows its lens (~10×); each pathway's tube traced with a contour (slow magenta, fast cyan, taken
+  from the drawn tube geometry: the tubes are lifted off the node positions) and a dashed arrow in the signal's direction.
+  Then the whole heart with lead II labels. Lessons: a dolly or lens zoom past ~8× on the plain view shows the voxel
+  blocks and hides the pathways under tissue; with `controls.update` stubbed, the cut plane is laid at the first frame drawn
+  after a refit, so draw one at the course's view before turning the camera.
