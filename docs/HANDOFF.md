@@ -132,8 +132,10 @@ author; this file is the current state. Other documents, only when the task need
 - **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the
   2026-12-01 self-test, 0 of 9 planned hyperacute ECGs asked it (5 rejected: the ST had already risen or a T inversion
   showed; 4 left unasked: T not tall or broad enough). Start by measuring the T height and shape against the key's rule.
+  2026-12-21: asked in 7 of 24 planned.
 - **Answer-key self-test** (`tools/keyaudit_gen.js`, `tools/keyaudit_check.js`; CLAUDE.md, Validation): rerun it after any
-  generator or engine change that touches Training. 2026-12-01: 0 errors in 196 readable items (was 31 in 220).
+  generator or engine change that touches Training. 2026-12-01: 0 errors in 196 readable items (was 31 in 220);
+  2026-12-21 (Round 72): 1 in 223 (a hyperacute T dropped by its shape test skipped the as-is rule; fixed), then 0.
 - **Unasked ischaemia that still shows is asked as it is** (the author, 2026-12-01): when a planned ischaemic finding misses
   its criteria but the ECG still shows ST elevation, ST depression, Q waves or T inversion, those are required (T inversion
   with ST depression in the same lead groups: also true); under 2 mm, a non-specific ST-T abnormality is an equal answer.
