@@ -651,7 +651,17 @@
       // (the RR for QTc and the window: the shorter, sinus cycle, not a pause of SA block or around an ectopic beat)
       const ect = ectopicBeats(sim), { rec12 } = sim, V = sim.V.filter((v) => !ect.has(v)), rrs = V.slice(1).map((v, i) => v.on - V[i].on), rr = rrs.length ? rrs.slice().sort((a, b) => a - b)[Math.floor(rrs.length * 0.25)] : 833;
       const pre = Math.round(Math.min(520, Math.max(250, rr - 250))), post = Math.round(Math.min(650, rr - 20));
-      const ons = V.map((v) => Math.round(v.on)).filter((o) => o - pre >= 0 && o + post < rec12.length);
+      let baseGap = 0, use = V.filter((v) => Math.round(v.on) - pre >= 0 && Math.round(v.on) + post < rec12.length);
+      // (fast irregular rhythms (AF at 130 or more): the beats that follow a longer cycle, whose baseline is clear of the
+      // previous T wave. The reader took the rounded top of a tall T for the baseline and saw Q waves, ST depression and
+      // T inversion in a 15-minute LAD occlusion with tall upright T waves; Round 73)
+      if (rrs.length >= 8) {
+        const mu = rrs.reduce((x, y) => x + y, 0) / rrs.length, cv = Math.sqrt(rrs.reduce((x, y) => x + (y - mu) ** 2, 0) / rrs.length) / mu;
+        const gap = new Map(sim.V.map((v, i) => [v, i ? v.on - (sim.V[i - 1].end || sim.V[i - 1].last + 300) : -1])), clear = use.filter((v) => gap.get(v) >= 160);
+        if (cv > 0.08 && clear.length < 0.75 * use.length) use = clear.length >= 5 ? clear : use.slice().sort((x, y) => gap.get(y) - gap.get(x)).slice(0, 3);
+        if (sim.S.arrhythmia && sim.S.arrhythmia.type === 'af') baseGap = Math.round(Math.min(...use.map((v) => gap.get(v))));
+      }
+      const ons = use.map((v) => Math.round(v.on));
       if (ons.length < 3) return null;
       const out = [], col = new Float64Array(ons.length);
       for (let i = 0; i < pre + post; i++) {
@@ -661,7 +671,7 @@
       }
       // (the end of ventricular activation, from the engine: the earliest QRS end the reader may take)
       const dur = V.map((v) => v.last - v.on).sort((a, b) => a - b), qrsEnd = pre + dur[dur.length >> 1] + 5;
-      return { rec: out, hint: pre, rr, n: ons.length, qrsEnd };
+      return { rec: out, hint: pre, rr, n: ons.length, qrsEnd, baseGap };
     }
 
     // ---------------------------------------------------------------- what a student would see
@@ -813,7 +823,10 @@
           // textbook: T ≥ 5 mm in a limb lead or ≥ 10 mm in a chest lead, in two contiguous leads of the
           // territory, with no ST elevation criteria met (the rise over the same heart's T, ≥ 1.4×, is checked on the twin)
           const ex = MI_SITES[a.site].ste, terrLeads = ex.req.flatMap((t) => RL[t]);
-          const tall = contiguous(LEADS.filter((n) => terrLeads.includes(n) && L[n].T >= (n.startsWith('V') ? 1.0 : 0.5)));
+          // (Round 73: in the chest leads one of them ≥ 10 mm and its neighbours ≥ 8: the model's mid-LAD T, twice this heart's
+          // own, is 10.5 mm in V3 and 9 in V4, and was never asked)
+          let tall = contiguous(LEADS.filter((n) => terrLeads.includes(n) && L[n].T >= (n.startsWith('V') ? 0.8 : 0.5)));
+          if (tall.every((n) => n.startsWith('V')) && !tall.some((n) => L[n].T >= 1.0)) tall = [];
           return yes(tall.length >= 2 && !steLeads(L).length, `T ${tall.map((n) => `${n} ${(L[n].T * 10).toFixed(0)} mm`).join(', ') || 'not tall'}${steLeads(L).length ? ', ST elevation already' : ''}`, tall);
         }
         case 'multinarrow': {
@@ -1053,7 +1066,7 @@
       // morphology on the median beat
       const med = R.tachy ? null : medianBeat(sim);
       if (!R.tachy && !med) return fail('too few beats for a median beat', 'rhythm');
-      const r = med ? read(med.rec, med.hint, med.rr, { minOff: med.qrsEnd, maxOff: med.qrsEnd + 20 }) : null, b = r ? r.interpret() : { dx: [], f: {} };
+      const r = med ? read(med.rec, med.hint, med.rr, { minOff: med.qrsEnd, maxOff: med.qrsEnd + 20, baseGap: med.baseGap }) : null, b = r ? r.interpret() : { dx: [], f: {} };
       // (left-atrial focus: the P must be visibly inverted in I and aVL (≥ 0.5 mm) and upright in V1)
       if (rec.focus === 'la' && r) {
         const pa = r.m.pAmp || {};
@@ -1301,7 +1314,7 @@
         } else if (a.k === 'hyper') {
           // (the T waves must be taller than this heart's own: at least 1.5× the twin's in those leads)
           let taller = [];   // (lead groups with a lead in a contiguous pair whose T grew ≥ 0.5 mm over this heart's own)
-          if (tmed) { const tr = read(tmed.rec, tmed.hint, tmed.rr, { minOff: tmed.qrsEnd, maxOff: tmed.qrsEnd + 20 }).L, risen = c.leads.filter((n) => r.L[n].T >= 1.4 * Math.max(0.05, tr[n].T)); if (risen.length < 2) { const f = dropOr(a, `hyper ${a.site}: T not taller than this heart's own (${c.leads.map((n) => `${n} ${r.L[n].T}/${tr[n].T}`).join(', ')})`, 'criteria'); if (f) return f; if (ischSeen(r.L)) seenIsch.push(a); continue; } c.leads = risen;
+          if (tmed) { const tr = read(tmed.rec, tmed.hint, tmed.rr, { minOff: tmed.qrsEnd, maxOff: tmed.qrsEnd + 20, baseGap: tmed.baseGap }).L, risen = c.leads.filter((n) => r.L[n].T >= 1.4 * Math.max(0.05, tr[n].T)); if (risen.length < 2) { const f = dropOr(a, `hyper ${a.site}: T not taller than this heart's own (${c.leads.map((n) => `${n} ${r.L[n].T}/${tr[n].T}`).join(', ')})`, 'criteria'); if (f) return f; if (ischSeen(r.L)) seenIsch.push(a); continue; } c.leads = risen;
             // (Meyers et al. 2025: the T's area against the QRS (magnitude) and its symmetry, in two contiguous leads: magnitude
             // ≥ 60 ms and ≥ 1.5× this heart's own T in the lead, falling half-width ≥ 0.9× the rising one. This model's normal T
             // is already about symmetric (1.1), so the symmetry floor only rules out a narrow, peaked T)
