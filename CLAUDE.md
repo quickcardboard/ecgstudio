@@ -16,7 +16,8 @@ first); the full history is `docs/DEVELOPMENT.md` (search it, do not read it thr
   - `app/index.html`: the app shell (`src/shell.html`) framing both with `?app`;
   - the ECG library `/ecg/` (`src/learn/topics.json` via `tools/learn_pages.py`; images and reads: `node tools/seo_shots.js
     [slug,…]`, rerun after engine changes), the app's page `/training`, `sitemap.xml`, `llms.txt`;
-  - variants (`src/variants/*.json`: other engine defaults and torso): `app-oldmodel/`, the model live until Round 69.
+  - variants (`src/variants/*.json`: other engine defaults and torso, built to their own folder); none at present (the
+    model live until Round 69, `app-oldmodel/`, was retired in Round 72: that address redirects to `/app/`).
   - `--app` adds `app/www/` for the native app (not in git); `--app-only` (the app's `npm run build`) writes only that.
 - A build also rewrites every `/ecg/` page and `sitemap.xml` with the date: `git checkout -- ecg sitemap.xml` unless the
   library changed.

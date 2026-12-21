@@ -22,8 +22,8 @@ author; this file is the current state. Other documents, only when the task need
   65647d3): the AAB to upload; the earlier run 37 AAB is out of date and must not be used, Training a one-time purchase; **iOS** project in `app/ios`, not yet released
   (`docs/APP.md`).
 - **Website:** the simulator; `/ecg/` the ECG library (37 pages); `/training` the app's page; `/app/` the app shell as a web
-  page; `/app/training.html` Training (locked); `/app-oldmodel/` the model live until Round 69, kept for comparison
-  (`/app-48normalaxis/` redirects to `/app/`).
+  page; `/app/training.html` Training (locked); `/app-oldmodel/` and `/app-48normalaxis/`
+  redirect to `/app/` (the old model retired in Round 72).
 - **Problem reports** from Training (⋯ → Report a problem) arrive in a Google Form the author reads (`site.json`
   `reportForm`); the author pastes them into the chat with the scenario link, answer key, reader notes and recipe.
 
@@ -144,7 +144,6 @@ author; this file is the current state. Other documents, only when the task need
   R-on-T fix); Training rejects those strips.
 - **Generator:** with an `adjust` weight of 0 for every option left, `pickW` returns the first option instead of none (only
   with custom weights, as for reading batches; the live app never sets them).
-- **Is `/app-oldmodel/` still needed?** Built on every build; the author's call.
 - From 2026-11-10, not rechecked since: a solved-torso field for V1–V2 is the planned fix for the chest leads; distal LCx
   (V6 weak); the lead I P wave is a small double hump; after an infarct the V3–V5 T can be too deep; the desktop Help text
   and the store listing do not mention the newest findings.
