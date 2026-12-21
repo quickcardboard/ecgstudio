@@ -6369,3 +6369,18 @@ The author:
 - `claude/pacemaker` merged (pull request 63; its rounds are the `claude/pacemaker round N` sections above).
 - 18 test screenshots committed to the repository root on that branch (`dev_*.png`, `c_routine_phone_*.png`,
   `c_rvThr_phone_*.png`) removed; `.gitignore` now ignores `/*.png` so new ones at the root are not committed.
+
+## Round 72: the old model retired; Training's answer-key self-test rerun (2026-12-21)
+
+- `/app-oldmodel/` (the model live until Round 69) retired at the author's request: its pages and `src/variants/`
+  (`oldmodel.json`, `torso_oldmodel.json`) removed; the address redirects to `/app/`, as `/app-48normalaxis/` does. The
+  build's variant step stays, with no variants.
+- The answer-key self-test (`tools/keyaudit_gen.js`, 4 × 60 items, seeds 62000–65000, two runs with the ischaemia focus;
+  `tools/keyaudit_check.js`), the first since 2026-12-01 (escapes with partial AV blocks, the VT exit sites and the device
+  module changed the engine since): 223 readable items of 240; 0 unlisted visible changes, 0 weak named leads, 1 unasked
+  ischaemic finding with changes still visible. That one: AF with a planned proximal RCA hyperacute T that failed the
+  T-shape test (magnitude and symmetry, `HYPER_SHAPE`), leaving T inversion in I, aVL, V5, V6 (to −3.8 mm in aVL) accepted
+  as also true but nothing asked. The two hyperacute drops (T not taller than the heart's own; T not broad and symmetric)
+  bypassed the "as is" rule; they now add the finding to `seenIsch` when ischaemic changes still show, so that ECG asks
+  lateral T wave inversion. The 24 hyperacute items of the test rebuilt: only that key changed; the checker finds 0 of each
+  kind. Hyperacute T asked in 7 of the 24 planned (0 of 9 on 2026-12-01).
