@@ -28,9 +28,9 @@ const ACC = {
 // recipe conditions whose secondary ST-T / Q make a kind unreadable for itself
 const CTX = {
   ste: ['lbbb', 'wpw', 'peri', 'brugada', 'hyperK', 'hyperK2', 'hypothermia', 'lvh'],
-  std: ['lbbb', 'rbbb', 'wpw', 'lvh', 'rvh', 'hypoK', 'peri'],
+  std: ['lbbb', 'rbbb', 'wpw', 'lvh', 'rvh', 'rvs', 'hypoK', 'peri'],
   qwaves: ['lbbb', 'wpw', 'rvh', 'lpfb', 'lafb', 'lvh'],
-  twi: ['lbbb', 'rbbb', 'wpw', 'lvh', 'rvh', 'brugada', 'hypoK', 'hypothermia'],
+  twi: ['lbbb', 'rbbb', 'wpw', 'lvh', 'rvh', 'rvs', 'brugada', 'hypoK', 'hypothermia'],
 };
 const WIDE = ['vt', 'pvt', 'torsades', 'vf', 'idioventricular', 'aivr', 'paced'];
 // (a wide escape rhythm (complete block below the His): its ST-T is secondary, and the key leaves bundle branch blocks neutral)

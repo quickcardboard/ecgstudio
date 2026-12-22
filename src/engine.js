@@ -3685,7 +3685,16 @@
   // Ventricular hypertrophy presets: thicker free wall (anatomy), stronger
   // sources (lead fields) and a reversed transmural repolarisation gradient
   // (strain). Validated with tools/hyper.js.
-  function hypertrophyOptions({ lvh = false, rvh = false } = {}) {
+  // rvs: acute right heart strain (S1Q3T3; Round 74), the acutely loaded right ventricle of a pulmonary embolism. The model has no
+  // dilated RV, so its larger, later forces come from a moderately thicker free wall (centred 0.6 rad, towards the inferior
+  // wall), and its T wave changes from a repolarisation gradient reversed further than RVH's (rvStrain 3) with a shorter RV
+  // action potential (−40 ms: the QTc stays normal). Read at 72/min: S in I 7 mm, Q in III 4 mm / 45 ms, T in III −3.5 mm,
+  // T inversion in V1–V3, axis +25° → +54°, QRS unchanged. RVH takes precedence (one right ventricle).
+  function hypertrophyOptions({ lvh = false, rvh = false, rvs = false } = {}) {
+    if (rvs && !rvh) return {
+      anatomy: { lvWallLayers: lvh ? 6 : 2, rvWallLayers: 4, rvThickPhiC: 0.6, rvThickPhiW: 0.8 },
+      params: { lvStrain: lvh ? 1 : 0, lvSourceGain: lvh ? 1.5 : 1, rvStrain: 3, rvSourceGain: 0.7, rvCvMul: DEFAULTS.rvCvMul, apdRVoffset: DEFAULTS.apdRVoffset - 40 },
+    };
     return {
       // RVH: free-wall hypertrophy (thickening centred on the free wall, sparing the septal insertions),
       // slower conduction in the hypertrophied RV muscle, stronger sources and a strain gradient

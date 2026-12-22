@@ -6417,3 +6417,30 @@ The author:
   LBBB combinations of both self-tests rebuilt: 2 keys changed (both wrong before), the STEMIs that meet Sgarbossa still asked.
 - Checks: reader 55/57, scorecard 61/66, fullcheck iErr 1 / axErr 5.67 (unchanged), devicecheck 16/16, icdcheck 10/10, disccheck
   11/11; the answer-key self-test, 160 new items (seeds 72000–75000): 150 readable, 0 of each kind; pages at every size, no errors.
+
+## Round 74: acute right heart strain (S1Q3T3) and pacemaker ECGs in Training (2026-12-22)
+
+The author: "Build both into training, build the Acute right heart strain (S1Q3T3) into conditions as well. Accept answers such
+as variations of pulmonary embolism and RV strain or cor pulmonale."
+
+- **Engine**, `hypertrophyOptions({ rvs: true })`: RV wall 4 layers centred 0.6 rad (`rvThickPhiC`, width 0.8), `rvStrain` 3,
+  `rvSourceGain` 0.7, RV action potential −40 ms. Read at 112/min: S in I 7.6 mm, Q in III 4.2 mm, T in III −3.4 mm, T inversion
+  in V1–V3, axis +53°, QRS 78 ms, QTc 474 (Bazett). The model has no dilated RV, so its wall is thicker instead (visible in 3D).
+  RVH takes precedence. The normal heart is untouched: reader 55/57, scorecard 61/66, fullcheck (iErr 1, axErr 5.67) identical.
+- **Simulator**: Conditions → Chambers → "Acute right heart strain (S1Q3T3)" (`rvs`; found by PE, pulmonary embolism, cor
+  pulmonale; links `s=rvs`); choosing it turns RVH off and the reverse. Learn entry and interpretation line.
+- **Training, `rvs`** (id `rvstrain`): with sinus rhythm (four in five sinus tachycardia) or AF; asked when S in I ≥ 1.5 mm, Q in
+  III ≥ 1.5 mm, inverted T in III and T inversion in two of V1–V3. Synonyms: PE and its variants, RV strain, cor pulmonale. The
+  explanation says that it suggests PE and does not prove it. An RVH item accepts it as also true.
+- **Training, pacemakers**: rhythms `paceA`, `paceV`, `paceAV`, `paceTrack` (P waves sensed, ventricle paced: V paced or dual chamber,
+  both right), and the failures `paceNoCap`/`paceNoCapD`, `paceUnder` (sinus rhythm or V paced, both right), `paceOver`. Settings and
+  lead faults are `Device.STRIPS` (`src/device.js`, now in Training's worker too): unipolar pulses for tall spikes;
+  `leadProps.ventricle.capFx` = stretches without capture. The key is checked on the engine's own pulses and beats (`paceRead`);
+  the paced QRS and its ST-T are neutral; no other abnormality is added. The Model button opens the same pacemaker
+  (`pm=<strip>.<lower rate>`).
+- **Fixed on the way** (`src/app.js`): the QT chip took the next P wave for the T at fast rates when the T in II is small (normal
+  heart at 130/min: QTcF 549 → 411 ms; RVH at 110: 622 → 423); 13 other settings unchanged. A paced P wave is no longer
+  read as left atrial enlargement.
+- **Checked**: 24 pacemaker recipes (23 accepted; one oversensing recipe rejected by its own check), answer-key self-test on 70
+  readable items (13 with S1Q3T3): 0 errors; devicecheck 16/16, icdcheck 10/10, disccheck 11/11; Training play-through of five new ECGs in the browser, desktop,
+  phone and tablet views, 0 page errors.

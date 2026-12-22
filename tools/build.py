@@ -91,7 +91,7 @@ def cjs(path, name):
     # a CommonJS tool module as a plain script: its exports under `name` (no require at load time)
     return (f'const {name} = (function () {{ const module = {{ exports: {{}} }}, exports = module.exports, require = () => ({{}});\n'
             + path.read_text() + '\nreturn module.exports; })();\n')
-worker = ((src / 'engine.js').read_text() + '\n'
+worker = ((src / 'engine.js').read_text() + '\n' + dev + '\n'   # (the pacemaker: Training's paced ECGs)
           + cjs(root / 'tools' / 'reader.js', 'TR_READER') + cjs(root / 'tools' / 'rhythmread.js', 'TR_RHYTHM')
           + (src / 'training_gen.js').read_text() + '\n' + '''
 // worker: build the heart once, then make ECGs on request
