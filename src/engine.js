@@ -3099,10 +3099,12 @@
     }
     // an electrogram sample (pacemaker module): Σ w·(Vm − Vrest) over the channel's cells (Model.egmWeights), × egmGain (mV)
     egmSample(ch, t = this.t) {
-      const idx = ch.idx, w = ch.w, tA = this.tAct, apd = this.apd, rw = this.repW; let s = 0;
-      for (let i = 0; i < idx.length; i++) {
-        const c = idx[i], q = t - tA[c]; if (q <= 0 || q >= apd[c] + 0.5 * rw[c]) continue;   // (at rest: nothing)
-        s += w[i] * (this.vm(c, t) - this.vRest[c]);
+      const idx = ch.idx, w = ch.w, tA = this.tAct, apd = this.apd, rw = this.repW, vR = this.vRest, vA = this.vAmp, pd = this.pDecl, nN = this.notchN, uw = this.P.upW, n = idx.length; let s = 0;
+      for (let i = 0; i < n; i++) {
+        const c = idx[i], q = t - tA[c], a = apd[c], h = 0.5 * rw[c]; if (q <= 0 || q >= a + h) continue;   // (at rest: nothing)
+        // (on the plateau, most of the time: vm()'s straight line, without the call; the same value to the last bit)
+        if (q >= uw && q <= a - h && !nN[c]) { const vr = vR[c]; s += w[i] * (vr + vA[c] * (1 - pd[c] * (q / a)) - vr); }
+        else s += w[i] * (this.vm(c, t) - vR[c]);
       }
       return s * this.P.egmGain;
     }
@@ -3197,6 +3199,9 @@
         const tEst = ta + tau;
         if (tEst < refEnd[j]) continue;               // will meet refractory tissue
         if (j === afJoin && this.log.vent.length && this._afOnT(tEst + P.afJoinToQrs)) continue;
+        // (already due sooner from another neighbour: the slowing below only makes this arrival later, so schedule() would
+        // drop it. Skipping the exponential here is most of the saving at fast rates; Round 73)
+        const aj = arrive[j]; if (tEst >= aj && aj > tAct[j]) continue;
         const dij = tEst - repEnd[j], ct = cvTau[j];
         if (dij < 12 * ct) tau *= 1 + cvK[j] * Math.exp(-Math.max(dij, 0) / ct);   // (fully recovered tissue: no slowing)
         const tArr = ta + tau;
@@ -3354,7 +3359,7 @@
       }
       if (this._ecgG) { k0 *= this._ecgG[c]; k1 *= this._ecgG[c]; }
       const d0 = k0 - this.pk0[c], d1 = k1 - this.pk1[c];
-      if (d0 || d1) for (let e = 0; e < NE; e++) { this.S0[e] += W[o + e] * d0; this.S1[e] += W[o + e] * d1; }
+      if (d0 || d1) { const S0 = this.S0, S1 = this.S1; for (let e = 0; e < NE; e++) { const we = W[o + e]; S0[e] += we * d0; S1[e] += we * d1; } }
       this.pk0[c] = k0; this.pk1[c] = k1; this.piece[c] = piece;
     }
     // start of repolarisation segment j (j = REP_SEG: end of repolarisation)

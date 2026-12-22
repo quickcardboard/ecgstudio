@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-21 (181a322)">
+<meta name="version" content="2026-12-22 (4f1371c)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -1002,6 +1002,11 @@ body.fsforced #fsClose { display: none; }
     afAvnTopJitter: 150, afRrScale: 0.8, afRrGain: 0.15, afLongShort: 0.55, afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2.5, afRrAvg: 0.15, afSMin: 0.05, afJitterExp: 1.5,   // AF ventricular response: mean rate, ±fraction of RR
     afQtGap: -100, afQtJitter: 80, afJoinToQrs: 40,   // AF: the next conducted QRS no earlier than the last beat's T end (qtEnd) plus afQtGap and a random 0–afQtJitter (on the T's last tail at most, as in fast AF); the lower AV node to QRS onset (ms)
     flutterRingSlow: 1.1, flutterIsthmusSlow: 2.8, flutterGateTol: 0.03, flutterRadius: 25, flutterBachmannSlow: 40,
+    // the atria's share of the flutter wave on the surface ECG (Round 73): the left atrium, driven from below, draws the
+    // sawtooth (slowly down, sharply up in II, III, aVF; upright in V1); at equal strength the right atrium's wave filled its
+    // notches (1 mm, no sawtooth). The ECG only: the EGMs and the 3D view keep the cells' own voltage
+    sinusWarmN: 3, sinusWarmCl: 600,   // warm-up after a start from standstill (step)
+    flutterRaGain: 0.2, flutterLaGain: 2.5,
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
     vtCl: 330,
     // scar-related VT (claude/pacemaker round 59): once an occlusion's infarct has healed (ischaemia time above scarVtH hours),
@@ -3866,10 +3871,12 @@ body.fsforced #fsClose { display: none; }
     }
     // an electrogram sample (pacemaker module): Σ w·(Vm − Vrest) over the channel's cells (Model.egmWeights), × egmGain (mV)
     egmSample(ch, t = this.t) {
-      const idx = ch.idx, w = ch.w, tA = this.tAct, apd = this.apd, rw = this.repW; let s = 0;
-      for (let i = 0; i < idx.length; i++) {
-        const c = idx[i], q = t - tA[c]; if (q <= 0 || q >= apd[c] + 0.5 * rw[c]) continue;   // (at rest: nothing)
-        s += w[i] * (this.vm(c, t) - this.vRest[c]);
+      const idx = ch.idx, w = ch.w, tA = this.tAct, apd = this.apd, rw = this.repW, vR = this.vRest, vA = this.vAmp, pd = this.pDecl, nN = this.notchN, uw = this.P.upW, n = idx.length; let s = 0;
+      for (let i = 0; i < n; i++) {
+        const c = idx[i], q = t - tA[c], a = apd[c], h = 0.5 * rw[c]; if (q <= 0 || q >= a + h) continue;   // (at rest: nothing)
+        // (on the plateau, most of the time: vm()'s straight line, without the call; the same value to the last bit)
+        if (q >= uw && q <= a - h && !nN[c]) { const vr = vR[c]; s += w[i] * (vr + vA[c] * (1 - pd[c] * (q / a)) - vr); }
+        else s += w[i] * (this.vm(c, t) - vR[c]);
       }
       return s * this.P.egmGain;
     }
@@ -3913,6 +3920,11 @@ body.fsforced #fsClose { display: none; }
         if (apd < floor) apd = floor;
       }
       this.tAct[c] = ta; this.apd[c] = apd;
+      // (flutter: this activation's weight on the ECG, held until the cell's next one, so it changes without a step)
+      if (this.M.kind[c] === KIND.ATRIAL && (this._flutterGate || this._ecgG)) {
+        const fg = this._flutterGate, g = fg && c < this.M.nVox ? (fg.side[c] > 0 ? P.flutterRaGain : P.flutterLaGain) : 1;
+        (this._ecgG || (this._ecgG = new Float32Array(this.tAct.length).fill(1)))[c] = g;
+      }
       // The atrial repolarisation (Ta wave) grows more synchronous at fast rates: a share of the atrial cells, from none at
       // an APD of taSyncApd[0] to all at taSyncApd[1] (≈ 150/min), repolarise over the shorter window repWAtrialFast (the
       // cells mixed by a fixed hash). A compact Ta wave, with the PR shortened by sympathetic tone (avnToneExpTachy), lands
@@ -3959,6 +3971,9 @@ body.fsforced #fsClose { display: none; }
         const tEst = ta + tau;
         if (tEst < refEnd[j]) continue;               // will meet refractory tissue
         if (j === afJoin && this.log.vent.length && this._afOnT(tEst + P.afJoinToQrs)) continue;
+        // (already due sooner from another neighbour: the slowing below only makes this arrival later, so schedule() would
+        // drop it. Skipping the exponential here is most of the saving at fast rates; Round 73)
+        const aj = arrive[j]; if (tEst >= aj && aj > tAct[j]) continue;
         const dij = tEst - repEnd[j], ct = cvTau[j];
         if (dij < 12 * ct) tau *= 1 + cvK[j] * Math.exp(-Math.max(dij, 0) / ct);   // (fully recovered tissue: no slowing)
         const tArr = ta + tau;
@@ -4114,8 +4129,9 @@ body.fsforced #fsClose { display: none; }
         const ta = this._segT(c, piece - 2), tb = this._segT(c, piece - 1), va = this.vm(c, ta) - this.vRest[c], vb = this.vm(c, tb) - this.vRest[c];
         const b = (vb - va) / Math.max(1, tb - ta); k0 = va - b * ta; k1 = -b;
       }
+      if (this._ecgG) { k0 *= this._ecgG[c]; k1 *= this._ecgG[c]; }
       const d0 = k0 - this.pk0[c], d1 = k1 - this.pk1[c];
-      if (d0 || d1) for (let e = 0; e < NE; e++) { this.S0[e] += W[o + e] * d0; this.S1[e] += W[o + e] * d1; }
+      if (d0 || d1) { const S0 = this.S0, S1 = this.S1; for (let e = 0; e < NE; e++) { const we = W[o + e]; S0[e] += we * d0; S1[e] += we * d1; } }
       this.pk0[c] = k0; this.pk1[c] = k1; this.piece[c] = piece;
     }
     // start of repolarisation segment j (j = REP_SEG: end of repolarisation)
@@ -4147,7 +4163,7 @@ body.fsforced #fsClose { display: none; }
       // Vm − Vrest = A·pl(s)·(1 − R) ≈ A·pl(s) − A(1 − p)·R (error < 1% of the T wave for |p| ≤ 0.1):
       // a linear/flat plateau piece minus a(=A(1 − p))·R from the convolution
       const k = this.M.kind[c] === KIND.ATRIAL ? (this.repW[c] === this.P.repWAtrialFast && this.P.repWAtrialFast !== this.P.repWAtrial ? 2 : 1) : 0, w = this.K[k].length;
-      const tau = Math.round(ta + apd - 0.5 * this.repW[c]), a = this.vAmp[c] * (1 - p);
+      const tau = Math.round(ta + apd - 0.5 * this.repW[c]), a = this.vAmp[c] * (1 - p) * (this._ecgG ? this._ecgG[c] : 1);
       this.hTau[c] = tau; this.hAmp[c] = a; this.hKer[c] = k;
       this._histAdd(c, 1);
       this.tbuckets[Math.max(Math.ceil(ta + apd), this.t + 1) % RING].push(c, g, FLAT);
@@ -4186,7 +4202,11 @@ body.fsforced #fsClose { display: none; }
         }
         if (pm.name === 'sinus' && (this.sinusArrest || t < this.sinusPauseUntil || (this.arrhythmia && (this.arrhythmia.type === 'ectopic' || this.arrhythmia.type === 'mat')))) continue;
         // (respiratory sinus arrhythmia: the sinus cycle follows breathing, shorter in inspiration)
-        const cl = pm.name === 'sinus' && this.sinusArr ? pm.cl * (1 + this.sinusArr.amp * Math.sin(2 * Math.PI * (t - this.sinusArr.t0) / this.sinusArr.period)) : pm.cl * suppress;
+        let cl = pm.name === 'sinus' && this.sinusArr ? pm.cl * (1 + this.sinusArr.amp * Math.sin(2 * Math.PI * (t - this.sinusArr.t0) / this.sinusArr.period)) : pm.cl * suppress;
+        // (warm-up: the first sinus cycles after the heart starts are no shorter than sinusWarmCl. The first beat out of
+        // standstill has the longest refractoriness: a second one at 130/min or more broke up at the border of an old
+        // anterior infarct into a lasting ventricular re-entry; Round 73)
+        if (pm.name === 'sinus' && (this._sinusN || 0) <= this.P.sinusWarmN) cl = Math.max(cl, this.P.sinusWarmCl);
         if (t - this.tAct[pm.cell] >= cl && t >= this.refEnd[pm.cell]) {
           // SA exit block: the node keeps its rhythm, but every nth impulse fails to exit
           if (pm.name === 'sinus' && this.saExit && ++this.saExit.count % this.saExit.n === 0) {
@@ -4194,7 +4214,7 @@ body.fsforced #fsClose { display: none; }
             continue;
           }
           this.schedule(pm.cell, t); pm.lastFire = t;
-          if (pm.name === 'sinus') this._sinusFireT = t;
+          if (pm.name === 'sinus') { this._sinusFireT = t; this._sinusN = (this._sinusN || 0) + 1; }
           this.fireLog.push({ name: pm.name, t }); if (this.fireLog.length > 40) this.fireLog.shift();
         }
       }
@@ -4275,8 +4295,8 @@ body.fsforced #fsClose { display: none; }
         const c = this.dyn[q];
         const dv = this.vm(c, t) - this.vRest[c];
         if (dv === 0 && t > this.tAct[c]) { this._dynRemove(c); q--; continue; }   // back at rest
-        const o = c * NE;
-        for (let e = 0; e < NE; e++) phi[e] += W[o + e] * dv;
+        const o = c * NE, dg = this._ecgG ? dv * this._ecgG[c] : dv;
+        for (let e = 0; e < NE; e++) phi[e] += W[o + e] * dg;
       }
       if (this._pOn && this._pFirst !== null) {
         if (t > this._pFirst + 160) { this._pSum.fill(0); this._pFirst = null; }   // scar fully activated: its inverted sources sum to zero
@@ -4493,6 +4513,17 @@ function read(rec, hint, rr, opts = {}) {
     for (let t = t0; t < t0 + 40; t++) for (let k = 0; k < NL; k++) m[k] += at(t, k) / 40;
     for (let t = t0; t < t0 + 40; t++) for (let k = 0; k < NL; k++) v += (at(t, k) - m[k]) ** 2;
     if (v < bestVar) { bestVar = v; base = m; }
+  }
+  // (opts.baseGap: the previous T wave is known to end this many ms before the QRS (Training's fast irregular rhythms, without
+  // P waves): the flattest 40 ms after it, up to 20 ms before the QRS)
+  if (opts.baseGap >= 70) {
+    bestVar = Infinity;
+    for (let t0 = hint - Math.min(480, Math.round(opts.baseGap)); t0 <= hint - 60; t0 += 5) {
+      let v = 0; const m = new Array(NL).fill(0);
+      for (let t = t0; t < t0 + 40; t++) for (let k = 0; k < NL; k++) m[k] += at(t, k) / 40;
+      for (let t = t0; t < t0 + 40; t++) for (let k = 0; k < NL; k++) v += (at(t, k) - m[k]) ** 2;
+      if (v < bestVar) { bestVar = v; base = m; }
+    }
   }
   const x = (t, k) => at(t, k) - base[k];
   const sv = (t) => { let s = 0; for (let k = 0; k < NL; k++) s += Math.abs(at(t + 1, k) - at(t, k)); return s; };   // spatial velocity
@@ -5605,7 +5636,17 @@ return module.exports; })();
       // (the RR for QTc and the window: the shorter, sinus cycle, not a pause of SA block or around an ectopic beat)
       const ect = ectopicBeats(sim), { rec12 } = sim, V = sim.V.filter((v) => !ect.has(v)), rrs = V.slice(1).map((v, i) => v.on - V[i].on), rr = rrs.length ? rrs.slice().sort((a, b) => a - b)[Math.floor(rrs.length * 0.25)] : 833;
       const pre = Math.round(Math.min(520, Math.max(250, rr - 250))), post = Math.round(Math.min(650, rr - 20));
-      const ons = V.map((v) => Math.round(v.on)).filter((o) => o - pre >= 0 && o + post < rec12.length);
+      let baseGap = 0, use = V.filter((v) => Math.round(v.on) - pre >= 0 && Math.round(v.on) + post < rec12.length);
+      // (fast irregular rhythms (AF at 130 or more): the beats that follow a longer cycle, whose baseline is clear of the
+      // previous T wave. The reader took the rounded top of a tall T for the baseline and saw Q waves, ST depression and
+      // T inversion in a 15-minute LAD occlusion with tall upright T waves; Round 73)
+      if (rrs.length >= 8) {
+        const mu = rrs.reduce((x, y) => x + y, 0) / rrs.length, cv = Math.sqrt(rrs.reduce((x, y) => x + (y - mu) ** 2, 0) / rrs.length) / mu;
+        const gap = new Map(sim.V.map((v, i) => [v, i ? v.on - (sim.V[i - 1].end || sim.V[i - 1].last + 300) : -1])), clear = use.filter((v) => gap.get(v) >= 160);
+        if (cv > 0.08 && clear.length < 0.75 * use.length) use = clear.length >= 5 ? clear : use.slice().sort((x, y) => gap.get(y) - gap.get(x)).slice(0, 3);
+        if (sim.S.arrhythmia && sim.S.arrhythmia.type === 'af') baseGap = Math.round(Math.min(...use.map((v) => gap.get(v))));
+      }
+      const ons = use.map((v) => Math.round(v.on));
       if (ons.length < 3) return null;
       const out = [], col = new Float64Array(ons.length);
       for (let i = 0; i < pre + post; i++) {
@@ -5615,7 +5656,7 @@ return module.exports; })();
       }
       // (the end of ventricular activation, from the engine: the earliest QRS end the reader may take)
       const dur = V.map((v) => v.last - v.on).sort((a, b) => a - b), qrsEnd = pre + dur[dur.length >> 1] + 5;
-      return { rec: out, hint: pre, rr, n: ons.length, qrsEnd };
+      return { rec: out, hint: pre, rr, n: ons.length, qrsEnd, baseGap };
     }
 
     // ---------------------------------------------------------------- what a student would see
@@ -5767,7 +5808,10 @@ return module.exports; })();
           // textbook: T ≥ 5 mm in a limb lead or ≥ 10 mm in a chest lead, in two contiguous leads of the
           // territory, with no ST elevation criteria met (the rise over the same heart's T, ≥ 1.4×, is checked on the twin)
           const ex = MI_SITES[a.site].ste, terrLeads = ex.req.flatMap((t) => RL[t]);
-          const tall = contiguous(LEADS.filter((n) => terrLeads.includes(n) && L[n].T >= (n.startsWith('V') ? 1.0 : 0.5)));
+          // (Round 73: in the chest leads one of them ≥ 10 mm and its neighbours ≥ 8: the model's mid-LAD T, twice this heart's
+          // own, is 10.5 mm in V3 and 9 in V4, and was never asked)
+          let tall = contiguous(LEADS.filter((n) => terrLeads.includes(n) && L[n].T >= (n.startsWith('V') ? 0.8 : 0.5)));
+          if (tall.every((n) => n.startsWith('V')) && !tall.some((n) => L[n].T >= 1.0)) tall = [];
           return yes(tall.length >= 2 && !steLeads(L).length, `T ${tall.map((n) => `${n} ${(L[n].T * 10).toFixed(0)} mm`).join(', ') || 'not tall'}${steLeads(L).length ? ', ST elevation already' : ''}`, tall);
         }
         case 'multinarrow': {
@@ -6007,7 +6051,7 @@ return module.exports; })();
       // morphology on the median beat
       const med = R.tachy ? null : medianBeat(sim);
       if (!R.tachy && !med) return fail('too few beats for a median beat', 'rhythm');
-      const r = med ? read(med.rec, med.hint, med.rr, { minOff: med.qrsEnd, maxOff: med.qrsEnd + 20 }) : null, b = r ? r.interpret() : { dx: [], f: {} };
+      const r = med ? read(med.rec, med.hint, med.rr, { minOff: med.qrsEnd, maxOff: med.qrsEnd + 20, baseGap: med.baseGap }) : null, b = r ? r.interpret() : { dx: [], f: {} };
       // (left-atrial focus: the P must be visibly inverted in I and aVL (≥ 0.5 mm) and upright in V1)
       if (rec.focus === 'la' && r) {
         const pa = r.m.pAmp || {};
@@ -6255,7 +6299,7 @@ return module.exports; })();
         } else if (a.k === 'hyper') {
           // (the T waves must be taller than this heart's own: at least 1.5× the twin's in those leads)
           let taller = [];   // (lead groups with a lead in a contiguous pair whose T grew ≥ 0.5 mm over this heart's own)
-          if (tmed) { const tr = read(tmed.rec, tmed.hint, tmed.rr, { minOff: tmed.qrsEnd, maxOff: tmed.qrsEnd + 20 }).L, risen = c.leads.filter((n) => r.L[n].T >= 1.4 * Math.max(0.05, tr[n].T)); if (risen.length < 2) { const f = dropOr(a, `hyper ${a.site}: T not taller than this heart's own (${c.leads.map((n) => `${n} ${r.L[n].T}/${tr[n].T}`).join(', ')})`, 'criteria'); if (f) return f; if (ischSeen(r.L)) seenIsch.push(a); continue; } c.leads = risen;
+          if (tmed) { const tr = read(tmed.rec, tmed.hint, tmed.rr, { minOff: tmed.qrsEnd, maxOff: tmed.qrsEnd + 20, baseGap: tmed.baseGap }).L, risen = c.leads.filter((n) => r.L[n].T >= 1.4 * Math.max(0.05, tr[n].T)); if (risen.length < 2) { const f = dropOr(a, `hyper ${a.site}: T not taller than this heart's own (${c.leads.map((n) => `${n} ${r.L[n].T}/${tr[n].T}`).join(', ')})`, 'criteria'); if (f) return f; if (ischSeen(r.L)) seenIsch.push(a); continue; } c.leads = risen;
             // (Meyers et al. 2025: the T's area against the QRS (magnitude) and its symmetry, in two contiguous leads: magnitude
             // ≥ 60 ms and ≥ 1.5× this heart's own T in the lead, falling half-width ≥ 0.9× the rising one. This model's normal T
             // is already about symmetric (1.1), so the symmetry floor only rules out a narrow, peaked T)

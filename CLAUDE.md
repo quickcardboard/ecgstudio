@@ -94,7 +94,7 @@ kinds of regression when tuning. Known limitations:
 - Infarcts: an old apical (distal-LAD) infarct also shows inferior Q (wrap-around LAD); an acute marginal (RV branch)
   occlusion gives inferior ST elevation and, at 30 days, inferior Q instead of the V1/V4R pattern; the old mid-RCA infarct's
   T in III is −5.3 mm; proximal LCx at 30 days adds inferior Q; OM1 at 1 h spills ST into V3–V4; Training's hyperacute
-  mid-LAD T is often not tall enough.
+  proximal-LAD T is often not tall enough.
 - VT and VF slow the simulation on slower machines.
 
 ## Conventions
