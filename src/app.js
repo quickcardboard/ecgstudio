@@ -40,7 +40,7 @@
   const STATIC = { 5: 0xb86e60, 6: 0x6f82ad, 7: 0xe8dcc0, 8: 0xe8dcc0, 9: 0xe8dcc0, 10: 0xe8dcc0, 11: 0x7d6f9c };
 
   let A, M, S;
-  const ui = { tab: 'rhythm', cutFrac: 0, strips: ['II'], rateMode: 'sinus', struct: { rae: false, lae: false, lvh: false, rvh: false, ap: false, dual: false, fib: false }, ischH: 0, ischPending: null, cutDepth: 0, action: 'stimulate', labels: false, leads: false, leadSet: 'book', scaleIdx: 5, paused: false, view: 'external', rate: 72, acc: 0, last: 0 };
+  const ui = { tab: 'rhythm', cutFrac: 0, strips: ['II'], rateMode: 'sinus', struct: { rae: false, lae: false, lvh: false, rvh: false, rvs: false, ap: false, dual: false, fib: false }, ischH: 0, ischPending: null, cutDepth: 0, action: 'stimulate', labels: false, leads: false, leadSet: 'book', scaleIdx: 5, paused: false, view: 'external', rate: 72, acc: 0, last: 0 };
   const bufIdx = (t) => (((Math.round(t) + ecg.t0) % PAGE) + PAGE) % PAGE;   // sim time → paper sample
   const ecg = { t0: 0, buf: LH.LEADS.map(() => new Float32Array(PAGE).fill(NaN)) };
   const g3 = {};
@@ -113,7 +113,7 @@
   // anatomy + model for the current structural options (hypertrophy rebuilds both)
   async function buildHeart(keepEcg = false) {
     const ho = LH.hypertrophyOptions(ui.struct);
-    setLoading(ui.struct.lvh || ui.struct.rvh ? 'Growing the hypertrophied wall…' : 'Reading anatomy…'); await tick();
+    setLoading(ui.struct.lvh || ui.struct.rvh ? 'Growing the hypertrophied wall…' : ui.struct.rvs ? 'Loading the right ventricle…' : 'Reading anatomy…'); await tick();
     A = new LH.Anatomy(JSON.parse($('anatomy-data').textContent), ho.anatomy);
     setLoading('Building tissue graph and conduction system…'); await tick();
     M = new LH.Model(A, heartParams(ho));
@@ -2825,6 +2825,7 @@
     lpfb: { t: 'Left posterior fascicular block', f: ['Right axis deviation (> +90°).', 'rS in I and aVL; qR in II, III and aVF; QRS < 120 ms.'], p: ['A diagnosis of exclusion: rule out RVH, lateral MI and a vertical heart first.'] },
     lvh: { t: 'Left ventricular hypertrophy', f: ['Voltage: Sokolow–Lyon S V1 + R V5/V6 ≥ 3.5 mV.', 'Repolarisation abnormality ("strain"): down-sloping ST depression and asymmetric T inversion in I, aVL, V5–V6.'], p: ['Voltage alone is common in thin young adults; strain and left atrial enlargement add weight.'] },
     rvh: { t: 'Right ventricular hypertrophy', f: ['Right axis deviation; dominant R in V1 (R/S > 1); deep S in V5–V6.', 'Right ventricular strain: T inversion in V1–V3; often P pulmonale.'], p: ['Dominant R in V1 has other causes: posterior MI, RBBB, WPW (left-sided pathway), dextrocardia.'] },
+    rvs: { t: 'Acute right heart strain (S1Q3T3)', f: ['S wave in I, Q wave in III and inverted T in III: a sudden load on the right ventricle, classically a large pulmonary embolism (acute cor pulmonale).', 'T inversion in V1–V4 is the commoner sign of right ventricular strain; the axis shifts to the right.', 'Often with sinus tachycardia, the most frequent ECG change in pulmonary embolism; sometimes RBBB or P pulmonale.'], p: ['Only a minority of pulmonary embolisms show S1Q3T3, and other causes of right heart strain can too: it neither proves nor excludes one.', 'T inversion in both III and V1 favours pulmonary embolism over anterior ischemia (Wellens).'] },
     rae: { t: 'Right atrial enlargement', f: ['Tall peaked P ≥ 0.25 mV (2.5 mm) in II, III, aVF ("P pulmonale"); P duration normal.'], p: [] },
     lae: { t: 'Left atrial enlargement', f: ['Broad P ≥ 120 ms, notched in II with the humps ≥ 40 ms apart ("P mitrale").', 'Deep, broad negative terminal P in V1 (≥ 1 mm × 1 mm).'], p: [] },
     wpw: { t: 'Wolff–Parkinson–White pattern', f: ['Short PR (< 120 ms), delta wave (slurred QRS upstroke), QRS > 110 ms.', 'Secondary ST/T changes opposite to the delta wave.', 'Delta-wave polarity localises the pathway (e.g. negative delta in I/aVL: left lateral).'], p: ['Delta waves can mimic Q waves (pseudo-infarction) and hide in some leads: look in all twelve.'] },
@@ -2869,7 +2870,7 @@
     if (s.nPAC || s.nBlockedPAC) keys.push('pac'); if (s.nPVC) keys.push('pvc');
     if (S.adenosine) keys.push('adenosine');
     const st = ui.struct || {};
-    if (S.ap) keys.push('wpw'); if (st.peri) keys.push('peri'); if (st.nsstt) keys.push('nsstt'); if (st.brugada) keys.push('brugada'); if (st.lvh) keys.push('lvh'); if (st.rvh) keys.push('rvh'); if (st.rae) keys.push('rae'); if (st.lae) keys.push('lae'); for (const k of ['hyperK', 'hypoK', 'hypoCa', 'hyperCa', 'hypothermia', 'wellens']) if (st[k]) keys.push(k); if (S.blocks.LBB && S.insults.length) keys.push('sgarbossa');
+    if (S.ap) keys.push('wpw'); if (st.peri) keys.push('peri'); if (st.nsstt) keys.push('nsstt'); if (st.brugada) keys.push('brugada'); if (st.lvh) keys.push('lvh'); if (st.rvh) keys.push('rvh'); if (st.rvs) keys.push('rvs'); if (st.rae) keys.push('rae'); if (st.lae) keys.push('lae'); for (const k of ['hyperK', 'hypoK', 'hypoCa', 'hyperCa', 'hypothermia', 'wellens']) if (st[k]) keys.push(k); if (S.blocks.LBB && S.insults.length) keys.push('sgarbossa');
     if (S.insults.length) {
       const sub = S.insults.every((x) => x.kind === 'subendo'), h = ui.ischH;
       if (sub) ischK.push('subendo');
@@ -2927,7 +2928,8 @@
     const out = [], m = measureBeat(vb);
     const at = (k, t) => ecg.buf[k][bufIdx(t)];
     const ab = S.log.atrial.filter((x) => x.on < vb.on - 30 && x.on > vb.on - 400).pop();
-    if (ab && S.t > ab.on + 400) {
+    // (a paced P wave has another path and shape: not read for enlargement)
+    if (ab && S.t > ab.on + 400 && !S.stimLog.some((x) => x.paced && x.kind === 'atrial' && Math.abs(x.t - ab.on) < 60)) {
       const base = at(1, ab.on - 8); let pII = 0;
       const pw = [];
       for (let t = ab.on; t < Math.min(ab.last + 25, vb.on - 2); t++) { const v = at(1, t) - base; pw.push(v); pII = Math.max(pII, v); }
@@ -2957,6 +2959,8 @@
       if (sok >= 3.5) out.push(`Left ventricular hypertrophy${strainLat ? ' with strain' : ''}`);   // (Sokolow–Lyon only)
       if (domR) out.push(`Right ventricular hypertrophy${['V1', 'V2'].every((n) => m[n].t < -0.1) ? ' with strain' : ''}`);
     }
+    // acute right heart strain, S1Q3T3: S in I and Q in III of at least 1.5 mm, inverted T in III, T inversion in two of V1–V3
+    if (ui.struct.rvs && m.I.s >= 0.15 && m.III.qAmp <= -0.15 && m.III.t <= -0.1 && ['V1', 'V2', 'V3'].filter((n) => m[n].t <= -0.1).length >= 2) out.push('Acute right heart strain (S1Q3T3)');
     // pericarditis: diffuse ST elevation, ST depression in aVR, PR depression (PR segment against TP)
     const steLeads = ['I', 'II', 'III', 'aVL', 'aVF', 'V2', 'V3', 'V4', 'V5', 'V6'].filter((n) => m[n].st >= 0.08);
     if (steLeads.length >= 5 && m.aVR.st <= -0.05 && !S.insults.length && !ui.struct.hypothermia) {   // (hypothermia's J waves raise the J point everywhere: read as Osborn waves, not pericarditis)
@@ -2981,7 +2985,7 @@
       out.push(conc.length || dep.length || exc.length ? 'Acute STEMI in LBBB (Sgarbossa positive)' : 'Sgarbossa negative');
     }
     if (st.wellens) out.push(`Wellens pattern type ${st.wellens}`);
-    if (!S.insults.length && !S.ap && !st.lvh && !st.rvh && !st.peri && !st.brugada && !st.hypoK && !st.hyperK && !st.hypothermia && !st.wellens && !Object.keys(S.blocks).some((b) => ['LBB', 'RBB'].includes(b))) {
+    if (!S.insults.length && !S.ap && !st.lvh && !st.rvh && !st.rvs && !st.peri && !st.brugada && !st.hypoK && !st.hyperK && !st.hypothermia && !st.wellens && !Object.keys(S.blocks).some((b) => ['LBB', 'RBB'].includes(b))) {
       const flat = ['I', 'II', 'aVF', 'V3', 'V4', 'V5', 'V6'].filter((n) => Math.abs(m[n].t) <= 0.05);   // (flat: within ±0.5 mm)
       const nb = { I: [], II: ['aVF'], aVF: ['II'], V3: ['V4'], V4: ['V3', 'V5'], V5: ['V4', 'V6'], V6: ['V5'] }, fc = flat.filter((n) => nb[n].some((x) => flat.includes(x)));
       if (fc.length >= 2) out.push('Non-specific ST-T changes');
@@ -2992,7 +2996,7 @@
   function qtTangent(vb, E) {
     const at = (k, t) => ecg.buf[k][bufIdx(t)];
     const next = S.log.vent.find((v) => v.on > vb.on + 50);
-    const J = E.last + 6, tMax = Math.min(next ? next.on - 30 : Infinity, vb.on + 700, S.t - 2);
+    const J = E.last + 6, tMax = Math.min(next ? next.on - 30 : Infinity, vb.on + 700, S.t - 2, E.repEnd + 80);   // (not past the end of recovery: at a fast rate the next P wave, taller than a small T in II, was taken for the T; Round 74)
     let best = 0;
     for (const k of [1, 10]) {                                  // II, V5
       const b0 = at(k, qrsBaseT(vb));
@@ -3130,6 +3134,8 @@
     { id: 'lae', cat: 'Chambers', label: 'LAE', name: 'Left atrial enlargement', also: 'LAE P mitrale atrium notched P', apply: atrialSize },
     { id: 'lvh', cat: 'Chambers', label: 'LVH', name: 'Left ventricular hypertrophy', also: 'LVH ventricle voltage strain', rebuild: true },
     { id: 'rvh', cat: 'Chambers', label: 'RVH', name: 'Right ventricular hypertrophy', also: 'RVH ventricle right axis deviation', rebuild: true },
+    // acute right heart strain (Round 74): S1Q3T3, the engine's rvs heart; not with RVH (one right ventricle: setCondition)
+    { id: 'rvs', cat: 'Chambers', label: 'Right heart strain', name: 'Acute right heart strain (S1Q3T3)', also: 'S1Q3T3 PE pulmonary embolism embolus RV strain right ventricular strain acute cor pulmonale McGinn-White', rebuild: true },
     // WPW: a left lateral pathway (the engine's setAccessoryPathway has other sites)
     { id: 'ap', cat: 'Conduction abnormalities', label: 'WPW', name: 'Accessory pathway (WPW)', also: 'Wolff-Parkinson-White pre-excitation bypass tract delta wave short PR left lateral',
       apply: (v) => S.setAccessoryPathway(v ? 'left-lateral' : null) },
@@ -3168,6 +3174,7 @@
     if (ui.struct[id] === v || ui.rebuilding) return;
     const prev = heartKey();
     ui.struct[id] = v;
+    if (v && (id === 'rvs' || id === 'rvh')) ui.struct[id === 'rvs' ? 'rvh' : 'rvs'] = false;   // (the right ventricle is either strained or hypertrophied)
     if (c.rebuild) {
       ui.rebuilding = true; renderConditions();
       try { await rebuildHeart(prev); } finally { ui.rebuilding = false; }
@@ -3318,6 +3325,7 @@
     if (r >= 30 && r <= 180) { ui.rate = Math.round(r); $('rate').value = ui.rate; $('rateVal').textContent = `${ui.rate} bpm`; }
     for (const k of (q.get('s') || '').split(',')) if (STRUCT_KEYS.includes(k)) ui.struct[k] = true;
     for (const c of CONDITIONS) { const v = q.get(c.id); if (c.options && c.options.some((o) => o[0] === v)) ui.struct[c.id] = v; }
+    if (ui.struct.rvh) ui.struct.rvs = false;
     if (q.get('ap')) ui.struct.ap = true;
     if (LH.BLOCK_PRESETS && Object.prototype.hasOwnProperty.call(LH.BLOCK_PRESETS, q.get('lp'))) ui.preset = q.get('lp');                                // links made when WPW had a site option (ap=left-lateral)
     const a = q.get('a'), v = +q.get('v'), h = +q.get('h');
@@ -3325,7 +3333,7 @@
       arr: ARR_TYPES.includes(a) ? a : null, vx: q.get('vx') === 'scar' || Object.prototype.hasOwnProperty.call(LH.VT_EXITS, q.get('vx')) ? q.get('vx') : null, vRate: v >= 30 && v <= 180 ? Math.round(v) : null, fVar: (q.get('fv') || '').split('-').map(Number).filter((x) => x >= 2 && x <= 6), sar: (q.get('sar') || '').split('-').map(Number),
       blocks: (q.get('b') || '').split(',').map((x) => x.split('.')).filter(([site, type]) => BLOCK_MENU[site] && (BLOCK_MENU[site].some((m) => m[0] === type) || ((site === 'AVN' || site === 'HIS') && /^s\d{1,3}$/.test(type)))),
       esc: ['je', 've'].map((k) => (q.has(k) && isFinite(+q.get(k)) ? Math.max(0, Math.min(140, Math.round(+q.get(k)))) : null)),
-      occ: ints('o'), nar: ints('n'), nsev: +q.get('ns') || 1, legacyCor: q.get('c') !== CORONARY_VERSION, sub: ints('se'), h: isFinite(h) && h > 0 ? ISCH_STOPS[stopOf(h)][0] : 1,
+      occ: ints('o'), nar: ints('n'), nsev: +q.get('ns') || 1, legacyCor: q.get('c') !== CORONARY_VERSION, sub: ints('se'), pm: (/^([A-Za-z]+)\.(\d{2,3})$/.exec(q.get('pm') || '') || []).slice(1), h: isFinite(h) && h > 0 ? ISCH_STOPS[stopOf(h)][0] : 1,
     };
   }
   function applyScenario(sc) {
@@ -3346,6 +3354,9 @@
       if (SUBENDO_ON) for (const c of sub) S.addSubendocardial(c, 55);
       setIschTime(sc.h); recolorIschemia(); renderIschList();
     }
+    // (a pacemaker ECG from Training: pm=<strip>.<lower rate>, the settings and lead fault of Device.STRIPS)
+    const strips = window.ECGDevice.STRIPS, pm = sc.pm[0];
+    if (pm && Object.prototype.hasOwnProperty.call(strips, pm)) setDevice({ type: strips[pm].type, set: { ...strips[pm].set, lowerRate: Math.max(40, Math.min(100, +sc.pm[1])) } });
     if (sc.sar[0] > 0) S.setSinusArrhythmia({ amp: sc.sar[0], period: sc.sar[1] || 5000 });   // (sinus arrhythmia: share links from Training)
     if (sc.arr) {
       if (sc.vRate) ui.vRate = sc.vRate;

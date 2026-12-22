@@ -17,6 +17,8 @@
 (function (root) {
   // the author's nominal values (2026-12-14; docs/PACEMAKER_PLAN.md). arp (AAI) and the mode switch rate: proposed, not yet
   // confirmed by the author
+  // (t inside this period's burst: one of len ms in every P ms, at a pseudo-random place)
+  const burstAt = (t, P, len, salt) => { const k = Math.floor(t / P), s0 = k * P + (0.5 + 0.5 * hn(k * 7.13 + salt)) * (P - len); return t >= s0 && t < s0 + len; };
   const hn = (x) => { const v = Math.sin(x * 12.9898 + 78.233) * 43758.5453; return 2 * (v - Math.floor(v)) - 1; };   // (a hash noise, -1..1)
   const NOMINAL = {
     mode: 'DDD',
@@ -208,7 +210,7 @@
     noise(ch, t) {
       const L = this.leads[ch === 'A' ? 'atrium' : 'ventricle']; if (!L.ringFx && !L.myo) return 0;
       const uni = (ch === 'A' ? this.set.aPolarity : this.set.vPolarity) === 'unipolar';
-      const burst = (P, len, salt) => { const k = Math.floor(t / P), s0 = k * P + (0.5 + 0.5 * hn(k * 7.13 + salt)) * (P - len); return t >= s0 && t < s0 + len; };
+      const burst = (P, len, salt) => burstAt(t, P, len, salt);
       // (the patient's provocations, Sim.setDeviceProvoke: pressing the palms together brings the myopotentials in bursts
       // every 1.5 s; a deep breath and cough flexes the broken conductor every 0.7 s)
       const pv = this.S.deviceProvoke && t < this.S.deviceProvoke.until ? this.S.deviceProvoke.kind : null;
@@ -275,6 +277,9 @@
     captures(ch, out) {
       const L = this.leadOf(ch), o = out || this.outputOf(ch), pol = this.pacePolarity(ch);
       if (L.ringFx && pol !== 'unipolar' && hn(this.S.t * 0.917) > 0.1) return false;   // (a broken ring conductor: about half the bipolar pulses lost)
+      // (intermittent loss of capture, Training's strips: lead.capFx = { every, len }: a stretch of len ms in every `every` ms in
+      // which no pulse captures, as with a tip that moves off the muscle)
+      if (L.capFx && burstAt(this.S.t, L.capFx.every, L.capFx.len, 5.3)) return false;
       const ts = this.tissue(ch); if (ts.cell === null) return false;
       const ok = o.volts >= L.threshold * ts.k * (1 + L.chronaxie / o.pw) / (1 + L.chronaxie / 0.4);
       // (a threshold test, set.capGrace (the author, 2026-12-18: "the threshold isn't always lost on the first step for a new
@@ -639,5 +644,19 @@
     }
   }
   Device.NOMINAL = NOMINAL; Device.ICD_NOMINAL = ICD_NOMINAL; Device.ICD = ICD; Device.DISC = DISC; Device.LEADS = LEADS; Device.MODES = MODES; Device.LV_VECTORS = LV_VECTORS;
+  // Training's pacemaker ECGs (src/training_gen.js) and the simulator links made from them (pm=<name>.<rate>): the device's type
+  // (app.js DEV_TYPES) and settings. Unipolar pulses: tall spikes, easy to see on a phone. The faults are the lead's:
+  // capture lost for a stretch at a time; an R wave a tenth of its size, under the sensitivity; a broken ring conductor, whose
+  // bursts of noise are sensed as beats and hold the pacing back (the pulses are unipolar, so they still capture)
+  const UNI = { aPacePolarity: 'unipolar', vPacePolarity: 'unipolar' };
+  Device.STRIPS = {
+    atrial: { type: 'dual', set: { ...UNI, mode: 'AAI' } },
+    ventricular: { type: 'single', set: { ...UNI, mode: 'VVI' } },
+    dual: { type: 'dual', set: { ...UNI, mode: 'DDD' } },
+    noCapture: { type: 'single', set: { ...UNI, mode: 'VVI', leadProps: { ventricle: { capFx: { every: 5200, len: 2700 } } } } },
+    noCaptureDual: { type: 'dual', set: { ...UNI, mode: 'DDD', leadProps: { ventricle: { capFx: { every: 5200, len: 2700 } } } } },
+    undersensing: { type: 'single', set: { ...UNI, mode: 'VVI', leadProps: { ventricle: { gain: 0.1 } } } },
+    oversensing: { type: 'single', set: { ...UNI, mode: 'VVI', leadProps: { ventricle: { ringFx: { every: 4800, len: 2200 } } } } },
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = Device; else root.ECGDevice = Device;
 })(typeof self !== 'undefined' ? self : this);

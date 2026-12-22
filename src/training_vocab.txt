@@ -26,6 +26,9 @@ tdp | Torsades de pointes | TdP, torsades, torsade, torsade de pointes, polymorp
 chb | Complete AV block | third degree AV block, 3rd degree AV block, complete heart block, CHB, 3AVB, 3 AVB, AVB3, 3rd degree heart block, third degree heart block, 3HB, 3 HB, TCHB, AV dissociation block, AV dissociation, AVD, dissociation
 mobitz1 | Mobitz I | Wenckebach, Wenck, second degree AV block type 1, 2nd degree AV block type 1, Mobitz type 1, Mobitz 1, 2AVB type 1, 2 AVB 1, 2AVB1, type 1 second degree, 2nd degree type I
 mobitz2 | Mobitz II | second degree AV block type 2, 2nd degree AV block type 2, Mobitz type 2, Mobitz 2, 2AVB type 2, 2 AVB 2, 2AVB2, type 2 second degree, 2nd degree type II, 2:1 AV block, 2:1 block, 2 to 1 block, two to one AV block, 21 block, 21 AVB, 2:1
+vpaced | Ventricular paced rhythm | V paced, V-paced, ventricular pacing, VVI pacing, VVI, paced rhythm, pacemaker rhythm, pacemaker, pacing, RV pacing, atrial sensed ventricular paced, A sensed V paced, AS-VP, P synchronous pacing, electronic ventricular pacemaker
+avpaced | Dual chamber paced rhythm | AV paced, AV sequential pacing, AV sequential paced rhythm, dual chamber pacing, DDD pacing, DDD, AP-VP, atrioventricular pacing, dual paced, paced rhythm dual chamber, pacemaker dual chamber
+apaced | Atrial paced rhythm | A paced, A-paced, atrial pacing, AAI pacing, AAI, AP-VS, paced rhythm atrial, pacemaker atrial, electronic atrial pacemaker
 vf | Ventricular fibrillation | VF, v fib, vfib, fibrillation ventricular
 ectopicAtrial | Ectopic atrial rhythm | EAR, ectopic atrial, low atrial rhythm, atrial rhythm, coronary sinus rhythm
 atrialTach | Atrial tachycardia | AT, focal atrial tachycardia, ectopic atrial tachycardia, FAT, EAT
@@ -61,6 +64,7 @@ longqt | Long QT | prolonged QT, QT prolongation, long QTc, LQT, LQTS, QTc prolo
 lafb | Left anterior fascicular block | LAFB, left anterior hemiblock, LAHB, anterior hemiblock, anterior fascicular block
 poorR | Poor R wave progression | PRWP, poor R progression, poor R
 rvh | Right ventricular hypertrophy | RVH, right ventricular enlargement, RV hypertrophy
+rvstrain | Acute right heart strain (S1Q3T3) | S1Q3T3, S1 Q3 T3, SI QIII TIII, McGinn-White sign, PE, acute PE, pulmonary embolism, pulmonary embolus, pulmonary emboli, pulmonary embolism pattern, acute pulmonary embolism, massive PE, submassive PE, pulmonary thromboembolism, PTE, VTE, RV strain, RV strain pattern, RVS, right ventricular strain, right ventricular strain pattern, right heart strain, right sided strain, acute RV strain, RV overload, RV pressure overload, acute cor pulmonale, cor pulmonale
 lae | Left atrial enlargement | LAE, P mitrale, left atrial abnormality, LAA, left atrium enlarged
 rae | Right atrial enlargement | RAE, P pulmonale, right atrial abnormality, RAA, right atrium enlarged
 wpw | WPW pattern | WPW, Wolff Parkinson White, preexcitation, pre-excitation, delta wave, short PR delta
@@ -82,6 +86,9 @@ hyperCa | Hypercalcemia | hypercalcaemia, high calcium, high Ca, short QT, short
 hypothermia | Hypothermia | Osborn waves, J waves, Osborn, J wave, camel hump, cold
 wellens | Wellens syndrome | Wellens, Wellens pattern, Wellens sign, Wellens type A, Wellens type B, biphasic T waves V2 V3, critical LAD stenosis
 dominantRV1 | Dominant R in V1 | tall R in V1, prominent R V1, tall R V1, R V1
+noCapture | Failure to capture | loss of capture, LOC, non capture, noncapture, no capture, pacemaker failure to capture, pacing without capture, intermittent capture, pacemaker malfunction capture, lead dislodgement, lead displacement
+undersensing | Undersensing | failure to sense, loss of sensing, sensing failure, pacemaker undersensing, under sensing, inappropriate pacing, asynchronous pacing
+oversensing | Oversensing | failure to pace, failure to output, output failure, failure to fire, pacemaker oversensing, over sensing, inappropriate inhibition, pacemaker inhibition, pacing pause
 couplet | Ventricular couplet | couplets, paired PVCs, pair
 acouplet | Atrial couplet | paired PACs, PAC couplet, atrial pair, couplet of PACs
 vbigeminy | Ventricular bigeminy | bigeminy, PVC bigeminy, ventricular bigeminal rhythm, bigeminal PVCs, bigeminal, VE bigeminy
