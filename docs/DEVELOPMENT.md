@@ -6498,3 +6498,23 @@ acute marginal (RV branch) occlusion did not: V1 0.8, V3 1.6, V4 1.8, III 1.6 mm
   at five points along it occludes the same 1320 cells (desktop, phone); LAD and RCA taps as before; RVH, RV strain and LVH hearts.
   In the opening view (from above) it is still out of sight; with RVH a few mm near its start dip under the thicker wall.
 - **Not done**: a V4R lead; the acute marginal in Training.
+
+## Round 77: biventricular pacing narrows the QRS (2026-12-22)
+
+The author: "Try the biventricular pacing QRS next." On the CRT patient's heart (heart failure, LBBB, first-degree AV block) biventricular
+pacing narrowed the QRS by only 5–15 ms. Measured: the reported QRS matches the width visible on the 12 leads.
+
+- **Cause** (the route to the last cell, traced): the LBBB wave reached the LV too early, 26 ms after the QRS onset, so the patient's own QRS
+  was short. Biventricular pacing does not cross the septum, so a slow crossing widens LBBB alone.
+- **Change**, heart failure only: `hfSeptalDelay` 15 ms where the wave passes from the right side (the RV and the right half of the septum) to
+  the rest of the LV, right to left, above the apex (`hfSeptalApexZ` 0.3).
+- **Tried**: a delay inside the septum only: no effect (the wave went round its edges). The apex included: RV pacing 193 → 208 ms and the
+  inferior leads of a biventricular beat turned from negative to mixed; with the apex left out RV pacing stays 193 and they stay negative.
+- **Result** (ventricular activation, `src/lv_qrs.json`): own LBBB 159 → 174 ms (178 as shown), RV pacing 189, LV only 170–184. Narrowing by
+  simultaneous biventricular pacing, poles D1/M2/M3/P4: lateral 5/12/14/15 → 15/19/26/28; posterolateral 9/14/22/15 → 23/28/36/30; basal
+  lateral 14–20 → 26–36; anterior −3–8 → 9–18; apical lateral −10–10 → 5–18.
+- **Checked**: ECGs without heart failure are identical sample for sample (normal, LBBB); with it, normal, RBBB and LAFB keep their QRS widths.
+  devicecheck 16/16; the eight CRT clinic cases can all reach 100. icdcheck and disccheck do not use heart failure.
+- **App** (Chromium, PR 264 ms, lateral vein, tip): own 163 → 178 ms, CRT-P 158 → 163. The QTc of the own LBBB grows with it, 458 → 510 ms.
+- **Not changed**: with a normal PR the own beat fuses with the pacing and the heading still reads left bundle branch block (as before); lead I
+  stays small in LBBB; the stored CRT episodes keep the earlier LBBB.

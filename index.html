@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-22 (7aec6f7)">
+<meta name="version" content="2026-12-22 (d0fb208)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1071,7 +1071,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (7aec6f7).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (d0fb208).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1116,7 +1116,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (7aec6f7).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (d0fb208).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -2445,6 +2445,10 @@ THE SOFTWARE.
     pmjAntero: 2,          // Purkinje -> muscle junction delay (ms)
     pmjRetro: 20,          // muscle -> Purkinje (retrograde) junction delay (ms)
     pmjRetroRV: 35,        // retrograde PMJ delay in the RV (thin wall, sparse junctions)
+// heart failure: the wave of LBBB waits this long (ms) where it passes from the right side (the RV and the right half of
+    // the septum, rotational UVC hfSeptalPhi) to the rest of the LV, above the apex (apicobasal UVC hfSeptalApexZ): the slow
+    // septal crossing of CRT candidates (LV inner wall first reached at 32 ms, 26 without). One way, right to left.
+    hfSeptalDelay: 15, hfSeptalPhi: [-1.2, 1.7], hfSeptalApexZ: 0.3,
     hfPmjRetroExtra: 40,   // heart failure (Sim.setHeartFailure): this much longer muscle -> LV Purkinje entry (20 + 40 = 60 ms)
 
     // Action potential durations (ms) at long diastolic interval
@@ -4607,9 +4611,15 @@ THE SOFTWARE.
     setBrugada(on) { this.brugada = !!on; this._applyMyocardialDisease(); }
     // Heart failure (claude/pacemaker round 43): the CRT substrate. A failing, dilated LV takes up a wave from its own
     // muscle into its Purkinje network poorly, so in LBBB (or paced from the RV, or a left-sided ectopic beat) the LV is
-    // activated slowly through the muscle: LBBB about 160 ms instead of 125, the inferolateral wall last, and
-    // biventricular pacing narrows it. Antegrade conduction (normal beats, RBBB, fascicular blocks) is unchanged.
-    setHeartFailure(on) { this.heartFailure = !!on; this._hfRetro = on ? this.P.hfPmjRetroExtra : 0; }
+    // activated slowly through the muscle, and late (the septum is crossed slowly, hfSeptalDelay): LBBB about 175 ms instead
+    // of 125, the inferolateral wall last, and biventricular pacing narrows it by 15–35 ms. Antegrade conduction (normal beats, RBBB, fascicular blocks) is unchanged.
+    setHeartFailure(on) { this.heartFailure = !!on; this._hfRetro = on ? this.P.hfPmjRetroExtra : 0;
+      this._hfSept = null;
+      if (on && this.P.hfSeptalDelay > 0) {   // (1: the RV and the right half of the septum, 2: the rest of the LV)
+        const A = this.M.A, [lo, hi] = this.P.hfSeptalPhi, m = this._hfSept = new Uint8Array(A.n);
+        for (let c = 0; c < A.n; c++) m[c] = A.zuvc[c] < this.P.hfSeptalApexZ ? 0 : A.label[c] === LAB.RV ? 1 : A.label[c] === LAB.LV ? (A.phi[c] > lo && A.phi[c] < hi && A.rho[c] > 0.5 ? 1 : 2) : 0;
+      }
+    }
     // Wellens syndrome (Round 52): a critical proximal LAD lesion that reperfused before the muscle died: no necrosis, no Q
     // waves, ST back to baseline; the anterior wall (the mid-LAD territory) keeps prolonged action potentials, most in the
     // outer wall (the transmural gradient reverses): type 'A' biphasic T, type 'B' deep symmetric T inversion in V2–V4
@@ -5443,7 +5453,7 @@ THE SOFTWARE.
       const M = this.M, st = M.start, nb = M.nbr, w0 = M.w0, nVox = M.nVox;
       const cvE = this.cvElec, blocked = this.blocked, cvMul = this.cvMul, refEnd = this.refEnd, repEnd = this.repEnd, cvK = this.cvK, cvTau = this.cvTau, arrive = this.arrive, tAct = this.tAct;
       const fg = this._flutterGate, iaSlow = this._iaSlow;
-      const hfR = this._hfRetro, segs = M.seg;
+      const hfR = this._hfRetro, segs = M.seg, hfS = c < nVox && this._hfSept && this._hfSept[c] === 1 ? this._hfSept : null, hfSD = this.P.hfSeptalDelay;
       // AF: an impulse reaching the lower AV node (where the pathways join) before the last beat's T wave has ended (less
       // afQtGap) does not go on: the next QRS would land on that T. The random RR drawn below knew nothing of the QT, so
       // with a long QT (hypocalcaemia, hypothermia, hypokalaemia) the short cycles put the QRS on the T (the author: R on T).
@@ -5455,6 +5465,7 @@ THE SOFTWARE.
         if (blocked[j]) { if (this._pOn && this.phantom[j] && ta + w0[e] * cvMul[j] - this._pAct[j] >= P.scarRefractory) this.schedule(j, ta + w0[e] * cvMul[j]); continue; }
         let tau = w0[e] * cvMul[j] * cvE[j];
         if (hfR && j >= nVox && c < nVox && segs[j] === SEG.PURK_LV) tau += hfR;   // (heart failure: slow LV Purkinje entry)
+        if (hfS && j < nVox && hfS[j] === 2) tau += hfSD;   // (heart failure: slow crossing of the septum, right to left)
         if (fg && j < nVox && c < nVox) {          // one-way conduction around the annulus (flutter circuit)
           const a = fg.ang[c], b = fg.ang[j];
           if (a === a && b === b) { let d = b - a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; if (d * fg.dir < -fg.tol) continue; }
@@ -11564,7 +11575,7 @@ THE SOFTWARE.
       apply: (v) => { S.setDualAVN(!!v); if (g3.slowPath) g3.slowPath.visible = !!v; } },
     // atrial fibrosis: the substrate of AF (uneven atrial refractoriness, so AF breaks into wavelets); a
     // structural condition, so it stays after a shock; starting AF adds it
-    // heart failure (claude/pacemaker round 43): the CRT substrate; shows with LBBB (wider, about 160 ms) or RV pacing
+    // heart failure (claude/pacemaker round 43): the CRT substrate; shows with LBBB (wider, about 175 ms) or RV pacing
     { id: 'hf', cat: 'Chambers', label: 'Heart failure', name: 'Heart failure (dilated LV)', also: 'HF cardiomyopathy dilated CRT resynchronisation LBBB dyssynchrony biventricular',
       apply: (v) => S.setHeartFailure(!!v) },
     { id: 'fib', cat: 'Chambers', label: 'Atrial fibrosis', name: 'Atrial fibrosis (AF substrate)', also: 'fibrosis remodelling scar substrate atrial fibrillation AF',
