@@ -6591,3 +6591,12 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   set it to True then and rebuild.
 - Title, description and the structured data mention the Rhythm Devices Module. The page CSS is shared by every library
   page; the `/ecg/` pages were not rewritten here (dates only), so they keep the old app rules until their next rebuild.
+
+## claude/gracious-knuth-iadqwl round 5: the pages' header links as the simulator's buttons; the clinic's count (2026-12-22)
+
+- The author: the links at the top of the app page did not match the rest of the site. The shared header of the generated
+  pages (`shell()` in `tools/learn_pages.py`: the ECG library, the app page, the contact and privacy pages) now draws its
+  links as the simulator's header buttons (bordered, 13 px, 6 px corners), "Get the app" in the accent colour with the
+  same arrow icon as the simulator's button. All `/ecg/` pages rebuilt for it.
+- The app page: "more than 50 patient visits" → "more than 200 patient scenarios" (the author: more than 144
+  combinations): 54 single cases and 182 combinations (the play-through of Round 75), each visit a newly generated patient.

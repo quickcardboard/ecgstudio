@@ -22,7 +22,7 @@ header.top div { max-width: 960px; margin: 0 auto; padding: 10px 16px; display: 
 header.top a.brand { display: flex; align-items: center; gap: 8px; color: var(--fg); text-decoration: none; font: 600 18px/1 "IBM Plex Sans Condensed", "Arial Narrow", sans-serif; }
 header.top a.brand span { color: var(--accent); }
 header.top svg.logo { width: 28px; height: 28px; }
-header.top nav { margin-left: auto; display: flex; gap: 16px; font-size: 15px; }
+header.top nav { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
 .crumbs { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
 .crumbs a { color: var(--muted); }
@@ -98,7 +98,13 @@ iframe { display: block; width: 100%; height: 1100px; border: 1px solid var(--li
   .chip { font-size: 12px; padding: 7px 11px; }
 }
 @media (max-width: 400px) { .apppage .hero h1 { font-size: 26px; } .apppage h2 { font-size: 23px; } }
-header.top nav a { white-space: nowrap; }
+/* the header's links as the simulator's header buttons (src/template.html: button, a.hbtn, .balpha) */
+header.top nav a { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  color: var(--fg); text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px; }
+header.top nav a:hover { border-color: var(--muted); }
+header.top nav a.app { color: var(--accent); border-color: var(--accent); }
+header.top nav a[aria-current] { border-color: var(--muted); }
+header.top nav a.app svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 600px) { h1 { font-size: 26px; } header.top nav a.hide { display: none; } }
 """
 
@@ -129,7 +135,7 @@ def shell(title, desc, canonical, body, logo, image=None, ld=None, author='Thoma
 {lds}</head>
 <body>
 <header class="top"><div><a class="brand" href="/">{logo}ECG <span>Studio</span></a>
-<nav><a href="/ecg/">ECG library</a><a class="hide" href="/">3D simulator</a>{'<a class="hide" href="/contact/">Contact</a>' if contact else ''}<a href="/training/">Get the app</a></nav></div></header>
+<nav><a href="/ecg/">ECG library</a><a class="hide" href="/">3D simulator</a>{'<a class="hide" href="/contact/">Contact</a>' if contact else ''}<a class="app" href="/training/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</a></nav></div></header>
 <main>
 {body}
 <p class="note">{note or f'''ECG Studio is an educational simulator, not a medical device. Its ECGs are computed by a model of the heart,
@@ -353,7 +359,7 @@ def app_page(root, logo, author, contact):
 <h2>Pacemakers and defibrillators, programmed on a beating heart</h2>
 <p>Implant a single or dual chamber pacemaker, CRT-P, ICD or CRT-D, then interrogate it: live EGMs with markers, threshold, sensing and impedance tests, every parameter, ICD zones and therapies.</p>
 <ul class="feat">
-<li>The Device clinic: more than 50 patient visits, each with a problem to find and fix (lead dislodgement, oversensing, an inappropriate shock, low biventricular pacing)</li>
+<li>The Device clinic: more than 200 patient scenarios, single problems and combinations, each visit a new patient: find the problem and fix it (lead dislodgement, oversensing, an inappropriate shock, low biventricular pacing)</li>
 <li>For cardiology technicians, nurses, fellows and device specialists</li>
 <li>One free Brady clinic visit a day</li>
 </ul></div>
