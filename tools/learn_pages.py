@@ -49,6 +49,7 @@ li { margin: 2px 0; }
 iframe { display: block; width: 100%; height: 1100px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .small { font-size: 14px; color: var(--muted); }
 a.cta.play { margin-bottom: 4px; }
+.stores { display: flex; flex-wrap: wrap; gap: 0 10px; }
 .apphero { display: flex; gap: 40px; align-items: center; }
 .apptext { flex: 1 1 380px; }
 .apptext .lede { margin-bottom: 12px; }
@@ -231,7 +232,7 @@ confused with, and a 12-lead ECG computed by the ECG Studio heart model. Open an
             f'- Educational only, not a medical device. Created by {author}.', '',
             '## Pages', '',
             '- [3D heart and 12-lead ECG simulator](https://ecgstudio.app/): the interactive simulator',
-            '- [ECG Studio for Android](https://ecgstudio.app/training/): the free Android app on Google Play: the simulator on a phone, plus an interactive ECG course (Lesson 0 and Units 1–4 free) and Training (ECGs from the heart model, scored and matched to the learner\'s level; one optional in-app upgrade unlocks the full course and unlimited Training)',
+            '- [ECG Studio for iPhone and Android](https://ecgstudio.app/training/): the free app on the App Store and Google Play: the simulator on a phone, plus an interactive ECG course (Lesson 0 and Units 1–4 free) and Training (ECGs from the heart model, scored and matched to the learner\'s level; one optional in-app upgrade unlocks the full course and unlimited Training)',
             '- [ECG library](https://ecgstudio.app/ecg/): criteria, mechanism and differential diagnosis for each pattern, with a simulated 12-lead ECG', '',
             '## ECG library', '']
     for g, gname in data['groups']:
@@ -247,38 +248,40 @@ confused with, and a 12-lead ECG computed by the ECG Studio heart model. Open an
 
 
 PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app'
+APPLE_URL = 'https://apps.apple.com/us/app/ecg-studio/id6840268108'   # (the same two links as src/inapp.js)
 
 
 def app_page(root, logo, author, contact):
-    """ecgstudio.app/training: what the Android app adds to the free web simulator, and the Google Play link
+    """ecgstudio.app/training: what the app adds to the free web simulator, and the App Store and Google Play links
     (screenshots: training/img/, from tools/app_shots.js)."""
     out = root / 'training'
     out.mkdir(exist_ok=True)
-    play = f'<a class="cta play" href="{PLAY_URL}">Get it on Google Play</a>'
+    stores = (f'<div class="stores"><a class="cta play" href="{APPLE_URL}">Download on the App Store</a>'
+              f'<a class="cta play" href="{PLAY_URL}">Get it on Google Play</a></div>')
     shot = lambda f, alt, cap: (f'<figure class="phone"><img src="img/{f}" width="600" height="{img_h(out / "img" / f) * 600 // 1400}" alt="{esc(alt)}" loading="lazy">'
                                 f'<figcaption>{esc(cap)}</figcaption></figure>') if (out / 'img' / f).exists() else ''
     body = f"""<div class="apphero"><div class="apptext">
-<h1>ECG Studio for Android</h1>
-<p class="lede">Free on Google Play: the 3D heart and 12-lead ECG on your phone, plus the <b>ECG course</b> and <b>Training</b>.</p>
+<h1>ECG Studio for iPhone and Android</h1>
+<p class="lede">Free on the App Store and Google Play: the 3D heart and 12-lead ECG on your phone, plus the <b>ECG course</b> and <b>Training</b>.</p>
 <ul class="feat">
 <li>The course: learn the ECG from what the heart is doing, in 14 interactive units</li>
 <li>Training: a new ECG every time, matched to your level</li>
 <li>Scored like a real read: see what you missed, lead by lead</li>
 <li>Practice by skill, a daily ECG, works offline</li>
 </ul>
-{play}
+{stores}
 <p class="small">Free: the simulator, the course's first units (Lesson 0 and Units 1–4), the daily ECG and 2 Train ECGs a day.<br>
-A one-time payment unlocks the full course and unlimited Training.<br>iOS app in development.</p>
+A one-time payment unlocks the full course and unlimited Training.</p>
 </div><div class="shots">{shot('question.jpg', 'ECG Studio Training: a 12-lead ECG with the answer being typed', 'A new ECG every time')}
 {shot('result.jpg', 'ECG Studio Training: the result, with the missed finding highlighted on the leads', 'What you missed, lead by lead')}</div></div>
 """
-    ld = [{'@context': 'https://schema.org', '@type': 'MobileApplication', 'name': 'ECG Studio', 'operatingSystem': 'Android',
-           'applicationCategory': 'EducationalApplication', 'url': SITE + '/training/', 'installUrl': PLAY_URL,
+    ld = [{'@context': 'https://schema.org', '@type': 'MobileApplication', 'name': 'ECG Studio', 'operatingSystem': 'iOS, Android',
+           'applicationCategory': 'EducationalApplication', 'url': SITE + '/training/', 'installUrl': [APPLE_URL, PLAY_URL],
            'description': 'A 3D heart that computes its own 12-lead ECG, with an interactive ECG course and Training: unlimited ECGs matched to your level.',
            'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'author': {'@type': 'Person', 'name': author}}]
     img = SITE + '/training/img/question.jpg' if (out / 'img' / 'question.jpg').exists() else None
-    (out / 'index.html').write_text(shell('ECG Studio for Android: ECG Course and Training App | ECG Studio',
-                                          'Free on Google Play: the 3D heart and 12-lead ECG simulator on your phone, plus an interactive ECG course and Training, unlimited ECGs '
+    (out / 'index.html').write_text(shell('ECG Studio App: ECG Course and Training for iPhone and Android | ECG Studio',
+                                          'Free on the App Store and Google Play: the 3D heart and 12-lead ECG simulator on your phone, plus an interactive ECG course and Training, unlimited ECGs '
                                           'generated by the heart model and matched to your level.',
                                           SITE + '/training/', body, logo, img, ld, author, contact,
                                           f'Educational simulator, not a medical device. © {datetime.date.today().year} {esc(author)}.'))

@@ -35,7 +35,7 @@
   const shop = { app: false, dev: false, ents: {}, prices: {}, store: 'Google Play', account: 'Google account' };
   const preview = () => ls.get(PREVIEW_KEY) === '1';
   const owns = () => !(PREMIUM_LIVE || preview()) || (shop.app ? shop.dev || !!shop.ents.devices : preview() && ls.get(OWNED_KEY) === '1');
-  const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app', PRICE = '$9.99', price = () => shop.prices.devices || PRICE;
+  const appStore = () => window.ECGInApp.store(), PRICE = '$9.99', price = () => shop.prices.devices || PRICE;
   const webStore = () => !shop.app && !preview();   // (the website and its /app copy without the preview: bought in the app)
   const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const freeLeft = () => (owns() ? Infinity : Math.max(0, FREE_BRADY - (store.free && store.free.d === dayKey() ? store.free.n : 0)));
@@ -2037,7 +2037,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
           <li><b>Graded</b>, with a rating per clinic</li>
         </ul>
         <p class="payprice"><b>${esc(price())}</b> one-time purchase</p>
-        <button type="button" class="big paybuy" id="cBuy">${web ? 'Get ECG Studio on Google Play' : `Unlock Rhythm Devices · ${esc(price())}`}</button>
+        <button type="button" class="big paybuy" id="cBuy">${web ? esc(appStore().label) : `Unlock Rhythm Devices · ${esc(price())}`}</button>
         <div class="paylinks">${web ? '' : '<button type="button" class="linkish" id="cRestore">Restore purchase</button>'}<button type="button" class="linkish" id="cLater">Not now</button></div>
         <p class="paynote">Free: one Brady clinic visit a day.</p>
       </div>`);
@@ -2049,7 +2049,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   function unlockedNow(msg) { if (msg) toastC(msg); if (screen === 'pay') { if (payFrom === 'prog') setTimeout(payBack, msg ? 1200 : 0); else home(); } }
   function buyDevices() {
     if (shop.app) { const b = $('cBuy'); if (b) { b.disabled = true; b.textContent = `Opening ${shop.store}…`; } window.ECGInApp.post('buy', { product: 'devices' }); return; }
-    if (webStore()) { if (INAPP) window.ECGInApp.post('open', { url: PLAY_URL }); else window.open(PLAY_URL, '_blank', 'noopener'); return; }
+    if (webStore()) { const u = appStore().url; if (INAPP) window.ECGInApp.post('open', { url: u }); else window.open(u, '_blank', 'noopener'); return; }
     lset(OWNED_KEY, '1'); unlockedNow('Preview: Rhythm Devices unlocked on this browser');
   }
   function restoreDevices() {

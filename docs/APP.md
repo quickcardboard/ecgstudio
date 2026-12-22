@@ -9,7 +9,9 @@ shaped them are in `docs/archive/APP_PLAN.md`, `docs/archive/PREMIUM_PLAN.md`, `
 - **Android:** version 1.1.0 (2026-12-08: the course, Round 70) built for Google Play; earlier 1.0.0–1.0.2. Training is a one-time purchase ($9.99, product id `training`); `"premium": true`
   in `site.json` locks it everywhere except where Google Play says it is owned.
 - **iOS:** Xcode project in `app/ios` (Capacitor iOS, App Store purchases through the same plugin, the real icon and launch
-  screen, App Store signing for Release). Built on the author's Mac; not yet released.
+  screen, App Store signing for Release). Built on the author's Mac;
+  1.1.0 is on the App Store (approved December 2026): https://apps.apple.com/us/app/ecg-studio/id6840268108.
+  The App Store Connect product `devices` is still to be created before a release with the Rhythm Devices Module.
 - **Website:** the simulator is free at ecgstudio.app. `ecgstudio.app/training` is the app's page (what the app adds, the
   Google Play link). Training on the web is at `ecgstudio.app/app/training.html` (unlinked; locked: its unlock button
   opens the store page). `ecgstudio.app/app/` is the app shell as a web page (`noindex`), the app's exact look in a browser.

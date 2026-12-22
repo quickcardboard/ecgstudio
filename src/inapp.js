@@ -11,6 +11,17 @@
     post(type, data) { if (active) parent.postMessage(Object.assign({ ecgApp: type }, data || {}), '*'); },
     listen(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
     go(module, hash, cmd) { api.post('go', { module, hash: hash || '', cmd: cmd || '' }); },   // switch to another module (e.g. the simulator on a scenario)
+    // where the website sends a visitor for the app (the unlock pages of Training, the course and the Device clinic): the
+    // App Store on an iPhone or iPad (iPadOS reports itself as a Mac with a touch screen), Google Play on Android, and the
+    // app's page with both stores (/training) anywhere else
+    store() {
+      const ua = navigator.userAgent || '';
+      if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return { url: api.APP_STORE, label: 'Get ECG Studio on the App Store' };
+      if (/Android/i.test(ua)) return { url: api.PLAY_STORE, label: 'Get ECG Studio on Google Play' };
+      return { url: api.site + 'training/', label: 'Get the ECG Studio app' };
+    },
+    APP_STORE: 'https://apps.apple.com/us/app/ecg-studio/id6840268108',
+    PLAY_STORE: 'https://play.google.com/store/apps/details?id=com.ecgstudio.app',
   };
   if (!active) return;
   document.documentElement.classList.add('inapp');
