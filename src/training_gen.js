@@ -98,6 +98,18 @@
     // no escape at all (the author: sinus arrest with the escapes off): asystole, a flat line; P-wave asystole (ventricular
     // standstill): complete block with P waves and no escape
     asystole: { w: 0.15, noQrs: true, vf: true, tachy: true, rating: 60, block: ['SAN', 'arrest'], escOff: true, read: () => true },
+    // pacemakers (Round 74, the author: normal pacing and its failures; src/device.js steps with the engine, Device.STRIPS holds
+    // the settings and the lead faults). pace: the strip; low: the lower rate; chb: over a complete His block; fail: the finding,
+    // asked when the engine's own pulses show it (paceRead). Answered on their own: no other abnormality is added
+    paceA: { w: 0.4, pace: 'atrial', low: [60, 80], rate: [44, 52], rating: 90, key: 'apaced', alt: ['sinus', 'avpaced'], read: () => true },
+    paceV: { w: 0.6, pace: 'ventricular', chb: true, low: [60, 80], rate: [70, 95], rating: 60, key: 'vpaced', alt: ['chb', 'avpaced'], read: () => true },
+    paceAV: { w: 0.6, pace: 'dual', chb: true, low: [60, 80], rate: [42, 50], rating: 100, key: 'avpaced', alt: ['vpaced', 'apaced'], read: () => true },
+    // (P waves sensed, each followed by a ventricular pulse: named for its ventricular pacing; dual chamber pacing is as right)
+    paceTrack: { w: 0.5, pace: 'dual', chb: true, low: [50, 50], rate: [62, 92], rating: 130, key: 'vpaced', same: ['avpaced'], alt: ['sinus'], read: () => true },
+    paceNoCap: { w: 0.35, pace: 'noCapture', chb: true, low: [60, 80], rate: [70, 95], rating: 230, key: 'vpaced', alt: ['chb'], fail: 'noCapture', read: () => true },
+    paceNoCapD: { w: 0.35, pace: 'noCaptureDual', chb: true, low: [50, 50], rate: [66, 90], rating: 250, key: 'vpaced', same: ['avpaced'], alt: ['chb', 'sinus'], fail: 'noCapture', read: () => true },
+    paceUnder: { w: 0.6, pace: 'undersensing', low: [60, 60], rate: [66, 82], rating: 300, key: 'sinus', same: ['vpaced'], fail: 'undersensing', read: () => true },
+    paceOver: { w: 0.5, pace: 'oversensing', chb: true, low: [65, 80], rate: [70, 95], rating: 330, key: 'vpaced', alt: ['chb'], fail: 'oversensing', read: () => true },
     standstill: { w: 0.25, noQrs: true, vf: true, tachy: true, rating: 120, block: ['HIS', 'complete'], escOff: true, rate: [60, 90], read: () => true, alt: ['asystole', 'chb'] },
   };
   // the focus of the atrial rhythms: the right-atrial cell nearest the AV node at least ECT_MM from it (low in the right
@@ -154,6 +166,14 @@
     accelJunctional: 'No P waves before the QRS; regular narrow QRS at 60–100/min, faster than a junctional escape: accelerated junctional rhythm.',
     aivr: 'No P waves; regular wide QRS at 50–100/min, faster than a ventricular escape and slower than VT: accelerated idioventricular rhythm (AIVR).',
     asystole: 'A flat line: no P waves and no QRS complexes (sinus arrest with no escape rhythm): asystole. Check the leads and the gain, then start CPR.',
+    paceA: 'A spike before every P wave, each conducted to a narrow QRS: atrial paced rhythm.',
+    paceV: 'A spike before every QRS, which is wide (the right ventricle is paced first); P waves march through at their own rate: ventricular paced rhythm.',
+    paceAV: 'Two spikes in every beat, one before the P wave and one before the wide QRS: dual chamber (AV sequential) paced rhythm.',
+    paceTrack: 'The patient\'s own P waves, each followed by a spike and a wide QRS at a constant interval: a dual chamber pacemaker sensing the atrium and pacing the ventricle (atrial-sensed, ventricular paced rhythm).',
+    paceNoCap: 'Spikes at a regular rate, the captured ones followed by a wide QRS: ventricular paced rhythm.',
+    paceNoCapD: 'P waves followed by a spike, the captured ones by a wide QRS: a dual chamber pacemaker sensing the atrium and pacing the ventricle.',
+    paceUnder: 'A P before every narrow QRS: sinus rhythm, with ventricular pacemaker spikes that take no notice of it.',
+    paceOver: 'Spikes with wide QRS complexes, interrupted by pauses: ventricular paced rhythm.',
     standstill: 'P waves march on, but no QRS follows any of them and no escape rhythm takes over: ventricular standstill (P-wave asystole), complete AV block with no escape. Start CPR and pace.',
   };
 
@@ -216,6 +236,8 @@
     // a recent infarct (2 days): Q waves with T inversion over the territory, ST elevation mostly resolved
     recent: { group: 'isch', skill: 'ischemia', rating: 120, isch: 48, excl: ['peri', 'brugada'], id: 'qwaves' },
     // non-specific ST-T changes: flat T waves in leads where T is normally upright, no territory
+    // acute right heart strain, S1Q3T3 (Round 74; the engine's rvs heart): with sinus rhythm (mostly tachycardia: sample) or AF
+    rvs: { group: 'hyp', skill: 'conditions', rating: 110, id: 'rvstrain', dx: 'RV strain', hyp: 'rvs', struct: 'rvs', only: ['sinus', 'sinusTachy', 'af'], optional: ['twi', 'qwaves', 'longqt'], excl: ['isch', 'peri', 'brugada', 'repol', 'electro', 'wpw', 'bbb', 'fasc'], leads: ['I', 'III', 'V1', 'V2', 'V3'], line: 'S wave in I, Q wave and inverted T in III (S1Q3T3), T inversion in V1–V3: acute right heart strain.' },
     nsstt: { group: 'repol', skill: 'conditions', rating: 120, id: 'nsstt', nsstt: true, struct: 'nsstt', excl: ['isch', 'peri', 'brugada', 'bbb', 'hyp', 'wpw'], leads: [], line: '' },
     peri: { group: 'peri', skill: 'conditions', rating: 80, id: 'pericarditis', dx: 'pericarditis', peri: true, struct: 'peri', excl: ['isch', 'brugada'], leads: ['I', 'II', 'aVF', 'V5', 'V6', 'aVR'], line: 'Acute pericarditis: Diffuse concave ST elevation.' },
     // ectopy (sinus rhythm only): two PVCs, two PACs, or one ventricular couplet in the strip, timed from the
@@ -252,7 +274,7 @@
   };
   // (testers' round 1: fewer hypertrophy, Brugada and atrial enlargement; more ST depression, T changes,
   // WPW and ectopy)
-  const ABN_W = { avb1: 1.2, rae: 0.3, lae: 0.3, bae: 0.15, lafb: 0.9, lpfb: 0.5, lbbb: 1.5, rbbb: 1.5, wpw: 0.6, lvh: 0.7, rvh: 0.3, stemi: 2.5, oldmi: 2, recent: 2.5, evolving: 2, multinarrow: 1.2, hyper: 2, narrow: 3.5, nsstt: 2.5, peri: 0.8, brugada: 0.1, pvc: 2, pac: 1.5, couplet: 0.8, sinusPause: 1.2, acouplet: 0.6, saBlock: 0.8, vbig: 0.8, vtrig: 0.6, abig: 0.5, atrig: 0.4, nsvt: 0.7, arun: 0.6, hyperK: 0.35, hyperK2: 0.15, hypoK: 0.3, hypoCa: 0.2, hyperCa: 0.15, hypothermia: 0.4, wellensA: 0.2, wellensB: 0.25 };   // (the electrolytes, Wellens and hypothermia: rare, about as often as atrial enlargement)
+  const ABN_W = { avb1: 1.2, rae: 0.3, lae: 0.3, bae: 0.15, lafb: 0.9, lpfb: 0.5, lbbb: 1.5, rbbb: 1.5, wpw: 0.6, lvh: 0.7, rvh: 0.3, rvs: 0.7, stemi: 2.5, oldmi: 2, recent: 2.5, evolving: 2, multinarrow: 1.2, hyper: 2, narrow: 3.5, nsstt: 2.5, peri: 0.8, brugada: 0.1, pvc: 2, pac: 1.5, couplet: 0.8, sinusPause: 1.2, acouplet: 0.6, saBlock: 0.8, vbig: 0.8, vtrig: 0.6, abig: 0.5, atrig: 0.4, nsvt: 0.7, arun: 0.6, hyperK: 0.35, hyperK2: 0.15, hypoK: 0.3, hypoCa: 0.2, hyperCa: 0.15, hypothermia: 0.4, wellensA: 0.2, wellensB: 0.25 };   // (the electrolytes, Wellens and hypothermia: rare, about as often as atrial enlargement)
   const ITEM_BASE = 1200, PER_ABN = 180;
   // (difficulty above the base is stretched ×1.32: the hardest ECGs, four findings on a hard rhythm, reach ~2700
   // instead of ~2340, leaving headroom above the top title; the generator works on the unstretched scale)
@@ -269,7 +291,7 @@
     const level = +Math.max(0.15, Math.min(1, 0.25 + 0.75 * x + (rand() - 0.5) * 0.3)).toFixed(2);
     // (no tremor on the rhythms read by their missing P waves: on a flat junctional baseline it passes for flutter waves; the
     // author, reading batch 7)
-    const all = RHYTHMS[rhythm] && RHYTHMS[rhythm].noP ? ['wander', 'mains'] : ['tremor', 'wander', 'mains'], kinds = [all[Math.floor(rand() * all.length)]];
+    const all = RHYTHMS[rhythm] && (RHYTHMS[rhythm].noP || RHYTHMS[rhythm].pace) ? ['wander', 'mains'] : ['tremor', 'wander', 'mains'], kinds = [all[Math.floor(rand() * all.length)]];
     if (level > 0.5 && rand() < 0.25 && all.length > 2) kinds.push(all.filter((k) => k !== kinds[0])[Math.floor(rand() * 2)]);
     const el = {}; for (const k of ['tremor', 'wander']) if (kinds.includes(k)) el[k] = pickW(rand, ART_EL);
     return { kinds, el, level };
@@ -282,7 +304,7 @@
   // - WPW: with ischemia, not with atrial enlargement (the P runs into the delta wave) or 1st-degree block
   // - fascicular block and infarct: LAFB not with an inferior infarct, LPFB not with an LAD or circumflex one
   //   (the infarct moves the axis: see siteOk)
-  const QRS = ['lbbb', 'rbbb', 'lafb', 'lpfb', 'lvh', 'rvh', 'brugada', 'wpw'];
+  const QRS = ['lbbb', 'rbbb', 'lafb', 'lpfb', 'lvh', 'rvh', 'rvs', 'brugada', 'wpw'];
   // (2026-11-18: RBBB + LAFB was out: the live model's RBBB alone reads about −51° (its late RV forces point up), so it could
   // not be told from RBBB + LAFB (about −63°). Back with the rbbb block preset (RBBB alone −19°, with LAFB −60°): see preOf)
   const BIFASC = [['rbbb', 'lpfb'], ['rbbb', 'lafb']];   // (LAFB + Brugada passed the checks but looks too much like pericarditis or an acute MI by eye: out, the author 2026-11-23)
@@ -294,6 +316,7 @@
     const a = ABN[k], R = RHYTHMS[rh], all = [...list, k], has = (x) => all.includes(x);
     if (!R.open) return false;
     if (a.needP && !R.pRhythm) return false;
+    if (a.only && !a.only.includes(rh)) return false;
     if (a.group === 'av' && R.block) return false;
     if ((R.notWith || []).includes(k)) return false;
     // (AF with hypokalaemia: the U wave is lost between irregular, often fast beats and in the fibrillatory baseline; the
@@ -348,7 +371,7 @@
     const wr = (k, w) => w * (adjust[k] === undefined ? 1 : adjust[k]);
     let rhythm = pickW(rand, Object.entries(RHYTHMS).map(([k, r]) => [k, wr(k, r.w)]));
     if (focus && focus !== 'rhythm' && !RHYTHMS[rhythm].open) rhythm = pickW(rand, Object.entries(RHYTHMS).filter(([, r]) => r.open).map(([k, r]) => [k, wr(k, r.w)]));
-    const R = RHYTHMS[rhythm];
+    let R = RHYTHMS[rhythm];
     // (a plain normal ECG only now and then (~6%): it was the most repeated interpretation; a rhythm that takes
     // findings otherwise gets at least one)
     const art = sampleArt(rand, target, rhythm);
@@ -362,6 +385,8 @@
       if (!opts.length) break;
       list.push(pickW(rand, opts.map((k) => [k, wr(k, ABN_W[k])])));
     }
+    // (acute right heart strain: four in five of the sinus ones with sinus tachycardia, as in most pulmonary embolisms)
+    if (rhythm === 'sinus' && list.includes('rvs') && rand() < 0.8 && list.every((k, i) => compatible('sinusTachy', list.slice(0, i), k))) { rhythm = 'sinusTachy'; R = RHYTHMS[rhythm]; }
     // (an infarct takes an artery the other abnormalities allow; if they allow none, it is left out)
     const abn = list.map((k) => {
       const a = { k };
@@ -391,6 +416,7 @@
     // shapes (RBBB- or LBBB-like, any axis) instead of one. (VT items carry no other finding, so no scar exit: an old infarct's
     // Q waves cannot be read during VT; rec.vx 'scar' with rec.vxu in [0, 1) picks a border cell if a recipe asks for it)
     if (R.vt && LH.VT_EXITS) { const ks = Object.keys(LH.VT_EXITS); rec.vx = ks[Math.floor(rand() * ks.length)]; }
+    if (R.pace) rec.low = Math.round(R.low[0] + rand() * (R.low[1] - R.low[0]));   // (the pacemaker's lower rate)
     if (rhythm === 'sinusArr') rec.sa = [+(0.15 + 0.07 * rand()).toFixed(2), Math.round(4000 + 2000 * rand())];
     if (abn.some((a) => a.k === 'sinusPause')) rec.pauseEscape = rand() < 0.5;
     if (art) rec.art = art;
@@ -399,6 +425,7 @@
   }
 
   // ---------------------------------------------------------------- simulation
+  const PACE = typeof ECGDevice !== 'undefined' ? ECGDevice : typeof require === 'function' ? require('./device.js') : null;   // (src/device.js)
   function TrainGen(LH, readers, JA) {
     const { read, readRhythm } = readers;
     const models = {};
@@ -493,6 +520,11 @@
       if (atria.ra || atria.la) S.setAtrialEnlargement(atria);
       if (rec.avs) S.setBlock(rec.avs.site, 'severity', { s: rec.avs.s }); else if (R.block) S.setBlock(R.block[0], R.block[1], R.block[2] || {});
       if (R.block2) S.setBlock(R.block2[0], R.block2[1], R.block2[2] || {});
+      if (R.pace) {
+        if (R.chb) S.setBlock('HIS', 'complete');
+        S.setDevice({ ...JSON.parse(JSON.stringify(PACE.STRIPS[R.pace].set)), lowerRate: rec.low });
+        S.run(2000 + (rec.seed % 47) * 110);   // (the faults come at set times: a different stretch of them for each seed)
+      }
       if (R.escOff) S.setEscapeRates({ junctional: 0, ventricular: 0 });
       if (rec.esc) {   // (the escape pacemaker's rate, and for a ventricular escape its site)
         const pm = S.pacemakers.find((p) => p.name === (R.wide || (rec.avs && rec.avs.site === 'HIS' && R.escRateBy) ? 'ventricular' : 'junctional'));
@@ -530,7 +562,7 @@
       else { S = base(M, rec); if (R.start) R.start(S, rec, M, { matFoci }); if (R.vt) { S.run(2000); const c = rec.vx === 'scar' ? S.scarExitCell(rec.vxu) : rec.vx ? S.vtExitCell(rec.vx) : -1; S.startArrhythmia('vt', c >= 0 ? { cell: c, circuit: true, exit: rec.vx } : { cell: vtCell(M.A) }); } }   // (VT recipes without vx: the old site)
       if (!S) return null;
       S.run(R.induce || rec.rhythm === 'flutter' || rec.rhythm === 'flutterVar' ? 1500 : SETTLE);   // (flutter and the induced tachycardias have run 3–5 s in their own start-up)
-      const rec12 = []; let t0 = null; const atr = new Set(), ven = new Set(), stims = [], fired = new Set();
+      const rec12 = []; let t0 = null; const atr = new Set(), ven = new Set(), pulses = new Set(), stims = [], fired = new Set();
       S.onSample((t, v) => { if (t0 === null) t0 = t; rec12.push(Array.from(v)); });
       // timed events in the strip: the rhythm's own (a sinus pause) and ectopic beats
       const events = [...(R.at || []), ...rec.abn.flatMap((a) => ABN[a.k].at || [])].map(([t, fn]) => ({ t, fn }));
@@ -599,11 +631,11 @@
         for (const e of events) if (!e.done && e.t >= t && e.t < t + 100) { e.done = true; if (e.fn(S, rec) === false && e.t < strip - 2500) { e.done = false; e.t = t + 100; } }
         if (repeat) { for (let u = 0; u < 5; u++) { if (t0 !== null) repeat(); S.run(20); } } else
         S.run(100);
-        if (t % 500 === 400) { S.log.atrial.forEach((x) => atr.add(x)); S.log.vent.forEach((x) => ven.add(x)); S.fireLog.forEach((x) => { if (x.name === 'focus') fired.add(x); }); }   // (the logs keep 50 entries)
+        if (t % 500 === 400) { S.log.atrial.forEach((x) => atr.add(x)); S.log.vent.forEach((x) => ven.add(x)); if (S.device) S.device.markers.forEach((x) => { if (x.code === 'AP' || x.code === 'VP') pulses.add(x); }); S.fireLog.forEach((x) => { if (x.name === 'focus') fired.add(x); }); }   // (the logs keep 50 entries)
       }
       const inStrip = (x) => x.on - t0 >= 0 && x.on - t0 < strip;
       const rel = (x) => ({ on: x.on - t0, last: x.last - t0, end: x.repEnd ? x.repEnd - t0 : null, n: x.n });
-      return { S, M, rec12, t0, A: [...atr].filter(inStrip).sort((a, b) => a.on - b.on).map(rel), V: [...ven].filter(inStrip).sort((a, b) => a.on - b.on).map(rel), ectCell, stims: stims.map((x) => ({ ...x, t: x.t - t0 })), foci: [...fired].filter((x) => x.t - t0 >= 0 && x.t - t0 < strip).map((x) => ({ t: x.t - t0, cell: x.cell })) };
+      return { S, M, rec12, t0, A: [...atr].filter(inStrip).sort((a, b) => a.on - b.on).map(rel), V: [...ven].filter(inStrip).sort((a, b) => a.on - b.on).map(rel), ectCell, pulses: [...pulses].filter((x) => x.t - t0 >= 0 && x.t - t0 < strip).sort((a, b) => a.t - b.t).map((x) => ({ t: x.t - t0, ch: x.code === 'AP' ? 'A' : 'V' })), stims: stims.map((x) => ({ ...x, t: x.t - t0 })), foci: [...fired].filter((x) => x.t - t0 >= 0 && x.t - t0 < strip).map((x) => ({ t: x.t - t0, cell: x.cell })) };
     }
     // a 3.6 s sinus beat of the same heart (measurements for the fast tachycardias, whose T runs into the next QRS)
     // the twin's strip: long enough for a median of about four beats at the scenario's rate (3–6 s; irregular rhythms 6 s),
@@ -799,6 +831,9 @@
         case 'wpw': return yes(m.pr !== null && m.pr < 120 && m.qrs >= 110 && m.upstroke >= 50, `PR ${m.pr}, QRS ${m.qrs}, upstroke ${m.upstroke}`);
         case 'lvh': { const sok = L.V1.S + Math.max(L.V5.R, L.V6.R); return yes(sok >= 3.5, `Sokolow ${sok.toFixed(2)}`); }   // (Sokolow-Lyon only, as the reader)
         case 'rvh': return yes((m.axis > 90 || m.axis < -90) && (L.V1.R > L.V1.S || L.V1.R >= 0.7), `axis ${m.axis}°, R V1 ${L.V1.R}`);
+        // S1Q3T3 (McGinn & White 1935): an S of at least 1.5 mm in I, a Q of at least 1.5 mm in III and an inverted T in III; here
+        // also T inversion in two of V1–V3, the commoner sign of right ventricular strain
+        case 'rvs': { const inv = ['V1', 'V2', 'V3'].filter((n) => L[n].T <= -0.1); return yes(L.I.S >= 0.15 && L.III.q.amp <= -0.15 && L.III.T <= -0.1 && inv.length >= 2, `S in I ${(L.I.S * 10).toFixed(1)}, Q in III ${(-L.III.q.amp * 10).toFixed(1)}, T in III ${(L.III.T * 10).toFixed(1)} mm, T inversion in ${inv.join(' ') || 'none of V1–V3'}`, ['I', 'III', ...inv]); }
         case 'nsstt': {
           // flat T (within ±0.5 mm) in two contiguous leads where T is normally upright, and neither the
           // ischemic T-inversion nor the ST-depression rule met (else it is not non-specific)
@@ -879,6 +914,35 @@
       const why = [conc.length ? `concordant ST elevation in ${conc.join(', ')}` : '', dep.length ? `concordant ST depression in ${dep.join(', ')}` : '', exc.length ? `discordant ST elevation ≥ 25% of the S in ${exc.join(', ')}` : ''].filter(Boolean).join('; ');
       return { ok: !!(conc.length || dep.length || exc.length), why: why || 'no Sgarbossa criterion', leads: [...new Set([...conc, ...dep, ...exc])] };
     }
+    // a pacemaker strip read from the engine's own pulses and beats: { ok, why, line (a failure's), caliper }
+    function paceRead(R, rec, sim) {
+      const P = sim.pulses.filter((x) => x.t > 150 && x.t < STRIP - 250), Vp = P.filter((x) => x.ch === 'V'), Ap = P.filter((x) => x.ch === 'A'), iv = 60000 / rec.low;
+      // (a pulse captures when its chamber's activation starts within 60 ms of it)
+      const after = (log, x) => log.some((v) => v.on >= x.t - 5 && v.on <= x.t + 60), lost = Vp.filter((x) => !after(sim.V, x)), got = Vp.filter((x) => after(sim.V, x));
+      const native = sim.V.filter((v) => v.on > 200 && v.on < STRIP - 250 && !sim.pulses.some((x) => x.ch === 'V' && v.on >= x.t - 5 && v.on <= x.t + 60));
+      const since = (x) => { const v = sim.V.filter((q) => q.on < x.t - 5).pop(); return v ? x.t - v.on : Infinity; };
+      const span = (a, b, label) => ({ t0: Math.round(a), t1: Math.round(b), label }), main = R.pace === 'atrial' ? Ap : Vp;
+      const pair = main.length > 3 ? span(main[1].t, main[2].t, `${Math.round(main[2].t - main[1].t)} ms = ${Math.round(60000 / (main[2].t - main[1].t))}/min`) : null;
+      const why = `pacemaker: ${Ap.length} atrial and ${Vp.length} ventricular pulses, ${lost.length} without capture, ${native.length} beats of the heart's own`;
+      const n = (k) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][k] || String(k);
+      if (R.fail === 'noCapture') return { ok: lost.length >= 2 && got.length >= 3, why, caliper: null, line: `Failure to capture: ${n(lost.length).replace(/^./, (c) => c.toUpperCase())} spikes on time with no QRS after them. The pacemaker fires, but the ventricle does not respond: a displaced lead, a risen threshold or too low an output.` };
+      if (R.fail === 'undersensing') {
+        // (a spike sooner after a beat than the lower rate's interval: that beat was not seen)
+        const early = Vp.filter((x) => since(x) < 0.8 * iv), v = early[0] && sim.V.filter((q) => q.on < early[0].t - 5).pop();
+        return { ok: early.length >= 3 && native.length >= 4, why: `${why}, ${early.length} spikes too early after a beat`, caliper: v ? span(v.on, early[0].t, `spike ${Math.round(early[0].t - v.on)} ms after a beat (due at ${Math.round(iv)})`) : null,
+          line: `Undersensing: Spikes keep marching at ${rec.low}/min through the patient's own beats, some of them right after a QRS or on a T wave. The pacemaker does not see the R waves, so it is not held back by them.` };
+      }
+      if (R.fail === 'oversensing') {
+        // (a stretch with no spike and no beat for well over the lower rate's interval)
+        const ev = [...Vp.map((x) => x.t), ...sim.V.map((v) => v.on)].sort((a, b) => a - b); let g = [0, 0];
+        for (let i = 1; i < ev.length; i++) if (ev[i] - ev[i - 1] > g[1] - g[0]) g = [ev[i - 1], ev[i]];
+        const gap = g[1] - g[0];
+        return { ok: gap >= 1.45 * iv && got.length >= 4 && !lost.length, why: `${why}, longest pause ${Math.round(gap)} ms`, caliper: span(g[0], g[1], `${Math.round(gap)} ms, no spike (due at ${Math.round(iv)})`),
+          line: `Oversensing: A pause of ${(gap / 1000).toFixed(1)} s with no spike, though a beat was due after ${(iv / 1000).toFixed(1)} s. The pacemaker takes noise (a broken lead, muscle) for heartbeats and holds back its pulses.` };
+      }
+      const all = R.pace === 'atrial' ? Ap.length >= 6 && Ap.every((x) => after(sim.A, x)) && !Vp.length : Vp.length >= 6 && !lost.length && !native.length && (R.pace !== 'dual' || (R.key === 'avpaced' ? Ap.length >= Vp.length - 2 : !Ap.length));
+      return { ok: all, why, caliper: pair };
+    }
     function twinDiff(med, twin, k) {
       const n = Math.min(med.rec.length - med.hint, twin.rec.length - twin.hint), pre = Math.min(med.hint, twin.hint), per = {};
       for (let j = 0; j < 12; j++) { let mx = 0; for (let i = -pre; i < n; i++) mx = Math.max(mx, Math.abs(med.rec[med.hint + i][j] - twin.rec[twin.hint + i][j])); per[LEADS[j]] = mx; }
@@ -935,6 +999,7 @@
       if (R.block2) blocks.push(`${R.block2[0]}.${R.block2[1]}`);
       if (R.struct) struct.push(R.struct);
       if (R.linkBlock) blocks.push(R.linkBlock);
+      if (R.pace) { if (R.chb) blocks.push('HIS.complete'); q.push(`pm=${R.pace}.${rec.low}`); }   // (the pacemaker, Device.STRIPS)
       for (const a of rec.abn) if (ABN[a.k].linkBlock) blocks.push(ABN[a.k].linkBlock);
       if (R.vLink) q.push(`v=${rec.rate}`);
       if (rec.fv) q.push(`fv=${rec.fv.join('-')}`);
@@ -963,7 +1028,7 @@
     // AV block from the conduction pattern that happened), not from the blind rhythm read. Only a broken simulation is
     // discarded (not induced, too few beats, an escape rate out of range).
     let AS_IS = true;
-    const DX_ID = { LAE: 'lae', RAE: 'rae', 'biatrial enlargement': 'bae', LVH: 'lvh', RVH: 'rvh', LBBB: 'lbbb', RBBB: 'rbbb', IVCD: 'ivcd', LAFB: 'lafb', LPFB: 'lpfb',
+    const DX_ID = { LAE: 'lae', RAE: 'rae', 'biatrial enlargement': 'bae', LVH: 'lvh', RVH: 'rvh', 'RV strain': 'rvstrain', LBBB: 'lbbb', RBBB: 'rbbb', IVCD: 'ivcd', LAFB: 'lafb', LPFB: 'lpfb',
       '1st-degree AVB': 'avb1', 'long QT': 'longqt', 'T inversion': 'twi', 'Brugada type 1': 'brugada', pericarditis: 'pericarditis', 'WPW pattern': 'wpw', 'poor R progression': 'poorR' };
     const dxId = (dx) => DX_ID[dx] || (/^STEMI posterior/.test(dx) ? 'posteriorMI' : /^STEMI/.test(dx) ? 'ste' : /^old MI/.test(dx) ? 'qwaves' : /^ST depression/.test(dx) ? 'std' : null);
     // the rhythm key for an AV conduction pattern the engine produced (graded AV block)
@@ -983,7 +1048,7 @@
       if (sim.S.arrhythmia && ['vf', 'vt', 'tdp'].includes(sim.S.arrhythmia.type) && !['vf', 'vt', 'tdp'].includes(rec.rhythm)) return fail(`${sim.S.arrhythmia.type} started by itself`, 'rhythm');
       // (ventricular beats no longer logged for a long stretch: a re-entry the engine did not register as a ventricular rhythm
       // (reading batch 2, ECG 14: AF, then a regular tachycardia at ~200/min with no beats in the log after 2.2 s))
-      if (!R.vf && !R.vt && !['vt', 'vf', 'tdp'].includes(rec.rhythm) && !R.block && !rec.avs && !rec.abn.some((x) => ABN[x.k].pause || ABN[x.k].sinusNode || ABN[x.k].block)) {
+      if (!R.vf && !R.vt && !['vt', 'vf', 'tdp'].includes(rec.rhythm) && !R.pace && !R.block && !rec.avs && !rec.abn.some((x) => ABN[x.k].pause || ABN[x.k].sinusNode || ABN[x.k].block)) {
         const ons = [0, ...V.map((v) => v.on), STRIP], gaps = ons.slice(1).map((t, i) => t - ons[i]), rr0 = V.slice(1).map((v, i) => v.on - V[i].on).sort((x, y) => x - y), med = rr0[rr0.length >> 1] || 1000;
         const g = Math.max(...gaps);
         if (g > Math.max(2500, 2 * med)) return fail(`no ventricular beats logged for ${Math.round(g)} ms`, 'rhythm');
@@ -996,7 +1061,7 @@
         const h0 = half(0), h1 = half(1);
         if (h0 && h1) {
           if (rec.rhythm === 'af' && Math.min(h0.cv, h1.cv) < 0.06) return fail(`AF regular in half the strip (RR CV ${h0.cv.toFixed(2)} / ${h1.cv.toFixed(2)})`, 'rhythm');
-          const plain = !R.block && !rec.avs && !R.vf && !['af', 'flutterVar', 'mat', 'wap', 'sinusArr', 'tdp', 'vt'].includes(rec.rhythm) && !rec.abn.some((x) => ABN[x.k].ectopy || ABN[x.k].pause || ABN[x.k].sinusNode || ABN[x.k].block);
+          const plain = !R.pace && !R.block && !rec.avs && !R.vf && !['af', 'flutterVar', 'mat', 'wap', 'sinusArr', 'tdp', 'vt'].includes(rec.rhythm) && !rec.abn.some((x) => ABN[x.k].ectopy || ABN[x.k].pause || ABN[x.k].sinusNode || ABN[x.k].block);
           if (plain && Math.abs(h0.mu - h1.mu) / Math.min(h0.mu, h1.mu) > 0.3) return fail(`rate changed partway (RR ${Math.round(h0.mu)} → ${Math.round(h1.mu)} ms)`, 'rhythm');
         }
       }
@@ -1064,8 +1129,8 @@
         else rhythmAlt = [rhythm === 'wap' ? 'mat' : 'wap'];
       }
       // morphology on the median beat
-      const med = R.tachy ? null : medianBeat(sim);
-      if (!R.tachy && !med) return fail('too few beats for a median beat', 'rhythm');
+      const med = R.tachy || R.pace ? null : medianBeat(sim);
+      if (!R.tachy && !R.pace && !med) return fail('too few beats for a median beat', 'rhythm');
       const r = med ? read(med.rec, med.hint, med.rr, { minOff: med.qrsEnd, maxOff: med.qrsEnd + 20, baseGap: med.baseGap }) : null, b = r ? r.interpret() : { dx: [], f: {} };
       // (left-atrial focus: the P must be visibly inverted in I and aVL (≥ 0.5 mm) and upright in V1)
       if (rec.focus === 'la' && r) {
@@ -1144,8 +1209,18 @@
         if (r.m.axis !== null && r.m.axis > 90 && r.m.axis <= 180) optional.add('rad');
         if (r.m.axis !== null && r.m.axis < -30 && r.m.axis >= -90) optional.add('lad');   // (extreme axis, −90° to ±180°: Round 66)
         if (ks.includes('lvh')) optional.add('lvhStrain');
+        if (ks.includes('rvh')) optional.add('rvstrain');   // (RVH here has the strain pattern; cor pulmonale is a cause of it)
         if (ks.includes('lvh') || ks.includes('rvh')) optional.add('twi');   // (the strain pattern: lateral or right-precordial T inversion)
         if (ks.includes('rbbb') && ks.includes('lafb')) optional.add('bifascicular');
+      }
+      // (a pacemaker: its pulses, beat by beat, must show what the strip is named for; the paced QRS and its ST-T are not findings)
+      if (R.pace) {
+        const pr = paceRead(R, rec, sim);
+        checks.push(pr.why);
+        if (!pr.ok) return fail(pr.why, 'criteria');
+        ['lbbb', 'rbbb', 'ivcd', 'lad', 'rad', 'ead', 'lafb', 'poorR', 'qwaves', 'ste', 'std', 'twi', 'nsstt', 'longqt', 'escape', ...(R.fail === 'undersensing' ? ['pvc'] : [])].forEach((x) => neutral.add(x));
+        if (R.same) rhythmSame = R.same;
+        if (R.fail) { findings.push({ id: R.fail, skill: 'rhythm' }); mark(R.fail, ['II', 'V1']); lines[R.fail] = pr.line; }
       }
       const crits = new Map();
       // (key lines outside ischaemia: the finding, its criterion, then this ECG's measurement in brackets (the author,
@@ -1162,6 +1237,7 @@
           case 'wpw': return has(pr) && has(m.qrs) ? `WPW pattern: PR < 120 ms (${pr} ms), delta wave, QRS ≥ 110 ms (${m.qrs} ms).` : null;
           case 'lvh': return L ? `Left ventricular hypertrophy: S V1 + R V5/V6 ≥ 35 mm (${mmOf(L.V1.S + Math.max(L.V5.R, L.V6.R))} mm).` : null;
           case 'rvh': return has(ax) ? `Right ventricular hypertrophy: Axis > 90° (${ax}°) with a dominant R in V1.` : null;
+          case 'rvs': return L ? `Acute right heart strain (S1Q3T3): S in I (${mmOf(L.I.S)} mm), Q in III (${mmOf(-L.III.q.amp)} mm) and inverted T in III (${mmOf(-L.III.T)} mm), with T inversion in ${andList(['V1', 'V2', 'V3'].filter((n) => L[n].T <= -0.1))}. Think of pulmonary embolism; the pattern suggests it but does not prove it.` : null;
           case 'rae': return m.pAmp ? `Right atrial enlargement: P ≥ 2.5 mm in II (${mmOf(m.pAmp.II)} mm).` : null;
           case 'lae': return has(m.pdur) ? `Left atrial enlargement: Notched P ≥ 120 ms (${m.pdur} ms).` : null;
           case 'bae': return m.pAmp && has(m.pdur) ? `Biatrial enlargement: P ≥ 2.5 mm and ≥ 120 ms in II (${mmOf(m.pAmp.II)} mm, ${m.pdur} ms).` : null;
@@ -1416,7 +1492,7 @@
       // is accepted as also true, with a line saying where (Round 61: testers named them and lost points). Not in LBBB,
       // where Q waves and ST-T cannot be read for themselves, nor in ventricular rhythms.
       if (r && !R.vt && !wideEsc && !R.poly && !rec.abn.some((a) => a.k === 'lbbb')) {
-        const have = new Set(findings.map((f) => f.id)), ks = rec.abn.map((a) => a.k), rightAxis = ks.includes('rvh') || ks.includes('lpfb') || (b.f && b.f.axis === 'RAD');
+        const have = new Set(findings.map((f) => f.id)), ks = rec.abn.map((a) => a.k), rightAxis = ks.includes('rvh') || ks.includes('rvs') || ks.includes('lpfb') || (b.f && b.f.axis === 'RAD');
         const said = { std: (ls) => `ST depression in ${ls.join(', ')}${ks.includes('lvh') ? ', the strain pattern of LVH' : ''}: also true on this ECG.`,
           qwaves: (ls) => (rightAxis && ls.every((n) => ['II', 'III', 'aVF'].includes(n)) ? `Q waves in ${ls.join(', ')}: a qR pattern from the right axis, not an infarct; also true on this ECG.` : `Q waves in ${ls.join(', ')}: also true on this ECG.`),
           twi: (ls) => `T wave inversion in ${ls.join(', ')}: also true on this ECG.` };
@@ -1428,13 +1504,14 @@
       }
       
       // measurements: rate from the engine; intervals and axis from the median beat
-      const sm = R.vf ? null : R.tachy ? sinusRead(M).m : r.m;
-      const m = R.vf ? { rate: null, pr: null, qrs: null, qtc: null, axis: null } : { rate, pr: R.pRhythm ? shownPR : null, qrs: R.vt || R.poly ? null : sm.qrs, qtc: R.noP ? null : R.tachy || R.block || R.at || rec.abn.some((x) => ABN[x.k].pause || ABN[x.k].ectopy || ABN[x.k].sinusNode) || ['af', 'flutter', 'mat'].includes(rec.rhythm) || !r || r.m.qtc < 320 || r.m.qtc > 620 ? null : r.m.qtc, axis: R.vt || wideEsc || R.poly ? null : sm.axis };
+      const sm = R.vf || R.pace ? null : R.tachy ? sinusRead(M).m : r.m;
+      const m = R.pace ? { rate, pr: null, qrs: null, qtc: null, axis: null } : R.vf ? { rate: null, pr: null, qrs: null, qtc: null, axis: null } : { rate, pr: R.pRhythm ? shownPR : null, qrs: R.vt || R.poly ? null : sm.qrs, qtc: R.noP ? null : R.tachy || R.block || R.at || rec.abn.some((x) => ABN[x.k].pause || ABN[x.k].ectopy || ABN[x.k].sinusNode) || ['af', 'flutter', 'mat'].includes(rec.rhythm) || !r || r.m.qtc < 320 || r.m.qtc > 620 ? null : r.m.qtc, axis: R.vt || wideEsc || R.poly ? null : sm.axis };
       // caliper on the interval that decides it (engine timing)
       const within = (lo, hi) => V.filter((v) => v.on > lo && v.on < hi);
       let caliper = null;
       const calK = rec.abn.map((a) => ABN[a.k].caliper).find(Boolean);
-      if (R.tachy) { const [a, c] = within(1500, 4600); if (a && c) caliper = { lead: 'rhythm', t0: Math.round(a.on), t1: Math.round(c.on), label: `RR ${Math.round(c.on - a.on)} ms = ${Math.round(60000 / (c.on - a.on))}/min` }; }
+      if (R.pace) { const c = paceRead(R, rec, sim).caliper; if (c) caliper = { lead: 'rhythm', ...c }; }
+      else if (R.tachy) { const [a, c] = within(1500, 4600); if (a && c) caliper = { lead: 'rhythm', t0: Math.round(a.on), t1: Math.round(c.on), label: `RR ${Math.round(c.on - a.on)} ms = ${Math.round(60000 / (c.on - a.on))}/min` }; }
       else if (calK === 'qrs') { const [a] = within(5200, 7200); if (a) caliper = { lead: 'V1', t0: Math.round(a.on), t1: Math.round(a.on + r.m.qrs), label: `QRS ${r.m.qrs} ms` }; }
       else if ((calK === 'pr' || rec.abn.some((a) => a.k === 'avb1')) && shownPR) { const [a] = within(1200, 4600); if (a) caliper = { lead: 'rhythm', t0: Math.round(a.on - shownPR), t1: Math.round(a.on), label: `PR ${shownPR} ms` }; }
       const nS = STRIP / (1000 / HZ), art = rec.art ? artifactLeads(rec.art, rec.seed, nS) : null;
