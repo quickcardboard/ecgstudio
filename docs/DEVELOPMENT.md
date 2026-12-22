@@ -6473,3 +6473,28 @@ pacemaker strips, 91 ICD windows) read against each other; the engine and the de
   against its strip, 0 problems; the play-through of 290 visits: every one can reach 100 except
   three pairs with a DDI pacemaker, which need three changes (the player tries two); devicecheck 16/16, icdcheck 10/10, disccheck
   11/11; the episode lists on a desktop and a phone, 0 page errors.
+
+## Round 76: the isolated right ventricular infarct (2026-12-22)
+
+The author: "Try the right ventricular infarct first." The proximal RCA already read right (1 h: V1 2.2, V2 1.5 mm, III > II). An
+acute marginal (RV branch) occlusion did not: V1 0.8, V3 1.6, V4 1.8, III 1.6 mm, read as an inferior STEMI.
+
+- **Cause**: by region, the RV strip beside the septum (which the LAD's RV branches supply in life) gave the V3–V4 and inferior
+  elevation; the right-hand half alone gives V1 ≥ V2 > V3 > V4.
+- **Tried, not used**: handing the strip to the LAD (`ladRvMm` 15–30): mid-LAD V4 6.4 → 12–15 mm. V1–V2 from the solved torso: V1
+  smaller (0.8 → 0.5), V4 still the highest. A stronger RV injury alone: V4 grows with V1.
+- **Used** (`occlusionAM`, this branch only; every other artery is untouched): RV within 40 mm of the LAD spared, the injury current ×1.8.
+  At 1 h V1 1.9, V2 2.2, V3 1.6, V4 −0.3, III 1.1, I −0.9 mm; 24 h V1 1.1, V2 1.3; back to normal at 30 days, no Q waves.
+- **Limit**: from ×2.3 the sinus beats stop at 130/min (×2.8 at rest). At ×1.8 every beat conducts at 72–175/min (normal heart), to 150 with
+  RVH; in the acutely strained RV ×1.8 stopped them at 130, so it stays at ×1 there.
+- **Reading**: V1–V2 elevation alone is called anteroseptal, the real-life trap. With ST up in III and down in I, "Possible right
+  ventricular involvement" is added; III goes the other way in the septal perforator, left main and proximal to mid LAD occlusions
+  (measured), and V4 is up from the mid LAD down. One sentence added to its Learn entry.
+- **Checked**: reader 55/57 (acute marginal passes on V1–V2), scorecard 61/66, fullcheck iErr 1 / axErr 5.67, all as before.
+- **Help**: the limitation about the acute marginal was no longer true; it now says there is no V4R lead.
+- **The vessel redrawn** (the author: "redraw the acute marginal longer"): the engine's branch is a 2.5 cm stub beside the RCA, taken for
+  part of it in Anterior. It is now drawn along the RV's acute margin towards the apex (`acuteMarginalCourse`, app.js), with its marker, label
+  and tap points (`g3.corTap`). Drawing only: nodes, share links and territory are the engine's. Checked: a double-click or double-tap
+  at five points along it occludes the same 1320 cells (desktop, phone); LAD and RCA taps as before; RVH, RV strain and LVH hearts.
+  In the opening view (from above) it is still out of sight; with RVH a few mm near its start dip under the thicker wall.
+- **Not done**: a V4R lead; the acute marginal in Training.

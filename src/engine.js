@@ -313,6 +313,10 @@
     // muscle only (the RV keeps its V1 elevation). Necrosis, Q waves and the time course are unchanged.
     occlusionInj: { LAD: 1, LCx: 2, RCA: 0.65, LM: 1 },
     occlusionInjRV: 0.8,
+    // an isolated acute marginal (RV branch) occlusion (Round 76): the RV within spareLadMm of the LAD is spared (the LAD's own RV
+    // branches feed it: its injury put the ST elevation in V3–V4), and the rest has inj × the injury current: V1–V2 (never
+    // more: from 2.3 the sinus beats stop at 130/min; 1 in an acutely strained RV, which stops at 1.8)
+    occlusionAM: { spareLadMm: 40, inj: 1.8 },
     ischHypComp: 1,        // hypertrophy: the injury current divided by (source gain)^ischHypComp (1: as in a normal heart)
     // BANDAGE, not a fix (with cavityWindowT): the late T inversion (APD prolongation in and around the infarct, from ~6 h)
     // per artery family; see cavityWindowT and docs/DEVELOPMENT.md Round 47
@@ -2261,6 +2265,11 @@
     addOcclusion(node) {
       const M = this.M, A = M.A, vn = M.coronary.voxNode, aff = new Uint8Array(A.n);
       for (let c = 0; c < A.n; c++) if (M.coronary.nodes[node].covers ? M.coronary.nodes[node].covers(c) : vn[c] >= 0 && M.isDownstream(vn[c], node)) aff[c] = 1;
+      const am = M.coronary.nodes[node].branch === 'AM' ? this.P.occlusionAM : null;
+      if (am && am.spareLadMm > 0) {
+        const N = M.coronary.nodes, lad = M.coronary.branches.LAD, d2 = am.spareLadMm * am.spareLadMm;
+        for (let c = 0; c < A.n; c++) if (aff[c] && lad.some((i) => (A.pos[3 * c] - N[i].x) ** 2 + (A.pos[3 * c + 1] - N[i].y) ** 2 + (A.pos[3 * c + 2] - N[i].z) ** 2 < d2)) aff[c] = 0;
+      }
       const fam0 = this._family(M.coronary.nodes[node].branch), ob = this.P.occlusionBorderMm;
       const ins = this._makeInsult('occlusion', aff, ob && ob[fam0] !== undefined ? ob[fam0] : this.P.ischBorderMm);
       ins.node = node; ins.branch = M.coronary.nodes[node].branch;
@@ -2269,6 +2278,7 @@
         const od = this.P.occlusionDeadS; ins.deadS = od && od[fam] !== undefined ? od[fam] : this.P.ischDeadS;
         const om = this.P.occlusionMarginMm; ins.marginMm = om && om[fam] ? om[fam] : 0;
         const osw = this.P.occlusionScarWindow; ins.scarK = osw && osw[fam] !== undefined ? osw[fam] : null; }
+      if (am) ins.injRV = am.inj;
       ins.nodal = { san: M.isDownstream(M.coronary.sanNode, node), avn: M.isDownstream(M.coronary.avnNode, node) };
       return this._addInsult(ins);
     }
@@ -2614,7 +2624,7 @@
         const c = ins.cells[q], rv = A.label[c] === LAB.RV, tm = rv ? (ins.kind === 'subendo' ? (A.epi[c] ? 1 : 0.05) : 0.5) : A.tm[c] < 0 ? 0.5 : A.tm[c];
         const hg = P.ischHypComp ? Math.pow(rv ? P.rvSourceGain : P.lvSourceGain, -P.ischHypComp) : 1;   // (hypertrophy: its source gain would multiply the injury current too)
         const salv = ins.marginMm > 0 && (ins._depth || (ins._depth = this._territoryDepth(ins.cells))).hops[q] * A.h < ins.marginMm;   // (occlusionMarginMm: the salvaged rim)
-        const st = this._ischemicState(ins.sev[q], tm, h, ins.kind, (ins.injScale === undefined ? 1 : rv ? Math.min(1, ins.injScale * this.P.occlusionInjRV) : ins.injScale) * hg, ins.lateScale === undefined ? 1 : ins.lateScale, hg, salv ? Infinity : ins.deadS === undefined ? this.P.ischDeadS : ins.deadS);   // (RV muscle less reduced: the V1 elevation of RV involvement)
+        const st = this._ischemicState(ins.sev[q], tm, h, ins.kind, rv && ins.injRV ? (P.rvStrain > 1 ? 1 : ins.injRV * Math.min(1, hg)) : (ins.injScale === undefined ? 1 : rv ? Math.min(1, ins.injScale * this.P.occlusionInjRV) : ins.injScale) * hg, ins.lateScale === undefined ? 1 : ins.lateScale, hg, salv ? Infinity : ins.deadS === undefined ? this.P.ischDeadS : ins.deadS);   // (RV muscle less reduced: the V1 elevation of RV involvement)
         if (!st) continue;
         st.scarK = ins.scarK;   // (occlusionScarWindow: this artery's scar window)
         const prev = best.get(c);
