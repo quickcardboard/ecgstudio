@@ -10,12 +10,12 @@ const FACES = {
   right: { n: [1, 0, 0], q: [[1, 0, 1], [1, 1, 1], [1, 1, 0], [1, 0, 0]], k: 0 },
 };
 const H9 = G.heartCells(9), PH = G.phases(H9.cells, [-0.5, -0.8]);
-function logoSvg(lt, S = 420) {   // lt: seconds into the logo animation
+function logoSvg(lt, S = 420, landed = 0) {   // lt: seconds into the logo animation; landed > 0: the blocks already in place, only the wave runs
   const front = lt < 0.75 ? -0.3 : Math.min(G.FRONT, -0.3 + (G.FRONT + 0.3) * ease(Math.min(1, (lt - 0.75) / 0.7)));
   const vox = [];
   H9.cells.forEach((c, k) => {
     const d = front - PH[k], col = G.state(d), crest = Math.exp(-Math.pow((d - 0.05) / 0.07, 2));
-    const depth = 2 + Math.round(crest * 1), delay = 0.05 + (c.j * 0.05 + c.i * 0.025), u = (lt - delay) / 0.4;
+    const depth = 2 + Math.round(crest * 1), delay = 0.05 + (c.j * 0.05 + c.i * 0.025), u = (lt + landed - delay) / 0.4;
     if (u <= 0) return;
     const fall = 9 * Math.pow(1 - Math.min(1, u), 3);   // (eased drop from above)
     for (let x = 0; x < depth; x++) vox.push({ x, y: H9.w - 1 - c.i, z: H9.h - 1 - c.j + fall, col, a: Math.min(1, u * 3) });
@@ -36,12 +36,4 @@ function logoSvg(lt, S = 420) {   // lt: seconds into the logo animation
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" width="${S}" height="${S}">${s}</svg>`;
 }
-// The finished mark's front faces, in the same S-wide frame as logoSvg: [{ o: corner, u, v: edge vectors, col }] (promo_tour.js flies squares onto them).
-function logoFronts(S = 420) {
-  const pts = []; H9.cells.forEach((c) => { for (let x = 0; x < 3; x++) for (const f of Object.values(FACES)) for (const q of f.q) pts.push(proj(x + q[0], H9.w - 1 - c.i + q[1], H9.h - 1 - c.j + q[2])); });
-  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const sc = (S - 12) / Math.max(x1 - x0, y1 - y0), ox = (S - (x1 - x0) * sc) / 2 - x0 * sc, oy = (S - (y1 - y0) * sc) / 2 - y0 * sc;
-  return H9.cells.map((c, k) => { const d = G.FRONT - PH[k], X = 2 + Math.round(Math.exp(-Math.pow((d - 0.05) / 0.07, 2))), y = H9.w - 1 - c.i, z = H9.h - 1 - c.j, [a, b] = proj(X, y + 1, z + 1);
-    return { o: [ox + a * sc, oy + b * sc], u: [C30 * sc, -0.5 * sc], v: [0, sc], col: G.state(d) }; });
-}
-module.exports = { logoSvg, logoFronts, ease };
+module.exports = { logoSvg, ease };

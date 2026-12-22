@@ -6632,7 +6632,8 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   the end); the app itself places them at once.
 - `DRAW_GAP` is 0 in the temporary copies, and `__nodraw` skips the 3D while a clip settles.
 - Not rendered yet: waiting for the author's approval of the stills.
-- The hook runs into the title (`burst` in `promo_tour.js`, 2.42-3.22 s): the hook's last frame is cut into 60 px tiles; the dark
-  ones shrink from the heart outward onto the light stage, the heart's burst out, some land on the logo's front faces
-  (`logoFronts` in `promo_logo.js`) and the rest become the floating squares, matched by colour. The logo scene is 1.4 s, the
-  phone scene 3.2 s; the total stays 33 s. Six stills of it (`03`, `04a`-`04e`).
+- The author's second look: everything on one light background from the first frame (no dark-to-light change), no flat squares.
+  Full-frame hearts are recorded on a clear background (`__clear3d` in the temporary copy, webp frames with alpha). The hook runs
+  into the title on the heartbeat: the heart pulls back and turns to the logo's angle and size, and the next beat runs through
+  the logo's blocks (`logoSvg(lt, S, landed)`). The floating shapes are blocks like the logo's (`block`).
+- The length is free now (the author, 2026-12-22): a longer storyboard is proposed, its extra scenes not built.

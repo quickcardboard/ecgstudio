@@ -38,7 +38,9 @@ const POINTER_JS = () => {
   window.__ptr = (x, y, on, press) => { p.style.display = on ? 'block' : 'none'; p.style.transform = `translate(${x}px,${y}px) scale(${press ? 0.72 : 1})`; p.style.background = press ? 'rgba(239,91,122,.85)' : 'rgba(255,255,255,.55)'; };
   window.__rect = (sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.getBoundingClientRect().width > 0); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; };
 };
-const FULL_CSS = `#pane3d { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important; z-index: 2147483600 !important; border-radius: 0 !important; margin: 0 !important; border: 0 !important; }
+const CLEAR = () => { window.__clear3d = true; };
+const FULL_CSS = `html, body, #pane3d { background: transparent !important; box-shadow: none !important; } body * { visibility: hidden !important; } #c3d { visibility: visible !important; }
+  #pane3d { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important; z-index: 2147483600 !important; border-radius: 0 !important; margin: 0 !important; border: 0 !important; }
   #pane3d > :not(#c3d):not(#genIcon):not(#labels) { display: none !important; } #labels { visibility: hidden; } #c3d { width: 100% !important; height: 100% !important; }
   #genIcon { opacity: 0 !important; position: absolute !important; left: auto !important; right: 70px !important; top: 60px !important; bottom: auto !important; width: 150px !important; height: 150px !important; }`;
 const ev = (pg, fn, a) => pg.evaluate(fn, a);
@@ -51,7 +53,7 @@ async function open(browser, v, url, init) {
   await pg.goto(url); return pg;
 }
 async function sim(browser, v, urls, query, hash, full) {
-  const pg = await open(browser, v, `${urls.sim}?noworker${query}#${hash}`);
+  const pg = await open(browser, v, `${urls.sim}?noworker${query}#${hash}`, full && CLEAR);
   await pg.waitForFunction(() => window.ECGStudioApp && document.getElementById('loading').hidden, null, { timeout: 180000 });
   if (full) await pg.addStyleTag({ content: FULL_CSS });
   await ev(pg, () => { window.dispatchEvent(new Event('resize')); window.ECGStudioApp.tour.closeAll(); });
@@ -65,7 +67,7 @@ const CLIPS = {
   // the hook: VF, a shock, the first normal beats (four-chamber cut)
   hook: () => { const at = once(); return { v: HERO, secs: 3.4,
     setup: async (b, u) => { const pg = await sim(b, HERO, u, '', 'r=84&a=vf', true); await ev(pg, () => window.ECGStudioApp.tour.cut4()); await ev(pg, STEP_JS); await ev(pg, () => window.__settle(5000)); return pg; },
-    frame: async (pg, t, dt) => { await at('shock', t >= T.shock, () => ev(pg, () => document.getElementById('btnShock').click())); await step(pg, dt, keys([[0, -16, 6, 0.82, -7], [T.shock, 0, 2, 0.56, 4], [3.4, 6, 0, 0.68, 0]], t)); return {}; } }; },
+    frame: async (pg, t, dt) => { await at('shock', t >= T.shock, () => ev(pg, () => document.getElementById('btnShock').click())); await step(pg, dt, keys([[0, -16, 6, 0.82, -7], [T.shock, 0, 2, 0.6, 4], [2.35, 4, 0, 0.66, 0], [2.85, Number(process.env.AZ || -38), Number(process.env.EL || 24), 1.05, 0], [3.4, Number(process.env.AZ || -38), Number(process.env.EL || 24), 1.05, 0]], t)); return {}; } }; },
   // the phone: a double tap on the LAD, the ST segments rise
   phoneSim: () => { const at = once(); let node; return { v: PHONE, secs: 3.6,
     setup: async (b, u) => { const pg = await sim(b, PHONE, u, '&app', 'r=84'); await ev(pg, () => { window.ECGStudioApp.tour.outside(); window.ECGStudioApp.tour.group(2); }); await pg.waitForTimeout(800); await ev(pg, STEP_JS); await ev(pg, POINTER_JS);
@@ -86,9 +88,9 @@ const CLIPS = {
       return { lbb: t >= T.cut ? await ev(pg, () => window.ECGStudioApp.tour.conductionSpot('LBB')) : null }; } }; },
   // the lead directions around the turning heart, one after another highlighted
   leads: () => ({ v: HERO, secs: 3.2,
-    setup: async (b, u) => { const pg = await open(b, HERO, `${u.sim}?learn&noworker`); await pg.waitForFunction(() => window.ECGLearn && window.ECGStudioApp && window.ECGStudioApp.learn, null, { timeout: 180000 }); await pg.waitForTimeout(1000);
+    setup: async (b, u) => { const pg = await open(b, HERO, `${u.sim}?learn&noworker`, CLEAR); await pg.waitForFunction(() => window.ECGLearn && window.ECGStudioApp && window.ECGStudioApp.learn, null, { timeout: 180000 }); await pg.waitForTimeout(1000);
       await ev(pg, () => { const D = window.ECGLearn.data, l = (D.lessons || D).units.find((x) => x.id === 4).lessons.find((x) => x.id === '4.1'); l.steps[0] = { kind: 'Set-up', layout: 'A', heart: { view: 'outside', speed: 1, rate: 84, leads: { show: 'all', vector: false } }, text: ' ' }; window.ECGLearn.start('4.1', 0); });
-      await pg.addStyleTag({ content: FULL_CSS + '#labels { visibility: visible !important; } #labels > * { font-size: 19px !important; } #learn { visibility: hidden !important; } html, body { background: #13202b !important; }' }); await ev(pg, () => window.dispatchEvent(new Event('resize'))); await pg.waitForTimeout(800); await ev(pg, STEP_JS); await ev(pg, () => window.__settle(5000)); return pg; },
+      await pg.addStyleTag({ content: FULL_CSS + '#labels, #labels * { visibility: visible !important; } #labels > * { font-size: 19px !important; background: #13202b !important; opacity: 1 !important; } ' }); await ev(pg, () => window.dispatchEvent(new Event('resize'))); await pg.waitForTimeout(800); await ev(pg, STEP_JS); await ev(pg, () => window.__settle(5000)); return pg; },
     frame: async (pg, t, dt) => { const L = ['I', 'II', 'V1', 'V5'], hi = L[Math.min(3, Math.floor(t / 0.75))];
       await ev(pg, (h) => { if (window.__hi !== h) { window.__hi = h; window.ECGStudioApp.learn.leads({ show: 'all', hi: [h] }); } }, hi);
       await step(pg, dt, keys([[0, -42, 10, 0.95, 0], [3.2, 34, 4, 0.8, 0]], t)); return { hi }; } }),
@@ -155,6 +157,9 @@ function tempPages(tag) {
   let s = rep(src, "const DRAW_GAP = matchMedia('(pointer: coarse)').matches ? 30 : 14;", 'const DRAW_GAP = 0;');
   s = rep(s, '!hidden3D && !(PG && PG.open) && (++Q.frame % Q.every === 0 || ui.paused) && now - (g3.lastDraw || 0) >= DRAW_GAP', '!hidden3D && !window.__nodraw');
   s = rep(s, 'Math.min(1.5, window.devicePixelRatio', 'Math.min(3, window.devicePixelRatio'); s = s.split('Math.min(2, window.devicePixelRatio').join('Math.min(3, window.devicePixelRatio');
+  // (full-frame hearts on a clear background: the stage's light page shows behind; body.clear3d)
+  s = rep(s, 'new THREE.WebGLRenderer({ canvas, antialias: true });', 'new THREE.WebGLRenderer({ canvas, antialias: true, alpha: !!window.__clear3d });');
+  s = rep(s, 'g3.renderer.setClearColor(hex, 1); }', 'g3.renderer.setClearColor(hex, window.__clear3d ? 0 : 1); }'); s = rep(s, 'R.setClearColor(0x13202b, 1);', 'R.setClearColor(0x13202b, window.__clear3d ? 0 : 1);');
   fs.writeFileSync(simTmp, s);
   fs.writeFileSync(trTmp, rep(fs.readFileSync(path.join(root, 'app', 'training.html'), 'utf8'), '<meta name="premium" content="1">', '<meta name="premium" content="0">'));
   return { sim: 'file://' + simTmp, train: 'file://' + trTmp, clean: () => { fs.rmSync(simTmp, { force: true }); fs.rmSync(trTmp, { force: true }); } };
@@ -164,7 +169,8 @@ async function record(name, dir, times) {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
     fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
-    const pg = await c.setup(browser, urls), cdp = await pg.context().newCDPSession(pg), n = Math.round(c.secs * FPS), want = times && new Set(times.map((t) => Math.round(t * FPS))), last = want ? Math.max(...want) : n - 1, frames = {};
+    const pg = await c.setup(browser, urls), cdp = await pg.context().newCDPSession(pg), n = Math.round(c.secs * FPS), want = times && new Set(times.map((t) => Math.round(t * FPS))), clear = await ev(pg, () => !!window.__clear3d), last = want ? Math.max(...want) : n - 1, frames = {};
+    if (clear) await cdp.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
     // (stills: two frames of time per step on the way, none drawn but the wanted ones)
     for (let f = 0; f <= last; f++) {
       const shot = !want || want.has(f); if (want && !shot && f % 2) continue;
@@ -172,8 +178,8 @@ async function record(name, dir, times) {
       const pts = await c.frame(pg, f / FPS, want && !shot ? 2000 / FPS : 1000 / FPS);
       if (!shot) continue;
       if (want) await pg.waitForTimeout(150);
-      const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93 });
-      fs.writeFileSync(path.join(d, `f${String(f).padStart(4, '0')}.jpg`), Buffer.from(r.data, 'base64'));
+      const r = await cdp.send('Page.captureScreenshot', { format: clear ? 'webp' : 'jpeg', quality: 93 });
+      fs.writeFileSync(path.join(d, `f${String(f).padStart(4, '0')}.${clear ? 'webp' : 'jpg'}`), Buffer.from(r.data, 'base64'));
       frames[f] = { t: await ev(pg, () => (window.ECGStudioApp ? window.ECGStudioApp.sim.t : 0)), ...pts };
     }
     const samples = await ev(pg, () => (window.__buf || []).slice(-9000));
