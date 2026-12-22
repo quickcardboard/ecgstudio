@@ -6444,3 +6444,32 @@ as variations of pulmonary embolism and RV strain or cor pulmonale."
 - **Checked**: 24 pacemaker recipes (23 accepted; one oversensing recipe rejected by its own check), answer-key self-test on 70
   readable items (13 with S1Q3T3): 0 errors; devicecheck 16/16, icdcheck 10/10, disccheck 11/11; Training play-through of five new ECGs in the browser, desktop,
   phone and tablet views, 0 page errors.
+
+## Round 75: audit of the Device clinic's cases and stored EGMs (2026-12-22)
+
+The author: "I'd like to run another audit of the devices scenarios and egms." Every case, pair, answer and stored strip (86
+pacemaker strips, 91 ICD windows) read against each other; the engine and the device are untouched.
+
+- **VT zones graded too leniently** (`icdDualZone`, `crtdZone`): the stored VTs run at 164–177/min, but a first zone at up to 180
+  passed. Now it must be 160 or lower, and the text says 150–155. The cases that need no change (`icdVt`, `icdAtp`, `icdDualVt`)
+  now fail when VT-1 is raised above 165 (was 180–185), as their VT is at 167–182.
+- **Lists match their strips**: a stored episode's listed rate and duration are now those of the strip it opens (`CLIPS`,
+  `fitClips` in `src/clinic.js`, `clip.i`); before they were drawn at random (a "9 s, 224/min" run opened a 2 s strip at 180). The
+  longest, the fastest and the most recent open different recordings. `tools/clinic_strips.js` checks the table.
+- **Re-recorded** (`tools/clinic_episodes.js`, `tools/clinic_icd.js`): `nsvt-vvi` (patients in permanent AF showed P waves in lead
+  II; now fibrillation), `flt`/`flt-chb` (the flutter broke up in the last second or the mode switch dropped out after 0.4 s; now
+  regular to the end, PVAB 100 with 2:1 conduction), `afx` (the short noise bursts have their own strips, without a mode switch),
+  `ffr` (the mode switch at the onset line), `myo`/`myob` (the onset at the noise, not a beat before it), `svt-chb` and `af-shock`
+  (one patient "shocked for AF, not VT" had a real ventricular flutter at 412/min before the last shock; another patient, seed 12).
+- **Incidental episodes only where that device could have stored them** (`noIncidental`, `benign`): none with a displaced, swapped,
+  perforated or undersensing lead, with rate or pacing-delay cases whose strips use other settings, or in sinus rhythm with a VVI
+  pacemaker; no atrial ones where the P waves are missed. Dropped pairs: small P waves or DDI with muscle noise; RV pacing, low rate
+  or R wave undersensing with the SVT/NSVT cases; small P waves with the dual chamber ICD cases.
+- **Seen, not changed**: a shock in fast AF can start a real ventricular flutter in the engine (one of five recordings).
+- **Words**: ages that fit the story (`patient.ages`: weightlifting, stairs, lifting boxes, exercise bike), no "he/him" (sex is
+  random), the VT "slow and well tolerated" yet "nearly killed them", several descriptions that did not match their EGMs, and a rising atrial
+  threshold with an ICD, whose patient has no symptom of it (`inIcd`).
+- **Checked**: 3688 generated patients (every case × 40, every pair × 8): ages, texts, and each episode's rate and duration
+  against its strip, 0 problems; the play-through of 290 visits: every one can reach 100 except
+  three pairs with a DDI pacemaker, which need three changes (the player tries two); devicecheck 16/16, icdcheck 10/10, disccheck
+  11/11; the episode lists on a desktop and a phone, 0 page errors.

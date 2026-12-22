@@ -67,7 +67,8 @@ author; this file is the current state. Other documents, only when the task need
   `?key=<word>` (`src/previewkey.js`). Open: the simulation slows on phones at fast heart rates (capture tests): the
   engine is ~20% faster at 150/min since Round 73 (identical output), to be tried on the phone; the biventricular QRS narrows
   only 5–15 ms (a refit, only if asked). Checks: `tools/devicecheck.js` 16/16, `tools/icdcheck.js` 10/10,
-  `tools/disccheck.js` 11/11, the clinic play-through `tools/clinicplay.js` (every visit can reach 100).
+  `tools/disccheck.js` 11/11, the clinic play-through `tools/clinicplay.js` (every visit can reach 100),
+  `tools/clinic_strips.js` (stored episodes against their strips). Cases and EGMs audited again in Round 75.
 - **Escapes with partial AV blocks** (2026-12-12): in the simulator (and the course, which drives it) the junctional and
   ventricular escapes also fire with a partial AV node or His block (`setEscapeArming(true)`), with overdrive suppression
   (a focus slower than the sinus node first waits 1.5 × its cycle, `escapeSuppression`): single dropped beats (Mobitz I/II,
