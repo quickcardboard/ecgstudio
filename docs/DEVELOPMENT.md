@@ -6541,3 +6541,12 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   Misses: AF and other fast or irregular rhythms, two sinus ECGs just under the shape rule.
 - Checks: reader 55/57, scorecard 61/66, fullcheck iErr 1 / axErr 5.67; answer-key self-test, 42 new ischaemia items: 0 of each kind; sinus at
   130-160/min (also LVH, RVH) and AF at 150 with an LAD occlusion at 15 min: no extra beats or re-entry.
+
+## claude/festive-cori round 5: the App Store link on the website (2026-12-22)
+
+- iOS 1.1.0 is on the App Store. The website's "get the app" places now know both stores. The unlock pages of Training, the
+  course and the Device clinic use `ECGInApp.store()` (`src/inapp.js`): an iPhone or iPad gets the App Store, Android gets
+  Google Play, a computer gets `/training`. `/training` has both buttons and is worded for iPhone and Android ("iOS app in
+  development" removed); `llms.txt` and the header button's tooltip likewise.
+- Checked on the built `app/training.html` with iPhone 13, Pixel 7 and desktop: the unlock button's label and address.
+  The App Store build (261218.0430) has the course and Training, not the Rhythm Devices Module.

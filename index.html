@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-22 (a0835f5)">
+<meta name="version" content="2026-12-22 (e72212b)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -68,6 +68,17 @@
     post(type, data) { if (active) parent.postMessage(Object.assign({ ecgApp: type }, data || {}), '*'); },
     listen(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
     go(module, hash, cmd) { api.post('go', { module, hash: hash || '', cmd: cmd || '' }); },   // switch to another module (e.g. the simulator on a scenario)
+    // where the website sends a visitor for the app (the unlock pages of Training, the course and the Device clinic): the
+    // App Store on an iPhone or iPad (iPadOS reports itself as a Mac with a touch screen), Google Play on Android, and the
+    // app's page with both stores (/training) anywhere else
+    store() {
+      const ua = navigator.userAgent || '';
+      if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return { url: api.APP_STORE, label: 'Get ECG Studio on the App Store' };
+      if (/Android/i.test(ua)) return { url: api.PLAY_STORE, label: 'Get ECG Studio on Google Play' };
+      return { url: api.site + 'training/', label: 'Get the ECG Studio app' };
+    },
+    APP_STORE: 'https://apps.apple.com/us/app/ecg-studio/id6840268108',
+    PLAY_STORE: 'https://play.google.com/store/apps/details?id=com.ecgstudio.app',
   };
   if (!active) return;
   document.documentElement.classList.add('inapp');
@@ -801,7 +812,7 @@ body.upr .upright-sim { display: flex; }
       <button id="btnReset" type="button">Reset</button>
     </div>
     <button id="btnShare" type="button" title="Copy a link that reopens this exact scenario">Share</button>
-    <button id="btnAlpha" type="button" class="balpha" title="ECG Studio for Android, with Training (Google Play)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</button>
+    <button id="btnAlpha" type="button" class="balpha" title="The ECG Studio app for iPhone and Android, with the course and Training"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</button>
     <button id="btnHelp" type="button">Help</button>
     <a id="btnContact" class="hbtn" href="https://ecgstudio.app/contact/" target="_blank" rel="noopener">Contact</a>
     <div class="mctl" role="group" aria-label="Simulation">
@@ -1071,7 +1082,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (a0835f5).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (e72212b).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1116,7 +1127,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (a0835f5).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (e72212b).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -13732,7 +13743,7 @@ window.ECGModBar = function (o) {
   const owns = () => !(PREMIUM_LIVE || preview()) || (shop.app ? shop.dev || !!shop.ents.training : preview() && ls.get(OWNED_KEY) === '1');
   const lockedUnit = (u) => !!u && u.id > FREE_UNITS && !owns();
   const webStore = () => !shop.app && !preview();   // (the website: bought in the app)
-  const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app', price = () => shop.prices.training || '$9.99';
+  const appStore = () => window.ECGInApp.store(), price = () => shop.prices.training || '$9.99';
   const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   document.body.classList.add('learn', 'lay-home');
 
@@ -15399,7 +15410,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
 <p class="note">Free: Lesson 0 and Units 1–4, the simulator, the daily ECG and 2 Train ECGs a day.</p>`;
     if (!webStore()) { const r = el('button', 'l-restore', 'Restore purchase'); r.type = 'button'; r.addEventListener('click', restore); h.appendChild(r); }
     E.body.appendChild(h);
-    E.btns.append(button('Not now', () => home()), button(webStore() ? 'Get ECG Studio on Google Play' : `Unlock everything · ${price()}`, buy, true));
+    E.btns.append(button('Not now', () => home()), button(webStore() ? appStore().label : `Unlock everything · ${price()}`, buy, true));
   }
   function unlockedGo() {
     const w = P.want; P.want = null;
@@ -15407,7 +15418,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   }
   function buy() {
     if (shop.app) { const b = E.btns.querySelector('.main'); if (b) { b.disabled = true; b.textContent = `Opening ${shop.store}…`; } window.ECGInApp.post('buy', { product: 'training' }); return; }
-    if (webStore()) { if (INAPP) window.ECGInApp.post('open', { url: PLAY_URL }); else window.open(PLAY_URL, '_blank', 'noopener'); return; }
+    if (webStore()) { const u = appStore().url; if (INAPP) window.ECGInApp.post('open', { url: u }); else window.open(u, '_blank', 'noopener'); return; }
     ls.set(OWNED_KEY, '1'); toast('Preview: everything unlocked on this device'); unlockedGo();
   }
   function restore() {
@@ -15494,7 +15505,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   const shop = { app: false, dev: false, ents: {}, prices: {}, store: 'Google Play', account: 'Google account' };
   const preview = () => ls.get(PREVIEW_KEY) === '1';
   const owns = () => !(PREMIUM_LIVE || preview()) || (shop.app ? shop.dev || !!shop.ents.devices : preview() && ls.get(OWNED_KEY) === '1');
-  const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app', PRICE = '$9.99', price = () => shop.prices.devices || PRICE;
+  const appStore = () => window.ECGInApp.store(), PRICE = '$9.99', price = () => shop.prices.devices || PRICE;
   const webStore = () => !shop.app && !preview();   // (the website and its /app copy without the preview: bought in the app)
   const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const freeLeft = () => (owns() ? Infinity : Math.max(0, FREE_BRADY - (store.free && store.free.d === dayKey() ? store.free.n : 0)));
@@ -17496,7 +17507,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
           <li><b>Graded</b>, with a rating per clinic</li>
         </ul>
         <p class="payprice"><b>${esc(price())}</b> one-time purchase</p>
-        <button type="button" class="big paybuy" id="cBuy">${web ? 'Get ECG Studio on Google Play' : `Unlock Rhythm Devices · ${esc(price())}`}</button>
+        <button type="button" class="big paybuy" id="cBuy">${web ? esc(appStore().label) : `Unlock Rhythm Devices · ${esc(price())}`}</button>
         <div class="paylinks">${web ? '' : '<button type="button" class="linkish" id="cRestore">Restore purchase</button>'}<button type="button" class="linkish" id="cLater">Not now</button></div>
         <p class="paynote">Free: one Brady clinic visit a day.</p>
       </div>`);
@@ -17508,7 +17519,7 @@ body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mT
   function unlockedNow(msg) { if (msg) toastC(msg); if (screen === 'pay') { if (payFrom === 'prog') setTimeout(payBack, msg ? 1200 : 0); else home(); } }
   function buyDevices() {
     if (shop.app) { const b = $('cBuy'); if (b) { b.disabled = true; b.textContent = `Opening ${shop.store}…`; } window.ECGInApp.post('buy', { product: 'devices' }); return; }
-    if (webStore()) { if (INAPP) window.ECGInApp.post('open', { url: PLAY_URL }); else window.open(PLAY_URL, '_blank', 'noopener'); return; }
+    if (webStore()) { const u = appStore().url; if (INAPP) window.ECGInApp.post('open', { url: u }); else window.open(u, '_blank', 'noopener'); return; }
     lset(OWNED_KEY, '1'); unlockedNow('Preview: Rhythm Devices unlocked on this browser');
   }
   function restoreDevices() {

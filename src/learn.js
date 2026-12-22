@@ -28,7 +28,7 @@
   const owns = () => !(PREMIUM_LIVE || preview()) || (shop.app ? shop.dev || !!shop.ents.training : preview() && ls.get(OWNED_KEY) === '1');
   const lockedUnit = (u) => !!u && u.id > FREE_UNITS && !owns();
   const webStore = () => !shop.app && !preview();   // (the website: bought in the app)
-  const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app', price = () => shop.prices.training || '$9.99';
+  const appStore = () => window.ECGInApp.store(), price = () => shop.prices.training || '$9.99';
   const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   document.body.classList.add('learn', 'lay-home');
 
@@ -1695,7 +1695,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
 <p class="note">Free: Lesson 0 and Units 1–4, the simulator, the daily ECG and 2 Train ECGs a day.</p>`;
     if (!webStore()) { const r = el('button', 'l-restore', 'Restore purchase'); r.type = 'button'; r.addEventListener('click', restore); h.appendChild(r); }
     E.body.appendChild(h);
-    E.btns.append(button('Not now', () => home()), button(webStore() ? 'Get ECG Studio on Google Play' : `Unlock everything · ${price()}`, buy, true));
+    E.btns.append(button('Not now', () => home()), button(webStore() ? appStore().label : `Unlock everything · ${price()}`, buy, true));
   }
   function unlockedGo() {
     const w = P.want; P.want = null;
@@ -1703,7 +1703,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   }
   function buy() {
     if (shop.app) { const b = E.btns.querySelector('.main'); if (b) { b.disabled = true; b.textContent = `Opening ${shop.store}…`; } window.ECGInApp.post('buy', { product: 'training' }); return; }
-    if (webStore()) { if (INAPP) window.ECGInApp.post('open', { url: PLAY_URL }); else window.open(PLAY_URL, '_blank', 'noopener'); return; }
+    if (webStore()) { const u = appStore().url; if (INAPP) window.ECGInApp.post('open', { url: u }); else window.open(u, '_blank', 'noopener'); return; }
     ls.set(OWNED_KEY, '1'); toast('Preview: everything unlocked on this device'); unlockedGo();
   }
   function restore() {
