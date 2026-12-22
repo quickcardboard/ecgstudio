@@ -6384,3 +6384,36 @@ The author:
   bypassed the "as is" rule; they now add the finding to `seenIsch` when ischaemic changes still show, so that ECG asks
   lateral T wave inversion. The 24 hyperacute items of the test rebuilt: only that key changed; the checker finds 0 of each
   kind. Hyperacute T asked in 7 of the 24 planned (0 of 9 on 2026-12-01).
+
+## Round 73: leftover engine work (2026-12-22)
+
+- **AVNRT rate**: the simulator's AVNRT followed the slider (156/min at a sinus 50, 207 at 130). The sinus drive now moves to 72
+  while AVNRT runs (`startRhythm`, `rateHeld`, as for AVRT): 174/min at 50, 72 and 130 (browser), as in Training.
+- **Flutter waves**: ~1 mm with no sawtooth. Each atrium alone: the left atrium draws the sawtooth (slowly down, sharply up in
+  II, III, aVF); the right atrium's wave filled its notches. While flutter runs each atrial activation is weighted on the
+  surface ECG only (`flutterRaGain` 0.2, `flutterLaGain` 2.5; `_ecgG`): II 1.4 → 2.4 mm, III 1.1 → 1.8, aVF 0.9 → 2.0; V1 stays
+  0.8; I 1.1 → 1.7. The EGMs and the 3D view keep the cells' own voltage. Blind rhythm read of 12 variable-block strips:
+  flutter in 8 (was 7), every one with a 4:1 pause; the 2:1/3:1 strips have no T–Q gap long enough for the reader
+  (Training rebuilds those, `strictRead`).
+- **Ventricular re-entry after a start from standstill**: 24 plain AF runs at 150–170/min: none. The remaining cause was an old
+  LAD infarct (mid or proximal) started at 130/min or more, sinus or AF: the first beat out of standstill has the longest
+  refractoriness, and the second broke up at the scar into a lasting VF-like rhythm (share links opening at a fast rate; Training
+  rejected such strips). The first sinus cycles are now at least 600 ms (`sinusWarmN` 3, `sinusWarmCl`). Moving the slider to
+  120–150 never did it.
+- **Fast AF was misread in Training** (found on the way): at 130–170/min the reader took the rounded top of the previous T wave
+  for the baseline: Q waves, ST depression and T inversion that are not there. 11 of 12 test items measured wrong; five wrong
+  keys, e.g. an acute anterior STEMI keyed as Q waves and T inversion. `medianBeat` now takes the beats after a longer cycle in
+  irregular fast rhythms, and `tools/reader.js` looks for the baseline after the previous T's known end (`baseGap`). The
+  answer-key self-test cannot see this kind of error: it trusts the same measurement.
+- **Hyperacute T**: the mid-LAD T is twice this heart's own (V3 10.5 mm, V4 9.0) but the key wanted 10 mm in two neighbouring chest
+  leads. Now one at 10 mm and its neighbour at 8; the other conditions stay (1.4× the heart's own, broad, symmetric, no ST
+  elevation). Asked in 13 of the 24 planned (was 7). A stronger K-ATP effect was tried and dropped: V4 +0.8 mm, and the ST rose.
+- **Speed**: ~20% less time per simulated second paced at 150/min (408 → 329 ms), 14% at 90: no recovery formula for a
+  neighbour already due sooner (`_activate`), a plateau shortcut in `egmSample`. Every sample of the 12 leads and the EGMs
+  identical (checksums, also fast AF with an old infarct, fibrosis and a pathway). Lead II only while the programmer covers the
+  screen was tried and dropped: 12% more, at the price of blank leads on return.
+- **LBBB keyed as an infarct** (read by hand in the self-test's fast rhythms): an ischaemic finding under its criteria with LBBB
+  still asked the visible ST elevation, LBBB's own in V1–V3 (the "as is" rule of 2026-12-01). Not with LBBB or WPW now. The 11
+  LBBB combinations of both self-tests rebuilt: 2 keys changed (both wrong before), the STEMIs that meet Sgarbossa still asked.
+- Checks: reader 55/57, scorecard 61/66, fullcheck iErr 1 / axErr 5.67 (unchanged), devicecheck 16/16, icdcheck 10/10, disccheck
+  11/11; the answer-key self-test, 160 new items (seeds 72000–75000): 150 readable, 0 of each kind; pages at every size, no errors.

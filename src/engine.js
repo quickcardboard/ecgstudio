@@ -230,6 +230,11 @@
     afAvnTopJitter: 150, afRrScale: 0.8, afRrGain: 0.15, afLongShort: 0.55, afDefaultRate: 110, afIrregularity: 0.45, afAvnToV: 110, afAvnRvrExp: 2.5, afRrAvg: 0.15, afSMin: 0.05, afJitterExp: 1.5,   // AF ventricular response: mean rate, ±fraction of RR
     afQtGap: -100, afQtJitter: 80, afJoinToQrs: 40,   // AF: the next conducted QRS no earlier than the last beat's T end (qtEnd) plus afQtGap and a random 0–afQtJitter (on the T's last tail at most, as in fast AF); the lower AV node to QRS onset (ms)
     flutterRingSlow: 1.1, flutterIsthmusSlow: 2.8, flutterGateTol: 0.03, flutterRadius: 25, flutterBachmannSlow: 40,
+    // the atria's share of the flutter wave on the surface ECG (Round 73): the left atrium, driven from below, draws the
+    // sawtooth (slowly down, sharply up in II, III, aVF; upright in V1); at equal strength the right atrium's wave filled its
+    // notches (1 mm, no sawtooth). The ECG only: the EGMs and the 3D view keep the cells' own voltage
+    sinusWarmN: 3, sinusWarmCl: 600,   // warm-up after a start from standstill (step)
+    flutterRaGain: 0.2, flutterLaGain: 2.5,
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
     vtCl: 330,
     // scar-related VT (claude/pacemaker round 59): once an occlusion's infarct has healed (ischaemia time above scarVtH hours),
@@ -3094,10 +3099,12 @@
     }
     // an electrogram sample (pacemaker module): Σ w·(Vm − Vrest) over the channel's cells (Model.egmWeights), × egmGain (mV)
     egmSample(ch, t = this.t) {
-      const idx = ch.idx, w = ch.w, tA = this.tAct, apd = this.apd, rw = this.repW; let s = 0;
-      for (let i = 0; i < idx.length; i++) {
-        const c = idx[i], q = t - tA[c]; if (q <= 0 || q >= apd[c] + 0.5 * rw[c]) continue;   // (at rest: nothing)
-        s += w[i] * (this.vm(c, t) - this.vRest[c]);
+      const idx = ch.idx, w = ch.w, tA = this.tAct, apd = this.apd, rw = this.repW, vR = this.vRest, vA = this.vAmp, pd = this.pDecl, nN = this.notchN, uw = this.P.upW, n = idx.length; let s = 0;
+      for (let i = 0; i < n; i++) {
+        const c = idx[i], q = t - tA[c], a = apd[c], h = 0.5 * rw[c]; if (q <= 0 || q >= a + h) continue;   // (at rest: nothing)
+        // (on the plateau, most of the time: vm()'s straight line, without the call; the same value to the last bit)
+        if (q >= uw && q <= a - h && !nN[c]) { const vr = vR[c]; s += w[i] * (vr + vA[c] * (1 - pd[c] * (q / a)) - vr); }
+        else s += w[i] * (this.vm(c, t) - vR[c]);
       }
       return s * this.P.egmGain;
     }
@@ -3141,6 +3148,11 @@
         if (apd < floor) apd = floor;
       }
       this.tAct[c] = ta; this.apd[c] = apd;
+      // (flutter: this activation's weight on the ECG, held until the cell's next one, so it changes without a step)
+      if (this.M.kind[c] === KIND.ATRIAL && (this._flutterGate || this._ecgG)) {
+        const fg = this._flutterGate, g = fg && c < this.M.nVox ? (fg.side[c] > 0 ? P.flutterRaGain : P.flutterLaGain) : 1;
+        (this._ecgG || (this._ecgG = new Float32Array(this.tAct.length).fill(1)))[c] = g;
+      }
       // The atrial repolarisation (Ta wave) grows more synchronous at fast rates: a share of the atrial cells, from none at
       // an APD of taSyncApd[0] to all at taSyncApd[1] (≈ 150/min), repolarise over the shorter window repWAtrialFast (the
       // cells mixed by a fixed hash). A compact Ta wave, with the PR shortened by sympathetic tone (avnToneExpTachy), lands
@@ -3187,6 +3199,9 @@
         const tEst = ta + tau;
         if (tEst < refEnd[j]) continue;               // will meet refractory tissue
         if (j === afJoin && this.log.vent.length && this._afOnT(tEst + P.afJoinToQrs)) continue;
+        // (already due sooner from another neighbour: the slowing below only makes this arrival later, so schedule() would
+        // drop it. Skipping the exponential here is most of the saving at fast rates; Round 73)
+        const aj = arrive[j]; if (tEst >= aj && aj > tAct[j]) continue;
         const dij = tEst - repEnd[j], ct = cvTau[j];
         if (dij < 12 * ct) tau *= 1 + cvK[j] * Math.exp(-Math.max(dij, 0) / ct);   // (fully recovered tissue: no slowing)
         const tArr = ta + tau;
@@ -3342,8 +3357,9 @@
         const ta = this._segT(c, piece - 2), tb = this._segT(c, piece - 1), va = this.vm(c, ta) - this.vRest[c], vb = this.vm(c, tb) - this.vRest[c];
         const b = (vb - va) / Math.max(1, tb - ta); k0 = va - b * ta; k1 = -b;
       }
+      if (this._ecgG) { k0 *= this._ecgG[c]; k1 *= this._ecgG[c]; }
       const d0 = k0 - this.pk0[c], d1 = k1 - this.pk1[c];
-      if (d0 || d1) for (let e = 0; e < NE; e++) { this.S0[e] += W[o + e] * d0; this.S1[e] += W[o + e] * d1; }
+      if (d0 || d1) { const S0 = this.S0, S1 = this.S1; for (let e = 0; e < NE; e++) { const we = W[o + e]; S0[e] += we * d0; S1[e] += we * d1; } }
       this.pk0[c] = k0; this.pk1[c] = k1; this.piece[c] = piece;
     }
     // start of repolarisation segment j (j = REP_SEG: end of repolarisation)
@@ -3375,7 +3391,7 @@
       // Vm − Vrest = A·pl(s)·(1 − R) ≈ A·pl(s) − A(1 − p)·R (error < 1% of the T wave for |p| ≤ 0.1):
       // a linear/flat plateau piece minus a(=A(1 − p))·R from the convolution
       const k = this.M.kind[c] === KIND.ATRIAL ? (this.repW[c] === this.P.repWAtrialFast && this.P.repWAtrialFast !== this.P.repWAtrial ? 2 : 1) : 0, w = this.K[k].length;
-      const tau = Math.round(ta + apd - 0.5 * this.repW[c]), a = this.vAmp[c] * (1 - p);
+      const tau = Math.round(ta + apd - 0.5 * this.repW[c]), a = this.vAmp[c] * (1 - p) * (this._ecgG ? this._ecgG[c] : 1);
       this.hTau[c] = tau; this.hAmp[c] = a; this.hKer[c] = k;
       this._histAdd(c, 1);
       this.tbuckets[Math.max(Math.ceil(ta + apd), this.t + 1) % RING].push(c, g, FLAT);
@@ -3414,7 +3430,11 @@
         }
         if (pm.name === 'sinus' && (this.sinusArrest || t < this.sinusPauseUntil || (this.arrhythmia && (this.arrhythmia.type === 'ectopic' || this.arrhythmia.type === 'mat')))) continue;
         // (respiratory sinus arrhythmia: the sinus cycle follows breathing, shorter in inspiration)
-        const cl = pm.name === 'sinus' && this.sinusArr ? pm.cl * (1 + this.sinusArr.amp * Math.sin(2 * Math.PI * (t - this.sinusArr.t0) / this.sinusArr.period)) : pm.cl * suppress;
+        let cl = pm.name === 'sinus' && this.sinusArr ? pm.cl * (1 + this.sinusArr.amp * Math.sin(2 * Math.PI * (t - this.sinusArr.t0) / this.sinusArr.period)) : pm.cl * suppress;
+        // (warm-up: the first sinus cycles after the heart starts are no shorter than sinusWarmCl. The first beat out of
+        // standstill has the longest refractoriness: a second one at 130/min or more broke up at the border of an old
+        // anterior infarct into a lasting ventricular re-entry; Round 73)
+        if (pm.name === 'sinus' && (this._sinusN || 0) <= this.P.sinusWarmN) cl = Math.max(cl, this.P.sinusWarmCl);
         if (t - this.tAct[pm.cell] >= cl && t >= this.refEnd[pm.cell]) {
           // SA exit block: the node keeps its rhythm, but every nth impulse fails to exit
           if (pm.name === 'sinus' && this.saExit && ++this.saExit.count % this.saExit.n === 0) {
@@ -3422,7 +3442,7 @@
             continue;
           }
           this.schedule(pm.cell, t); pm.lastFire = t;
-          if (pm.name === 'sinus') this._sinusFireT = t;
+          if (pm.name === 'sinus') { this._sinusFireT = t; this._sinusN = (this._sinusN || 0) + 1; }
           this.fireLog.push({ name: pm.name, t }); if (this.fireLog.length > 40) this.fireLog.shift();
         }
       }
@@ -3503,8 +3523,8 @@
         const c = this.dyn[q];
         const dv = this.vm(c, t) - this.vRest[c];
         if (dv === 0 && t > this.tAct[c]) { this._dynRemove(c); q--; continue; }   // back at rest
-        const o = c * NE;
-        for (let e = 0; e < NE; e++) phi[e] += W[o + e] * dv;
+        const o = c * NE, dg = this._ecgG ? dv * this._ecgG[c] : dv;
+        for (let e = 0; e < NE; e++) phi[e] += W[o + e] * dg;
       }
       if (this._pOn && this._pFirst !== null) {
         if (t > this._pFirst + 160) { this._pSum.fill(0); this._pFirst = null; }   // scar fully activated: its inverted sources sum to zero

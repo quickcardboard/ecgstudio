@@ -28,6 +28,17 @@ function read(rec, hint, rr, opts = {}) {
     for (let t = t0; t < t0 + 40; t++) for (let k = 0; k < NL; k++) v += (at(t, k) - m[k]) ** 2;
     if (v < bestVar) { bestVar = v; base = m; }
   }
+  // (opts.baseGap: the previous T wave is known to end this many ms before the QRS (Training's fast irregular rhythms, without
+  // P waves): the flattest 40 ms after it, up to 20 ms before the QRS)
+  if (opts.baseGap >= 70) {
+    bestVar = Infinity;
+    for (let t0 = hint - Math.min(480, Math.round(opts.baseGap)); t0 <= hint - 60; t0 += 5) {
+      let v = 0; const m = new Array(NL).fill(0);
+      for (let t = t0; t < t0 + 40; t++) for (let k = 0; k < NL; k++) m[k] += at(t, k) / 40;
+      for (let t = t0; t < t0 + 40; t++) for (let k = 0; k < NL; k++) v += (at(t, k) - m[k]) ** 2;
+      if (v < bestVar) { bestVar = v; base = m; }
+    }
+  }
   const x = (t, k) => at(t, k) - base[k];
   const sv = (t) => { let s = 0; for (let k = 0; k < NL; k++) s += Math.abs(at(t + 1, k) - at(t, k)); return s; };   // spatial velocity
   let vmax = 0, tmaxV = hint; for (let t = hint - 40; t < hint + 160; t++) { const v = sv(t); if (v > vmax) { vmax = v; tmaxV = t; } }
