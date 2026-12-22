@@ -6,6 +6,19 @@
   const LH = window.ECGStudio;
   const $ = (id) => document.getElementById(id);
   const INAPP = !!(window.ECGInApp && window.ECGInApp.active);   // (a module inside the app shell: src/inapp.js)
+  // the programmer in the simulator comes with the Rhythm Devices Module (store product 'devices', the author 2026-12-19;
+  // src/clinic.js): the same switches. The clinic's own page (?clinic) always has it (its free visit needs it); in the app
+  // what the store says; elsewhere the preview's stand-in purchase (?key=, src/previewkey.js), or open on branch previews and local files
+  const PROG_PREMIUM = /*__PREMIUM__*/false, PROG_CLINIC = /(^|[?&])clinic\b/.test(location.search.slice(1));
+  const progShop = { app: false, dev: false, ents: {} };
+  function progOwned() {
+    if (PROG_CLINIC || !PROG_PREMIUM) return true;
+    if (progShop.app) return progShop.dev || !!progShop.ents.devices;
+    let pv = false, own = false; try { pv = localStorage.getItem('ecgstudio.devicesPreview') === '1'; own = localStorage.getItem('ecgstudio.owned.devices') === '1'; } catch (e) { /* no storage */ }
+    return pv ? own : /(^|\.)githack\.com$/.test(location.hostname) || location.protocol === 'file:';
+  }
+  // the pacemaker programmer (src/programmer.js): the app's (also ?prog, for previews on the website); made at start-up
+  let PG = null;
 
   const PAGE = 10000;        // ms of ECG on one sheet (10 s)
   const ERASE = 140;         // ms blank gap ahead of the sweep cursor
@@ -27,7 +40,7 @@
   const STATIC = { 5: 0xb86e60, 6: 0x6f82ad, 7: 0xe8dcc0, 8: 0xe8dcc0, 9: 0xe8dcc0, 10: 0xe8dcc0, 11: 0x7d6f9c };
 
   let A, M, S;
-  const ui = { tab: 'rhythm', cutFrac: 0, strips: ['II'], rateMode: 'sinus', struct: { rae: false, lae: false, lvh: false, rvh: false, ap: false, dual: false, fib: false }, ischH: 0, ischPending: null, cutDepth: 0, action: 'stimulate', labels: false, leads: false, leadSet: 'book', scaleIdx: 5, paused: false, view: 'external', rate: 72, acc: 0, last: 0 };
+  const ui = { tab: 'rhythm', cutFrac: 0, strips: ['II'], rateMode: 'sinus', struct: { rae: false, lae: false, lvh: false, rvh: false, rvs: false, ap: false, dual: false, fib: false }, ischH: 0, ischPending: null, cutDepth: 0, action: 'stimulate', labels: false, leads: false, leadSet: 'book', scaleIdx: 5, paused: false, view: 'external', rate: 72, acc: 0, last: 0 };
   const bufIdx = (t) => (((Math.round(t) + ecg.t0) % PAGE) + PAGE) % PAGE;   // sim time → paper sample
   const ecg = { t0: 0, buf: LH.LEADS.map(() => new Float32Array(PAGE).fill(NaN)) };
   const g3 = {};
@@ -64,6 +77,7 @@
         segmentName: (id) => segmentName(id),
       },
       interpret: () => interpret(),
+      device: (d) => setDevice(d), get deviceState() { return ui.device; }, get programmer() { return PG; }, deviceTip: (ch) => g3.devTips && g3.devTips[ch] && screenPt(g3.devTips[ch]), leadSiteScreen: (k) => screenPt(new THREE.Vector3(...M.egmPoint(M.leadSites()[k].tip, 0.5))),
       screenOf(id) {
         const p = new THREE.Vector3(M.x[id], M.y[id], M.z[id]).applyMatrix4(g3.inner.matrixWorld).project(g3.camera);
         const r = $('c3d').getBoundingClientRect();
@@ -77,6 +91,11 @@
       // (cut view), 'RA', 'LA', 'V', or null for empty space
       tour: tourApi(),
       learn: learnApi(),
+      // the Device clinic (src/clinic.js): a case's heart and device, and the programmer
+      clinic: {
+        device(d) { setDevice(d); },
+        get programmer() { return PG; },
+      },
       touchTarget(x, y) {
         const r = $('c3d').getBoundingClientRect(), lx = x - r.left, ly = y - r.top, ray = rayAt(lx, ly);
         if (pathwayAt(lx, ly)) return 'AP';
@@ -94,7 +113,7 @@
   // anatomy + model for the current structural options (hypertrophy rebuilds both)
   async function buildHeart(keepEcg = false) {
     const ho = LH.hypertrophyOptions(ui.struct);
-    setLoading(ui.struct.lvh || ui.struct.rvh ? 'Growing the hypertrophied wall…' : 'Reading anatomy…'); await tick();
+    setLoading(ui.struct.lvh || ui.struct.rvh ? 'Growing the hypertrophied wall…' : ui.struct.rvs ? 'Loading the right ventricle…' : 'Reading anatomy…'); await tick();
     A = new LH.Anatomy(JSON.parse($('anatomy-data').textContent), ho.anatomy);
     setLoading('Building tissue graph and conduction system…'); await tick();
     M = new LH.Model(A, heartParams(ho));
@@ -129,7 +148,7 @@
       $('labels').innerHTML = '';
       buildSurfaces(); buildConduction(); buildCoronaries(); buildCutPlane(); buildOverlays();
     }
-    placeAPMarker(); recolorIschemia();
+    placeAPMarker(); recolorIschemia(); buildDevice3D();
     const v = ui.view; setView(v);
     renderBlockList(); setIschTime(0); renderIschList(); ui.ref = null; ui.normalAxis = undefined;
     $('rebuildNote').hidden = true; syncRate();
@@ -143,15 +162,17 @@
     bridgeSim(S);
     S.setRate(ui.rate);
     S.setDualAVN(!!ui.struct.dual);                                  // (off unless the condition is on: the slow pathway is open by default in the engine)
+    S.setEscapeArming(true);                                         // (the escapes fire with a partial AV node or His block too: the author, 2026-12-12)
     if (!ui.esc) ui.esc = { ...ESC_DEF };
     if (ui.esc.j !== ESC_DEF.j || ui.esc.v !== ESC_DEF.v) S.setEscapeRates({ junctional: ui.esc.j, ventricular: ui.esc.v });
     for (const c of CONDITIONS) if (c.apply && ui.struct[c.id]) c.apply(ui.struct[c.id]);
+    if (ui.device) { S.setDevice(devCfg(ui.device)); ui.devRev = (ui.devRev || 0) + 1; }
     if (!keepEcg) for (const b of ecg.buf) b.fill(NaN);
     ecg.full = true;
     if (g3.apMark) placeAPMarker();
     if (g3.slowPath) g3.slowPath.visible = !!ui.struct.dual;   // (Reset: conditions off are not applied)
     const t0 = ecg.t0;
-    S.onSample((t, L) => { const i = (t + t0) % PAGE; for (let k = 0; k < 12; k++) ecg.buf[k][i] = L[k]; });
+    S.onSample((t, L) => { const i = (t + t0) % PAGE; for (let k = 0; k < 12; k++) ecg.buf[k][i] = L[k]; if (PG && ui.device) PG.sample(t, L[1]); });
     ui.acc = 0; ui.ischPending = null; ui.rhythmFrom = 0; ui.rhythmShown = null;
     ui.acqUntil = ACQ_MS; showAcquiring();
     if (g3.cor) { recolorIschemia(); renderIschList(); }
@@ -170,7 +191,7 @@
   function startSimWorker() {
     try {
       if (!window.Worker || !window.Blob || /(^|[?&])(noworker|learn)\b/.test(location.search.slice(1))) return;   // (lessons, src/learn.js: on the page, so a beat can be stopped at an exact moment)
-      const src = $('engine-js').textContent + '\n' + $('simworker-js').textContent;
+      const src = $('engine-js').textContent + '\n' + $('device-js').textContent + '\n' + $('simworker-js').textContent;
       SIMW.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       SIMW.w.onmessage = onSimMessage;
       SIMW.w.onerror = (e) => { e.preventDefault(); simWorkerFailed(e.message); };
@@ -234,6 +255,7 @@
     else if (!S.arrhythmia || S.arrhythmia.type !== s.arr.type) S.arrhythmia = { ...s.arr };
     else Object.assign(S.arrhythmia, s.arr);
     if (s.cls) { if (!S.drivers[0]) S.drivers[0] = {}; S.drivers[0].cls = s.cls; }
+    if (s.dev && PG) PG.feed(s.dev);
     perf.tMain += performance.now() - tm0;
   }
 
@@ -299,6 +321,7 @@
         if ((i & 3) === 3 && performance.now() - t0 > 60) { ui.acc = Math.min(ui.acc + n - i - 1, 150); behind = true; break; }
       }
       stopCheck();
+      if (S.device) { const dv = S.device.drain(); if (PG) PG.feed(dv); }   // (the pacemaker's feed: the programmer's EGMs)
       if (ui.acc > 60) behind = true;
       perf.tSim += performance.now() - t0; perf.tMain += performance.now() - t0; perf.steps += n;
       checkAvnrt();
@@ -311,7 +334,7 @@
     // (the course's screens without the heart, the lesson list, text, paper on top: the hidden heart is not drawn; a Pixel 8
     // lost the 3D view on the lesson list, 2026-12-05)
     const hidden3D = LEARN && document.body.matches('.lay-home, .lay-E, .lay-S, .lay-K');
-    if (!hidden3D && (++Q.frame % Q.every === 0 || ui.paused) && now - (g3.lastDraw || 0) >= DRAW_GAP) { g3.lastDraw = now; update3D(); }
+    if (!hidden3D && !(PG && PG.open) && (++Q.frame % Q.every === 0 || ui.paused) && now - (g3.lastDraw || 0) >= DRAW_GAP) { g3.lastDraw = now; update3D(); }
     const t2 = performance.now();
     const fullNow = ecg.full; drawECG(); popFrame(fullNow); drawPhone();
     perf.t3d += t2 - t1; perf.tEcg += performance.now() - t2; perf.frames++;
@@ -390,6 +413,7 @@
     const ctl = g3.controls = new THREE.OrbitControls(cam, canvas);
     ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.enablePan = true; ctl.screenSpacePanning = true;   // (two fingers: pinch, pan and, below, twist)
     ctl.minDistance = 140; ctl.maxDistance = 900;
+    ctl.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };   // (the author: the middle button pans too; the wheel still zooms)
     ctl.enableRotate = false;   // (turning is the trackball's, initTrackball: about the screen's axes, no lock at the poles)
     setView('external'); setCut(0); cameraPreset('front');
     new ResizeObserver(resize3D).observe($('pane3d'));
@@ -748,6 +772,252 @@
     for (const [site, ids] of Object.entries(segs)) for (const id of ids) g3.csPts.push({ site, p: new THREE.Vector3(...nodePos(id)) });
   }
 
+
+  // ---- pacemaker hardware (pacemaker module): the generator as a fixed icon (genIcon), the leads in the heart from the SVC
+  // into the RA and RV (their course: M.leadPath, through the blood). ui.device:
+  // null, or { type, leads: { A: site, V: site } } with sites of M.leadSites(). A lead's tip can be dragged to another site.
+  const DEV_TYPES = { single: { name: 'Single chamber', leads: { V: 'rvApex' } }, dual: { name: 'Dual chamber', leads: { A: 'ra', V: 'rvApex' } }, crtp: { name: 'CRT-P', leads: { A: 'ra', V: 'rvApex', L: 'lvLateral' } }, icd: { name: 'ICD', leads: { V: 'rvApex' } }, icdDual: { name: 'Dual chamber ICD', leads: { A: 'ra', V: 'rvApex' } }, crtd: { name: 'CRT-D', leads: { A: 'ra', V: 'rvApex', L: 'lvLateral' } } };   // (ICD: single chamber, claude/pacemaker round 53; the dual chamber ICD and CRT-D: round 62)   // (CRT-P: claude/pacemaker round 44)
+  const ICD_TYPES = ['icd', 'icdDual', 'crtd'];   // (the defibrillators: an ICD is not called a pacemaker)
+  const isIcd = (t) => ICD_TYPES.includes(t);
+  const devName = (d) => (isIcd(d.type) ? DEV_TYPES[d.type].name : DEV_TYPES[d.type].name + ' pacemaker');
+  const DEV_SITES = { A: ['ra', 'raLateral', 'raLowSeptal'], V: ['rvApex', 'rvSeptum'], L: ['lvAnterior', 'lvAnterolateral', 'lvLateral', 'lvPosterolateral', 'lvInferior', 'lvLateralApical', 'lvLateralBasal'] };
+  const LEAD_COL = { A: 0x5aa2ff, V: 0xff6b6b, L: 0x3fbf7f }, COIL_COL = 0xf2c230;   // (COIL_COL: an ICD's shock coil and high-voltage band)
+  function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (g.parent) g.parent.remove(g); }
+  function setDevice(d) {
+    ui.devRev = (ui.devRev || 0) + 1;
+    ui.device = d ? { type: d.type, leads: { ...DEV_TYPES[d.type].leads, ...(d.leads || {}) }, ...(d.set ? { set: JSON.parse(JSON.stringify(d.set)) } : {}) } : null;   // (d.set: a Device clinic case's programmed settings, leads and history)
+    buildDevice3D(); applyDevice(); renderDevices();
+  }
+  // the device in the simulation (nominal settings; src/device.js steps with the engine)
+  // (CRT-P: DDD with short AV delays, so the paced beat comes before the patient's own conduction)
+  // (ICD: VVI 40 and the ICD's zones and therapies, src/device.js ICD_NOMINAL)
+  // (an ICD: the nominal settings with a case's own merged into them, zones by position; d.set.icd is usually partial,
+  // e.g. only the discriminators a Device clinic case turned off: claude/pacemaker round 61)
+  function icdCfg(set) {
+    const I = JSON.parse(JSON.stringify(window.ECGDevice.ICD_NOMINAL)); if (!set) return I;
+    for (const k of Object.keys(set)) {
+      if (k === 'zones') set.zones.forEach((z, i) => { if (z && I.zones[i]) Object.assign(I.zones[i], z); });
+      else if (k === 'disc') for (const q of Object.keys(set.disc)) I.disc[q] = { ...I.disc[q], ...set.disc[q] };
+      else I[k] = set[k];
+    }
+    return I;
+  }
+  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' || d.type === 'crtd' ? { sav: 100, pav: 130 } : {}), ...(isIcd(d.type) ? { lowerRate: 40, vSens: window.ECGDevice.ICD_NOMINAL.sensFloor } : {}), ...(d.set || {}), ...(isIcd(d.type) ? { icd: icdCfg(d.set && d.set.icd) } : {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
+  // the programmer's Program button: the settings kept with the device (a lead moved or the simulation restarted keeps them)
+  function programDevice(changes) {
+    if (!changes || !Object.keys(changes).length) return;
+    if (!ui.device) return;
+    ui.device.set = { ...(ui.device.set || {}), ...JSON.parse(JSON.stringify(changes)) };
+    S.setDeviceProgram(changes); renderDevices(); interpret(true);
+    if ('lvPacePolarity' in changes && ui.device.leads.L && g3.devLeads) buildLead('L');   // (the cathode shown on the lead)
+  }
+  // (locked: the Rhythm Devices page instead, in the clinic module; the website's preview: the clinic page)
+  function openProgrammer() {
+    if (progOwned()) { PG.show(); return; }
+    if (INAPP) window.ECGInApp.go('clinic', '', 'pay'); else location.href = location.href.split(/[?#]/)[0] + '?clinic#pay';
+  }
+  if (INAPP) window.ECGInApp.listen('ents', (d) => { progShop.app = !!d.billing; progShop.dev = !!d.dev; progShop.ents = d.ents || {}; if (ui.device) renderDevices(); });
+  function applyDevice() { ui.devRev = (ui.devRev || 0) + 1; if (S) S.setDevice(ui.device ? devCfg(ui.device) : null); }
+  // the Devices tab (desktop): the device cards, the leads, the nominal settings; the programmer is the app's
+  const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Pacemaker'], ['icd', 'ICD', 'Defibrillator'], ['icdDual', 'Dual chamber ICD', 'Defibrillator'], ['crtd', 'CRT-D', 'Defibrillator']];   // (S-ICD dropped, the author 2026-12-18)
+  function renderDevices() {
+    const box = $('devCards'); if (!box) return; const d = ui.device;
+    const mb = $('mDev'); if (mb) { mb.classList.toggle('on', !!d); $('mDevMode').textContent = d ? devCfg(d).mode : ''; mb.setAttribute('aria-label', d ? `${isIcd(d.type) ? DEV_TYPES[d.type].name : 'Pacemaker: ' + DEV_TYPES[d.type].name.toLowerCase()}, ${devCfg(d).mode}. Devices` : 'Pacemaker: none. Add a device'); }
+    box.innerHTML = DEV_CARDS.map(([id, n, sub]) => `<button type="button" data-dev="${id}" aria-pressed="${!!d && d.type === id}"${DEV_TYPES[id] ? '' : ' disabled'}>${n}<small>${sub}</small></button>`).join('');
+    box.querySelectorAll('button[data-dev]').forEach((b) => b.addEventListener('click', () => setDevice(ui.device && ui.device.type === b.dataset.dev ? null : { type: b.dataset.dev })));
+    const L = $('devLeads'); L.hidden = !d; $('devApp').hidden = !d || !!PG;
+    $('devNote').textContent = d ? 'Drag a lead tip on the heart to move it, or choose its site here. Click the selected device again to remove it.' : 'Adds a pacemaker at nominal settings.';
+    if (!d) { L.innerHTML = ''; return; }
+    const S0 = M.leadSites(), lab = { A: 'Atrial lead', V: 'RV lead', L: 'LV lead' };
+    L.innerHTML = Object.keys(d.leads).map((ch) => `<div class="devlead"><span>${lab[ch]}</span><select data-ch="${ch}" aria-label="${lab[ch]} site">${DEV_SITES[ch].map((k) => `<option value="${k}"${d.leads[ch] === k ? ' selected' : ''}>${S0[k].name}</option>`).join('')}</select></div>`).join('')
+      + `<div class="devlead"><span>Settings</span><span>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal'}</span></div>${PG ? `<button type="button" id="devProg" class="devprog">${progOwned() ? 'Open programmer' : 'Programmer · Rhythm Devices'}</button>` : ''}<button type="button" id="devRemove">Remove device</button>`;
+    L.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => { ui.device.leads[sel.dataset.ch] = sel.value; buildLead(sel.dataset.ch); applyDevice(); }));
+    $('devRemove').addEventListener('click', () => setDevice(null));
+    if (PG) $('devProg').addEventListener('click', () => { if (document.body.classList.contains('m')) closeLayer('sheet'); openProgrammer(); });
+  }
+  function buildDevice3D() {
+    if (g3.devLeads) { disposeGroup(g3.devLeads); g3.devLeads = null; }
+    if (g3.devGen) { disposeGroup(g3.devGen); g3.devGen = null; }
+    g3.devTips = {};
+    const d = ui.device, b = $('genIcon'); if (b) { b.hidden = !d; $('genPop').hidden = true; }
+    if (!d || !g3.inner) return;
+    if (b) { b.setAttribute('aria-label', devName(d) + ': programmer'); b.title = devName(d); }
+    g3.devLeads = new THREE.Group(); g3.inner.add(g3.devLeads);
+    for (const ch of Object.keys(d.leads)) buildLead(ch);
+    buildGen(Object.keys(d.leads));
+  }
+  // the generator (the author, 2026-12-14): a 3D model fixed at the top right of the heart's view (it rides with the camera,
+  // so it stays put as the heart turns and zooms), drawn under the same lights as the heart. A rounded can (a flat top, a
+  // round bottom), a clear header on top, the leads leaving the header's side and fading out. Not joined to the leads in
+  // the heart; the button #genIcon over it opens the programmer. Model units: mm, about 50 × 46 × 7.
+  // a matcap (a lit sphere painted on a canvas): the generator keeps one look whichever way the camera faces the scene's lights
+  function matcap(base, hi, lo) {
+    if (!g3.matcaps) g3.matcaps = {}; const key = base + hi + lo; if (g3.matcaps[key]) return g3.matcaps[key];
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+    let g = x.createRadialGradient(50, 46, 2, 70, 72, 70); g.addColorStop(0, hi); g.addColorStop(0.3, base); g.addColorStop(0.75, lo); g.addColorStop(1, lo);
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    g = x.createRadialGradient(42, 34, 0, 42, 34, 22); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);   // (the highlight)
+    g = x.createLinearGradient(0, 96, 0, 128); g.addColorStop(0, 'rgba(160,190,220,0)'); g.addColorStop(1, 'rgba(160,190,220,.35)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);   // (a cool rim from below)
+    const t = new THREE.CanvasTexture(cv); return (g3.matcaps[key] = t);
+  }
+  function buildGen(chs) {
+    const gen = g3.devGen = new THREE.Group(), body = new THREE.Group(); gen.add(body);
+    const sh = new THREE.Shape(), W = 25, top = 12, rC = 8;   // (half-width, top edge height, top corner radius; the bottom a half-ellipse)
+    sh.moveTo(-W + rC, top); sh.lineTo(W - 1.5, top); sh.quadraticCurveTo(W, top, W, top - 1.5); sh.lineTo(W, -2);   // (the header's side: a square corner, the header flush with it)
+   
+    sh.absellipse(0, -2, W, 22, 0, -Math.PI, true); sh.lineTo(-W, top - rC); sh.quadraticCurveTo(-W, top, -W + rC, top);
+    const canG = new THREE.ExtrudeGeometry(sh, { depth: 3.6, bevelEnabled: true, bevelThickness: 1.8, bevelSize: 1.8, bevelSegments: 5, curveSegments: 28 }); canG.translate(0, 0, -1.8);
+    { // (the faces shaded as a shallow dome, as a real can is a little convex: their normals lean out toward the rim)
+      const P = canG.attributes.position, N = canG.attributes.normal;
+      for (let i = 0; i < P.count; i++) { const nz = N.getZ(i); if (Math.abs(nz) < 0.99) continue; const v = new THREE.Vector3(P.getX(i) / W * 0.55, (P.getY(i) + 6) / 24 * 0.55, Math.sign(nz)).normalize(); N.setXYZ(i, v.x, v.y, v.z); }
+      N.needsUpdate = true;
+    }
+    body.add(new THREE.Mesh(canG, new THREE.MeshMatcapMaterial({ matcap: matcap('#b9c1c8', '#f4f6f8', '#5d6770') })));
+    const hw = 17, hh = 10, hr = 3, HX = W + 1.8 - hw - 1.2, xL = HX - hw - 1.2;   // (the header's right edge flush with the can's (both with their bevels); xL: its left end, where the leads come out)
+    const hs = new THREE.Shape(); hs.moveTo(-hw + hr, 0); hs.lineTo(hw - hr, 0); hs.quadraticCurveTo(hw, 0, hw, hr); hs.lineTo(hw, hh - hr); hs.quadraticCurveTo(hw, hh, hw - hr, hh); hs.lineTo(-hw + hr, hh); hs.quadraticCurveTo(-hw, hh, -hw, hh - hr); hs.lineTo(-hw, hr); hs.quadraticCurveTo(-hw, 0, -hw + hr, 0);
+    const hG = new THREE.ExtrudeGeometry(hs, { depth: 4.4, bevelEnabled: true, bevelThickness: 1.4, bevelSize: 1.2, bevelSegments: 3, curveSegments: 8 }); hG.translate(HX, top + 0.4, -2.2);
+    const header = new THREE.Mesh(hG, new THREE.MeshMatcapMaterial({ matcap: matcap('#cfe4ec', '#ffffff', '#7f98a4'), transparent: true, opacity: 0.6, depthWrite: false }));
+    header.renderOrder = 2; body.add(header);
+    // lead bores along the header (from its left side), a coloured seal at each bore, the leads leaving to the left
+    const n = chs.length;
+    // the first lead (atrial, blue) in the top bore, the ventricular lead below it
+    chs.forEach((ch, i) => {
+      const y = top + 0.4 + hh / 2 + (n > 1 ? ((n - 1) / 2 - i) * 4.2 : 0), z = 0, col = LEAD_COL[ch], r = 1.15;
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 22, 10), new THREE.MeshMatcapMaterial({ matcap: matcap('#9aa4ad', '#eef2f5', '#4d5861') }));
+      pin.rotation.z = Math.PI / 2; pin.position.set(HX, y, z); body.add(pin);
+      const seal = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.45, r * 1.45, 3, 14), new THREE.MeshMatcapMaterial({ color: col, matcap: matcap('#c8c8c8', '#ffffff', '#6a6a6a') }));
+      seal.rotation.z = Math.PI / 2; seal.position.set(xL - 1.4, y, z); body.add(seal);
+      // (an ICD's RV lead: a yellow band just out of the header, the mark of a high-voltage lead; the author, 2026-12-19)
+      if (ch === 'V' && ui.device && isIcd(ui.device.type)) { const hv = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.3, r * 1.3, 2.6, 14), new THREE.MeshMatcapMaterial({ color: COIL_COL, matcap: matcap('#c8c8c8', '#ffffff', '#6a6a6a') })); hv.rotation.z = Math.PI / 2; hv.position.set(xL - 5.6, y, z); body.add(hv); }
+      // the lead out of the side: a little way left, then curving down and away, fading
+      const k = i - (n - 1) / 2, curve = new THREE.CatmullRomCurve3([[xL - 3, y, z], [xL - 12, y + 0.5, z - 1], [xL - 22 - k * 3, y - 4, z - 2.5], [xL - 29 - k * 5, y - 14, z - 4], [xL - 31 - k * 6, y - 26, z - 5]].map((p) => new THREE.Vector3(...p)));
+      const nF = 8; for (let s2 = 0; s2 < nF; s2++) {
+        const a = s2 / nF, b2 = (s2 + 1) / nF, op = s2 < 3 ? 1 : 1 - (s2 - 2) / (nF - 2);
+        const seg = new THREE.CatmullRomCurve3([0, 0.5, 1].map((t) => curve.getPointAt(a + (b2 - a) * t)));
+        const m = new THREE.Mesh(new THREE.TubeGeometry(seg, 4, r, 10, false), new THREE.MeshMatcapMaterial({ matcap: matcap('#dde3e8', '#ffffff', '#7d8892'), transparent: op < 1, opacity: op, depthWrite: op >= 1 }));
+        body.add(m);
+      }
+    });
+    body.position.set(6, -1, 0); body.rotation.set(0, 0.3, 0.22);   // (as implanted, in the torso frame: its face to the skin, following the chest wall's curve, the header up and toward the midline with the leads leaving medially)
+    g3.camera.add(gen); if (!g3.camera.parent) g3.scene.add(g3.camera);
+    placeGen();
+  }
+  // keep the generator under its button (fixed on the screen: the author, 2026-12-14): the button's centre, 160 mm in front
+  // of the camera, its height matching; its orientation follows the heart's
+  function placeGen() {
+    const gen = g3.devGen, b = $('genIcon'); if (!gen || !b || b.hidden) return;
+    const c = $('c3d').getBoundingClientRect(), r = b.getBoundingClientRect(); if (!c.width || !r.width) return;
+    const D = 160, cam = g3.camera, th = Math.tan(cam.fov * Math.PI / 360), hW = 2 * D * th;   // (the view's height in mm at D)
+    const nx = ((r.left + r.width / 2 - c.left) / c.width) * 2 - 1, ny = 1 - ((r.top + r.height / 2 - c.top) / c.height) * 2;
+    gen.position.set(nx * D * th * cam.aspect, ny * D * th, -D);
+    // (turned with the heart: the torso frame is the world group's, seen from the camera)
+    gen.quaternion.copy(cam.quaternion).invert().multiply(g3.world.getWorldQuaternion(new THREE.Quaternion()));
+    const s = (r.height / c.height) * hW / 68; gen.scale.setScalar(s);
+  }
+  // one lead, in the heart only: from above the SVC (fading out as it leaves the heart) to its tip (M.leadPath)
+  function buildLead(ch) {
+    const d = ui.device, old = g3.devLeads.getObjectByName('lead' + ch); if (old) disposeGroup(old);
+    const grp = new THREE.Group(); grp.name = 'lead' + ch; g3.devLeads.add(grp);
+    const heart = M.leadPath(d.leads[ch]), o = ch === 'A' ? 1.6 : ch === 'L' ? 4.8 : -1.6;
+    // up the SVC: 30 mm along the SVC's axis from where the path enters, the two leads side by side
+    const svcN = A.landmarks.SVC.n, up = new THREE.Vector3(-svcN[0], -svcN[1], -svcN[2]).normalize(), side = new THREE.Vector3(1, 0, 0).cross(up).normalize();
+    const p0 = new THREE.Vector3(...heart[0]).addScaledVector(side, o), top = [30, 20, 10].map((k) => p0.clone().addScaledVector(up, k));
+    const pts = top.concat(heart.map((p, i) => new THREE.Vector3(...p).addScaledVector(side, o * Math.max(0, 1 - i / 3))));
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), r = isM() ? 1.3 : 1.0, L = curve.getLength();
+    const fadeMm = 26, uF = fadeMm / L, body = new THREE.CatmullRomCurve3(curve.getSpacedPoints(Math.max(12, Math.round(L / 3))).filter((_, i, a) => i / (a.length - 1) >= uF - 1e-6), false, 'centripetal');
+    const mat = (op) => new THREE.MeshPhongMaterial({ color: 0xeef1f4, specular: 0x444444, shininess: 40, transparent: op < 1, opacity: op, depthWrite: op >= 1 });
+    const geo = new THREE.TubeGeometry(body, Math.round(L / 1.5), r, 8, false);
+    grp.add(new THREE.Mesh(geo, mat(1)));
+    const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xeef2f5, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false })); ghost.renderOrder = 9; grp.add(ghost);
+    // the fading end, in short pieces each fainter than the last
+    const nF = 6; for (let i = 0; i < nF; i++) {
+      const a = uF * i / nF, b2 = uF * (i + 1) / nF, seg = new THREE.CatmullRomCurve3([0, 0.5, 1].map((t) => curve.getPointAt(a + (b2 - a) * t)));
+      const m = new THREE.Mesh(new THREE.TubeGeometry(seg, 3, r, 8, false), mat((i + 0.5) / nF * 0.9)); m.renderOrder = 8; grp.add(m);
+    }
+    // ring electrode 10 mm back from the tip, the tip electrode in the lead's colour
+    const tr = isM() ? 3.2 : 2.4, col = LEAD_COL[ch];
+    const ringAt = (u, c) => { const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.25, r * 1.25, 2.6, 12), new THREE.MeshPhongMaterial({ color: c || 0x8a949e, specular: 0xffffff, shininess: 90, ...(c ? { emissive: c, emissiveIntensity: 0.25 } : {}) }));
+      ring.position.copy(curve.getPointAt(u)); ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangentAt(u)); grp.add(ring); };
+    const site = M.leadSites()[d.leads[ch]];
+    if (ch === 'L' && site.poles) {
+      // the quadripolar LV lead (CRT-P): M2, M3, P4 up the vein from the tip (D1); the programmed vector's cathode in the lead's colour
+      const cat = (window.ECGDevice.LV_VECTORS[devCfg(d).lvPacePolarity || window.ECGDevice.NOMINAL.lvPacePolarity] || [0])[0], sp = curve.getSpacedPoints(400);
+      for (let i = 1; i < 4; i++) {
+        const q = new THREE.Vector3(...M.egmPoint(site.poles[i], 1.5)); let bj = 0, bd = Infinity;
+        sp.forEach((p, j) => { const dd = p.distanceToSquared(q); if (dd < bd) { bd = dd; bj = j; } });
+        ringAt(Math.min(0.985, bj / 400), i === cat ? col : 0);
+      }
+    } else ringAt(Math.max(0, 1 - (M.P.leadRingMm || 10) / L));
+    // (an ICD's RV lead: the shock coil in yellow, about 5 cm long, starting 14 mm back from the tip; the author, 2026-12-19)
+    if (ch === 'V' && isIcd(d.type)) {
+      const u0 = Math.max(uF + 0.02, 1 - 14 / L), u1 = Math.max(uF + 0.01, 1 - 62 / L), cs = new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => curve.getPointAt(u1 + (u0 - u1) * i / 12)), false, 'centripetal');
+      const cg = new THREE.TubeGeometry(cs, 40, r * 1.4, 10, false);
+      grp.add(new THREE.Mesh(cg, new THREE.MeshPhongMaterial({ color: COIL_COL, specular: 0xffffff, shininess: 70, emissive: COIL_COL, emissiveIntensity: 0.2 })));
+      const cgh = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: COIL_COL, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false })); cgh.renderOrder = 9.5; grp.add(cgh);
+    }
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(tr, 16, 12), new THREE.MeshPhongMaterial({ color: col, emissive: col, emissiveIntensity: 0.25 }));
+    tip.position.copy(pts[pts.length - 1]); grp.add(tip);
+    const tg = new THREE.Mesh(tip.geometry, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false })); tg.renderOrder = 10; tg.position.copy(tip.position); grp.add(tg);
+    g3.devTips[ch] = tip;
+  }
+  // the page point of a model-frame point (or a mesh)
+  function screenPt(v) {
+    const p = (v.isObject3D ? v.getWorldPosition(new THREE.Vector3()) : v.clone().applyMatrix4(g3.inner.matrixWorld)).project(g3.camera), r = $('c3d').getBoundingClientRect();
+    return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
+  }
+  // dragging a lead tip: the chamber's sites show as rings, the tip follows the nearest one and the lead is redrawn there
+  function initLeadDrag() {
+    const canvas = $('c3d'); let drag = null;
+    const marks = () => {
+      if (g3.devMarks) disposeGroup(g3.devMarks); g3.devMarks = null; if (!drag) return;
+      const grp = g3.devMarks = new THREE.Group(), S0 = M.leadSites(), rr = isM() ? 4.5 : 3.4;
+      for (const k of DEV_SITES[drag.ch]) {
+        const m = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.6, 8, 24), new THREE.MeshBasicMaterial({ color: k === ui.device.leads[drag.ch] ? 0xffffff : LEAD_COL[drag.ch], transparent: true, opacity: 0.9, depthTest: false, depthWrite: false }));
+        m.renderOrder = 11; m.position.set(...M.egmPoint(S0[k].tip, 0.5)); m.quaternion.copy(g3.camera.quaternion).premultiply(g3.inner.getWorldQuaternion(new THREE.Quaternion()).invert()); grp.add(m);
+      }
+      g3.inner.add(grp);
+    };
+    const label = (txt, x, y) => {
+      let el = $('leadTipLabel'); if (!el) { el = document.createElement('div'); el.id = 'leadTipLabel'; el.className = 'leadTipLabel'; document.body.appendChild(el); }
+      el.hidden = !txt; if (txt) { el.textContent = txt; el.style.left = x + 'px'; el.style.top = y + 'px'; }
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!ui.device || !g3.devTips || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const R = e.pointerType === 'touch' ? 28 : 16; let best = null;
+      for (const [ch, tip] of Object.entries(g3.devTips)) { const p = screenPt(tip), dd = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (dd < R && (!best || dd < best.d)) best = { ch, d: dd }; }
+      if (!best) return;
+      e.stopImmediatePropagation(); e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, ch: best.ch }; marks(); canvas.style.cursor = 'grabbing';
+      label(M.leadSites()[ui.device.leads[best.ch]].name, e.clientX, e.clientY);
+    }, { capture: true });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drag) { if (ui.device && g3.devTips && e.pointerType === 'mouse') { const hit = Object.values(g3.devTips).some((t) => { const p = screenPt(t); return Math.hypot(p.x - e.clientX, p.y - e.clientY) < 16; }); canvas.style.cursor = hit ? 'grab' : ''; } return; }
+      if (e.pointerId !== drag.id) return; e.stopImmediatePropagation();
+      const S0 = M.leadSites(); let best = null;
+      for (const k of DEV_SITES[drag.ch]) { const p = screenPt(new THREE.Vector3(...M.egmPoint(S0[k].tip, 0.5))), dd = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (!best || dd < best.d) best = { k, d: dd }; }
+      if (best.k !== ui.device.leads[drag.ch]) { ui.device.leads[drag.ch] = best.k; buildLead(drag.ch); marks(); }
+      label(S0[best.k].name, e.clientX, e.clientY);
+    }, { capture: true });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return; e.stopImmediatePropagation();
+      drag = null; marks(); label(null); canvas.style.cursor = '';
+      applyDevice(); renderDevices();
+    };
+    canvas.addEventListener('pointerup', end, { capture: true }); canvas.addEventListener('pointercancel', end, { capture: true });
+  }
+  function initGenIcon() {
+    const b = $('genIcon'), pop = $('genPop'); if (!b) return;
+    b.addEventListener('click', () => {
+      if (ui.onGenerator) return ui.onGenerator(ui.device);
+      if (PG && ui.device) { openProgrammer(); return; }
+      const d = ui.device; if (!d) return;
+      const names = Object.values(d.leads).map((k) => M.leadSites()[k].name).join(', ');
+      pop.innerHTML = `<b>${devName(d)}</b>${devCfg(d).mode} ${devCfg(d).lowerRate || 60}, ${d.set ? 'programmed' : 'nominal settings'}<br>Leads: ${names}<br><span style="opacity:.7">The programmer is in the app.</span>`;
+      pop.hidden = !pop.hidden;
+    });
+    document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !b.contains(e.target)) pop.hidden = true; }, true);
+  }
+
   function placeAPMarker() {
     const m = g3.apMark; if (!m) return;
     m.visible = !!(S.ap); $('legendAP').hidden = !S.ap;
@@ -773,16 +1043,59 @@
   }
   const MAJOR = { LM: 1.9, LAD: 1.45, LCx: 1.45, RCA: 1.5, S1: 0.8 };
   const SEE_THROUGH = ['S1'];   // (vessels inside the muscle)
+  // The acute marginal's drawn course: the engine's branch is a short stub beside the RCA; it is drawn (and tapped) along the
+  // acute margin of the RV towards the apex, a few mm in front of the edge seen from the chest. Drawing only: the
+  // nodes, and what an occlusion injures, are the engine's. Returns points from the RCA on, or null.
+  function acuteMarginalCourse(start) {
+    const R = M.rot, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
+    const v = unit([R[6], R[7], R[8]]), lad = M.coronary.branches.LAD.map((i) => M.coronary.nodes[i]), end = lad[lad.length - 1], p0 = [start.x, start.y, start.z];
+    let ax = [end.x - p0[0], end.y - p0[1], end.z - p0[2]]; { const d = dot(ax, v); ax = unit(ax.map((x, j) => x - d * v[j])); }   // (along the margin, in the picture plane)
+    const e = [v[1] * ax[2] - v[2] * ax[1], v[2] * ax[0] - v[0] * ax[2], v[0] * ax[1] - v[1] * ax[0]]; if (R[3] * e[0] + R[4] * e[1] + R[5] * e[2] > 0) for (let j = 0; j < 3; j++) e[j] = -e[j];   // (towards the lower edge)
+    const STEP = 4, IN = 7, slices = [];
+    for (let c = 0; c < A.n; c++) {
+      if (A.label[c] !== 2 || !A.epi[c]) continue;
+      const q = [A.pos[3 * c], A.pos[3 * c + 1], A.pos[3 * c + 2]], t = dot([q[0] - p0[0], q[1] - p0[1], q[2] - p0[2]], ax), k = Math.round(t / STEP);
+      if (k < 2 || k > 30) continue;
+      (slices[k] = slices[k] || []).push({ c, q, s: dot(q, e), v: dot(q, v) });
+    }
+    const out = [p0];
+    for (let k = 2; k < slices.length; k++) {
+      const sl = slices[k]; if (!sl || !sl.length) break;
+      const edge = Math.max(...sl.map((x) => x.s)), band = sl.filter((x) => Math.abs(x.s - (edge - IN)) < 2.5); if (!band.length) break;
+      const b = band.reduce((m, x) => (x.v > m.v ? x : m));   // (the front of the two walls there)
+      if (Math.min(...lad.map((n) => Math.hypot(n.x - b.q[0], n.y - b.q[1], n.z - b.q[2]))) < 26) break;
+      const o = outwardOf(b.c); out.push([0, 1, 2].map((j) => b.q[j] + o[j] * 2.6));
+    }
+    if (out.length < 6) return null;
+    for (let it = 0; it < 2; it++) { const w = out.map((q) => q.slice()); for (let i = 1; i < out.length - 1; i++) for (let j = 0; j < 3; j++) out[i][j] = (w[i - 1][j] + 2 * w[i][j] + w[i + 1][j]) / 4; }
+    // (clear of the muscle again after the smoothing: a hypertrophied wall is uneven)
+    const line = new THREE.CatmullRomCurve3(out.map((q) => new THREE.Vector3(...q))).getSpacedPoints(3 * (out.length - 1));
+    for (const q of line.slice(3)) {
+      for (let k = 0; k < 12; k++) {
+        const c = nearestTissue(q.x, q.y, q.z, 3); if (c < 0 || Math.hypot(q.x - A.pos[3 * c], q.y - A.pos[3 * c + 1], q.z - A.pos[3 * c + 2]) >= 3.4) break;
+        const o = outwardOf(c); q.x += o[0] * 0.4; q.y += o[1] * 0.4; q.z += o[2] * 0.4;
+      }
+    }
+    for (let it = 0; it < 2; it++) { const w = line.map((q) => q.clone()); for (let i = 1; i < line.length - 1; i++) line[i].copy(w[i - 1]).add(w[i]).add(w[i]).add(w[i + 1]).multiplyScalar(0.25); }
+    return line;
+  }
   function buildCoronaries() {
     const cor = M.coronary, grp = g3.cor = new THREE.Group(); g3.inner.add(grp);
     g3.corTubes = []; g3.corPick = [];
     const posOf = cor.nodes.map((n) => { const o = outwardOf(n.vox); return new THREE.Vector3(n.x + o[0] * 2.4, n.y + o[1] * 2.4, n.z + o[2] * 2.4); });
+    g3.corTap = posOf.map((q, i) => [q, i]);   // (points a tap near a vessel is matched to)
+    const am = cor.branches.AM, amLine = am && am.length > 1 && cor.nodes[am[0]].parent >= 0 ? acuteMarginalCourse(posOf[cor.nodes[am[0]].parent]) : null;
+    if (amLine) {
+      const c = new THREE.CatmullRomCurve3(amLine), at = (k) => (k + 1) / am.length;
+      am.forEach((id, k) => { posOf[id] = c.getPointAt(at(k)); g3.corTap[id][0] = posOf[id]; });
+      for (let k = 0; k < am.length - 1; k++) for (const f of [1 / 3, 2 / 3]) g3.corTap.push([c.getPointAt(at(k + f)), am[k + (f > 0.5 ? 1 : 0)]]);
+    }
     for (const [name, ids0] of Object.entries(cor.branches)) {
       const par = cor.nodes[ids0[0]].parent;
       const ids = par >= 0 ? [par].concat(ids0) : ids0, pts = ids.map((id) => posOf[id]);
       if (ids.length < 2) continue;
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const tub = Math.max(6, (ids.length - 1) * 4), rad = 6, r = MAJOR[name] || 1.0;
+      const curve = new THREE.CatmullRomCurve3(name === 'AM' && amLine ? amLine : pts);
+      const tub = Math.max(6, (ids.length - 1) * (name === 'AM' && amLine ? 8 : 4)), rad = 6, r = MAJOR[name] || 1.0;
       const geo = new THREE.TubeGeometry(curve, tub, r, rad, false);
       const nv = geo.attributes.position.count, col = new Float32Array(nv * 3), map = new Int32Array(nv);
       // the joint with the parent belongs to this branch, so occluding a branch's origin greys it
@@ -1138,7 +1451,8 @@
     // coronary arteries (external view): a point along each named branch, lifted off the surface
     for (const [b, text, f] of [['LM', 'Left main', 0.5], ['LAD', 'LAD', 0.45], ['D1', 'Diagonal', 0.6], ['LCx', 'Circumflex', 0.5], ['OM1', 'OM1', 0.6], ['OM2', 'OM2', 0.6], ['RCA', 'RCA', 0.4], ['AM', 'Acute marginal', 0.7], ['PDA', 'PDA', 0.5]]) {
       const ids = M.coronary.branches[b]; if (!ids || !ids.length) continue;
-      const n = M.coronary.nodes[ids[Math.floor((ids.length - 1) * f)]], o = outwardOf(n.vox);
+      const id = ids[Math.floor((ids.length - 1) * f)], am = b === 'AM' && g3.corPos ? g3.corPos[id] : null, n = am || M.coronary.nodes[id];
+      const near = am ? nearestTissue(am.x, am.y, am.z, 3) : -1, o = outwardOf(near >= 0 ? near : M.coronary.nodes[id].vox);   // (the acute marginal: where it is drawn)
       // the left main runs behind the pulmonary trunk to the left atrial appendage: it is seen from the
       // left (lateral view), so its label shows only within ~60° of a left, slightly superior view
       const R = M.rot, t = [1, 0.4, 0.15], lm = b === 'LM';
@@ -1438,6 +1752,7 @@
     // paused (a lesson's freeze frame, a question): the colours are sent again only when the time moved, the cut moved,
     // or every 250 ms (a tint or a condition shows within that); the camera still turns every frame
     const now = performance.now();
+    placeGen();
     if (ui.paused && S.t === g3.colT && !g3.planeDirty && now - (g3.colAt || 0) < 250) { g3.controls.update(); rollView(); g3.renderer.render(g3.scene, g3.camera); updateOverlays(); return; }
     g3.colT = S.t; g3.colAt = now;
     const t = S.t, vc = g3.voxCol;
@@ -1767,14 +2082,14 @@
     const corHit = ray.intersectObjects(g3.corPick, false).find((h) => h.object.userData.seeThrough || inSight(h.point));
     if (corHit) return corHit.object.userData.map[corHit.face.a];
     const cor = M.coronary, rect = $('c3d').getBoundingClientRect(), v = new THREE.Vector3(), mw = g3.inner.matrixWorld, R = (isM() ? 12 : 12) ** 2, near = [];
-    g3.corPos.forEach((q, i) => {
+    g3.corTap.forEach(([q, i]) => {
       if (!cor.branches[cor.nodes[i].branch]) return;
       v.copy(q).applyMatrix4(mw).project(g3.camera);
       const d = ((v.x + 1) / 2 * rect.width - x) ** 2 + ((1 - v.y) / 2 * rect.height - y) ** 2;
-      if (d < R) near.push([d, i]);
+      if (d < R) near.push([d, i, q]);
     });
     near.sort((a, b) => a[0] - b[0]);
-    for (const [, i] of near.slice(0, 12)) if (SEE_THROUGH.includes(cor.nodes[i].branch) || inSight(g3.corPos[i].clone().applyMatrix4(mw))) return i;
+    for (const [, i, q] of near.slice(0, 12)) if (SEE_THROUGH.includes(cor.nodes[i].branch) || inSight(q.clone().applyMatrix4(mw))) return i;
     return -1;
   }
   const clotAt = (ray) => g3.cor.visible && ray.intersectObjects(g3.clots.children, false).find((h) => h.object.userData.seeThrough || inSight(h.point));
@@ -1909,8 +2224,7 @@
   function toggleControls(show) {
     const c = $('controls').classList.toggle('collapsed', show === undefined ? undefined : !show);
     for (const b of document.querySelectorAll('#tabs button, #mTabs button')) b.setAttribute('aria-selected', String(!c && b.dataset.tab === ui.tab));
-    const tb = document.querySelector(`#mTabs [data-tab="${ui.tab}"] span`); $('stitle').textContent = tb ? tb.textContent : ui.tab === 'learn' ? 'Learn' : '';
-    $('mLearn').setAttribute('aria-pressed', String(!c && ui.tab === 'learn'));
+    const tb = document.querySelector(`#mTabs [data-tab="${ui.tab}"] span`); $('stitle').textContent = tb ? tb.textContent : ui.tab === 'learn' ? 'Learn' : ui.tab === 'devices' ? 'Devices' : '';
     resize3D();
   }
   // tabs (top row of the heart view): the open tab also sets what a click on
@@ -2042,6 +2356,19 @@
     else if (ui.antiPath) { ui.antiPath = false; S.setAccessoryPathway(ui.struct.ap ? 'left-lateral' : null); }
     placeAPMarker();
   }
+  // VT exit site (claude/pacemaker round 59): the Exit site menu under the rhythm while VT runs. Auto: from the scar's border
+  // after a healed infarct (engine scarSubstrate), otherwise one of the named sites (engine VT_EXITS) at random
+  function vtExitPick() {
+    const sel = ui.vtExit || 'auto', keys = Object.keys(LH.VT_EXITS);
+    if (sel === 'scar' || (sel === 'auto' && S.scarSubstrate())) { const c = S.scarExitCell(Math.random()); if (c >= 0) return { key: 'scar', cell: c }; }
+    const key = LH.VT_EXITS[sel] ? sel : keys[Math.floor(Math.random() * keys.length)];
+    return { key, cell: S.vtExitCell(key) };
+  }
+  function vtExitName(k) { return k === 'scar' ? 'Scar border' : LH.VT_EXITS[k] ? LH.VT_EXITS[k].name : ''; }
+  function initVtExit() {
+    $('vtExit').innerHTML = `<option value="auto">Auto</option><option value="scar">Scar border (old infarct)</option>` + Object.keys(LH.VT_EXITS).map((k) => `<option value="${k}">${esc(LH.VT_EXITS[k].name)}</option>`).join('');
+    $('vtExit').addEventListener('change', (e) => { ui.vtExit = e.target.value; if (currentRhythm() === 'vt') startRhythm('vt'); });
+  }
   function currentRhythm() {
     const arr = S.arrhythmia && S.arrhythmia.type;
     if (arr) return arr;
@@ -2055,9 +2382,11 @@
     return 'sinus';
   }
   function syncRhythmUI() {
-    const cur = currentRhythm();
-    if (cur === ui.rhythmShown) return;
-    ui.rhythmShown = cur;
+    const cur0 = currentRhythm(), ex = cur0 === 'vt' && S.arrhythmia ? S.arrhythmia.exit || '' : '', cur = cur0;
+    if (cur + ex === ui.rhythmShown) return;
+    ui.rhythmShown = cur + ex;
+    $('vtExitCtl').hidden = cur !== 'vt'; $('vtExitVal').textContent = vtExitName(ex);
+    if ($('vtExit').value !== (ui.vtExit || 'auto')) $('vtExit').value = ui.vtExit || 'auto';
     $('rhythmCur').textContent = RHYTHMS.find((r) => r[0] === cur)[1];
     $('rateCtl').hidden = !RATE_RHYTHMS.includes(cur);
     for (const b of $('rhythmList').querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.arr === cur));
@@ -2125,7 +2454,11 @@
       if (S.ap) setCondition('ap', false);
       if (!ui.struct.dual) setCondition('dual', true);             // AVNRT needs dual AV-nodal pathways (as AVRT needs a pathway)
       S.stopArrhythmia();
-      inductionTrial('avnrt', Math.min(280, Math.round(60000 / ui.rate - 80)));
+      // (the sinus rate sets the AV node's tone, and with it the circuit's rate: 156/min at a sinus 50, 207 at 130. The
+      // drive moves to 72 for 2.5 s first (AVNRT ~174/min, as in Training) and stays there while AVNRT runs; the slider's
+      // rate applies again afterwards, as for AVRT)
+      if (ui.rate !== 72) { S.setRate(72); ui.rateHeld = true; ui.avnrt = { kind: 'avnrt', startAt: S.t + 2500, c0: 280 }; }
+      else inductionTrial('avnrt', 280);
       return;
     }
     if (type === 'antidromic') {
@@ -2148,10 +2481,10 @@
       else inductionTrial('avrt', 270);
       return;
     }
-    if (type === 'af' && !ui.struct.fib) { setCondition('fib', true); toast('AF needs a substrate: atrial fibrosis added. It stays after a shock and goes when you choose another rhythm.', 4200); }
-    if (type === 'vt') { let best = -1; for (let c = 0; c < A.n; c++) if (A.label[c] === 1 && A.epi[c] && A.zuvc[c] > 0.35 && A.zuvc[c] < 0.45 && A.phi[c] < -2.2) { best = c; break; } S.startArrhythmia('vt', { cell: best }); return; }
+    if (type === 'af' && !ui.struct.fib) { setCondition('fib', true); toast('Condition: Atrial fibrosis added'); }
+    if (type === 'vt') { const x = vtExitPick(); S.startArrhythmia('vt', { cell: x.cell, circuit: true, exit: x.key }); ui.rhythmShown = null; syncRhythmUI(); return; }   // (a reentrant circuit: pacing can reset or end it, engine vtcErpOMin)
     if (type === 'mat') { ui.preAtrRate = ui.preAtrRate || ui.rate; ui.rateMode = ''; }   // WAP/MAT starts at the current rate (below 100: wandering atrial pacemaker); the slider sets it
-    S.startArrhythmia(type);
+    S.startArrhythmia(type, type === 'tdp' ? { runs: true } : {});   // (torsades in self-ending runs that recur)
     syncRate();
   }
 
@@ -2362,7 +2695,7 @@
     // ---- rhythm (ground truth)
     const recentFires = S.fireLog.filter((f) => f.t > S.t - 10000);
     const fired = (name) => recent.some((v) => recentFires.some((f) => f.name === name && f.t > v.on - 160 && f.t <= v.on + 1));
-    const stims = S.stimLog.filter((x) => x.captured && x.t > S.t - 10000);
+    const stims = S.stimLog.filter((x) => x.captured && !x.paced && x.t > S.t - 10000);   // (a pacemaker's pulses are not ectopic beats)
     const nPVC = stims.filter((x) => x.kind === 'ventricular').length;
     // a PAC with no QRS within 450 ms was blocked in the AV node (non-conducted PAC)
     const pacs = stims.filter((x) => x.kind === 'atrial' && x.t < S.t - 450);
@@ -2424,6 +2757,17 @@
     else if (fired('junctional')) rhythm = escName('junctional').replace(/^./, (c) => c.toUpperCase());
     else if (fired('ventricular') || fired('idioventricular')) rhythm = escName('ventricular').replace(/^./, (c) => c.toUpperCase());
     else rhythm = sinusLabel(aRate || rate);
+    // (a partial AV node or His block with escape beats (armed in the simulator, 2026-12-12): named with the block as complete
+    // block names its escape; fewer than half the beats from the escape: "… and <kind> escape beats", as the sinus pauses name
+    // theirs)
+    // (when the escape drives most beats, the P–QRS pattern no longer shows the block's degree: "High-grade AV block with …")
+    const gradedBlk = (k) => B[k] && B[k].type === 'severity';
+    if (!avComplete && !arr && (gradedBlk('AVN') || gradedBlk('HIS') || /AV block/.test(rhythm)) && recent.length) {
+      const escN = (n) => recent.filter((v) => recentFires.some((f) => f.name === n && f.t > v.on - 160 && f.t <= v.on + 1)).length;
+      const nv = escN('ventricular') + escN('idioventricular'), nj = escN('junctional'), kind = nv >= nj ? 'ventricular' : 'junctional';
+      if (nv + nj >= Math.max(1, recent.length / 2)) rhythm = `High-grade AV block with ${escName(kind)}`;
+      else if (nv + nj && /AV block/.test(rhythm)) rhythm = `${rhythm} and ${kind} escape beats`;
+    }
     { // (graded AV conduction: what each slider is producing, for the Active blocks list)
       const graded = ['AVN', 'HIS'].filter((k) => B[k] && B[k].type === 'severity');
       if (graded.length) {
@@ -2433,9 +2777,25 @@
       } else if (ui.avDegree) ui.avDegree = null;
     }
     if ((B.AVN && B.AVN.type === 'first') || ((!B.AVN || B.AVN.type === 'severity') && !sevPattern && !avComplete && !tachy && PR !== null && PR > 200 && !prVar)) rhythm += ' with 1st-degree AV block';
+    // an implanted pacemaker (the Devices tab): the paced beats name the rhythm (a ventricular pulse at the QRS onset, an
+    // atrial pulse before it); a paced QRS is not read for bundle branch block
+    let pacedV = 0, pacedA = 0;
+    if (ui.device && recent.length) {
+      const pl = S.stimLog.filter((x) => x.paced && x.captured && x.t > S.t - 10500);
+      for (const v of recent) {
+        if (pl.some((x) => x.kind === 'ventricular' && x.t > v.on - 60 && x.t <= v.on + 5)) pacedV++;
+        if (pl.some((x) => x.kind === 'atrial' && x.t > v.on - 450 && x.t < v.on - 40)) pacedA++;
+      }
+      const cf = devCfg(ui.device), n = recent.length, fV = pacedV / n, fA = pacedA / n, mode = cf.mode + ' ' + (cf.lowerRate || 60);
+      const pr = fV >= 0.5 && fA >= 0.5 ? 'AV sequential paced rhythm' : fV >= 0.5 ? (/^(DDD|VDD|AAI)/.test(cf.mode) && !arr ? 'Atrial-sensed ventricular paced rhythm' : 'Ventricular paced rhythm') : fA >= 0.5 ? 'Atrial paced rhythm' : null;
+      const biv = cf.lvLead && (cf.crtPace || 'BiV') === 'BiV';   // (a CRT-P pacing both ventricles)
+      if (pr) rhythm = `${biv && fV >= 0.5 ? pr.replace('ventricular paced', 'biventricular paced').replace('AV sequential paced', 'AV sequential biventricular paced') : pr} (${mode})`;
+      else if (pacedV || pacedA) rhythm += ` with intermittent ${pacedV ? 'ventricular' : 'atrial'} pacing (${mode})`;
+      if (fV >= 0.5) pacedV = -1;   // (mostly paced: no bundle branch reading)
+    }
     // ventricular conduction
     const iv = [];
-    if (!avComplete) {
+    if (!avComplete && pacedV >= 0) {
       if (B.LBB) iv.push('left bundle branch block');
       else {
         if (B.RBB && B.LAF) iv.push('bifascicular block (RBBB + LAFB)');
@@ -2458,12 +2818,13 @@
     const axisTxt = axis < -30 ? 'left axis deviation' : axis > 90 ? 'right axis deviation' : 'normal axis';
     $('rhythm').textContent = rhythm;
     const chip = (k, v, flag) => `<span class="chip${flag ? ' flag' : ''}"><em>${k}</em>${v}</span>`;
-    const dissociated = !tachy && (avComplete || Math.abs(aRate - rate) > 4);
+    const tracked = ui.device && ['dual', 'crtp', 'icdDual', 'crtd'].includes(ui.device.type) && pacedV < 0;   // (a dual-chamber pacemaker paces the ventricles after each P: AV association restored)
+    const dissociated = !tachy && !tracked && (avComplete || Math.abs(aRate - rate) > 4);
     $('chips').innerHTML = [
       chip(dissociated ? 'Ventricular' : 'Rate', `${Math.round(rate)} bpm`, rate < 60 || rate > 100),
       dissociated && aRate ? chip('Atrial', `${Math.round(aRate)} bpm`, aRate < 60 || aRate > 100) : '',
       arr === 'af' ? chip('Atrial', 'fibrillatory', true) : arr === 'flutter' && flutterCl ? chip('Atrial', `${Math.round(60000 / flutterCl)}/min`, true) : '',
-      arr === 'af' || arr === 'flutter' || arr === 'vt' || arr === 'tdp' ? '' : avrt ? chip('RP', (() => { const a = Aa.find((x) => x.on > vb.on); return a ? `${Math.round(a.on - vb.on)} ms (retrograde P)` : '—'; })()) : chip('PR', avComplete ? 'dissociated' : prVar ? `${Math.round(Math.min(...PRs))}–${Math.round(Math.max(...PRs))} ms` : PR !== null ? `${Math.round(PR)} ms` : '—', !avComplete && PR !== null && (PR > 200 || PR < 120 || prVar)),
+      arr === 'af' || arr === 'flutter' || arr === 'vt' || arr === 'tdp' ? '' : avrt ? chip('RP', (() => { const a = Aa.find((x) => x.on > vb.on); return a ? `${Math.round(a.on - vb.on)} ms (retrograde P)` : '—'; })()) : tracked ? chip('AV', PR !== null ? `${Math.round(PR)} ms (paced)` : '—') : chip('PR', avComplete ? 'dissociated' : prVar ? `${Math.round(Math.min(...PRs))}–${Math.round(Math.max(...PRs))} ms` : PR !== null ? `${Math.round(PR)} ms` : '—', !avComplete && PR !== null && (PR > 200 || PR < 120 || prVar)),
       chip('QRS', `${Math.round(QRS)} ms`, QRS >= 120),
       arr === 'tdp' ? '' : chip('QT/QTcF', `${Math.round(QT)}/${Math.round(QTc)} ms`, QTc > 450),
       arr === 'tdp' ? '' : chip(rbbOnly && ui.normalAxis !== undefined ? 'Axis (LV forces)' : axisWin === 60 ? 'Axis (first 60 ms)' : 'Axis', `${axis > 0 ? '+' : ''}${axis}° · ${axisTxt}`, axis < -30 || axis > 90),
@@ -2490,7 +2851,7 @@
     antidromic: { t: 'Antidromic AVRT', f: ['Regular wide-complex tachycardia, often 150–250 bpm, with a fully pre-excited QRS: the ventricles are activated down the accessory pathway and the impulse returns to the atria up the AV node.', 'The QRS looks like a maximally pre-excited sinus beat; P waves are hidden or follow the QRS.'], p: ['On a single ECG it cannot be told from VT: treat a regular wide-complex tachycardia as VT until proven otherwise.', 'Here: a pathway that conducts only from atrium to ventricle, the circuit started by a ventricular premature beat.'] },
     avrt: { t: 'Orthodromic AVRT', f: ['Regular narrow-complex tachycardia, typically faster than AVNRT (often above 200 bpm); retrograde P after the QRS with RP > 70 ms (the impulse returns up the accessory pathway).', 'In sinus rhythm the same patient may show pre-excitation (short PR, delta wave).'], p: ['A rate above 200 bpm and RP > 70 ms favour AVRT over typical AVNRT (140–180 bpm, the P hidden in the QRS).'] },
     tdp: { t: 'Torsades de pointes', f: ['Polymorphic VT (often 200–250/min) whose QRS axis twists around the baseline: the complexes grow, shrink and change polarity in spindles every 5–20 beats.', 'It arises on a long QT (congenital, drugs, low potassium or magnesium, bradycardia), typically after a short–long–short sequence of beats.', 'Here: one ventricular focus that moves a step every beat around the left ventricle, between apex and base, so the activation direction turns through a full circle.'], p: ['Treatment differs from monomorphic VT: magnesium, raise the heart rate (pacing, isoprenaline), correct potassium, stop QT-prolonging drugs; defibrillate if it does not stop.', 'Runs often stop on their own and recur; it can degenerate into VF.'] },
-    vt: { t: 'Ventricular tachycardia', f: ['Regular broad-complex tachycardia (QRS ≥ 120 ms), rate > 100.', 'AV dissociation: P waves march through at their own slower rate; capture and fusion beats prove it.', 'Concordance (all chest leads positive or all negative) and extreme axis favour VT.'], p: ['A broad regular tachycardia is VT until proven otherwise, even if the patient looks well.'] },
+    vt: { t: 'Ventricular tachycardia', f: ['Regular broad-complex tachycardia (QRS ≥ 120 ms), rate > 100.', 'The QRS shape points to the exit: RBBB-like (V1 positive) from the LV free wall, LBBB-like from the RV or the septum; an inferior axis from the outflow tracts, a superior one from the inferior wall or apex. After an old infarct, VT usually exits at the scar\'s border.', 'AV dissociation: P waves march through at their own slower rate; capture and fusion beats prove it.', 'Concordance (all chest leads positive or all negative) and extreme axis favour VT.'], p: ['A broad regular tachycardia is VT until proven otherwise, even if the patient looks well.'] },
     vf: { t: 'Ventricular fibrillation', f: ['Chaotic, irregular deflections of varying amplitude; no identifiable QRS, P or T waves.'], p: ['Check leads and the patient: artefact can mimic VF, but if pulseless, defibrillate now.'] },
     first: { t: '1st-degree AV block', f: ['PR > 200 ms and constant; every P is followed by a QRS.'], p: [] },
     wenckebach: { t: 'Mobitz I (Wenckebach)', f: ['PR lengthens beat by beat until a P is not conducted (dropped QRS); the cycle repeats.', 'The longest PR is before the drop, the shortest just after; RR intervals shorten through the cycle (grouped beating).'], p: ['Usually AV-nodal and benign; compare with Mobitz II, where the PR does not change before the drop.'] },
@@ -2508,6 +2869,7 @@
     lpfb: { t: 'Left posterior fascicular block', f: ['Right axis deviation (> +90°).', 'rS in I and aVL; qR in II, III and aVF; QRS < 120 ms.'], p: ['A diagnosis of exclusion: rule out RVH, lateral MI and a vertical heart first.'] },
     lvh: { t: 'Left ventricular hypertrophy', f: ['Voltage: Sokolow–Lyon S V1 + R V5/V6 ≥ 3.5 mV.', 'Repolarisation abnormality ("strain"): down-sloping ST depression and asymmetric T inversion in I, aVL, V5–V6.'], p: ['Voltage alone is common in thin young adults; strain and left atrial enlargement add weight.'] },
     rvh: { t: 'Right ventricular hypertrophy', f: ['Right axis deviation; dominant R in V1 (R/S > 1); deep S in V5–V6.', 'Right ventricular strain: T inversion in V1–V3; often P pulmonale.'], p: ['Dominant R in V1 has other causes: posterior MI, RBBB, WPW (left-sided pathway), dextrocardia.'] },
+    rvs: { t: 'Acute right heart strain (S1Q3T3)', f: ['S wave in I, Q wave in III and inverted T in III: a sudden load on the right ventricle, classically a large pulmonary embolism (acute cor pulmonale).', 'T inversion in V1–V4 is the commoner sign of right ventricular strain; the axis shifts to the right.', 'Often with sinus tachycardia, the most frequent ECG change in pulmonary embolism; sometimes RBBB or P pulmonale.'], p: ['Only a minority of pulmonary embolisms show S1Q3T3, and other causes of right heart strain can too: it neither proves nor excludes one.', 'T inversion in both III and V1 favours pulmonary embolism over anterior ischemia (Wellens).'] },
     rae: { t: 'Right atrial enlargement', f: ['Tall peaked P ≥ 0.25 mV (2.5 mm) in II, III, aVF ("P pulmonale"); P duration normal.'], p: [] },
     lae: { t: 'Left atrial enlargement', f: ['Broad P ≥ 120 ms, notched in II with the humps ≥ 40 ms apart ("P mitrale").', 'Deep, broad negative terminal P in V1 (≥ 1 mm × 1 mm).'], p: [] },
     wpw: { t: 'Wolff–Parkinson–White pattern', f: ['Short PR (< 120 ms), delta wave (slurred QRS upstroke), QRS > 110 ms.', 'Secondary ST/T changes opposite to the delta wave.', 'Delta-wave polarity localises the pathway (e.g. negative delta in I/aVL: left lateral).'], p: ['Delta waves can mimic Q waves (pseudo-infarction) and hide in some leads: look in all twelve.'] },
@@ -2525,7 +2887,7 @@
   };
   const ISCH_TEACH = {
     stemi: { t: 'ST-elevation myocardial infarction', f: ['ST elevation ≥ 1 mm in two contiguous leads (≥ 1.5–2.5 mm in V2–V3, depending on age and sex), measured at the J point.', 'Reciprocal ST depression in the opposite leads supports a true infarction.', 'Territory: V1–V2 (with V3 and aVR) septal (septal perforator); V1–V4 anterior (LAD; add I, aVL for proximal); I and aVL high lateral (first diagonal); II, III, aVF inferior (RCA or LCx; ST elevation III > II suggests RCA); I, aVL, V5–V6 lateral (LCx, diagonals); ST depression V1–V3 posterior.'], p: ['Pericarditis gives diffuse concave ST elevation without reciprocal depression (except aVR) and with PR depression.'] },
-    rvInv: { t: 'Right ventricular involvement', f: ['Any inferior STEMI can involve the right ventricle when the RCA is blocked proximally. ST elevation in V1, or more ST elevation in III than in II, makes it more likely.', 'The standard 12 leads can only suggest it. Record a 15-lead ECG: ST elevation ≥ 1 mm in the right-sided lead V4R confirms it.'], p: ['A right ventricular infarct depends on its filling pressure: nitrates and diuretics can drop the blood pressure sharply; treat hypotension with fluids.'] },
+    rvInv: { t: 'Right ventricular involvement', f: ['Any inferior STEMI can involve the right ventricle when the RCA is blocked proximally. ST elevation in V1, or more ST elevation in III than in II, makes it more likely.', 'An isolated right ventricular infarct (acute marginal branch) raises the ST in V1–V2 and looks like an anteroseptal STEMI; ST elevation in III with ST depression in I points to the right ventricle.', 'The standard 12 leads can only suggest it. Record a 15-lead ECG: ST elevation ≥ 1 mm in the right-sided lead V4R confirms it.'], p: ['A right ventricular infarct depends on its filling pressure: nitrates and diuretics can drop the blood pressure sharply; treat hypotension with fluids.'] },
     postInv: { t: 'Posterior involvement', f: ['Horizontal ST depression in V1–V3, often with upright T waves and a tall R wave in V2, is the mirror image of ST elevation on the posterior wall.', 'The standard 12 leads can only suggest it. Record a 15-lead ECG: ST elevation ≥ 0.5 mm in the posterior leads V7–V9 confirms a posterior STEMI.'], p: ['Read as anterior ischemia (an NSTEMI pattern), a posterior STEMI loses the urgent reperfusion it needs.'] },
     hyper: { t: 'Hyperacute phase', f: ['The first minutes: tall, broad, symmetric T waves over the territory before ST elevation develops.', 'Judge the T against the QRS in front of it: a T whose area is large for a small QRS, in two contiguous leads, is more telling than height alone.', 'Symmetric: the T falls about as slowly as it rises, on a broad base (a normal T rises slowly and falls faster).'], p: ['Compare with the patient’s baseline: hyperacute T waves are easy to miss on a single ECG.', 'Peaked but narrow-based T waves suggest hyperkalemia rather than ischemia.'] },
     evolving: { t: 'Evolving infarct', f: ['Q waves (≥ 40 ms or ≥ 1 mm deep in two contiguous leads) or QS complexes appear within hours.', 'ST elevation resolves over days while T waves invert.', 'Lost R waves (poor R-wave progression) are the precordial equivalent of Q waves.'], p: ['Persistent ST elevation weeks after an infarct suggests a ventricular aneurysm.'] },
@@ -2540,7 +2902,7 @@
     else if (s.avComplete) keys.push('complete', 'escape');
     else if ((B.AVN && B.AVN.type === 'wenckebach') || /Mobitz I \(/.test(s.rhythm || '')) keys.push('sinus', 'wenckebach');
     else if (/2:1 AV block/.test(s.rhythm || '')) keys.push('sinus', 'twoone');
-    else if (/Mobitz II|high-grade/.test(s.rhythm || '')) keys.push('sinus', 'mobitz2');
+    else if (/Mobitz II|high-grade/i.test(s.rhythm || '')) keys.push('sinus', 'mobitz2');
     else if (B.AVN && B.AVN.type === 'two-to-one') keys.push('sinus', 'twoone');
     else if (B.HIS && B.HIS.type === 'mobitz2') keys.push('sinus', 'mobitz2');
     else if (B.SAN && B.SAN.type === 'sa-exit') keys.push('sinus', 'saexit');
@@ -2552,7 +2914,7 @@
     if (s.nPAC || s.nBlockedPAC) keys.push('pac'); if (s.nPVC) keys.push('pvc');
     if (S.adenosine) keys.push('adenosine');
     const st = ui.struct || {};
-    if (S.ap) keys.push('wpw'); if (st.peri) keys.push('peri'); if (st.nsstt) keys.push('nsstt'); if (st.brugada) keys.push('brugada'); if (st.lvh) keys.push('lvh'); if (st.rvh) keys.push('rvh'); if (st.rae) keys.push('rae'); if (st.lae) keys.push('lae'); for (const k of ['hyperK', 'hypoK', 'hypoCa', 'hyperCa', 'hypothermia', 'wellens']) if (st[k]) keys.push(k); if (S.blocks.LBB && S.insults.length) keys.push('sgarbossa');
+    if (S.ap) keys.push('wpw'); if (st.peri) keys.push('peri'); if (st.nsstt) keys.push('nsstt'); if (st.brugada) keys.push('brugada'); if (st.lvh) keys.push('lvh'); if (st.rvh) keys.push('rvh'); if (st.rvs) keys.push('rvs'); if (st.rae) keys.push('rae'); if (st.lae) keys.push('lae'); for (const k of ['hyperK', 'hypoK', 'hypoCa', 'hyperCa', 'hypothermia', 'wellens']) if (st[k]) keys.push(k); if (S.blocks.LBB && S.insults.length) keys.push('sgarbossa');
     if (S.insults.length) {
       const sub = S.insults.every((x) => x.kind === 'subendo'), h = ui.ischH;
       if (sub) ischK.push('subendo');
@@ -2610,7 +2972,8 @@
     const out = [], m = measureBeat(vb);
     const at = (k, t) => ecg.buf[k][bufIdx(t)];
     const ab = S.log.atrial.filter((x) => x.on < vb.on - 30 && x.on > vb.on - 400).pop();
-    if (ab && S.t > ab.on + 400) {
+    // (a paced P wave has another path and shape: not read for enlargement)
+    if (ab && S.t > ab.on + 400 && !S.stimLog.some((x) => x.paced && x.kind === 'atrial' && Math.abs(x.t - ab.on) < 60)) {
       const base = at(1, ab.on - 8); let pII = 0;
       const pw = [];
       for (let t = ab.on; t < Math.min(ab.last + 25, vb.on - 2); t++) { const v = at(1, t) - base; pw.push(v); pII = Math.max(pII, v); }
@@ -2640,6 +3003,8 @@
       if (sok >= 3.5) out.push(`Left ventricular hypertrophy${strainLat ? ' with strain' : ''}`);   // (Sokolow–Lyon only)
       if (domR) out.push(`Right ventricular hypertrophy${['V1', 'V2'].every((n) => m[n].t < -0.1) ? ' with strain' : ''}`);
     }
+    // acute right heart strain, S1Q3T3: S in I and Q in III of at least 1.5 mm, inverted T in III, T inversion in two of V1–V3
+    if (ui.struct.rvs && m.I.s >= 0.15 && m.III.qAmp <= -0.15 && m.III.t <= -0.1 && ['V1', 'V2', 'V3'].filter((n) => m[n].t <= -0.1).length >= 2) out.push('Acute right heart strain (S1Q3T3)');
     // pericarditis: diffuse ST elevation, ST depression in aVR, PR depression (PR segment against TP)
     const steLeads = ['I', 'II', 'III', 'aVL', 'aVF', 'V2', 'V3', 'V4', 'V5', 'V6'].filter((n) => m[n].st >= 0.08);
     if (steLeads.length >= 5 && m.aVR.st <= -0.05 && !S.insults.length && !ui.struct.hypothermia) {   // (hypothermia's J waves raise the J point everywhere: read as Osborn waves, not pericarditis)
@@ -2664,7 +3029,7 @@
       out.push(conc.length || dep.length || exc.length ? 'Acute STEMI in LBBB (Sgarbossa positive)' : 'Sgarbossa negative');
     }
     if (st.wellens) out.push(`Wellens pattern type ${st.wellens}`);
-    if (!S.insults.length && !S.ap && !st.lvh && !st.rvh && !st.peri && !st.brugada && !st.hypoK && !st.hyperK && !st.hypothermia && !st.wellens && !Object.keys(S.blocks).some((b) => ['LBB', 'RBB'].includes(b))) {
+    if (!S.insults.length && !S.ap && !st.lvh && !st.rvh && !st.rvs && !st.peri && !st.brugada && !st.hypoK && !st.hyperK && !st.hypothermia && !st.wellens && !Object.keys(S.blocks).some((b) => ['LBB', 'RBB'].includes(b))) {
       const flat = ['I', 'II', 'aVF', 'V3', 'V4', 'V5', 'V6'].filter((n) => Math.abs(m[n].t) <= 0.05);   // (flat: within ±0.5 mm)
       const nb = { I: [], II: ['aVF'], aVF: ['II'], V3: ['V4'], V4: ['V3', 'V5'], V5: ['V4', 'V6'], V6: ['V5'] }, fc = flat.filter((n) => nb[n].some((x) => flat.includes(x)));
       if (fc.length >= 2) out.push('Non-specific ST-T changes');
@@ -2675,7 +3040,7 @@
   function qtTangent(vb, E) {
     const at = (k, t) => ecg.buf[k][bufIdx(t)];
     const next = S.log.vent.find((v) => v.on > vb.on + 50);
-    const J = E.last + 6, tMax = Math.min(next ? next.on - 30 : Infinity, vb.on + 700, S.t - 2);
+    const J = E.last + 6, tMax = Math.min(next ? next.on - 30 : Infinity, vb.on + 700, S.t - 2, E.repEnd + 80);   // (not past the end of recovery: at a fast rate the next P wave, taller than a small T in II, was taken for the T; Round 74)
     let best = 0;
     for (const k of [1, 10]) {                                  // II, V5
       const b0 = at(k, qrsBaseT(vb));
@@ -2736,14 +3101,18 @@
     // new: absent from the healthy beat, or at least 0.2 mV deeper than its physiological q
     const newQ = (n) => isQ(m[n]) && (!was(n, isQ) || (ref && m[n].qAmp < ref[n].qAmp - 0.2));
     // (not in leads with reciprocal ST depression: the depressed ST pulls the whole complex down)
-    const Q = order(new Set(LH.LEADS.filter((n) => n !== 'aVR' && !std(n) && (newQ(n) || isQS(n)))));
+    // (Round 78: none in the first half hour of an occlusion, when no muscle has died: a small q made a hyperacute LAD read as an
+    // old infarct)
+    const early = S.ischemiaHours > 0 && S.ischemiaHours <= 0.5;
+    const Q = early ? [] : order(new Set(LH.LEADS.filter((n) => n !== 'aVR' && !std(n) && (newQ(n) || isQS(n)))));
     // R waves lost over the infarct (the precordial Q-wave equivalent)
-    const rLoss = ref ? ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'I', 'aVL', 'II', 'III', 'aVF'].filter((n) => ref[n].rMax > 0.2 && m[n].rMax < 0.65 * ref[n].rMax && ref[n].rMax - m[n].rMax > 0.1 && !Q.includes(n)) : [];
+    const rLoss = ref && !early ? ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'I', 'aVL', 'II', 'III', 'aVF'].filter((n) => ref[n].rMax > 0.2 && m[n].rMax < 0.65 * ref[n].rMax && ref[n].rMax - m[n].rMax > 0.1 && !Q.includes(n)) : [];
     const rLossC = order(contiguous((n) => rLoss.includes(n)));
     // T inversion (4th UDMI): ≥ 1 mm with a prominent R wave (R/S > 1), new compared with the healthy beat;
     // behind Q/QS waves (an infarct) the R is gone and inverted T still counts
     const twi = order(new Set(LH.LEADS.filter((n) => !['aVR', 'V1', 'III'].includes(n) && m[n].t <= -0.1 && (m[n].rMax > m[n].s || Q.includes(n) || isQS(n)) && !was(n, (r) => r.t < -0.05))));
-    const hyper = ref && !Q.length && !twi.length ? order(new Set(LH.LEADS.filter((n) => ref[n].t > 0.15 && m[n].t > ref[n].t * 1.35 && m[n].t > 0.3 && Math.abs(m[n].st) < 0.25))) : [];
+    // (early: the T inversion is the mirror image, in the opposite leads)
+    const hyper = ref && !Q.length && (early || !twi.length) ? order(new Set(LH.LEADS.filter((n) => ref[n].t > 0.15 && m[n].t > ref[n].t * 1.35 && m[n].t > 0.3 && Math.abs(m[n].st) < 0.25))) : [];
     const out = [];
     const sub = S.insults.every((x) => x.kind === 'subendo');
     if (sub) {
@@ -2767,11 +3136,13 @@
       out.push({ head: true, text: `${stage[0].toUpperCase() + stage.slice(1)} ${where} STEMI: ST elevation in ${span(order(E))}` });
       const recip = order(new Set([...D].filter((n) => n !== 'aVR' || !inf)));
       if (recip.length) out.push(`Reciprocal ST depression in ${span(recip)}`);
-      if (inf && E.has('V1')) out.push('Possible right ventricular involvement');
+      // (V1–V3 only with ST up in III and down in I: the right ventricle (an acute marginal occlusion), not the septum, whose
+      // limb leads go the other way; Round 76)
+      if ((inf && E.has('V1')) || (sept && !inf && m.III.st >= 0.05 && m.I.st <= -0.04)) out.push('Possible right ventricular involvement');
       if (post && !ant) out.push('Possible posterior extension');
     } else if (post) {
       out.push({ head: true, text: `Possible posterior STEMI: ST depression in ${span(['V1', 'V2', 'V3'].filter((n) => D.has(n)))}` });
-    } else if (Q.length || rLossC.length || twi.length >= 2) {
+    } else if (Q.length || rLossC.length || (twi.length >= 2 && !early)) {
       // ST resolved: an infarct read from its Q waves, lost R waves and T waves
       const leads = new Set(Q.concat(twi, rLossC)), has = (g) => g.filter((n) => leads.has(n)).length >= 2;
       const where = [has(['V1', 'V2', 'V3', 'V4']) && 'anterior', has(['II', 'III', 'aVF']) && 'inferior', has(['I', 'aVL', 'V5', 'V6']) && 'lateral'].filter(Boolean).join(' and ');
@@ -2792,7 +3163,7 @@
     if (!S.blocks.LBB) {   // (in LBBB, Q/QS waves, R progression and T inversion cannot be read for infarction)
       if (Q.length) out.push(`Q waves in ${span(Q)}`);
       if (rLossC.length) out.push(`R waves lost in ${span(rLossC)}`);
-      if (twi.length) out.push(`T-wave inversion in ${span(twi)}`);
+      if (twi.length) out.push(`${early && hyper.length >= 2 ? 'Reciprocal T-wave inversion' : 'T-wave inversion'} in ${span(twi)}`);
     }
     return out;
   }
@@ -2813,6 +3184,8 @@
     { id: 'lae', cat: 'Chambers', label: 'LAE', name: 'Left atrial enlargement', also: 'LAE P mitrale atrium notched P', apply: atrialSize },
     { id: 'lvh', cat: 'Chambers', label: 'LVH', name: 'Left ventricular hypertrophy', also: 'LVH ventricle voltage strain', rebuild: true },
     { id: 'rvh', cat: 'Chambers', label: 'RVH', name: 'Right ventricular hypertrophy', also: 'RVH ventricle right axis deviation', rebuild: true },
+    // acute right heart strain (Round 74): S1Q3T3, the engine's rvs heart; not with RVH (one right ventricle: setCondition)
+    { id: 'rvs', cat: 'Chambers', label: 'Right heart strain', name: 'Acute right heart strain (S1Q3T3)', also: 'S1Q3T3 PE pulmonary embolism embolus RV strain right ventricular strain acute cor pulmonale McGinn-White', rebuild: true },
     // WPW: a left lateral pathway (the engine's setAccessoryPathway has other sites)
     { id: 'ap', cat: 'Conduction abnormalities', label: 'WPW', name: 'Accessory pathway (WPW)', also: 'Wolff-Parkinson-White pre-excitation bypass tract delta wave short PR left lateral',
       apply: (v) => S.setAccessoryPathway(v ? 'left-lateral' : null) },
@@ -2820,6 +3193,9 @@
       apply: (v) => { S.setDualAVN(!!v); if (g3.slowPath) g3.slowPath.visible = !!v; } },
     // atrial fibrosis: the substrate of AF (uneven atrial refractoriness, so AF breaks into wavelets); a
     // structural condition, so it stays after a shock; starting AF adds it
+    // heart failure (claude/pacemaker round 43): the CRT substrate; shows with LBBB (wider, about 175 ms) or RV pacing
+    { id: 'hf', cat: 'Chambers', label: 'Heart failure', name: 'Heart failure (dilated LV)', also: 'HF cardiomyopathy dilated CRT resynchronisation LBBB dyssynchrony biventricular',
+      apply: (v) => S.setHeartFailure(!!v) },
     { id: 'fib', cat: 'Chambers', label: 'Atrial fibrosis', name: 'Atrial fibrosis (AF substrate)', also: 'fibrosis remodelling scar substrate atrial fibrillation AF',
       apply: (v) => { S.setAtrialFibrosis(!!v); if (g3.restCol) recolorIschemia(); } },
     // non-specific ST-T changes: patchy flattening of the repolarisation gradient (no territory)
@@ -2848,6 +3224,7 @@
     if (ui.struct[id] === v || ui.rebuilding) return;
     const prev = heartKey();
     ui.struct[id] = v;
+    if (v && (id === 'rvs' || id === 'rvh')) ui.struct[id === 'rvs' ? 'rvh' : 'rvs'] = false;   // (the right ventricle is either strained or hypertrophied)
     if (c.rebuild) {
       ui.rebuilding = true; renderConditions();
       try { await rebuildHeart(prev); } finally { ui.rebuilding = false; }
@@ -2968,6 +3345,7 @@
     q.set('r', ui.rate);
     const arr = S.arrhythmia && S.arrhythmia.type;
     if (arr && ARR_TYPES.includes(arr)) q.set('a', arr);
+    if (arr === 'vt' && S.arrhythmia.exit) q.set('vx', S.arrhythmia.exit);   // (VT exit site)
     else if (ui.avnrt || (S.retroLog || []).filter((x) => x.t > S.t - 3000).length >= 4) q.set('a', 'avnrt');
     if (arr && (arr === 'af' || arr === 'flutter') && S.vResponse) q.set('v', Math.round(S.vResponse));
     if (arr === 'flutter' && S.vVariable) q.set('fv', S.vVariable.join('-'));
@@ -2997,14 +3375,15 @@
     if (r >= 30 && r <= 180) { ui.rate = Math.round(r); $('rate').value = ui.rate; $('rateVal').textContent = `${ui.rate} bpm`; }
     for (const k of (q.get('s') || '').split(',')) if (STRUCT_KEYS.includes(k)) ui.struct[k] = true;
     for (const c of CONDITIONS) { const v = q.get(c.id); if (c.options && c.options.some((o) => o[0] === v)) ui.struct[c.id] = v; }
+    if (ui.struct.rvh) ui.struct.rvs = false;
     if (q.get('ap')) ui.struct.ap = true;
     if (LH.BLOCK_PRESETS && Object.prototype.hasOwnProperty.call(LH.BLOCK_PRESETS, q.get('lp'))) ui.preset = q.get('lp');                                // links made when WPW had a site option (ap=left-lateral)
     const a = q.get('a'), v = +q.get('v'), h = +q.get('h');
     return {
-      arr: ARR_TYPES.includes(a) ? a : null, vRate: v >= 30 && v <= 180 ? Math.round(v) : null, fVar: (q.get('fv') || '').split('-').map(Number).filter((x) => x >= 2 && x <= 6), sar: (q.get('sar') || '').split('-').map(Number),
+      arr: ARR_TYPES.includes(a) ? a : null, vx: q.get('vx') === 'scar' || Object.prototype.hasOwnProperty.call(LH.VT_EXITS, q.get('vx')) ? q.get('vx') : null, vRate: v >= 30 && v <= 180 ? Math.round(v) : null, fVar: (q.get('fv') || '').split('-').map(Number).filter((x) => x >= 2 && x <= 6), sar: (q.get('sar') || '').split('-').map(Number),
       blocks: (q.get('b') || '').split(',').map((x) => x.split('.')).filter(([site, type]) => BLOCK_MENU[site] && (BLOCK_MENU[site].some((m) => m[0] === type) || ((site === 'AVN' || site === 'HIS') && /^s\d{1,3}$/.test(type)))),
       esc: ['je', 've'].map((k) => (q.has(k) && isFinite(+q.get(k)) ? Math.max(0, Math.min(140, Math.round(+q.get(k)))) : null)),
-      occ: ints('o'), nar: ints('n'), nsev: +q.get('ns') || 1, legacyCor: q.get('c') !== CORONARY_VERSION, sub: ints('se'), h: isFinite(h) && h > 0 ? ISCH_STOPS[stopOf(h)][0] : 1,
+      occ: ints('o'), nar: ints('n'), nsev: +q.get('ns') || 1, legacyCor: q.get('c') !== CORONARY_VERSION, sub: ints('se'), pm: (/^([A-Za-z]+)\.(\d{2,3})$/.exec(q.get('pm') || '') || []).slice(1), h: isFinite(h) && h > 0 ? ISCH_STOPS[stopOf(h)][0] : 1,
     };
   }
   function applyScenario(sc) {
@@ -3025,11 +3404,15 @@
       if (SUBENDO_ON) for (const c of sub) S.addSubendocardial(c, 55);
       setIschTime(sc.h); recolorIschemia(); renderIschList();
     }
+    // (a pacemaker ECG from Training: pm=<strip>.<lower rate>, the settings and lead fault of Device.STRIPS)
+    const strips = window.ECGDevice.STRIPS, pm = sc.pm[0];
+    if (pm && Object.prototype.hasOwnProperty.call(strips, pm)) setDevice({ type: strips[pm].type, set: { ...strips[pm].set, lowerRate: Math.max(40, Math.min(100, +sc.pm[1])) } });
     if (sc.sar[0] > 0) S.setSinusArrhythmia({ amp: sc.sar[0], period: sc.sar[1] || 5000 });   // (sinus arrhythmia: share links from Training)
     if (sc.arr) {
       if (sc.vRate) ui.vRate = sc.vRate;
       ui.fVar = sc.arr === 'flutter' && sc.fVar.length ? sc.fVar : null;
       const r = ui.rate;
+      if (sc.arr === 'vt') { ui.vtExit = sc.vx || 'auto'; }
       startRhythm(sc.arr);
       if (sc.arr === 'mat' || sc.arr === 'ectopic') { ui.rate = r; S.setRate(r); }
       syncRate();
@@ -3226,6 +3609,7 @@ body.only .chips { margin-top: 0; }
   function fsClass() {
     const b = document.body, m = isM(), ml = b.classList.contains('ml');
     b.classList.toggle('fs-ecg', m && (ph.fsEcg || ml));
+    b.classList.toggle('upr', ml && !b.classList.contains('learn') && (!ph.fsEcg || b.classList.contains('clinic')));   // (phones are used upright: sideways, only a full 12-lead opened upright stays; src/template.html .upright-sim)
     b.classList.toggle('fs-heart', m && ph.fsHeart && !ml);
     b.classList.toggle('flip', m && ph.flip && !ml);
     sizeSheet(); emit('layout');
@@ -3343,6 +3727,13 @@ body.only .chips { margin-top: 0; }
       clearIschemia() { S.clearIschemia(); setIschTime(0); recolorIschemia(); renderIschList(); interpret(true); },
       block(site) { setBlockFrom(site, 'complete'); renderBlockList(); interpret(true); },
       setFsEcg(on) { if (isM()) setFsEcg(on); else setEcgMax(on); },
+      // the Devices tab (the website's desktop tour): its tab, a device card, the device implanted
+      get device() { return ui.device; },
+      devicesOpen: () => ui.tab === 'devices' && !$('controls').classList.contains('collapsed'),
+      devicesTab() { const b = document.querySelector('#tabs [data-tab="devices"]'); return b && b.offsetParent ? b.getBoundingClientRect() : null; },
+      devCard(t) { const b = document.querySelector(`#devCards [data-dev="${t}"]`); return b && b.offsetParent ? b.getBoundingClientRect() : null; },
+      openDevices() { setTab('devices'); },
+      addDevice(t) { setTab('devices'); setDevice({ type: t }); interpret(true); },
       siteName: (s) => SITE_NAME[s] || s,
       segmentName: (n) => segmentName(n),
     };
@@ -3570,8 +3961,8 @@ body.only .chips { margin-top: 0; }
           const d = S.drivers[S.drivers.length - 1]; if (pm && d && d.kind === 'focus') d.next = Math.max(S.t + 20, last + pm.cl - 30);
         }
         else if (type === 'mat') S.startArrhythmia('mat', { cells: o.cells });
-        else if (type === 'vt') S.startArrhythmia('vt', { cell: o.cell, cl: o.rate ? 60000 / o.rate : undefined });   // (unit 6: VT from o.cell at o.rate; torsades and VF as the simulator starts them)
-        else if (type === 'tdp' || type === 'vf') S.startArrhythmia(type);
+        else if (type === 'vt') S.startArrhythmia('vt', { cell: o.cell, cl: o.rate ? 60000 / o.rate : undefined, circuit: true });   // (unit 6: VT from o.cell at o.rate; torsades and VF as the simulator starts them)
+        else if (type === 'tdp' || type === 'vf') S.startArrhythmia(type, { runs: type === 'tdp' });
       },
       // a premature ventricular beat from cell c (unit 6): after the T wave of the last conducted beat (max(400 ms, 55% of
       // the cycle, the QT + 40), as Training times them), or of the next one if that moment has passed
@@ -4148,7 +4539,7 @@ body.only .chips { margin-top: 0; }
     const canvas = $('c3d'), live = new Set(); let drag = null;
     canvas.addEventListener('pointerdown', (e) => {
       live.add(e.pointerId);
-      if (live.size > 1 || (e.pointerType === 'mouse' && e.button !== 0) || e.ctrlKey || e.metaKey || e.shiftKey) { drag = null; return; }   // (two fingers, right button, modifier keys: pan and zoom)
+      if (live.size > 1 || (e.pointerType === 'mouse' && e.button !== 0) || e.ctrlKey || e.metaKey || e.shiftKey) { drag = null; return; }   // (two fingers, the right or middle button, modifier keys: pan and zoom)
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
     canvas.addEventListener('pointermove', (e) => {
@@ -4231,7 +4622,14 @@ body.only .chips { margin-top: 0; }
   }
   function initEcgTouch() {
     const wrap = $('ecgWrap'), a = $('cgroup'), b2 = $('cgroup2');
-    let down = null, lastTap = null;
+    let down = null, lastTap = null, lastType = '';
+    // a mouse on the desktop layout: a double-click gives the ECG the whole width, and another gives it back (as the
+    // Expand button and a finger's double tap; a finger's own double tap is handled below, so its dblclick is ignored)
+    wrap.addEventListener('pointerdown', (e) => { lastType = e.pointerType; }, true);
+    wrap.addEventListener('dblclick', (e) => {
+      if (isM() || lastType === 'touch' || e.target.closest('button')) return;
+      setEcgMax(!document.body.classList.contains('ecgmax'));
+    });
     wrap.addEventListener('pointerdown', (e) => {
       if ((!isM() && e.pointerType !== 'touch') || e.target.closest('button')) return;
       const r = wrap.getBoundingClientRect();
@@ -4343,7 +4741,9 @@ body.only .chips { margin-top: 0; }
     $('mContact').addEventListener('click', () => { if (hasLayer('menu')) closeLayer('menu'); });   // (the link opens the contact page)
     $('mHelp').addEventListener('click', () => { showGuide(); swapLayer('menu', 'help', () => { $('guide').hidden = true; }); });
     // heart: view options, floating actions, live lead
-    $('mLearn').addEventListener('click', () => { if (sheetOpen() && ui.tab === 'learn') closeLayer('sheet'); else openSheet('learn'); });
+    $('mLearnItem').addEventListener('click', () => { closeLayer('menu'); openSheet('learn'); });   // (Learn: in the ••• menu, the author 2026-12-14)
+    // the pacemaker button (beside •••): the Devices sheet; its icon shows the device (outline: none; filled, with the mode)
+    $('mDev').addEventListener('click', () => { if (sheetOpen() && ui.tab === 'devices') closeLayer('sheet'); else openSheet('devices'); });
     $('mScrubR').addEventListener('input', (e) => {
       if (+e.target.value === +$('ischTime').value) return;
       $('ischTime').value = e.target.value; $('ischTime').dispatchEvent(new Event('input')); buzz(8);
@@ -4401,7 +4801,7 @@ body.only .chips { margin-top: 0; }
     const ts = $('timescale');
     ts.addEventListener('input', () => { ui.scaleIdx = +ts.value; $('tsVal').textContent = SCALE_LABEL[ui.scaleIdx]; });
     $('ovLabels').addEventListener('change', (e) => { ui.labels = e.target.checked; });
-    $('ovLegend').checked = !isM(); $('legend').hidden = !$('ovLegend').checked;
+    $('ovLegend').checked = false;   // (the author: the legend is off until asked for) $('legend').hidden = !$('ovLegend').checked;
     $('ovLegend').addEventListener('change', (e) => { $('legend').hidden = !e.target.checked; });
     $('ovLeads').addEventListener('change', (e) => {
       ui.leads = e.target.checked;
@@ -4416,13 +4816,14 @@ body.only .chips { margin-top: 0; }
     $('btnPause').addEventListener('click', () => setPaused(!ui.paused));
     // Reset: normal sinus rhythm at 72 bpm with no abnormalities
     $('btnReset').addEventListener('click', async () => {
-      ui.avnrt = null; ui.pendingRhythm = null; ui.preAtrRate = null; ui.vRate = null; ui.fVar = null; ui.rateHeld = false;
+      ui.avnrt = null; ui.pendingRhythm = null; ui.preAtrRate = null; ui.vRate = null; ui.fVar = null; ui.rateHeld = false; ui.vtExit = 'auto'; $('vtExit').value = 'auto';
       S.setSinusArrhythmia(null);
       ui.rate = 72; $('rate').value = 72;
       ui.esc = { ...ESC_DEF }; applyEscape();
       const prev = heartKey(), rebuild = !!ui.preset || CONDITIONS.some((c) => c.rebuild && ui.struct[c.id]);
       for (const c of CONDITIONS) ui.struct[c.id] = c.options ? '' : false;
       ui.preset = null;
+      if (ui.device) { ui.device = null; buildDevice3D(); renderDevices(); }   // (Reset: no device)
       placeAPMarker(); showCatalog(false); renderConditions();
       if (rebuild) await rebuildHeart(prev); else newSim();
       renderBlockList(); hideBlockMenu(); setIschTime(0); renderIschList(); ui.rateMode = ''; syncRate();
@@ -4443,12 +4844,31 @@ body.only .chips { margin-top: 0; }
       $(id).addEventListener('input', (e) => { ui.esc[k] = escRate(k, +e.target.value); applyEscape(); markChange(); });
       $(id).addEventListener('change', () => interpret(true));
     }
-    initRhythmMenu();
+    initVtExit(); initRhythmMenu();
     $('btnAdeno').addEventListener('click', () => { S.giveAdenosine(); ui.adenoFrom = S.t; });
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
-    initPicking(); initTrackball(); initTwist(); updateActionNote();
+    // (the website: a device at nominal settings and its lead positions only, the author 2026-12-19; the programmer and the
+    // Device clinic are the app's. ?prog and ?clinic open them on the branch previews, a local file, and on the website only
+    // with the Devices preview on this browser, ?key=: the author's testing and demonstrations; src/clinic.js)
+    const devPreview = (() => { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */; try { if (q) { if (q[1] === '1') localStorage.setItem('ecgstudio.devicesPreview', '1'); else localStorage.removeItem('ecgstudio.devicesPreview'); } return localStorage.getItem('ecgstudio.devicesPreview') === '1'; } catch (e) { return false; } })();
+    const devHost = /(^|\.)githack\.com$/.test(location.hostname) || location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if (window.ECGProgrammer && (INAPP || (/(^|[?&])(prog|clinic)\b/.test(location.search.slice(1)) && (devHost || devPreview)) || /(^|\.)githack\.com$/.test(location.hostname))) {   // (and on the branch previews)
+      PG = window.ECGProgrammer({
+        device: () => ui.device && { type: ui.device.type, name: DEV_TYPES[ui.device.type].name, leads: ui.device.leads, cfg: { ...JSON.parse(JSON.stringify(window.ECGDevice.NOMINAL)), ...devCfg(ui.device) } },
+        program: programDevice, rev: () => ui.devRev,
+        temp: (t) => { if (S) S.setDeviceTemp(t); },
+        pause: (p) => setPaused(p), paused: () => ui.paused,   // (the EGM's pause button: the whole simulation, as the page's own)
+        // (the Device clinic, src/clinic.js: the patient's card in the programmer, and End session grades the visit)
+        patient: () => window.ECGClinic && window.ECGClinic.patientHtml(),
+      patientStatus: () => window.ECGClinic && window.ECGClinic.status(), onEnd: (r) => { if (window.ECGClinic) window.ECGClinic.ended(r); },
+        // (over the heart's pane when the 12-lead shows beside or under it: the desktop and tablets; phones: the whole screen)
+        paneHost: () => { const b = document.body; return !b.classList.contains('m') || b.classList.contains('t') ? $('pane3d') : null; },
+      });
+    }
+    initPicking(); initLeadDrag(); initGenIcon(); renderDevices(); initTrackball(); initTwist(); updateActionNote();
+    { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
     for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => cameraPreset(b.dataset.cam));
     $('cutDepth').addEventListener('input', (e) => setCut(+e.target.value));
     { // the view bar scrolls sideways when the pane is narrow: a fade at the right edge says there is more
@@ -4468,7 +4888,7 @@ body.only .chips { margin-top: 0; }
       window.ECGInApp.listen('hide', () => { ui.offstage = true; });
       window.ECGInApp.listen('show', () => { ui.offstage = false; });
       // Android back: close the open layer (menu, sheet, full-screen view, help), as the browser's back does here
-      if (!LEARN) window.ECGInApp.listen('back', () => {   // (the course answers its own: src/learn.js)
+      if (!LEARN && !/(^|[?&])clinic\b/.test(location.search.slice(1))) window.ECGInApp.listen('back', () => {   // (the course and the Device clinic answer their own: src/learn.js, src/clinic.js)
         let handled = true;
         if (layers.length) history.back(); else if (!$('guide').hidden) hideGuide(); else handled = false;
         window.ECGInApp.post('back', { handled });

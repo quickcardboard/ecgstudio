@@ -9,7 +9,10 @@ shaped them are in `docs/archive/APP_PLAN.md`, `docs/archive/PREMIUM_PLAN.md`, `
 - **Android:** version 1.1.0 (2026-12-08: the course, Round 70) built for Google Play; earlier 1.0.0–1.0.2. Training is a one-time purchase ($9.99, product id `training`); `"premium": true`
   in `site.json` locks it everywhere except where Google Play says it is owned.
 - **iOS:** Xcode project in `app/ios` (Capacitor iOS, App Store purchases through the same plugin, the real icon and launch
-  screen, App Store signing for Release). Built on the author's Mac; not yet released.
+  screen, App Store signing for Release). Built on the author's Mac;
+  1.1.0 is on the App Store (approved December 2026): https://apps.apple.com/us/app/ecg-studio/id6840268108.
+  Next release: 1.2.0 (set in `app/package.json`), with the Rhythm Devices Module; not yet built or submitted.
+  The App Store Connect product `devices` is still to be created before a release with the Rhythm Devices Module.
 - **Website:** the simulator is free at ecgstudio.app. `ecgstudio.app/training` is the app's page (what the app adds, the
   Google Play link). Training on the web is at `ecgstudio.app/app/training.html` (unlinked; locked: its unlock button
   opens the store page). `ecgstudio.app/app/` is the app shell as a web page (`noindex`), the app's exact look in a browser.
@@ -61,6 +64,14 @@ How it was made: `docs/archive/APP_PLAN.md`, "Release signing".
 - **One purchase unlocks everything** (2026-12-08, same product `training`, same price): unlimited Training and the course's
   units 5–14. Free: the simulator, the course's Lesson 0 and Units 1–4, Training's daily ECG and 2 Train ECGs a day
   (`FREE_TRAIN` in `src/training.js`, counted per day when one is shown).
+- **Rhythm Devices Module** (2026-12-19, a second product, id `devices`): the Device clinic beyond one free Brady clinic
+  visit a day (the Tachy clinic, further Brady visits) and the simulator's programmer (its purchase page: `paywall()` in
+  `src/clinic.js`, opened from the simulator with `cmd: 'pay'`). Free: the simulator with devices at nominal settings, one Brady visit a day with its programmer (counted
+  when it starts). Not on the website: `index.html` there has devices at nominal settings and lead positions only; `?prog`
+  and `?clinic` work on the website only with the author's preview `?key=` (and always in the app, on raw.githack
+  previews and local files). Created in the Play Console on 2026-12-19 (id
+  `devices`, purchase option `buy`, $9.99); App Store Connect still to do (a Non-Consumable, id `devices`). The page shows
+  $9.99 until the store's price arrives.
 - **The course in the app:** a module without a tab (`course`, `simulator.html?learn&app`), opened from the course card on
   Training's home (`go` with `cmd: 'continue' | 'home'`); it covers the tabs; its × on its list, and Android back there,
   return to Training. The course reads the store's answer (`ents`) like Training and asks to `buy` the product `training`.
@@ -78,9 +89,11 @@ How it was made: `docs/archive/APP_PLAN.md`, "Release signing".
 
 - **Debug builds own everything:** `app/android/app/src/debug/assets/public/dev-unlock.json` exists only in debug APKs; the
   shell finds it and treats every product as owned. Release builds never have it.
-- **Previews on the web:** `?premium=1` in Training's address turns on a stand-in purchase for that browser ("Unlock
-  Training" unlocks it, nothing is charged); `?premium=0` turns it off. It is kept in the browser's site data, so it also
-  applies to `/app/`. Do not give the link to students.
+- **Previews on the web** (2026-12-19): `?key=<the author's word>` on any page (the simulator, Training, `/app/`)
+  unlocks Training, the course and the Rhythm Devices Module on that browser, as if bought; `?key=0` turns it off. Only
+  the word's SHA-256 is in the code (`src/previewkey.js`, salted `ecgstudio:`); the word is the author's, kept outside
+  the repository. To change it: put the new word's hash (`printf 'ecgstudio:<word>' | sha256sum`) in `HASH` and rebuild.
+  It replaced `?premium=1` and `?devices=1`, which were easy to guess. Do not give the link to students.
 - **License testing** (Play Console > Settings) was skipped: testers buying in a Play build pay for real.
 
 ## Play Console notes

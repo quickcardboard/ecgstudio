@@ -18,7 +18,7 @@ LOGO_INLINE = re.sub(r'\s(width|height)="\d+"', '', logo_svg, count=2).replace('
 def with_logo(h):
     return h.replace('{{LOGO_URI}}', LOGO_URI).replace('{{LOGO_SVG}}', LOGO_INLINE)
 html = with_logo(html)
-inapp = (src / 'inapp.js').read_text() + '\n' + (src / 'loader.js').read_text()   # (app mode, and the loading heart: both pages)
+inapp = (src / 'previewkey.js').read_text() + '\n' + (src / 'inapp.js').read_text() + '\n' + (src / 'loader.js').read_text()   # (the author's ?key= preview, app mode, and the loading heart: both pages)
 assert '</script' not in inapp
 html = html.replace('/*__INAPP__*/', inapp, 1)
 # author and version (site.json; version = build date + commit)
@@ -34,6 +34,7 @@ for k, v in (('{{AUTHOR}}', htmlmod.escape(site['author'])), ('{{CONTACT}}', con
     html = html.replace(k, v)   # (the page shell only: done before the scripts and data are inlined)
 cf = site.get('contactForm', '').strip()   # (a contact page exists only with a form: tools/learn_pages.py)
 html = html.replace('{{CONTACT_HIDDEN}}', '' if cf else ' hidden')   # (Contact in the menus, below Help)
+html = html.replace('{{REPORT_FORM}}', htmlmod.escape(site.get('reportForm', '').strip()))   # (the Device clinic's problem reports)
 # search-engine ownership checks (site.json "verify": {"google-site-verification": "<code>", "msvalidate.01": "<code>"})
 html = html.replace('{{VERIFY}}', ''.join(f'\n<meta name="{htmlmod.escape(k)}" content="{htmlmod.escape(v)}">' for k, v in site.get('verify', {}).items() if v), 1)
 anatomy = (src / 'anatomy.json').read_text()
@@ -49,19 +50,26 @@ for key, f in (('/*__THREE__*/', 'three.min.js'), ('/*__ORBIT__*/', 'OrbitContro
     assert '</script' not in js
     html = html.replace(key, js, 1)
 html = html.replace('/*__ENGINE__*/', (src / 'engine.js').read_text(), 1)
+dev = (src / 'device.js').read_text()   # (the pacemaker, src/device.js: on the page, and in the simulation worker after the engine)
+assert '</script' not in dev
+html = html.replace('/*__DEVICE__*/', dev, 1)
+prog = (src / 'programmer.js').read_text()   # (the pacemaker programmer, src/programmer.js: the app's, or ?prog)
+assert '</script' not in prog
+html = html.replace('/*__PROGRAMMER__*/', prog, 1)
 # the simulation worker (src/simworker.js): kept as text, started from a blob URL with the engine's own source
 simw = (src / 'simworker.js').read_text()
 assert '</script' not in simw
 html = html.replace('/*__SIMWORKER__*/', simw, 1)
-html = html.replace('/*__APP__*/', (src / 'app.js').read_text(), 1)
+html = html.replace('/*__APP__*/', (src / 'app.js').read_text().replace('/*__PREMIUM__*/false', 'true' if site.get('premium') else 'false', 1), 1)   # (the programmer: the Rhythm Devices purchase)
 tour = (src / 'tutorial.js').read_text()   # (the interactive tutorial: the simulator's steps and Training's)
 assert '</script' not in tour
 html = html.replace('/*__TOUR__*/', tour, 1)
 # the course, a prototype (src/learn.js, index.html?learn): the player, the lessons (src/learn/lessons.json) and the engine's
 # strips for them (src/learn/strips.json, tools/learn_strips.js), the final test's 12-leads from Training's generator
 # (src/learn/final.json, tools/learn_final.js + tools/learn_final_pick.js), and Training's vocabulary (the tests' typed answers)
-for key, f in (('/*__LEARN__*/', 'learn.js'), ('/*__LEARNDATA__*/', 'learn/lessons.json'), ('/*__LEARNSTRIPS__*/', 'learn/strips.json'), ('/*__LEARNFINAL__*/', 'learn/final.json'), ('/*__LEARNVOCAB__*/', 'training_vocab.txt')):
+for key, f in (('/*__CLINIC__*/', 'clinic.js'), ('/*__LEARN__*/', 'learn.js'), ('/*__LEARNDATA__*/', 'learn/lessons.json'), ('/*__LEARNSTRIPS__*/', 'learn/strips.json'), ('/*__LEARNFINAL__*/', 'learn/final.json'), ('/*__LEARNVOCAB__*/', 'training_vocab.txt'), ('/*__EPISODES__*/', 'clinic_episodes.json'), ('/*__ICDEPS__*/', 'clinic_icd.json')):
     txt = (src / f).read_text()
+    if f == 'clinic.js': txt = txt.replace('/*__PREMIUM__*/false', 'true' if site.get('premium') else 'false', 1)   # (the Devices purchase: the same switch)
     if f == 'learn.js': txt = txt.replace('/*__PREMIUM__*/false', 'true' if site.get('premium') else 'false', 1)   # (the course's units 5 on: the same purchase as Training)
     if f.endswith('.json'): txt = json.dumps(json.loads(txt), ensure_ascii=False, separators=(',', ':'))
     if f.endswith('.txt'): txt = json.dumps(txt)   # (Training's vocabulary: the course's typed answers use its names and synonyms)
@@ -83,7 +91,7 @@ def cjs(path, name):
     # a CommonJS tool module as a plain script: its exports under `name` (no require at load time)
     return (f'const {name} = (function () {{ const module = {{ exports: {{}} }}, exports = module.exports, require = () => ({{}});\n'
             + path.read_text() + '\nreturn module.exports; })();\n')
-worker = ((src / 'engine.js').read_text() + '\n'
+worker = ((src / 'engine.js').read_text() + '\n' + dev + '\n'   # (the pacemaker: Training's paced ECGs)
           + cjs(root / 'tools' / 'reader.js', 'TR_READER') + cjs(root / 'tools' / 'rhythmread.js', 'TR_RHYTHM')
           + (src / 'training_gen.js').read_text() + '\n' + '''
 // worker: build the heart once, then make ECGs on request
@@ -130,15 +138,15 @@ if not APP_ONLY:
 version = datetime.date.today().isoformat() + (f' ({rev})' if rev else '')
 def shell(urls):
     h = with_logo((src / 'shell.html').read_text()).replace('{{AUTHOR}}', htmlmod.escape(site['author'])).replace('{{VERSION}}', version)
-    return h.replace('/*__URLS__*/', json.dumps(urls), 1)
+    return h.replace('/*__URLS__*/', json.dumps(urls), 1).replace('<script>', '<script>' + (src / 'previewkey.js').read_text() + '\n', 1)   # (?key= on the app's own address too)
 if not APP_ONLY:
     (root / 'app').mkdir(exist_ok=True)
-    (root / 'app' / 'index.html').write_text(shell({'simulator': '../index.html?app', 'course': '../index.html?learn&app', 'training': 'training.html?app'}))
+    (root / 'app' / 'index.html').write_text(shell({'simulator': '../index.html?app', 'course': '../index.html?learn&app', 'clinic': '../index.html?clinic&app', 'training': 'training.html?app'}))
     print('app/index.html (preview)')
 if APP:
     www = root / 'app' / 'www'
     www.mkdir(parents=True, exist_ok=True)
-    (www / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'course': 'simulator.html?learn&app', 'training': 'training.html?app'}))
+    (www / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'course': 'simulator.html?learn&app', 'clinic': 'simulator.html?clinic&app', 'training': 'training.html?app'}))
     # offline: the fonts come with the app (app/node_modules/@fontsource, `npm install` in app/) instead of Google Fonts
     fonts = www / 'fonts'
     fonts.mkdir(exist_ok=True)
@@ -180,5 +188,5 @@ for vf in sorted((src / 'variants').glob('*.json')) if (src / 'variants').is_dir
     vd.mkdir(exist_ok=True)
     (vd / 'simulator.html').write_text(variant(html))
     (vd / 'training.html').write_text(variant(t))
-    (vd / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'course': 'simulator.html?learn&app', 'training': 'training.html?app'}))
+    (vd / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'course': 'simulator.html?learn&app', 'clinic': 'simulator.html?clinic&app', 'training': 'training.html?app'}))
     print(v['dir'] + '/ (variant: ' + vf.name + ')')

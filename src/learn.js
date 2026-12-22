@@ -17,18 +17,18 @@
   // ------------------------------------------------------------------ the purchase (docs/APP.md, "Billing")
   // Lesson 0 and units 1–4 are free; units 5 on (lessons and tests) come with the one purchase that unlocks Training (store
   // product 'training'; the author, 2026-12-08). The same switches as Training (src/training.js): site.json "premium" (the
-  // build writes it here), a preview on this device (?premium=1, shared with Training), in the app what the store says.
+  // build writes it here), a preview on this device (?key=, src/previewkey.js), in the app what the store says.
   const FREE_UNITS = 4, PREMIUM_LIVE = /*__PREMIUM__*/false;
   const INAPP = !!(window.ECGInApp && window.ECGInApp.active);
   const PREMIUM_KEY = 'ecgstudio.premiumPreview', OWNED_KEY = 'ecgstudio.owned.training', CARD_KEY = 'ecgstudio.learn.card';
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* no storage */ } } };
-  { const q = /[?&]premium=([01])/.exec(location.search); if (q) { ls.set(PREMIUM_KEY, q[1] === '1' ? '1' : null); ls.set(OWNED_KEY, null); } }
+  { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */; if (q) { ls.set(PREMIUM_KEY, q[1] === '1' ? '1' : null); ls.set(OWNED_KEY, null); } }
   const shop = { app: false, dev: false, ents: {}, prices: {}, store: 'Google Play', account: 'Google account' };
   const preview = () => ls.get(PREMIUM_KEY) === '1';
   const owns = () => !(PREMIUM_LIVE || preview()) || (shop.app ? shop.dev || !!shop.ents.training : preview() && ls.get(OWNED_KEY) === '1');
   const lockedUnit = (u) => !!u && u.id > FREE_UNITS && !owns();
   const webStore = () => !shop.app && !preview();   // (the website: bought in the app)
-  const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app', price = () => shop.prices.training || '$9.99';
+  const appStore = () => window.ECGInApp.store(), price = () => shop.prices.training || '$9.99';
   const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   document.body.classList.add('learn', 'lay-home');
 
@@ -133,6 +133,8 @@ body.learn.lay-S #learn .l-choice { padding: 8px 11px; font-size: 14.5px; line-h
 #learn { font: 15px/1.45 var(--font-ui); color: var(--fg); }
 #learn .l-bar { position: fixed; left: 0; right: 0; top: 0; height: var(--lbar); box-sizing: border-box; padding: env(safe-area-inset-top, 0px) 10px 0; display: flex; align-items: center; gap: 10px;
   background: var(--surface); border-bottom: 1px solid var(--line); z-index: 5; }
+#learn .l-mbar { position: fixed; left: 0; right: 0; top: 0; min-height: var(--lbar); z-index: 5; }
+#learn .l-mbar[hidden], #learn .l-bar[hidden] { display: none; }
 #learn .l-x { width: 38px; height: 38px; flex: none; border-radius: 19px; border: 1px solid var(--line); background: var(--raised); color: var(--fg); font-size: 20px; line-height: 1; cursor: pointer; }
 #learn .l-title { flex: 1; min-width: 0; text-align: center; }
 #learn .l-title b { display: block; font: 600 15px/1.2 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -951,6 +953,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   // the lesson's progress: the screen's number alone ("10") and a red progress bar across the whole header, on every
   // screen (the author, 2026-12-05; the dots before it did not fit lessons of more than five screens)
   function bar(title, sub, kind) {
+    const atHome = P.mode === 'home'; homeBar.hidden = !atHome; root.querySelector('.l-bar').hidden = atHome;
     E.title.textContent = title; E.sub.textContent = sub; E.dots.innerHTML = ''; P.dots = null; E.prog.hidden = true;
     if (kind === undefined) return;
     const { lesson } = cur();
@@ -1671,6 +1674,9 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     if (at) { const y = at.getBoundingClientRect().top - E.body.getBoundingClientRect().top; E.body.scrollTop = Math.max(0, y - (E.body.clientHeight - at.offsetHeight) / 2); }
     if (L) { run.hypTok = null; L.hyp(null); run.key = {}; L.fresh(80); Object.assign(run, { rhythmOn: false, rhythmAt: null, vrAt: null, pacs: null, pvcs: null }); L.view('outside'); }
   }
+  // the course's menu: its own bar (the author, 2026-12-15): logo (Training home) · ECG course · ⋯; the lessons keep theirs
+  const homeBar = window.ECGModBar({ name: 'ECG course', home: () => leave(), items: () => [['Training home', () => leave()]] });
+  homeBar.classList.add('l-mbar'); homeBar.hidden = true; root.insertBefore(homeBar, root.firstChild);
   E.x.addEventListener('click', () => { clearTimeout(P.auto); if (P.mode === 'home') leave(); else home(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.target.closest('button')) { const b = E.btns.querySelector('.main'); if (b && !b.disabled) b.click(); } });
 
@@ -1689,7 +1695,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
 <p class="note">Free: Lesson 0 and Units 1–4, the simulator, the daily ECG and 2 Train ECGs a day.</p>`;
     if (!webStore()) { const r = el('button', 'l-restore', 'Restore purchase'); r.type = 'button'; r.addEventListener('click', restore); h.appendChild(r); }
     E.body.appendChild(h);
-    E.btns.append(button('Not now', () => home()), button(webStore() ? 'Get ECG Studio on Google Play' : `Unlock everything · ${price()}`, buy, true));
+    E.btns.append(button('Not now', () => home()), button(webStore() ? appStore().label : `Unlock everything · ${price()}`, buy, true));
   }
   function unlockedGo() {
     const w = P.want; P.want = null;
@@ -1697,7 +1703,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   }
   function buy() {
     if (shop.app) { const b = E.btns.querySelector('.main'); if (b) { b.disabled = true; b.textContent = `Opening ${shop.store}…`; } window.ECGInApp.post('buy', { product: 'training' }); return; }
-    if (webStore()) { if (INAPP) window.ECGInApp.post('open', { url: PLAY_URL }); else window.open(PLAY_URL, '_blank', 'noopener'); return; }
+    if (webStore()) { const u = appStore().url; if (INAPP) window.ECGInApp.post('open', { url: u }); else window.open(u, '_blank', 'noopener'); return; }
     ls.set(OWNED_KEY, '1'); toast('Preview: everything unlocked on this device'); unlockedGo();
   }
   function restore() {

@@ -27,13 +27,14 @@
     ta.set(S.tAct); ap.set(S.apd);
     const vent = S.log.vent.map((v) => ({ on: v.on, last: v.last, n: v.n, repEnd: v.repEnd, origin: v.origin, ends: S.beatEnds(v) }));
     const atrial = S.log.atrial.map((a) => ({ on: a.on, last: a.last, n: a.n }));
-    const arr = S.arrhythmia ? { type: S.arrhythmia.type, trigger: S.arrhythmia.trigger, clockwise: S.arrhythmia.clockwise } : null;
+    const arr = S.arrhythmia ? { type: S.arrhythmia.type, trigger: S.arrhythmia.trigger, clockwise: S.arrhythmia.clockwise, exit: S.arrhythmia.exit, cell: S.arrhythmia.cell } : null;
     const d = S.drivers && S.drivers[0];
     const snap = {
       type: 'snap', simId, t: S.t, ms, owed, tAct: ta, apd: ap, samples: samples.slice(0, nS * 12), sT0, nS,
       vent, atrial, fireLog: S.fireLog, stimLog: S.stimLog, apLog: S.apLog || null, retroLog: S.retroLog || null,
       rhythmChangedAt: S.rhythmChangedAt, sinusPauseUntil: S.sinusPauseUntil, adenosine: S.adenosine || null,
       dipole: S.dipole ? Array.from(S.dipole) : null, arr, cls: d && d.cls ? d.cls.slice() : null, vResponse: S.vResponse,
+      dev: S.device ? S.device.drain() : null,   // (the pacemaker's EGMs, markers and measurements: src/device.js, the programmer)
     };
     nS = 0;
     self.postMessage(snap, [ta.buffer, ap.buffer]);

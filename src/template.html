@@ -1,5 +1,7 @@
 <meta charset="utf-8">
-<meta name="author" content="{{AUTHOR}}">{{VERIFY}}
+<meta name="author" content="{{AUTHOR}}">
+<meta name="report-form" content="{{REPORT_FORM}}">
+<meta name="version" content="{{VERSION}}">{{VERIFY}}
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -218,7 +220,8 @@ body.m #controls .rlist button { padding: 12px 10px; font-size: 14.5px; }
 @media (prefers-reduced-motion: reduce) { .flash::before { animation: none; } }
 
 #controls select { font: 500 12.5px/1.2 var(--font-ui); color: var(--viewport-fg); background: rgba(255,255,255,0.06); border: 1px solid var(--panel-line); border-radius: 6px; padding: 6px 8px; }
-#controls select option { color: #111; }
+#vtExit { width: 100%; margin-top: 6px; }
+#controls select option { color: #e7eef4; background: #16222c; }   /* (the drop-down list is dark: color-scheme dark) */
 
 /* overlay toggles */
 .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -310,6 +313,7 @@ body.m .vsum { display: none; }
 .sheet .tourbtn { margin-right: 8px; display: none; }   /* (the interactive tutorial: the app's phone layout only) */
 html.inapp body.m .sheet .tourbtn { display: block; }
 @media (pointer: coarse) and (min-width: 900px) { html.inapp .sheet .tourbtn { display: block; } }   /* (tablets held sideways too) */
+@media (pointer: fine) { html:not(.inapp) body:not(.m) .sheet .tourbtn { display: block; } }   /* (the website with a mouse: the desktop tour) */
 html.inapp body.m #guide .toc { clear: both; padding-top: 6px; }   /* (room below the Tutorial and Close buttons) */
 .toc { display: flex; flex-wrap: nowrap; gap: 6px; margin: 10px 0 4px; overflow-x: auto; scrollbar-width: none; }
 .toc::-webkit-scrollbar { display: none; }
@@ -340,7 +344,7 @@ body:not(.m) .toc .mo, body.m .toc .dk { display: none; }
    shows that view upright. A double-tap beside the heart fills the screen with
    it (body.fs-heart) above one live lead. */
 :root { --tabh: 56px; }
-.mctl, .mtabs, .mmenu, .leadmenu, .mscrub, .mlearn, .mfloat, .gbar, .fsbar, #cgroup, #cgroup2, .shead, .press, .live { display: none; }
+.mctl, .mtabs, .mmenu, .leadmenu, .mscrub, .mfloat, .gbar, .fsbar, #cgroup, #cgroup2, .shead, .press, .live { display: none; }
 body.m { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 body.m button { touch-action: manipulation; }
 body.m #c3d, body.m #ecgWrap, body.m .live, body.m #shead { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -350,7 +354,15 @@ body.m .brand h1 { font-size: 19px; }
 body.m .brand .logo { width: 26px; height: 26px; }
 body.m .brand span, body.m .simctl, body.m #btnShare, body.m #btnHelp, body.m #btnContact, body.m #btnAlpha { display: none; }
 body.m .mctl { display: flex; align-items: center; gap: 6px; }
-.mctl button { height: 38px; min-width: 42px; padding: 0 11px; border-radius: 19px; display: grid; place-items: center; }
+.mctl button, .mplayrow button { height: 38px; min-width: 42px; padding: 0 11px; border-radius: 19px; display: grid; place-items: center; }
+.mfloat .mplayrow button { min-width: 44px; height: 40px; padding: 0 12px; border-radius: 20px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+.mplayrow svg { width: 20px; height: 20px; fill: currentColor; }
+.mctl .mdev { display: flex; align-items: center; gap: 5px; padding: 0 10px; }
+.mctl .mdev svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.mctl .mdev.on svg .pcan, .mctl .mdev.on svg .phead { fill: currentColor; fill-opacity: 0.35; }
+.mdev.on { color: var(--accent); border-color: var(--accent); }
+.mdevmode { font: 600 12px/1 var(--font-data); }
+.mdevmode:empty { display: none; }
 .mctl svg { width: 20px; height: 20px; fill: currentColor; }
 .mspeed { font: 500 13px/1 var(--font-data); }
 .mplay { position: relative; overflow: hidden; }
@@ -372,14 +384,14 @@ body.m #divider, body.m .pane-head, body.m .hint, body.m .clock, body.m .strips,
 body.m .vinfo { left: 8px; bottom: 8px; max-width: calc(100% - 140px); }
 body.m .vtitle { font-size: 10.5px; padding: 4px 7px; }
 body.m .legend { font-size: 11px; gap: 8px; padding: 5px 8px; }
-body.m .mlearn { display: block; position: absolute; z-index: 3; top: 8px; right: 8px; padding: 8px 13px; font-size: 13px; background: var(--panel); color: var(--viewport-fg); border-color: var(--panel-line); border-radius: 17px; }
-body.m .mlearn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 body.m #controls .viewbar { position: static; display: flex; flex-wrap: wrap; height: auto; padding: 0; gap: 10px; background: none; border: 0; backdrop-filter: none; overflow: visible; }
 body.m #controls .viewbar .vcut { flex: 1 1 100%; max-width: none; }
 body.m #controls .viewbar .vgroup { flex: 1 1 100%; }
 body.m #controls .viewbar .vgroup > * { flex: 1; text-align: center; }
 body.m #controls .viewbar button, body.m #controls .viewbar .tog { padding: 10px 11px; font-size: 13px; }
-body.m .mfloat { display: flex; gap: 8px; position: absolute; z-index: 3; right: 8px; bottom: 8px; }
+body.m .mfloat { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; position: absolute; z-index: 3; right: 8px; bottom: 8px; }
+.mfrow { display: flex; gap: 8px; }
+.mfrow:not(:has(button:not([hidden]))) { display: none; }
 .mfloat button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 96px; padding: 11px 15px; font: 600 14px/1 var(--font-ui); text-align: center; border-radius: 21px; border: 0; box-shadow: 0 4px 14px rgba(0,0,0,0.35); }
 .mfloat .shock { background: #ffcc33; color: #1a1300; }
 .mfloat .adeno { background: #38c6e8; color: #04222b; }
@@ -521,6 +533,43 @@ html.inapp header.top { --bg: #0b131a; --surface: #1b2834; --fg: #e3eaf0; --mute
   background: var(--bg); color: var(--fg); color-scheme: dark; min-height: 50px; box-sizing: border-box; padding-left: var(--tabs-w, 12px); }
 html.inapp body:not(.m) header.top { margin: -10px calc(-1 * max(16px, var(--sa-r))) 0 calc(-1 * max(16px, var(--sa-l))); padding-right: 16px; }
 html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !important; }
+.leadTipLabel{position:fixed;z-index:50;transform:translate(14px,-130%);pointer-events:none;background:rgba(11,19,26,.92);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:3px 8px;font:600 12px/1.3 system-ui,sans-serif;white-space:nowrap}
+.leadTipLabel[hidden]{display:none}
+.devcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.devcards button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 8px 7px;border-radius:9px;text-align:left;font-size:13px;line-height:1.2;min-height:52px}
+.devcards button small{font-size:11px;opacity:.65}
+.devcards button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.devcards button:disabled{opacity:.45;cursor:default}
+.devlead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0}
+.devlead select{max-width:62%}
+.devapp b{color:var(--ok,#3fbf7f)}
+.devprog{width:100%;margin:6px 0;background:var(--accent);border-color:var(--accent);color:var(--accent-fg,#160a0d);font-weight:600}
+body.m [data-tab="devices"]{display:none}
+.genIcon{position:absolute;z-index:3;right:20px;top:72px;width:92px;height:80px;padding:0;border:0;border-radius:16px;background:none;cursor:pointer}
+.genIcon:hover{background:rgba(255,255,255,.05)}
+.genIcon:focus-visible{outline:2px solid rgba(255,255,255,.5)}
+.genIcon[hidden],.genPop[hidden]{display:none}
+.genPop{position:absolute;z-index:4;right:16px;top:158px;width:220px;background:var(--panel,#121d27);color:var(--panel-fg,#e3eaf0);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.genPop b{display:block;font-size:14px}
+body.m .genIcon{top:10px;right:10px;width:78px;height:68px}
+body.m .genPop{top:84px;right:10px}
+/* a module's own bar (Training's course menu, the Device clinic; the author 2026-12-15): the logo (back to Training's
+   home), the module's name, ⋯ (its other functions; Training home is there too) */
+.mbar { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: calc(var(--sa-t, 0px) + 52px); padding: var(--sa-t, 0px) 12px 0;
+  background: var(--bg); color: var(--fg); border-bottom: 1px solid var(--line); font: 15px/1.3 var(--font-ui); position: relative; z-index: 90; }
+.mbar .mb-logo { all: unset; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-left: -6px; border-radius: 19px; cursor: pointer; flex: none; }
+.mbar .mb-logo .logo, .mbar .mb-logo svg { width: 26px; height: 26px; }
+.mbar .mb-name { flex: 1; min-width: 0; margin: 0; font: 600 18px/1.1 var(--font-display); letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mbar .mb-more { flex: none; width: 42px; height: 34px; border-radius: 17px; border: 0; background: var(--surface); color: var(--fg); font-size: 18px; line-height: 1; cursor: pointer; }
+.mbar .mb-menu { position: absolute; right: 10px; top: calc(100% + 4px); min-width: 210px; display: flex; flex-direction: column; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+.mbar .mb-menu[hidden] { display: none; }
+.mbar .mb-menu button { all: unset; padding: 11px 12px; border-radius: 8px; cursor: pointer; font: 500 15px/1.2 var(--font-ui); color: var(--fg); }
+.mbar .mb-menu button:hover, .mbar .mb-menu button:active { background: var(--raised); }
+/* phones are used upright (the author, 2026-12-15): held sideways, a note to turn it, unless the full 12-lead is open */
+.upright-sim { position: fixed; inset: 0; z-index: 10000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: var(--bg); color: var(--fg); text-align: center; padding: 24px; font: 600 17px/1.3 var(--font-ui); }
+.upright-sim small { font: 400 14px/1.4 var(--font-ui); color: var(--muted); max-width: 320px; }
+body.upr .upright-sim { display: flex; }
 </style>
 
 <div id="app">
@@ -543,16 +592,16 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
       <button id="btnReset" type="button">Reset</button>
     </div>
     <button id="btnShare" type="button" title="Copy a link that reopens this exact scenario">Share</button>
-    <button id="btnAlpha" type="button" class="balpha" title="ECG Studio for Android, with Training (Google Play)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</button>
+    <button id="btnAlpha" type="button" class="balpha" title="The ECG Studio app for iPhone and Android, with the course and Training"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</button>
     <button id="btnHelp" type="button">Help</button>
     <a id="btnContact" class="hbtn" href="https://ecgstudio.app/contact/" target="_blank" rel="noopener"{{CONTACT_HIDDEN}}>Contact</a>
     <div class="mctl" role="group" aria-label="Simulation">
-      <button type="button" id="mSpeed" class="mspeed" aria-label="Simulation speed: 1×. Tap to change">1×</button>
-      <button type="button" id="mPlay" class="mplay" aria-label="Pause. Hold to reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ir" d="M8 5l11 7-11 7z"/></svg></button>
+      <button type="button" id="mDev" class="mdev" aria-label="Pacemaker: none. Add a device"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pcan" d="M5 10.5h14v2.5c0 4.2-3.1 7-7 7s-7-2.8-7-7z"/><rect class="phead" x="8" y="6" width="11" height="4.5" rx="1.2"/><path class="plead" d="M8 7.2C5.5 7.2 4 5.6 3.2 3.5M8 9.2C5 9.2 3 7.8 2 6.2"/></svg><span class="mdevmode" id="mDevMode"></span></button>
       <button type="button" id="mMore" class="mmore" aria-label="More" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     </div>
   </header>
   <div class="mmenu" id="mMenu" role="menu" hidden>
+    <button type="button" role="menuitem" id="mLearnItem">Learn: read this ECG</button>
     <button type="button" role="menuitem" id="mShare">Share this scenario</button>
     <button type="button" role="menuitem" id="mPng">Save ECG image</button>
     <button type="button" role="menuitem" id="mHelp">Help</button>
@@ -571,12 +620,15 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
           <button type="button" role="tab" data-tab="blocks" aria-selected="false">Blocks</button>
           <button type="button" role="tab" data-tab="ischemia" aria-selected="false">Ischemia</button>
           <button type="button" role="tab" data-tab="conditions" aria-selected="false">Conditions</button>
+          <button type="button" role="tab" data-tab="devices" aria-selected="false">Devices</button>
           <button type="button" role="tab" data-tab="learn" aria-selected="false">Learn</button>
         </div>
         <span class="spacer"></span>
         <button id="focus3d" type="button" title="Give the heart more room">Expand</button>
       </div>
       <div class="hint" id="hint">Drag to rotate · scroll to zoom</div>
+      <button type="button" class="genIcon" id="genIcon" hidden aria-label="Pacemaker"></button>
+      <div class="genPop" id="genPop" hidden></div>
 
       <div id="controls">
         <div class="shead" id="shead"><span class="grab" aria-hidden="true"></span><span class="stitle" id="stitle"></span><button type="button" class="sclose" id="sclose" aria-label="Close controls">✕</button></div>
@@ -592,6 +644,10 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
             <div class="ctl" id="rateCtl">
               <div class="row"><span class="lab" id="rateLab">Sinus rate</span><span class="val" id="rateVal">72 bpm</span></div>
               <input id="rate" type="range" min="30" max="180" step="1" value="72" aria-label="Sinus rate">
+            </div>
+            <div class="ctl" id="vtExitCtl" hidden>
+              <div class="row"><span class="lab">VT exit site</span><span class="val" id="vtExitVal"></span></div>
+              <select id="vtExit" aria-label="VT exit site"></select>
             </div>
             <div class="ctl" id="escCtl" hidden>
               <div class="row" id="junRow"><span class="lab">Junctional escape</span><span class="val" id="junVal">48 bpm</span></div>
@@ -652,6 +708,16 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
             </div>
           </section>
 
+          <section class="tabpanel" data-panel="devices" hidden>
+            <div class="ctl">
+              <span class="lab">Device</span>
+              <div class="devcards" id="devCards"></div>
+            </div>
+            <div class="ctl" id="devLeads" hidden></div>
+            <div class="note" id="devNote">Adds a pacemaker at nominal settings. Drag a lead tip on the heart to move it.</div>
+            <div class="note devapp" id="devApp" hidden><b>Programmer in the app.</b> Interrogate, test and program the device in ECG Studio for Android and iOS.</div>
+          </section>
+
           <section class="tabpanel" data-panel="view" hidden><div id="viewSlot"></div></section>
 
           <section class="tabpanel" data-panel="learn" hidden>
@@ -698,10 +764,13 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
         </div>
       </div>
       <div class="rebuild" id="rebuildNote" hidden>Building the heart…</div>
-      <button type="button" class="mlearn" id="mLearn" aria-pressed="false">Learn</button>
       <div class="mfloat" id="mFloat">
-        <button type="button" id="mShock" class="shock" hidden>Shock</button>
-        <button type="button" id="mAdeno" class="adeno" hidden>Adenosine</button>
+        <div class="mfrow"><button type="button" id="mShock" class="shock" hidden>Shock</button>
+        <button type="button" id="mAdeno" class="adeno" hidden>Adenosine</button></div>
+        <div class="mfrow mplayrow" role="group" aria-label="Simulation">
+          <button type="button" id="mSpeed" class="mspeed" aria-label="Simulation speed: 1×. Tap to change">1×</button>
+          <button type="button" id="mPlay" class="mplay" aria-label="Pause. Hold to reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ir" d="M8 5l11 7-11 7z"/></svg></button>
+        </div>
       </div>
       <div class="mscrub" id="mScrub" hidden>
         <span class="sval" id="mScrubVal" aria-hidden="true">1 h</span>
@@ -751,7 +820,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
         <li><b>Left:</b> 3D electrophysiologically animated model of the heart.</li>
         <li><b>Right:</b> a standard 12-lead layout with up to three 10-s rhythm strips, written by a sweeping cursor.</li>
         <li>Drag the divider to resize the two sides, or press <b>Expand</b> on either side.</li>
-        <li><b>Mobile</b> (landscape only): the Heart | ECG switch at the top shows one pane at a time.</li>
+        <li><b>Mobile</b> (held upright): the heart above, the ECG below; double-tap the ECG for the full 12-lead.</li>
         <li><b>Simulation controls:</b>
           <ul>
             <li><b>Speed</b> slows the whole simulation down to 1/20 of real time.</li>
@@ -812,7 +881,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
             <li>Drag to rotate the heart and pinch to zoom.</li>
           </ul>
         </li>
-        <li><b>Learn button:</b> top right of the heart; explains the key features and pitfalls of the current ECG.</li>
+        <li><b>Learn:</b> in the <b>•••</b> menu; explains the key features and pitfalls of the current ECG.</li>
       </ul>
     </section>
     <section class="hpage" data-page="mpanel" hidden>
@@ -833,7 +902,7 @@ html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !imp
     <section class="hpage" data-page="mabout" hidden>
       <h3>About</h3>
       <ul>
-        <li><b>Limitations:</b> normal axis about 0–15°; LBBB/RBBB axes not textbook (read them on QRS shape); LAFB looks like an old anterior MI; distal LCx STEMI at 1 h not visible; an acute marginal (RV branch) occlusion shows inferior changes rather than the right-ventricular pattern; an old apical infarct also shows inferior Q waves; after an infarct the T inversion in V3–V5 can be deeper and last longer than usual; hyperkalemia T waves are peaked but broader-based than the classic tent; VT, VF and torsades slow older phones.</li>
+        <li><b>Limitations:</b> normal axis about 0–15°; LBBB/RBBB axes not textbook (read them on QRS shape); LAFB looks like an old anterior MI; distal LCx STEMI at 1 h not visible; there is no right-sided lead (V4R) to confirm a right ventricular infarct; an old apical infarct also shows inferior Q waves; after an infarct the T inversion in V3–V5 can be deeper and last longer than usual; hyperkalemia T waves are peaked but broader-based than the classic tent; VT, VF and torsades slow older phones.</li>
         <li>This is meant as an educational aid. Not a medical device or diagnostic tool.</li>
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
@@ -927,6 +996,12 @@ THE SOFTWARE.
 <script id="engine-js">
 /*__ENGINE__*/
 </script>
+<script id="device-js">
+/*__DEVICE__*/
+</script>
+<script id="programmer-js">
+/*__PROGRAMMER__*/
+</script>
 <script type="text/plain" id="simworker-js">/*__SIMWORKER__*/</script>
 <script>
 /*__APP__*/
@@ -934,10 +1009,36 @@ THE SOFTWARE.
 <script>
 /*__TOUR__*/
 </script>
+<div class="upright-sim"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="3.5"/><path d="M29 39h6"/><path d="M10 40a22 22 0 0 0 16 16"/><path d="M26 50v6h-6"/></svg><div>Turn your phone upright</div><small>ECG Studio is made for a phone held upright. On a tablet or a computer it also works sideways.</small></div>
 <script type="application/json" id="learn-data">/*__LEARNDATA__*/</script>
 <script type="application/json" id="learn-strips">/*__LEARNSTRIPS__*/</script>
+<script type="application/json" id="clinic-episodes">/*__EPISODES__*/</script>
+<script type="application/json" id="clinic-icd">/*__ICDEPS__*/</script>
 <script type="application/json" id="learn-final">/*__LEARNFINAL__*/</script>
 <script type="application/json" id="learn-vocab">/*__LEARNVOCAB__*/</script>
 <script>
+// a module's own bar: ECGModBar({ name, home(), items: () => [[label, fn], ...] }) → the element (src/learn.js, src/clinic.js)
+window.ECGModBar = function (o) {
+  const bar = document.createElement('div'); bar.className = 'mbar';
+  const logo = document.querySelector('header.top .brand svg');
+  bar.innerHTML = `<button type="button" class="mb-logo" aria-label="Training home"></button><h1 class="mb-name"></h1><button type="button" class="mb-more" aria-label="Menu" aria-expanded="false">⋯</button><div class="mb-menu" hidden></div>`;
+  if (logo) bar.querySelector('.mb-logo').appendChild(logo.cloneNode(true));
+  const menu = bar.querySelector('.mb-menu'), more = bar.querySelector('.mb-more');
+  const close = () => { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); };
+  bar.querySelector('.mb-logo').onclick = () => { close(); o.home(); };
+  more.onclick = (e) => {
+    e.stopPropagation();
+    if (!menu.hidden) { close(); return; }
+    menu.innerHTML = ''; for (const [label, fn] of o.items()) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { close(); fn(); }; menu.appendChild(b); }
+    menu.hidden = false; more.setAttribute('aria-expanded', 'true');
+  };
+  document.addEventListener('click', (e) => { if (!bar.contains(e.target)) close(); });
+  bar.setName = (n) => { bar.querySelector('.mb-name').textContent = n; };
+  bar.setName(o.name || '');
+  return bar;
+};
 /*__LEARN__*/
+</script>
+<script>
+/*__CLINIC__*/
 </script>

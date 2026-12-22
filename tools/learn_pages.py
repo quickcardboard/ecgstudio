@@ -1,7 +1,7 @@
 """ECG library: static, crawlable pages at ecgstudio.app/ecg/ from src/learn/topics.json (text) and src/learn/shots.json
 (the simulator's read and share link, written by tools/seo_shots.js with the images ecg/<slug>/ecg.png). Also writes
 sitemap.xml and llms.txt. Called by tools/build.py."""
-import datetime, html, json, pathlib, re
+import datetime, shutil, html, json, pathlib, re
 
 SITE = 'https://ecgstudio.app'
 esc = html.escape
@@ -22,7 +22,7 @@ header.top div { max-width: 960px; margin: 0 auto; padding: 10px 16px; display: 
 header.top a.brand { display: flex; align-items: center; gap: 8px; color: var(--fg); text-decoration: none; font: 600 18px/1 "IBM Plex Sans Condensed", "Arial Narrow", sans-serif; }
 header.top a.brand span { color: var(--accent); }
 header.top svg.logo { width: 28px; height: 28px; }
-header.top nav { margin-left: auto; display: flex; gap: 16px; font-size: 15px; }
+header.top nav { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
 .crumbs { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
 .crumbs a { color: var(--muted); }
@@ -48,19 +48,63 @@ li { margin: 2px 0; }
 .grid span { font-size: 14px; color: var(--muted); }
 iframe { display: block; width: 100%; height: 1100px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .small { font-size: 14px; color: var(--muted); }
-a.cta.play { margin-bottom: 4px; }
-.apphero { display: flex; gap: 40px; align-items: center; }
-.apptext { flex: 1 1 380px; }
-.apptext .lede { margin-bottom: 12px; }
-ul.feat { margin: 0 0 18px; }
-.shots { display: flex; gap: 20px; justify-content: center; }
-figure.phone { width: 230px; background: #05090d; border: 0; border-radius: 36px; padding: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
-figure.phone img { border-radius: 28px; }
-figure.phone figcaption { color: #c9d3dc; text-align: center; padding: 10px 6px 4px; font-size: 15px; }
-header.top nav a { white-space: nowrap; }
-@media (max-width: 860px) { .shots { display: none; } .apphero { display: block; } }
-@media (max-width: 400px) { .apptext h1 { font-size: 24px; margin-bottom: 8px; } .apptext .lede { font-size: 16px; } ul.feat li { margin: 3px 0; } .apptext .cta { margin: 10px 0 6px; } }
-ul.feat { padding-left: 20px; } ul.feat li { margin: 6px 0; }
+.stores { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 10px; }
+.stores a { display: block; }
+.stores img { display: block; height: 48px; width: auto; }
+/* the app page (/training): features with "stages", the app's screens unframed, tilted and overlapping over a glow */
+.apppage section { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; margin: 0 0 88px; }
+.apppage .rev .ftext { order: 2; }
+.apppage .hero { margin-top: 8px; }
+.apppage .hero h1 { font-size: 40px; }
+.apppage h2 { font-size: 28px; margin: 0 0 10px; }
+.apppage .kicker { margin: 0 0 6px; font: 600 13px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.apppage .soon { margin-left: 8px; padding: 3px 8px; border-radius: 10px; background: var(--soft); font-size: 11px; letter-spacing: 0.04em; }
+.apppage ul.feat { padding-left: 20px; margin: 0; } .apppage ul.feat li { margin: 6px 0; }
+.apppage .closer { display: block; text-align: center; margin-bottom: 24px; }
+.apppage .closer .stores { justify-content: center; }
+.stage { position: relative; aspect-ratio: 1.12; perspective: 1600px; }
+.stage .shot { position: absolute; display: block; height: auto; border-radius: 22px; border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 30px 70px rgba(4,10,16,0.45), 0 6px 18px rgba(4,10,16,0.30); background: #0b131a; }
+.stage .shot.tablet { border-radius: 16px; }
+.stage .glow { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.55; }
+.stage .g1 { width: 70%; height: 70%; left: 10%; top: 12%; background: radial-gradient(circle, #ef5b7a, transparent 70%); }
+.stage .g2 { width: 70%; height: 70%; right: 0; top: 18%; background: radial-gradient(circle, #5aa2ff, transparent 70%); }
+.stage .g3 { width: 80%; height: 70%; left: 6%; top: 14%; background: radial-gradient(circle, #3fbf7f, transparent 70%); }
+.hero-stage .g1 { left: 0; top: 30%; width: 55%; } .hero-stage .g2 { top: 0; }
+/* hero: the tablet programmer turned away to the left, a course phone in front */
+.hero-stage { aspect-ratio: 1.15; }
+.hero-stage .tablet { width: 88%; right: -2%; top: 4%; transform: rotateY(-18deg) rotateX(6deg) rotateZ(1deg); transform-origin: right center; }
+.hero-stage .front { width: 33%; left: 2%; top: 26%; transform: rotate(-5deg); }
+/* two phones fanned */
+.fan .back { width: 42%; left: 9%; top: 3%; transform: rotate(-8deg); filter: brightness(0.85); }
+.fan .front { width: 42%; left: 47%; top: 7%; transform: rotate(5deg); }
+/* the programmer: the tablet turned the other way, the phone in front at the right */
+.devices .tablet { width: 90%; left: -3%; top: 8%; transform: rotateY(16deg) rotateX(5deg); transform-origin: left center; }
+.devices .front { width: 31%; right: 0; top: 24%; transform: rotate(4deg); }
+/* floating labels */
+.chip { position: absolute; display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 999px; white-space: nowrap;
+  font: 600 13px/1 "IBM Plex Mono", ui-monospace, monospace; color: #e3eaf0; background: rgba(18,29,39,0.88); border: 1px solid rgba(255,255,255,0.14);
+  box-shadow: 0 10px 26px rgba(4,10,16,0.4); backdrop-filter: blur(6px); animation: chipFloat 6s ease-in-out infinite; z-index: 2; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, #ef5b7a); box-shadow: 0 0 10px var(--c, #ef5b7a); }
+.chip.c1 { left: 0; bottom: 8%; } .chip.c2 { right: 2%; top: 0; animation-delay: -3s; }
+.hero-stage .chip.c1 { left: 6%; bottom: 2%; } .hero-stage .chip.c2 { right: 6%; top: -2%; }
+@keyframes chipFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@media (prefers-reduced-motion: reduce) { .chip { animation: none; } }
+@media (max-width: 860px) {
+  .apppage section { grid-template-columns: 1fr; gap: 24px; margin-bottom: 64px; }
+  .apppage .rev .ftext { order: 0; }
+  .apppage .hero h1 { font-size: 30px; }
+  .stage { max-width: 520px; width: 100%; margin: 0 auto; }
+  .chip { font-size: 12px; padding: 7px 11px; }
+}
+@media (max-width: 400px) { .apppage .hero h1 { font-size: 26px; } .apppage h2 { font-size: 23px; } }
+/* the header's links as the simulator's header buttons (src/template.html: button, a.hbtn, .balpha) */
+header.top nav a { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  color: var(--fg); text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px; }
+header.top nav a:hover { border-color: var(--muted); }
+header.top nav a.app { color: var(--accent); border-color: var(--accent); }
+header.top nav a[aria-current] { border-color: var(--muted); }
+header.top nav a.app svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 600px) { h1 { font-size: 26px; } header.top nav a.hide { display: none; } }
 """
 
@@ -91,7 +135,7 @@ def shell(title, desc, canonical, body, logo, image=None, ld=None, author='Thoma
 {lds}</head>
 <body>
 <header class="top"><div><a class="brand" href="/">{logo}ECG <span>Studio</span></a>
-<nav><a href="/ecg/">ECG library</a><a class="hide" href="/">3D simulator</a>{'<a class="hide" href="/contact/">Contact</a>' if contact else ''}<a href="/training/">Get the app</a></nav></div></header>
+<nav><a href="/ecg/">ECG library</a><a class="hide" href="/">3D simulator</a>{'<a class="hide" href="/contact/">Contact</a>' if contact else ''}<a class="app" href="/training/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</a></nav></div></header>
 <main>
 {body}
 <p class="note">{note or f'''ECG Studio is an educational simulator, not a medical device. Its ECGs are computed by a model of the heart,
@@ -231,7 +275,7 @@ confused with, and a 12-lead ECG computed by the ECG Studio heart model. Open an
             f'- Educational only, not a medical device. Created by {author}.', '',
             '## Pages', '',
             '- [3D heart and 12-lead ECG simulator](https://ecgstudio.app/): the interactive simulator',
-            '- [ECG Studio for Android](https://ecgstudio.app/training/): the free Android app on Google Play: the simulator on a phone, plus an interactive ECG course (Lesson 0 and Units 1–4 free) and Training (ECGs from the heart model, scored and matched to the learner\'s level; one optional in-app upgrade unlocks the full course and unlimited Training)',
+            '- [ECG Studio for iPhone and Android](https://ecgstudio.app/training/): the free app on the App Store and Google Play: the simulator on a phone, plus an interactive ECG course (Lesson 0 and Units 1–4 free) and Training (ECGs from the heart model, scored and matched to the learner\'s level; one optional in-app upgrade unlocks the full course and unlimited Training)',
             '- [ECG library](https://ecgstudio.app/ecg/): criteria, mechanism and differential diagnosis for each pattern, with a simulated 12-lead ECG', '',
             '## ECG library', '']
     for g, gname in data['groups']:
@@ -247,41 +291,102 @@ confused with, and a 12-lead ECG computed by the ECG Studio heart model. Open an
 
 
 PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app'
+APPLE_URL = 'https://apps.apple.com/us/app/ecg-studio/id6840268108'   # (the same two links as src/inapp.js)
+DEVICES_IN_STORES = False   # (the Rhythm Devices Module: True once the app version with it, 1.2.0, is out; until then "In the next update")
 
 
 def app_page(root, logo, author, contact):
-    """ecgstudio.app/training: what the Android app adds to the free web simulator, and the Google Play link
+    """ecgstudio.app/training: what the app adds to the free web simulator, and the App Store and Google Play links
     (screenshots: training/img/, from tools/app_shots.js)."""
     out = root / 'training'
     out.mkdir(exist_ok=True)
-    play = f'<a class="cta play" href="{PLAY_URL}">Get it on Google Play</a>'
-    shot = lambda f, alt, cap: (f'<figure class="phone"><img src="img/{f}" width="600" height="{img_h(out / "img" / f) * 600 // 1400}" alt="{esc(alt)}" loading="lazy">'
-                                f'<figcaption>{esc(cap)}</figcaption></figure>') if (out / 'img' / f).exists() else ''
-    body = f"""<div class="apphero"><div class="apptext">
-<h1>ECG Studio for Android</h1>
-<p class="lede">Free on Google Play: the 3D heart and 12-lead ECG on your phone, plus the <b>ECG course</b> and <b>Training</b>.</p>
+    # the stores' own badges, unaltered (tools/promo_assets), Apple's first and both the same height, as their guidelines ask
+    (out / 'img').mkdir(exist_ok=True)
+    for f in ('badge-app-store.svg', 'badge-google-play.svg'):
+        shutil.copyfile(root / 'tools' / 'promo_assets' / f, out / 'img' / f)
+    stores = (f'<div class="stores"><a href="{APPLE_URL}"><img src="img/badge-app-store.svg" width="144" height="48" alt="Download on the App Store"></a>'
+              f'<a href="{PLAY_URL}"><img src="img/badge-google-play.svg" width="162" height="48" alt="Get it on Google Play"></a></div>')
+    img = lambda f, alt, cls: (f'<img class="{cls}" src="img/{f}" alt="{esc(alt)}" loading="lazy" decoding="async">') if (out / 'img' / f).exists() else ''
+    chip = lambda txt, cls, c='': f'<span class="chip {cls}"{f" style=\"--c:{c}\"" if c else ""}><i></i>{esc(txt)}</span>'
+    soon = '' if DEVICES_IN_STORES else ' <span class="soon">In the next update</span>'
+    # each feature: its words, and a "stage": the app's own screens, unframed, tilted and overlapping over a coloured glow,
+    # with a few floating labels (tools/app_shots.js makes the screens)
+    body = f"""<div class="apppage">
+<section class="hero"><div class="apptext">
+<h1>ECG Studio for iPhone and Android</h1>
+<p class="lede">The 3D heart and 12-lead ECG on your phone, with the <b>ECG course</b>, <b>Training</b> and the <b>Rhythm Devices Module</b> for pacemakers and defibrillators.</p>
+{stores}
+<p class="small">Free to download: the simulator, the course's first units, the daily ECG and 2 Train ECGs a day.</p>
+</div>
+<div class="stage hero-stage" aria-hidden="true"><div class="glow g1"></div><div class="glow g2"></div>
+{img('devices-tablet.jpg', '', 'shot tablet tilt-l')}
+{img('course-stemi.jpg', '', 'shot phone front')}
+{chip('ST elevation in V3', 'c1', '#ef5b7a')}{chip('Atrial-sensed, ventricular paced', 'c2', '#5aa2ff')}
+</div></section>
+
+<section class="feature"><div class="ftext">
+<p class="kicker">ECG course</p>
+<h2>Learn the ECG from the heart that makes it</h2>
+<p>Fourteen interactive units, from the waves to STEMI. Block an artery, cut a bundle branch, start an arrhythmia, then predict what the leads will do before you see it.</p>
 <ul class="feat">
-<li>The course: learn the ECG from what the heart is doing, in 14 interactive units</li>
-<li>Training: a new ECG every time, matched to your level</li>
-<li>Scored like a real read: see what you missed, lead by lead</li>
-<li>Practice by skill, a daily ECG, works offline</li>
-</ul>
-{play}
-<p class="small">Free: the simulator, the course's first units (Lesson 0 and Units 1–4), the daily ECG and 2 Train ECGs a day.<br>
-A one-time payment unlocks the full course and unlimited Training.<br>iOS app in development.</p>
-</div><div class="shots">{shot('question.jpg', 'ECG Studio Training: a 12-lead ECG with the answer being typed', 'A new ECG every time')}
-{shot('result.jpg', 'ECG Studio Training: the result, with the missed finding highlighted on the leads', 'What you missed, lead by lead')}</div></div>
+<li>Rhythms, AV and bundle branch blocks, hypertrophy, ischemia, ST elevation, electrolytes, pericarditis and Brugada</li>
+<li>A test at the end of each unit and a final full-read exam</li>
+<li>Lesson 0 and Units 1–4 free</li>
+</ul></div>
+<div class="stage fan" aria-hidden="true"><div class="glow g1"></div>
+{img('course-teach.jpg', 'ECG course: the injury current between healthy and injured muscle', 'shot phone back')}
+{img('course-stemi.jpg', 'ECG course: an occluded LAD, its territory and ST elevation in V3', 'shot phone front')}
+{chip('14 units', 'c1', '#ef5b7a')}{chip('Predict, then watch', 'c2', '#f0b429')}
+</div></section>
+
+<section class="feature rev"><div class="ftext">
+<p class="kicker">Training</p>
+<h2>A new ECG every time, at your level</h2>
+<p>Every ECG is generated by the heart model, so you never run out. Type your read as you would write it; the score shows what you missed, lead by lead.</p>
+<ul class="feat">
+<li>Practice by skill, reviews of what you missed, and a daily ECG</li>
+<li>A rating that follows your level</li>
+<li>Works offline</li>
+</ul></div>
+<div class="stage fan" aria-hidden="true"><div class="glow g2"></div>
+{img('question.jpg', 'Training: a 12-lead ECG with the answer being typed', 'shot phone back')}
+{img('result.jpg', 'Training: the result, with the missed finding highlighted on the leads', 'shot phone front')}
+{chip('Scored lead by lead', 'c1', '#3fbf7f')}{chip('Unlimited ECGs', 'c2', '#5aa2ff')}
+</div></section>
+
+<section class="feature"><div class="ftext">
+<p class="kicker">Rhythm Devices Module{soon}</p>
+<h2>Pacemakers and defibrillators, programmed on a beating heart</h2>
+<p>Implant a single or dual chamber pacemaker, CRT-P, ICD or CRT-D, then interrogate it: live EGMs with markers, threshold, sensing and impedance tests, every parameter, ICD zones and therapies.</p>
+<ul class="feat">
+<li>The Device clinic: more than 200 patient scenarios, single problems and combinations, each visit a new patient: find the problem and fix it (lead dislodgement, oversensing, an inappropriate shock, low biventricular pacing)</li>
+<li>For cardiology technicians, nurses, fellows and device specialists</li>
+<li>One free Brady clinic visit a day</li>
+</ul></div>
+<div class="stage devices" aria-hidden="true"><div class="glow g3"></div>
+{img('devices-tablet.jpg', 'The programmer beside the 12-lead ECG: a CRT-D pacing both ventricles', 'shot tablet tilt-r')}
+{img('devices-phone.jpg', 'The programmer on a phone: atrial and ventricular EGMs with markers', 'shot phone front')}
+{chip('AS → VP', 'c1', '#ff6b6b')}{chip('Threshold 0.75 V', 'c2', '#3fbf7f')}
+</div></section>
+
+<section class="closer">
+<h2>Get ECG Studio</h2>
+{stores}
+<p class="small">One purchase unlocks the full course and unlimited Training; the Rhythm Devices Module is a separate purchase.</p>
+</section>
+</div>
 """
-    ld = [{'@context': 'https://schema.org', '@type': 'MobileApplication', 'name': 'ECG Studio', 'operatingSystem': 'Android',
-           'applicationCategory': 'EducationalApplication', 'url': SITE + '/training/', 'installUrl': PLAY_URL,
-           'description': 'A 3D heart that computes its own 12-lead ECG, with an interactive ECG course and Training: unlimited ECGs matched to your level.',
+    ld = [{'@context': 'https://schema.org', '@type': 'MobileApplication', 'name': 'ECG Studio', 'operatingSystem': 'iOS, Android',
+           'applicationCategory': 'EducationalApplication', 'url': SITE + '/training/', 'installUrl': [APPLE_URL, PLAY_URL],
+           'description': 'A 3D heart that computes its own 12-lead ECG, with an interactive ECG course, Training (unlimited ECGs matched to your level) and the Rhythm Devices Module (pacemakers and defibrillators with a programmer).',
            'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'author': {'@type': 'Person', 'name': author}}]
     img = SITE + '/training/img/question.jpg' if (out / 'img' / 'question.jpg').exists() else None
-    (out / 'index.html').write_text(shell('ECG Studio for Android: ECG Course and Training App | ECG Studio',
-                                          'Free on Google Play: the 3D heart and 12-lead ECG simulator on your phone, plus an interactive ECG course and Training, unlimited ECGs '
-                                          'generated by the heart model and matched to your level.',
+    (out / 'index.html').write_text(shell('ECG Studio App: ECG Course, Training and Pacemakers for iPhone and Android | ECG Studio',
+                                          'Free on the App Store and Google Play: the 3D heart and 12-lead ECG simulator on your phone, plus an interactive ECG course, Training (unlimited ECGs '
+                                          'generated by the heart model and matched to your level) and the Rhythm Devices Module: pacemakers and defibrillators with a programmer.',
                                           SITE + '/training/', body, logo, img, ld, author, contact,
-                                          f'Educational simulator, not a medical device. © {datetime.date.today().year} {esc(author)}.'))
+                                          f'Educational simulator, not a medical device. © {datetime.date.today().year} {esc(author)}.<br>'
+                                          'Apple, the Apple logo and App Store are trademarks of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.'))
 
 
 def first_sentence(s):

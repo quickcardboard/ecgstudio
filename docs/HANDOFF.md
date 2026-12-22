@@ -6,6 +6,7 @@ author; this file is the current state. Other documents, only when the task need
 | Document | For |
 |---|---|
 | `docs/APP.md` | the Android and iOS apps: releases, signing, billing, testing purchases |
+| `docs/PACEMAKER_PLAN.md` | the pacemaker and ICD module: its plan and build log (built and live) |
 | `docs/MARKETING.md`, `docs/VIDEO_TOOLS.md` | discoverability, outreach, and how the promo videos are made |
 | `docs/SIMULATOR_TEXT.md`, `docs/TRAINING_TEXT.md` | every line of text the simulator's reading and Training show (TRAINING_TEXT is generated: `node tools/training_text.js`) |
 | `docs/DEVELOPMENT.md` | the full history, per round (search it, do not read it through) |
@@ -18,11 +19,12 @@ author; this file is the current state. Other documents, only when the task need
   cut from it, a pull request into it. `app-1` is kept equal to it (merge `origin/milestone-1` into `app-1` after each
   merge; a fast-forward fails because of its old sync merges, an ordinary merge leaves the files identical).
 - **Android 1.0.1 on Google Play** (rolled out 2026-11-30, build 32). **1.0.2** built 2026-12-01 (Android workflow run 45, version code 45, from `milestone-1` at
-  65647d3): the AAB to upload; the earlier run 37 AAB is out of date and must not be used, Training a one-time purchase; **iOS** project in `app/ios`, not yet released
-  (`docs/APP.md`).
+  65647d3): the AAB to upload; the earlier run 37 AAB is out of date and must not be used, Training a one-time purchase; **iOS 1.1.0 on the App Store** (approved
+  December 2026; `app/ios`, `docs/APP.md`). The website's store links: `store()` in `src/inapp.js` (unlock pages: the visitor's
+  store, or `/training` on a computer) and `tools/learn_pages.py` (`/training`: both).
 - **Website:** the simulator; `/ecg/` the ECG library (37 pages); `/training` the app's page; `/app/` the app shell as a web
-  page; `/app/training.html` Training (locked); `/app-oldmodel/` the model live until Round 69, kept for comparison
-  (`/app-48normalaxis/` redirects to `/app/`).
+  page; `/app/training.html` Training (locked); `/app-oldmodel/` and `/app-48normalaxis/`
+  redirect to `/app/` (the old model retired in Round 72).
 - **Problem reports** from Training (⋯ → Report a problem) arrive in a Google Form the author reads (`site.json`
   `reportForm`); the author pastes them into the chat with the scenario link, answer key, reader notes and recipe.
 
@@ -57,6 +59,24 @@ author; this file is the current state. Other documents, only when the task need
 
 ## Open items
 
+- **Pacemaker and ICD module** (merged into `milestone-1` on 2026-12-19, at the author's request; built on
+  `claude/pacemaker`, its history in `docs/PACEMAKER_PLAN.md` and the `claude/pacemaker round N` sections of
+  `docs/DEVELOPMENT.md`). The website: devices at nominal settings with lead positions only, no programmer or Device
+  clinic. The app: the programmer and the Device clinic (Brady and Tachy clinics), sold as the Rhythm Devices Module
+  (store product `devices`; one free Brady visit a day). The `devices` product exists in the Play Console; App Store
+  Connect still to do, and the app versions with the module not yet released. The author's preview on the web:
+  `?key=<word>` (`src/previewkey.js`). Open: the simulation slows on phones at fast heart rates (capture tests): the
+  engine is ~20% faster at 150/min since Round 73 (identical output), to be tried on the phone; the biventricular QRS narrows
+  15–36 ms on the lateral and posterolateral veins since Round 77 (`hfSeptalDelay`, heart failure only). Checks: `tools/devicecheck.js` 16/16, `tools/icdcheck.js` 10/10,
+  `tools/disccheck.js` 11/11, the clinic play-through `tools/clinicplay.js` (every visit can reach 100),
+  `tools/clinic_strips.js` (stored episodes against their strips). Cases and EGMs audited again in Round 75.
+- **Escapes with partial AV blocks** (2026-12-12): in the simulator (and the course, which drives it) the junctional and
+  ventricular escapes also fire with a partial AV node or His block (`setEscapeArming(true)`), with overdrive suppression
+  (a focus slower than the sinus node first waits 1.5 × its cycle, `escapeSuppression`): single dropped beats (Mobitz I/II,
+  2:1) bring none out; a fast escape takes over ("High-grade AV block with accelerated idioventricular rhythm"). Training
+  keeps escapes for complete block only; its complete AV block escape is 40–60/min junctional, 25–40 ventricular (was 48, 32).
+- **Desktop tutorial** (2026-12-22, branch `claude/gracious-knuth-iadqwl` round 3): the website offers the interactive tour to first-time desktop visitors, with a pacemaker step; not yet merged.
+- **App page** (2026-12-22, branch `claude/gracious-knuth-iadqwl` round 4): `/training` covers the course, Training and the Rhythm Devices Module with new screenshots ("In the next update" until 1.2.0: `DEVICES_IN_STORES`); not yet merged.
 - **WebGL context loss** (2026-12-05, round 20): the page says the 3D view stopped and reloads where the student was; a
   Pixel 8 lost the course's heart repeatedly (cause not found; Chrome then blocks 3D for the site until it restarts).
 - **Course canvas fixed size** (2026-12-05, round 22): the course's 3D canvas no longer resizes with the layout (each resize reallocated GPU surfaces; suspected cause of the Pixel 8's lost 3D view); the heart is framed above the sheet with `setViewOffset`. Not yet confirmed on the phone.
@@ -113,22 +133,26 @@ author; this file is the current state. Other documents, only when the task need
   fast rates started a ventricular re-entry: 2 of 12 runs at 130–150 before, 0 of 24 after).
 - **Antidromic AVRT** (2026-12-01): in the simulator's rhythm menu only; Training never generates it (it reads as VT). Its
   pathway (antegrade-only, 40 ms, ERP 240) is set back to normal on any other rhythm, a shock, or the end of the circuit.
-- **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the
-  2026-12-01 self-test, 0 of 9 planned hyperacute ECGs asked it (5 rejected: the ST had already risen or a T inversion
-  showed; 4 left unasked: T not tall or broad enough). Start by measuring the T height and shape against the key's rule.
+- **Hyperacute T in Training** (Round 78): a planned proximal-LAD one is asked in 19 of 28 ECGs (was 0 of 20), mid LAD 9 of 12; the
+  misses are nearly all fast rates and AF (the T is lower, or not symmetric enough). Other arteries are unchanged. The
+  simulator's reading names it in the first half hour of any occlusion.
 - **Answer-key self-test** (`tools/keyaudit_gen.js`, `tools/keyaudit_check.js`; CLAUDE.md, Validation): rerun it after any
-  generator or engine change that touches Training. 2026-12-01: 0 errors in 196 readable items (was 31 in 220).
+  generator or engine change that touches Training. 2026-12-01: 0 errors in 196 readable items (was 31 in 220);
+  2026-12-21 (Round 72): 1 in 223 (a hyperacute T dropped by its shape test skipped the as-is rule; fixed), then 0.
 - **Unasked ischaemia that still shows is asked as it is** (the author, 2026-12-01): when a planned ischaemic finding misses
   its criteria but the ECG still shows ST elevation, ST depression, Q waves or T inversion, those are required (T inversion
   with ST depression in the same lead groups: also true); under 2 mm, a non-specific ST-T abnormality is an equal answer.
-- **AVNRT rate follows the sinus rate** (~165/min at 60–72, up to ~215 at 150: the sinus rate sets the AV node's tone).
-  The author wants 150–180 but said to leave it for now. Likely fix: hold the node's tone fixed while AVNRT runs.
-- **Variable-block flutter** often reads as AF (4 of 6 strips rebuilt): its flutter waves could be made clearer.
-- **Fast AF (150–170/min)** can fall into an unlogged ventricular re-entry in 0–2 of 12 ten-second runs (5–8 before the
-  R-on-T fix); Training rejects those strips.
+- **Acute right heart strain (S1Q3T3)** and **pacemaker ECGs** (Round 74): the first in the simulator's Conditions tab and Training,
+  the second in Training (atrial, ventricular and dual chamber pacing; failure to capture, undersensing, oversensing). The strained
+  right ventricle is drawn with a thicker wall (the model has no dilated one). Paced ECGs carry no other abnormality.
+- **Right ventricular infarct** (Round 76): an isolated acute marginal occlusion raises V1–V2 (`occlusionAM`). Not in Training yet;
+  the model has no V4R lead.
+- **AVNRT rate**: fixed in Round 73 (174/min whatever the slider).
+- **Variable-block flutter**: a visible sawtooth since Round 73; 2:1/3:1 strips still read as other rhythms and are rebuilt.
+- **Fast AF**: the ventricular re-entry (an old LAD infarct started fast from standstill) and the misread baseline at 130–170/min
+  are fixed (Round 73). The self-test cannot catch a wrong baseline: it trusts the same measurement.
 - **Generator:** with an `adjust` weight of 0 for every option left, `pickW` returns the first option instead of none (only
   with custom weights, as for reading batches; the live app never sets them).
-- **Is `/app-oldmodel/` still needed?** Built on every build; the author's call.
 - From 2026-11-10, not rechecked since: a solved-torso field for V1–V2 is the planned fix for the chest leads; distal LCx
   (V6 weak); the lead I P wave is a small double hump; after an infarct the V3–V5 T can be too deep; the desktop Help text
   and the store listing do not mention the newest findings.

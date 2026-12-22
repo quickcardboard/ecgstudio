@@ -16,7 +16,8 @@ first); the full history is `docs/DEVELOPMENT.md` (search it, do not read it thr
   - `app/index.html`: the app shell (`src/shell.html`) framing both with `?app`;
   - the ECG library `/ecg/` (`src/learn/topics.json` via `tools/learn_pages.py`; images and reads: `node tools/seo_shots.js
     [slug,…]`, rerun after engine changes), the app's page `/training`, `sitemap.xml`, `llms.txt`;
-  - variants (`src/variants/*.json`: other engine defaults and torso): `app-oldmodel/`, the model live until Round 69.
+  - variants (`src/variants/*.json`: other engine defaults and torso, built to their own folder); none at present (the
+    model live until Round 69, `app-oldmodel/`, was retired in Round 72: that address redirects to `/app/`).
   - `--app` adds `app/www/` for the native app (not in git); `--app-only` (the app's `npm run build`) writes only that.
 - A build also rewrites every `/ecg/` page and `sitemap.xml` with the date: `git checkout -- ecg sitemap.xml` unless the
   library changed.
@@ -90,10 +91,10 @@ kinds of regression when tuning. Known limitations:
 - Axes: normal about +20–40°; LAFB −50 to −60° with a small r in V1–V4; LPFB ~91° with R III ~31 mm (textbook ≤ 20; more
   deviation costs infarct localisation); RBBB about −50° with a QS in aVF (read on morphology). Training's RBBB and LPFB use
   the course's block presets (`LH.BLOCK_PRESETS`, `rec.pre`, links `lp=`); the free simulator keeps the live model.
-- Infarcts: an old apical (distal-LAD) infarct also shows inferior Q (wrap-around LAD); an acute marginal (RV branch)
-  occlusion gives inferior ST elevation and, at 30 days, inferior Q instead of the V1/V4R pattern; the old mid-RCA infarct's
+- Infarcts: an old apical (distal-LAD) infarct also shows inferior Q (wrap-around LAD); there is no V4R lead (an
+  acute marginal, RV branch, occlusion raises V1–V2 since Round 76); the old mid-RCA infarct's
   T in III is −5.3 mm; proximal LCx at 30 days adds inferior Q; OM1 at 1 h spills ST into V3–V4; Training's hyperacute
-  mid-LAD T is often not tall enough.
+  LAD T is often not tall enough at fast rates and in AF.
 - VT and VF slow the simulation on slower machines.
 
 ## Conventions

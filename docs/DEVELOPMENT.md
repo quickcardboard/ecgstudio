@@ -4770,6 +4770,1844 @@ Validation on the merged defaults: reader **55/57**, scorecard **61/66**, fullch
 app/training.html (iPad Mini) load without page errors; the course walked screen by screen on an iPhone 13 and an iPhone SE
 (rounds 47–48). The /ecg/ library images were not re-rendered (`node tools/seo_shots.js`, after engine changes).
 
+## claude/adoring-faraday-b281vx round 21: escapes with partial AV blocks (simulator); faster complete-block escapes (Training) (2026-12-12)
+
+The author's report: `#r=72&ve=82&b=HIS.s85` showed "junctional at 24" instead of a ventricular escape at 82. Measured: the
+ventricular escape was armed only by complete His block (`blocked[]`, His slider ≥ 97%); at 85% the His gate conducted some
+sinus beats 2:1–3:1 (RR 1668–2502 ms) and the escape never fired; the page read "Sinus rhythm with high-grade AV block,
+ventricular 32 bpm" (a run with more 3:1 gives ~24/min). An escape pacemaker fires whenever nothing reaches it for its cycle.
+- Engine: `setEscapeArming(partial)` (off by default) arms the junctional escape with a gated AV node and the ventricular
+  escape with a gated AV node or His bundle (`armedPartial`), besides complete block. Armed that way only, a focus slower
+  than the sinus node and last activated by a conducted beat waits `escapeSuppression` (1.5) × its cycle (overdrive
+  suppression); firing on its own, or faster than the sinus node, its own cycle. Without the suppression a junctional
+  escape fell in every Mobitz I pause at 72–80/min and a ventricular escape after every Mobitz II / 2:1 drop at 60/min;
+  with it, none at 60, 72 and 80 (AV node Wenckebach, slider 50–75%; His Mobitz II 4:3 and 2:1, slider 70%).
+- Simulator: `newSim` calls `setEscapeArming(true)` (the course too). The reading names a partial block's escape as complete
+  block does: half the beats or more from the escape, "High-grade AV block with <escape rhythm>"; fewer, "<block pattern>
+  and <kind> escape beats". The author's link: "High-grade AV block with accelerated idioventricular rhythm", ~88/min, QRS
+  ~100 ms (the escape focus is in the left posterior fascicle: with the His only partly blocked it reaches the right bundle
+  through the distal His, 98 ms; with complete block 135 ms), occasional narrow capture beats.
+- Training: escapes stay armed by complete block only (no `setEscapeArming`). Complete AV block (`chb`) draws its escape
+  rate by site (`escRateBy`: AV node → junctional 40–60, His → ventricular 25–40; it was always 48 or 32); the atrial-rate
+  check against escape multiples uses the drawn rate. Built: AVN 40/77, 52/95, 60/90; HIS 25/70, 40/85: key and blind read
+  complete AV block.
+
+## claude/gracious-knuth-iadqwl round 1: pacemaker and ICD module plan (2026-12-12)
+
+- The author's scope for a device module (pacemakers, CRT, ICD, S-ICD; 3D leads and generators; a full generic programmer
+  with EGMs; interrogation scenarios) written up as a plan: `docs/PACEMAKER_PLAN.md` (interface, what the engine computes
+  and what is set, phases, and the author's checklist of clinical content). Plan only: nothing built, by the author's
+  request.
+## claude/adoring-faraday-b281vx round 22: the pacemaker work's branch (2026-12-14)
+
+The author: the pacemaker module is built on a branch of its own, `claude/pacemaker` (cut from `milestone-1`, with the plan
+`docs/PACEMAKER_PLAN.md` from `claude/gracious-knuth-iadqwl`), and is merged only when finished; usual Training and engine
+fixes continue on `milestone-1` meanwhile. Handoff updated.
+
+## claude/pacemaker round 1: phase 1, step 1: lead sites, pacing pulses and spikes (2026-12-14)
+
+The pacemaker module starts with paced morphology, for the author's review before any timing or programmer work.
+- Engine: `M.leadSites()` finds the lead tips and rings: RA appendage (the most anterior part of the upper right atrium,
+  ~45 mm in front of the SVC, 39 mm from the sinus node), RV apex (the most apical RV endocardial cell), RV mid septum (an RV
+  endocardial cell on the septal surface at mid level, 37 mm from the apex); the ring 10 mm back along the lead (toward the
+  tricuspid valve, or the SVC for the RA lead), the nearest cell of the same chamber standing in for it. `S.pace(site,
+  { unipolar })` stimulates at the tip and records the pulse.
+- The spike: the pulse as a current dipole in the torso frame, from the tip (cathode) toward the ring (bipolar) or the can
+  (unipolar; `paceCan`, the left infraclavicular pocket), projected as the heart vector is (Einthoven for the limb leads,
+  each chest lead's direction for V1–V6), 4 ms wide so a 250 Hz strip shows it. A first try through the cells' lead weights
+  gave nothing visible and then unphysical sizes (they describe a cell's own sources, not a point potential). Gains: bipolar
+  1–3 mm, unipolar 15–21 mm (negative in II, III, aVF from the RV).
+- `tools/pacedecg.js`: six review ECGs (VVI 60 RV apex bipolar and unipolar, VVI 60 RV septum, AAI 60 RA appendage, DDD 60 AV
+  paced, DDD tracking sinus 80), timing by a simple loop. RV apex: LBBB-like, QS V1–V4, deep negative inferior leads
+  (superior axis), discordant T; RV septum: inferior leads no longer deeply negative, V5–V6 positive, notched I.
+
+## claude/pacemaker round 2: spike size; the author's nominal values (2026-12-14)
+
+The author's review of round 1: good, except the ventricular spike in ECG 06 (RV apex, bipolar) was barely visible (the
+tip–ring dipole lies almost across the lead axes there: ~1 mm). The spike's direction still comes from the geometry (each
+lead's polarity), but its size is now set: the largest lead shows `paceSpikeBiMm` 3 mm bipolar, `paceSpikeUniMm` 15 mm
+unipolar, at `paceRefV` 2.0 V, in proportion to the output (`S.pace(site, { volts })`). The author's nominal values (paced/
+sensed AV delay 180/150 ms, output 2.0 V at 0.4 ms in both chambers; the rest as proposed) are in `docs/PACEMAKER_PLAN.md`;
+`tools/pacedecg.js` uses them. The six review ECGs regenerated.
+
+## claude/pacemaker round 3: spikes on every beat; apex wider than septum (2026-12-14)
+
+The author's review of round 2: the ventricular spikes in ECG 06 showed on every other beat, and the apical paced QRS looked
+too narrow beside the septal one.
+- Spikes: the ECG is output after each step (at t + 1), so the pulse's first millisecond was never output: 3 of the 4 ms
+  showed, which a 250 Hz strip catches on three beats in four (alternate beats at 80/min, a 750 ms cycle). The window is now
+  the 4 ms after the pulse.
+- Paced QRS width (engine activation, complete His block): the old apex site (the most apical RV cell) is the thin apical
+  septum: the LV is reached in 5 ms, QRS 128 ms; the old mid-septal site 163 ms. Over 10 RV apical sites: at least 8 mm from
+  LV muscle, QRS ~150 ms, axis about −55° (12 mm sat higher on the wall: 160 ms but −31°, the inferior leads lost the
+  apical pattern). Over 30 anterior high-septal sites (zuvc 0.55–0.85, under 30 mm from the pulmonary valve): 122–137 ms,
+  axis 80–100° for most; single cells nearby up to 150 ms. Sites now (`leadSites`): RV apex, the most apical RV endocardial
+  cell at least `leadApexGapMm` (8) from LV muscle: QRS 149 ms, superior axis, QS V1–V4; RV septum, the cell nearest the
+  middle of the anterior high septum (zuvc `leadSeptumZ` 0.76 ± 0.03, 15–25 mm below the pulmonary valve), where septal
+  leads are aimed and kept when the paced QRS is narrow: QRS 128 ms, inferior axis (tall II, III, aVF ~25 mm), negative
+  aVL. A global slower muscle-to-Purkinje entry (`pmjRetroRV` 80) also widened the apex but would change every PVC and VT:
+  not used.
+
+## claude/pacemaker round 4: the RV septal lead in the mid septum (2026-12-14)
+
+The author: the high-septal paced complexes were too big (II, III, aVF 31–33 mm). Measured over 20 septal sites: every
+septal site gives a tall inferior R, taller the narrower the QRS (high septum 122–148 ms, 27–37 mm; mid septum 142–163 ms,
+18–25 mm): a wave from the top of the septum sweeps the whole heart one way and little cancels, the engine's character
+(normal beats small, ectopic beats large; settled questions). The author chose the lead position only (not an engine-wide
+change to ectopic beats): `leadSeptumZ` 0.55 and 28–36 mm below the pulmonary valve (`leadSeptumPvMm`), the cell nearest the
+middle of that region: QRS 144 ms, axis 108°, II/III/aVF R 20/23/21 mm, QS V1–V3. RV apex unchanged (149 ms, −58°).
+
+## claude/pacemaker round 5: the device timing module (2026-12-14)
+
+`src/device.js` (`Device(sim, settings)`; Node `require`, browser `window.ECGDevice`; not yet in the build): the pacemaker's
+timing, run from the Sim's step (`sim.device.tick(t)` at the start of `step()`). Modes AOO, VOO, DOO, AAI, VVI, VDD, DDI, DDD,
+each with R (rate response from `setActivity(0–1)`, lower rate up to the upper sensor rate). Nominal settings
+(`docs/PACEMAKER_PLAN.md`): lower rate 60, upper tracking 130, upper sensor 120, paced/sensed AV delay 180/150 ms, PVARP and
+ventricular refractory 250 ms, post-ventricular atrial blanking 150 ms, ventricular blanking 30 ms after an atrial pulse,
+output 2.0 V at 0.4 ms, sensitivity atrium 0.5 mV, ventricle 2.5 mV. Leads: threshold 0.75 V at 0.4 ms (strength–duration,
+chronaxie 0.3 ms), sensed P 3 mV and R 12 mV. Sensing for now: a new activation at the tip cell (not yet an electrogram).
+Dual-chamber timing is ventricular-based (VA interval = lower rate interval − paced AV delay); a sensed P during the AV delay
+or PVARP is refractory (AR), so the total atrial refractory period (AV delay + PVARP) gives 2:1 block above 150/min, and the
+AV delay stretches to the upper rate interval below that (upper-rate Wenckebach). Mode switch: mean of the last 8 atrial
+intervals above 175/min, DDD → DDI, VDD → VVI (MS marker), back below. Markers AS AP AR VS VP MS. `S.pace(site, { capture:
+false })` gives a spike without a beat (loss of capture).
+
+`tools/devicecheck.js`: 11 textbook cases on the app's heart, each with an expected result: **11 of 11 pass** (DDD with sinus
+50 and complete block paces both at 60; sinus 80 tracked, AS–VP 150 ms; sinus 140 gives 3:2 upper-rate Wenckebach; sinus 165
+2:1; normal conduction inhibits; VVI inhibited and pacing; AAI at 60; DDDR at full activity 120; AF with complete block
+switches to DDI at 60; VVI at 0.5 V loses capture). Three first expectations were wrong, not the device (Wenckebach is 3:2 at
+93/min; escape beats reset VVI). One device fix: a P during the AV delay restarted it; it is now refractory.
+
+## claude/pacemaker round 6: electrograms; the device senses its own EGM (2026-12-14)
+
+The author (round 5 review): mode switch counts refractory-sensed atrial events (AR), as devices do (unchanged; only blanked
+events are not seen); rate response: the R modes stay in the device, no activity control in the programmer, an activity
+control later in the simulator and Training (`docs/PACEMAKER_PLAN.md`).
+
+- Electrograms (`Model.egmPoint`, `egmLeadPoints`, `egmWeights`; `Sim.egmSample`): the potential at the lead's tip minus at its
+  ring (bipolar) or the tip alone (unipolar: the can far away), from every cell within 40 mm, in an infinite homogeneous
+  medium (−Σ pairs (Vm_w − Vm_c)·∂(1/r)/∂x, the engine's atrial and ventricular source strengths). The tip sits `egmTipMm`
+  (1.0) off its cell toward its own chamber's cavity, the ring 10 mm up the lead in the blood (toward the tricuspid valve, or
+  the SVC). Weights under 1e-4 of the largest are dropped (half the cells, < 0.5% change). `egmGain` 0.0327 makes the RV
+  apical R 12 mV after the sense filter.
+- RA lead site: the most anterior endocardial cell of the upper RA. The old site, the appendage's outer tip, had no RA cavity
+  beside it (the lead was outside the heart).
+- Measured in sinus rhythm after the sense filter: P 2.65 mV, R 12.0 mV (RV apex), 13.7 mV (septum); far-field R on the atrial
+  lead 0.7 mV, 24 ms after a sensed R and ~105 ms after a ventricular pulse (inside the 150 ms PVAB); ventricular T 0.02–0.12 mV
+  (T-wave oversensing needs a very sensitive setting: phase 3).
+- Device sensing (`src/device.js`): each implanted lead's EGM every ms through the sense amplifier's band-pass (two high-pass
+  poles at 30 Hz, low-pass 120 Hz), compared with the sensitivity, outside blanking: the amplifier's own after a sensed event
+  (atrium 100 ms, ventricle 120 ms) and after a pulse (120, 200 ms; proposed), PVAB, ventricular blanking after an atrial
+  pulse. The leads' fixed sensed amplitudes are gone.
+- `tools/devicecheck.js`: a 12th case, PVAB shortened to 60 ms at sinus 95 with complete block: the far-field R is sensed in
+  PVARP after every pulse (AR), the device counts two atrial events per cycle and switches mode (on and off: in DDI the paced
+  rate falls to 60, so does the count). Items carry the EGMs (500 Hz). **12 of 12 pass.**
+- Cost: the device's two EGMs add ~70% to the simulation's time (Node: 220 → 380 ms per simulated second).
+
+## claude/pacemaker round 7: atrial lead positions; far-field R follows the lead's position (2026-12-14)
+
+The author: blanking values fine; far-field sensing is not in every patient: should it be a toggle or random? Measured (sinus
+rhythm, after the sense filter): the far-field R on the atrial lead is set by the tip's distance from ventricular muscle
+(appendage 11 mm 0.71 mV; high lateral wall 30 mm 0.05 mV; high septum 13 mm 0.85 mV; low septum 4 mm 2 mV). The author chose
+lead position, not a toggle:
+- RA appendage (default `ra`): the most anterior upper RA cell at least `leadRaGapMm` (15) from ventricular muscle: P 3.0 mV,
+  far-field R 0.39 mV (below the nominal 0.5 mV: not sensed). Paced P: II 1.5, aVF 1.2 mm.
+- RA high lateral wall (`raLateral`): the rightmost cell at 90% of the RA's height: far-field R 0.03 mV; paced P upright
+  inferiorly (II 2.2, aVF 1.1 mm). Lower on the lateral wall (50–65%) the paced P was negative inferiorly: not used.
+- RA low septum near the tricuspid annulus (`raLowSeptal`): at 10% of the RA's height: P 0.94 mV, far-field R 0.58 mV; paced
+  P negative in II, III, aVF (−3.0, −1.9, −2.4 mm; at 40% it was positive).
+- `tools/devicecheck.js`, 15 cases, **15 of 15 pass**: the far-field case now uses the low septal lead (PVAB 60 ms: AR after
+  every pulse, inappropriate mode switch); the same settings with the appendage lead give no oversensing; AAI from the lateral
+  wall and from the low septum (its far-field R sensed in the atrial refractory period, AR). AAI from the appendage no longer
+  marks AR.
+- Seen on the low septal lead's EGM (display, unfiltered): a large far-field T (the ventricle 4 mm away); the sense filter
+  removes it.
+
+## claude/pacemaker round 8: a lightly filtered EGM display (2026-12-14)
+
+The author: lightly filter the EGM display. `dev.egm.A.d` / `.V.d`: the EGM through one high-pass pole at 8 Hz and one low-pass
+pole at 150 Hz (sensing keeps its own 30 Hz × 2 band-pass). The low septal lead's broad far-field T becomes a small biphasic
+wave. The review images draw `d`. 15 of 15 pass.
+
+## claude/pacemaker round 9: clean atrial EGMs, no AR at typical settings (2026-12-14)
+
+The author: the low septal lead's EGM (AAI) looked odd; a clean atrial EGM at the pulse; no AR under typical circumstances.
+- Low septal site: searched 43 lower-RA cells (P, far-field R after the sense filter, paced P polarity). 4–6 mm from the
+  ventricle the far-field R was 0.4–2.5 mV; at least 10 mm (`leadRaLowGapMm`) it is 0.27–0.4 mV. `raLowSeptal`: 5–20% of
+  the RA's height, at least 10 mm from ventricular muscle, nearest the tricuspid annulus toward the septum: P 2.46 mV,
+  far-field R 0.28 mV; paced P II −2.3, III −1.3, aVF −1.8 mm.
+- The EGM display (`dev.egm.X.shown`) draws each pulse's artifact: a sharp spike (atrium 10 mV, ventricle 30 mV at 2 V,
+  clipped on screen) and a small recharge; sensing is blanked then, as before.
+- `tools/devicecheck.js`: typical cases (AV pacing, tracking, sensed and conducted, AAI from each position) now require no AR;
+  the far-field case uses atrial sensitivity 0.25 mV (as for sensing AF) with PVAB 60 ms; the same at the nominal 0.5 mV gives
+  none. EGMs recorded at 1 kHz. AR only in upper-rate Wenckebach, 2:1, AF and the oversensing case. **15 of 15 pass.**
+
+## claude/pacemaker round 10: the interface mock-up, second version (2026-12-14)
+
+The clickable mock-up (scratchpad, published as an artifact, not in the repository) was rebuilt to the author's review:
+Devices in the phone's ••• menu and as a desktop tab after Conditions; lead tips dragged on the heart; the programmer with
+the full EGM (lead II no longer cut off), markers under their own EGM, tap-for-gain and removable channels; tabs Summary,
+Diagnostics, Episodes, Parameters; a two-column Summary whose rows open the tests; Parameters in tables with sliding
+pickers. The programmer is app only; the desktop adds devices at nominal settings. Decisions recorded in
+`docs/PACEMAKER_PLAN.md` ("Decided after the mock-up").
+
+## claude/pacemaker round 11: mock-up, third version (2026-12-14)
+
+From the author's review: drum pickers instead of the sliding ruler; the summary's header shrunk to two lines; the
+Episodes tab removed (a badge on Summary counts new episodes, and the summary lists VHR, AHR and mode switch episodes);
+tests set up manually before they start (mode, rate, starting output, step); under Parameters, Pacing comes before Rates
+and the rate-responsive modes join the mode list (the rate-response line removed). Recorded in `docs/PACEMAKER_PLAN.md`.
+
+## claude/pacemaker round 12: the generator and leads in 3D; mock-up, fourth version (2026-12-14)
+
+- `Model.leadPath(site)` (engine): the course of a transvenous lead from the SVC to the tip through the blood of the RA and
+  RV cavities and the tricuspid valve, a Dijkstra path whose step cost grows near the wall, smoothed; 6–140 ms per site,
+  cached.
+- `src/app.js`: `setDevice`, `buildDevice3D`, `buildLead`, `initLeadDrag`. The generator in the left infraclavicular pocket
+  (drawn lower and more lateral than `paceCan` to stay in view), the leads through the veins into the heart, ring and tip
+  electrodes; tips dragged between `leadSites()` with rings on the candidate sites and a label. Preview only for now:
+  `?dev=single` or `?dev=dual` (no Devices tab yet, no pacing on the page). `ECGStudioApp.device(d)`,
+  `deviceState`, `deviceTip(ch)`, `leadSiteScreen(k)` for tests.
+- Open question for the author: in the default 4-chamber view (and the phone's), the generator, being anterior, lies in
+  front of the heart.
+- Mock-up: Rates as one value (60/130) and AF burden (time in mode switch) in the summary's header; no badge on the tabs;
+  the drum picker drags with a mouse; parameter sections fold, each with a line naming its contents.
+
+## claude/pacemaker round 13: the generator as a fixed icon, leads fading above the SVC (2026-12-14)
+
+The author's review of round 12: the generator in the chest lay in front of the heart in most views. Now a small fixed icon
+at the top right of the 3D view (`genIcon`, `#genIcon`; a generic rounded can, no brand), one lead stub per lead, clickable
+(for now a note with the device and lead sites; the programmer later). The leads start 30 mm up the SVC and fade out over
+their first 26 mm; the veins and the 3D generator are gone. The leads seen through the wall at 60% (40% was faint).
+
+## claude/pacemaker round 14: the generator as a 3D model (2026-12-14)
+
+The author: the icon should be 3D, to match the heart, with the leads out of the side as on a real pacemaker. `buildGen`:
+an extruded can (flat top, half-ellipse bottom, bevelled; its faces' normals leaning outward so they shade as a shallow
+dome), a clear header, a connector pin per lead with a coloured seal at the bore, the leads out of the header's left side
+curving down and fading. A child of the camera, placed each frame under the button `#genIcon` (`placeGen`: 160 mm in
+front, scaled to the button's height). Shaded by matcaps drawn on a canvas (`matcap`): under the scene's lights it went
+from white to grey as the camera presets moved round the heart.
+
+## claude/pacemaker round 15: the generator turns with the heart; previews by commit (2026-12-14)
+
+- The author: the generator stays at its place on the screen but turns with the heart, oriented as implanted under the left
+  clavicle; the header's edge flush with the can's. `placeGen` sets its orientation each frame from the world group's
+  (the torso frame) as the camera sees it; the implanted pose is the torso frame's (face anterior, turned 0.3 rad about
+  the vertical to follow the chest wall, 0.22 rad so the header leans toward the midline). The can's top corner on the
+  header's side is square and the header ends flush with it; the leads leave the header's medial end, curving down and back.
+- The branch preview at raw.githack did not load for the author (the branch name has a slash, which raw.githack reads as
+  part of the path). Preview links now name the commit: `https://raw.githack.com/quickcardboard/ecgstudio/<commit>/index.html`.
+
+## claude/pacemaker round 16: lead slack; the Devices tab with a working pacemaker (2026-12-14)
+
+- `Model.leadPath`: way points for the slack an implanter leaves (the author): atrial leads route through the low RA (the
+  appendage lead at 62% of the way SVC→IVC, a quarter toward the valve: the J); RV leads through the RA floor before the
+  valve; the septal lead through a point 72% of the way from the valve to the apex. Each leg a wall-shy shortest path.
+  Lengths: appendage 70 mm (was 41), septal 162 mm (121).
+- `Sim.setDevice(cfg)` / `_makeDevice` (engine): the Device is made at the first step, so the page's replica (which never
+  steps) never computes lead weights; the command reaches the worker through the bridge. `src/device.js` is built into
+  the page (`#device-js`) and the worker's source.
+- The Devices tab (desktop; hidden on phones): `renderDevices`, `applyDevice`, `devCfg`. Reset removes the device.
+- `interpret()`: paced pulses (`stimLog` records with `paced`) are not PACs or PVCs; paced rhythms named from the pulses
+  before each QRS over the window; a mostly ventricular-paced QRS skips the bundle-branch reading; DDD tracking shows an
+  AV chip instead of "PR dissociated".
+- Checks: sinus 45 + DDD: "Atrial paced rhythm (DDD 60)"; + VVI: "Ventricular paced rhythm (VVI 60)"; sinus 80 + VVI:
+  "Normal sinus rhythm" (inhibited); complete AV block + DDD: "Atrial-sensed ventricular paced rhythm", apex QRS 153 ms
+  axis −59°, septum 148 ms +108°. `tools/devicecheck.js` 15 of 15.
+- Not yet: share links do not carry the device; the course and the tutorial ignore it.
+
+## claude/pacemaker round 17: the pacemaker button on phones and tablets; Learn in the ••• menu (2026-12-14)
+
+The author's choice: on touch layouts the header keeps two buttons, a **pacemaker button** and •••.
+- The pacemaker button (`#mDev`) is an outline icon with no device; once implanted it fills in the accent colour and
+  shows the mode (DDD or VVI). It opens the Devices sheet (cards, leads, Remove); tapping it again closes it.
+- Speed (1×) and pause moved from the header to the lower right of the heart view (`#mFloat`, a row under Shock /
+  Adenosine when those show). Hold-to-reset on pause and the speed chip behave as before.
+- Learn moved from the button on the heart into the ••• menu ("Learn: read this ECG", first item). The desktop keeps
+  its Learn tab (the desktop has no ••• menu); the desktop is otherwise unchanged (Devices tab beside Conditions).
+- On phones the 3D generator sits higher (top 10 px), clear of the header.
+- Help guide: one sentence the change made untrue was changed: "Learn button: top right of the heart; …" now reads
+  "Learn: in the ••• menu; …".
+- Sideways phones show the full 12-lead only (as before), so the button is not shown there.
+- Checked: iPhone 13 upright, iPad Mini both ways, desktop 1280×720 and 1440×900; `tools/devicecheck.js` 15/15; built
+  scripts parse.
+
+
+## claude/pacemaker round 18: generator ports, atrial on top (2026-12-15)
+
+The author: the atrial port (blue seal) goes in the top bore of the header, the ventricular port (red) below it
+(`buildGen` in `src/app.js`). The leads leaving the header are unchanged.
+
+## claude/pacemaker round 19: the programmer in the app, first version (2026-12-15)
+
+The author: "Start on the programmer in the app." Built from the approved mock-up (docs/PACEMAKER_PLAN.md, "The programmer,
+first version").
+- `src/programmer.js` (new; `tools/build.py` puts it in the simulator page): a full-screen overlay. EGM panel at the top;
+  Summary, Diagnostics, Parameters at the bottom; Program / Undo.
+- `src/device.js`: `drain()` (the programmer's feed), the sensed P and R amplitudes (the filtered peak over 40 ms after a
+  sense; median of 8), time in mode switch, separate pacing polarity; programming a new mode clears the mode switch state.
+- `src/engine.js`: `Sim.setDeviceProgram(changes)` (forwarded to the worker like the other `set…` commands).
+- `src/simworker.js`: each snapshot carries `dev` (the device's feed).
+- `src/app.js`: the programmer is made at start-up in the app (or with `?prog`); the generator and the Devices sheet open
+  it; programmed settings stay with the device (`ui.device.set`); the reading names the programmed mode and lower rate
+  ("Atrial paced rhythm (DDD 80)"); "Atrial-sensed ventricular paced" only in tracking modes; the 3D view is not drawn
+  under the programmer.
+- Checked: iPhone 13 in the app shell (Devices sheet → Open programmer; the generator), desktop with `?prog`; lower rate
+  60 → 80 paces at 80 and the reading follows; atrial fibrillation with DDD: AR/AS markers, mode switch, AHR and mode
+  switch episodes with their EGMs, AF burden. `tools/devicecheck.js` 15/15; built scripts parse.
+- The page has no doctype (quirks mode): tables do not inherit colour or font, so the programmer's tables set them.
+
+
+## claude/pacemaker round 20: the programmer, second version (2026-12-15)
+
+The author's list after round 19. Details in docs/PACEMAKER_PLAN.md, "The programmer, second version".
+- `src/programmer.js`: over the heart's pane on desktop and tablets, full screen on phones; minimise (keeps waiting
+  changes); Export report and end session (PNG); EGM buffer 32 s (markers dropped out on wide screens) and the rate at the
+  top; Summary without counts or AS/VS %, battery without "OK", Test now badges, Pacing row (opens Diagnostics), longest
+  episode; Diagnostics with rate histograms and 12-month trends (simulated before today, labelled); manual threshold,
+  sensing and impedance tests.
+- `src/device.js`: AAI-DDD and AAIR-DDDR (switch to DDD on one unconducted P, backup V pulse 80 ms later; conduction
+  checks at 1 min doubling to 16 h); sensed P/R amplitudes in the feed for the sensing test.
+- `src/engine.js`: `Sim.setDeviceTemp(changes|null)`, temporary test settings, restored with null.
+- Checked: desktop 1440×900 `?prog&dev=dual` (V threshold test: loss of capture visible, result shown; A sensing 2.1 mV;
+  impedance; report PNG); iPhone 13; iPad Mini both ways; AAI-DDD with a complete His block switches to DDD and back
+  when the block is removed (Node). `tools/devicecheck.js` 15/15; built scripts parse.
+
+## claude/pacemaker round 21: programmer review fixes (2026-12-15)
+
+The author's review of round 20 (details in docs/PACEMAKER_PLAN.md, "The programmer, round 21").
+- `src/programmer.js`: Pacing moved into the leads table above Sensing; whole rows tappable with the arrow; no "Test now"
+  badges; Export report and End session as two buttons; sensing and impedance test both leads together; threshold test
+  rate 90/min, each pulse's output beside its marker, Capture lost → the last 5 s to pick the first pulse that lost capture
+  (threshold = one step above); battery impedance in Ω; the leads table no longer overflows on phones.
+- `src/device.js`: the programmer's EGM feed is the display-filtered signal without the pacing artifacts.
+- Checked: desktop 1440×900 `?prog&dev=dual` (sensing P 2.1 / R 12.0 mV together; impedance 553 / 647 Ω; V threshold:
+  loss at 0.50 V picked → 0.75 V, the lead's set threshold); iPhone 13, iPad Mini both ways; `tools/devicecheck.js`
+  15/15; built scripts parse.
+
+## claude/pacemaker round 22: programmer review, Detection settings (2026-12-15)
+
+The author's review of round 21 (details in docs/PACEMAKER_PLAN.md, "The programmer, round 22").
+- `src/programmer.js`: "RV" labels; all EGM channels shown during tests; threshold test without Stop, the "Select where
+  capture is lost" strip with markers below each EGM, "Back"; sensing test modes DDD/DDI/VVI/AAI, 3 waves or 5 s per
+  chamber; Detection section (AHR 170, VHR 160, mode switch 170); red End session; no "Programmed" pop-up.
+- `src/device.js`: the EGM feed samples every channel (display only for one the mode does not sense); nominal
+  `modeSwitchRate` 170, `ahrRate` 170, `vhrRate` 160 (the last two used by the programmer only).
+- `src/template.html`: the controls' drop-down lists readable (light options on dark).
+- Checked: sinus arrest, no escape, normal conduction: sensing in VVI, DDD, AAI in the browser and VVI/DDD/DDI/AAI in Node
+  (as listed in the plan); the programmed DDD 60 is restored after each test; threshold pick strip; Detection section;
+  `tools/devicecheck.js` 15/15; built scripts parse.
+
+## claude/pacemaker round 23: EGM pause button, reviewed episodes, threshold start values (2026-12-15)
+
+- `src/programmer.js`: a pause/resume button at the lower right of the EGMs (`api.pause`, `api.paused` from `src/app.js`:
+  the page's `setPaused`); episodes carry `seen` (set when their type's list is opened, or at the end of the session)
+  instead of a count; with a 0.1 V step the threshold test's starting amplitudes are whole half volts; the threshold
+  set-up note removed.
+- Checked: desktop `?prog&dev=dual`, atrial fibrillation: AHR "1 new" goes after its list is opened; pause stops the
+  simulation clock and the page's Pause button reads Resume; step 0.1 offers 0.5 … 5 V and moves a 2.75 V start to 3.0 V.
+  `tools/devicecheck.js` 15/15.
+## claude/pacemaker round 24: Device clinic, step 1 (2026-12-15)
+
+The author's flow: Training → Device clinic → New patient (history, device, implant date, today's complaint) → Interrogate →
+a full check with free programming → End session → choose Findings and Next steps (multi-select, built for each case) →
+End visit → score with the reasons → Next patient or back.
+- `src/clinic.js` (new; built into `index.html`, active on `?clinic`, like the course on `?learn`): the clinic home (rating =
+  average of the last 10 visits, patients seen, recent visits; kept in `localStorage` `ecgstudio.clinic`), the patient
+  card, the visit and the end screens. During a visit the simulator's controls are hidden (`body.clinic-visit`) and a bar
+  shows Leave, Patient and Programmer; the programmer's header has a **Patient** button that reopens the card.
+- Three level-1 cases, each with fresh variations (seeded; `?clinic&case=routine|rvThr|rvPace` forces one):
+  - **routine**: complete heart block, normal leads; a third of variations pacing dependent (no escape).
+  - **rvThr**: complete heart block 2–5 months after implant (2 months from round 25), RV threshold up from 0.5–1.0 V to 1.5–2.25 V, so the 2.5 V
+    output is under a 2× margin.
+  - **rvPace**: sinus node disease at 40–52/min with intact (sometimes first-degree) conduction, DDD with short AV delays:
+    nearly 100% avoidable RV pacing; AAI-DDD or long AV delays fix it.
+- Grading on the final device state (out of 100): tests done 25; thresholds found within one step 10; output margin ≥ 2× in
+  each paced chamber 20; the case's goal 15; findings 15; next steps 15 (wrong picks subtract); −5 for changes left
+  unprogrammed; a patient-safety deduction (up to 30) for outputs below threshold or a mode that loses ventricular pacing in
+  heart block.
+- `src/device.js`: `settings.leadProps` sets a case's lead thresholds and impedances; `src/programmer.js`: `results()` (tests
+  done, measured values, the programmed settings, event counts since the last Program), `api.patient`, `api.onEnd`; last-visit
+  values from `set.history`; a sensing test in DDD with no R waves explains that the ventricle was paced after each P wave.
+  Threshold sublabels wrap as "0.4 ms / last visit".
+- Training: a "Device clinic" card (shown in the app and on the website with `?prog`); the app shell opens it as a hidden
+  module (`index.html?clinic&app`).
+- Checked: desktop 1440×900 and iPhone 13, each case played through by a script (tests, threshold picks, reprogramming,
+  answers): a correct visit scores 100; the rising-threshold case left unchanged with "normal" answers scores 45. Training
+  card → clinic on the website and inside the app shell. `tools/devicecheck.js` 15/15; built scripts parse.
+- Not yet: paid lock; seeded diagnostics history (episodes, trends); the sensing, rate-response and battery cases.
+## claude/pacemaker round 25: clinic review (2026-12-15)
+
+The author:
+- The sensing test gives no hints: with no R waves it says only "no R waves sensed in 5 s at DDD 30/min, AV delay 300 ms"
+  (no "test in VVI or DDI", no "pacing dependent"); finding the escape rhythm is the learner's job.
+- The clinic home's instruction paragraph removed.
+- The rising-threshold case is the first check, 2 months after implant (the author: the usual first check); the previous
+  values are labelled "at implant" (`set.history.label`) in the leads table and the report.
+- Checked: iPhone 13, the rising-threshold case played through (100); `tools/devicecheck.js` 15/15; built scripts parse.
+## claude/pacemaker round 26: patient status, varied outputs and battery, the high-output case (2026-12-15)
+
+The author:
+- Safety margin: 2× in voltage at the programmed pulse width (as before; a pulse-width margin is not accepted).
+- Programmed outputs vary: atrial 1.5–3.5 V, RV 2.0–3.5 V at 0.4 ms (implant values). Outside the new case they sit 2–4×
+  the threshold; above 4× is "more than needed".
+- New level-1 case **highOut** ("Outputs higher than needed"): the first check at 2 months, thresholds 0.5–0.75 V,
+  outputs still at implant values (A 3.0–3.5, RV 3.5 V); the goal is every paced chamber at 2–4×. Finding "Outputs higher
+  than needed".
+- Battery: each case has its own years left and voltage (`set.battery`), and the voltage at the last visit
+  (`set.history.batt`): Summary, the report and the battery voltage trend (implant → last visit, today as a dot). A normal,
+  small fall for now; a large drop is the ERI case to come.
+- **Patient status** (`src/clinic.js` `monitor`): from the heart itself, the time since the last ventricular activation
+  (`sim.log.vent`): 3 s lightheaded, 6 s about to faint, 10 s fainted; a rate under 35/min for 15 s lightheaded. After an
+  episode: "Recovering" / "Coming round" for 12–45 s. Each change is logged with the visit time and the test running.
+- The programmer's Patient button is now a full-width bar under its header: the patient and the status now (coloured dot;
+  red background when about to faint or fainted). A tap shows the card, the status now and the log ("During this visit").
+  The clinic's top bar shows the status too.
+- Grading: a "Patient symptoms" item: lightheaded −5, about to faint −15, fainted −40, with the cause (e.g. "Fainted after
+  15 s without a heartbeat, during the RV threshold test").
+- Checked: desktop and iPhone 13, a pacing-dependent patient with an RV threshold test left running (6 pulses per 0.1 V
+  step): lightheaded at 3 s, about to faint at 6 s, fainted at 10 s, coming round when pacing resumed; score 10–17.
+  highOut played through (100). `tools/devicecheck.js` 15/15; built scripts parse.
+## claude/pacemaker round 27: clinic bar trimmed (2026-12-15)
+
+The author:
+- The patient status bar shows only the patient (age, sex) and the status, not the indication.
+- The clinic's top bar loses its Patient and Programmer buttons (the status bar opens the patient; closing returns to the
+  programmer). The programmer's minimize button is hidden during a clinic visit (it stays open); the app's back button
+  during a visit closes an open dialog, else asks to leave the patient.
+- Checked: desktop, iPhone 13 both orientations (the status bar sits above the EGMs in both); devicecheck 15/15; scripts
+  parse. The top bar across Training's modules: a proposal to the author first.
+## claude/pacemaker round 28: one bar layout for Training's screens; phones upright (2026-12-15)
+
+The author: Training's main menu and the simulator keep the app's tabs, unchanged. The screens under them have their own bar:
+**logo** (back to Training's main menu) · **name** · **⋯** (their other functions, Training home among them). Lesson slides
+keep the lesson bar. Phones are used upright everywhere, the simulator included.
+- `src/template.html`: `window.ECGModBar({ name, home, items })` builds the bar (`.mbar`), used by the course menu
+  (`src/learn.js`: "ECG course", ⋯ Training home; the lesson bar (×, title, progress) only inside a lesson) and the Device
+  clinic (`src/clinic.js`: "Device clinic" on every clinic screen; ⋯ Clinic home or, during a visit, Leave this patient,
+  and Training home; leaving a visit asks first). The clinic's in-page back links and its Leave bar are gone; on phones the
+  programmer sits under the bar.
+- Training's practice screen (`src/training.html` `header.mbar`): logo (Training home) · "ECG training" · its ⋯ menu.
+  `src/inapp.js`: a `header.mbar` does not count as the shell's header, so the tabs stay off over these bars.
+- Phones held sideways: the simulator (and the clinic) show "Turn your phone upright" (`body.upr`, `.upright-sim`), as
+  Training does; a full 12-lead opened upright may still be read sideways (not in the clinic). The course keeps its own note.
+  The phone's sideways layout (it opened the full 12-lead by itself) is no longer reached.
+- Help (simulator): the sentence "Mobile (landscape only): the Heart | ECG switch at the top shows one pane at a time."
+  became "Mobile (held upright): the heart above, the ECG below; double-tap the ECG for the full 12-lead." (no longer true).
+- Checked: the app on iPhone 13, iPad Mini upright and sideways (Training home with tabs; practice, course menu, clinic
+  home, new patient, visit with their bars and menus; the logo returns to Training home); iPhone 13 sideways: the note;
+  website desktop: practice, course and clinic bars. Built scripts parse; devicecheck 15/15.
+## claude/pacemaker round 29: Training's main menu as three cards (2026-12-16)
+
+The author: Training's main menu was crowded with buttons. It is now one card per module, and ECG training has its own screen.
+- Main menu (`#home`, the app's tabs unchanged): **ECG course** (the course's next lesson and progress, as before);
+  **ECG training** (rating · title · streak, with Train and Daily ECG buttons on the card; Daily ECG drops off once
+  today's is done; a lock while Training is not bought, and the free ECGs left today; tapping the card opens ECG training);
+  **Device clinic** ("Rating – · N patients seen", from the clinic's visits, its last 10 as in the clinic; app and `?prog`
+  only, as before).
+- ECG training (`#etrain`, a page with the module bar: logo → main menu · "ECG training" · ⋯): rating, streak and title;
+  Train; Daily ECG; Reviews; Practice by skill. The Statistics card is gone: Statistics stays in ⋯ (which on this screen
+  also has Training home, and not "Report a problem"). Starting an ECG closes it; the practice screen's logo and Android
+  back from practice return to the main menu, as before; back on this screen returns to the main menu.
+- Tablets held sideways: the three cards side by side; ECG training in two columns (Train on the left; the daily ECG,
+  reviews and the skills on the right). Upright and on phones: stacked.
+- `tools/app_shots.js`, `tools/promo_store.js` start Train from the main menu's card (`#hubTrain`).
+- Checked: iPhone 13, iPad Mini upright and sideways (app), the website at 1440×900 (`?prog`); the bars, the menu items,
+  logo and Training home back to the main menu, Train from the card. Parse check 0; devicecheck 15/15.
+
+## claude/pacemaker round 30: threshold test dropped ventricular pulses; Report a problem in the clinic (2026-12-16)
+
+The author (phone, debug APK): an atrial threshold test at DDD 110/min showed an atrial pulse with no ventricular pulse after
+it, then a pause until the next sinus P.
+- Cause (`src/device.js` `program`): at every output step the programmer re-sends the whole temporary program, mode
+  included, and any `mode` in a program was taken as a new mode: it cancelled the ventricular pulse already scheduled at the
+  end of the AV delay and restarted the timing. A step falling inside an AV delay (every third pulse, with 3 beats per step)
+  lost that VP and gave a pause. Now only a mode that differs from the current one clears the schedule.
+- Measured (engine, sinus 70 with complete heart block, DDD 110/min, PAV 200, a step every 3 AP): before, 13 AP / 14 VP in
+  12 s, each step "AP, no VP, AS 960 ms later"; after, 22 AP / 22 VP, every AP followed by its VP 200 ms later. In the page
+  (iPhone 13, routine case, atrial test at DDD 110): 25 AP / 25 VP, none missing.
+- **Report a problem** in the clinic's ⋯ menu (every screen): opens Training's report form (site.json `reportForm`) filled
+  with the screen, the case and its seed, a replay link (`?clinic&case=<id>&seed=<n>`: the same patient again), the
+  patient's status log, the test running and its settings, changes programmed this visit and those not yet programmed, the
+  last 10 s of markers, the device's settings now, and the version. `?seed=` is new: the case pick now always draws first,
+  so a seed gives the same patient with or without `case=`. `src/template.html` gains the `report-form` and `version` metas
+  (`tools/build.py`).
+- Checked: devicecheck 15/15; scripted visits routine and rvThr 100/100 (phone); parse check 0.
+
+## claude/pacemaker round 31: the author's clinic test notes (2026-12-16)
+
+From a report (routine case, seed 1451270296: complete heart block, junctional escape 46/min, atrial threshold 0.50 V,
+atrial output 2.0 V): an atrial threshold test in AAI gave no symptoms and no penalty, and "Outputs higher than needed" was
+marked wrong though the atrial output could come down to 1.5 V.
+- Symptoms (`src/clinic.js` monitor): a slow rate is now under 40/min over the last 10 s (was under 35/min over 15 s);
+  pauses unchanged (3 s lightheaded, 6 s about to faint, 10 s fainted). A 46/min escape stays symptom-free, as seated.
+- Grading: an atrial threshold test run in AAI or AOO in complete heart block costs 10 ("Threshold test mode": it stops
+  ventricular pacing; test the atrium in DDD), with or without symptoms. "Outputs higher than needed" is accepted (neutral)
+  whenever an output as found could come down 0.25 V and keep a 2× margin and the implant minimum (A 1.5, RV 2.0 V).
+- Programmer (`src/programmer.js`): a threshold test starts at the programmed output and pulse width, in the programmed
+  mode (rate response and AAI-DDD dropped: DDDR → DDD; a mode not offered → DDD where it applies, else the first); the
+  rate stays 90. A new session opens at the top of the Summary. "Tap a value to begin testing" under the leads table.
+  Rate histograms stack paced (solid) and sensed (faded) beats, with the paced and sensed percentages.
+- Checked: the report's patient replayed (status log empty at 46/min, the AAI test recorded); scripted visits routine,
+  rvThr, rvPace, highOut 100/100; devicecheck 15/15; parse check 0.
+
+## claude/pacemaker round 32: Device clinic step 2, the device's memory since the last visit (2026-12-16)
+
+The author: build step 2 (diagnostics history) before the setting scenarios.
+- `src/clinic.js` `diagFor(r, o)`: each case's `set.history.diag`, what the device counted since the last visit: days,
+  pacing % (A, RV), rate histograms (paced and sensed, by events: time × rate; the ventricles tracked, conducted or paced at
+  the lower rate; AF at the top bin, in mode switch paced at the lower rate in complete heart block), AF burden, and the stored
+  episodes (AHR, and a mode switch for each one 8 s or longer: one long, the rest 20 s–30 min). Added to the four cases
+  (routine and highOut/rvThr ~99.8% RV paced; rvPace 72–88% A, 86–96% RV paced).
+- New cases (level 1): **ahre** "Atrial high-rate episodes" (complete heart block, 4–9 AF episodes, the longest 3–16 h; key:
+  the finding, discuss anticoagulation; mode switch must stay on); **eri** "Battery at replacement" (2.58–2.63 V, 0.10–0.16 V
+  down since the last visit, about 3 months left, Summary shows ERI; key: book a replacement, plus pacing dependent when
+  there is no escape); **battDrop** "Battery draining fast" (2.78–2.84 V, 0.12–0.18 V down in a year; RV output left at
+  5.0 V at 1.0 ms from an old high threshold; key: the finding and outputs higher than needed, recheck in 3 months; goal: the
+  RV output at 2–4× the threshold). New finding `battDrop`.
+- Stored episode EGMs: `tools/clinic_episodes.js` records them on the app's heart with `src/device.js` (DDD 60/130, mode
+  switch on; AF onset, with intact AV conduction and in complete heart block, two seeds each; the AHR onset window and the
+  mode switch window, 6 s with the onset at 2 s) → `src/clinic_episodes.json` (378 KB), inlined by the build
+  (`/*__EPISODES__*/`, `#clinic-episodes`). Recording one live would take about 6 s of simulation on a desktop.
+- `src/programmer.js`: the stored episodes join today's (dated, "N days ago", their EGM); the Summary shows pacing % and AF
+  burden since the last visit; Diagnostics opens with "Since last visit · N days" (pacing, histograms) above today's; a
+  battery at ERI shows "ERI" (Summary, report).
+- Checked: scripted visits ahre, eri, battDrop, routine, rvPace 100/100; screenshots (Pixel 7) of the AHR list and EGM,
+  the mode switch EGM, Diagnostics; devicecheck 15/15; parse check 0.
+
+## claude/pacemaker round 33: trends since implant, episode EGM review (2026-12-16)
+
+The author asked for the trends to cover the whole time since implant, battery impedance tied to the voltage, and a score
+for reviewing the stored EGMs: only three EGMs per episode type (longest, fastest, most recent), the rest a list, and the
+tech ticks the ones that go in the report.
+
+- Trends (`getTrend()`, src/programmer.js): the x axis runs from implant (the case's `history.months`, labelled with the
+  implant month) to today. Battery, lead impedance and P/R waves are daily device measurements and run to yesterday
+  (battery from the last visit's voltage on to today's); capture thresholds are visit measurements, implant to the last
+  visit. Battery impedance follows the voltage (`bimpAt`: ~165 Ω at 3.1 V, ~740 Ω at 2.8 V, ~1800 Ω at ERI). Lead
+  maturation: impedance 1.35x at implant settling within weeks, threshold 0.7x at implant with a rise peaking about
+  4 weeks after. A minimum axis span keeps a flat battery line flat (it was all noise on a new implant).
+- Episode lists: the three featured episodes (tags Longest / Fastest / Most recent, "not reviewed" until opened, a Report
+  tick box, EGM ›), then "Other episodes · no EGM shown" (date, length, max rate). The EGM view repeats the tags and the
+  tick box. Each featured past episode takes a different recorded strip. Lists open at the top.
+- Report PNG: an "Episode EGMs" section with each ticked strip.
+- Grading (src/clinic.js): "Episode EGMs reviewed" 6 points (share of featured EGMs opened) and "Episode EGMs in the
+  report" 4 (share of episode types with one ticked), only when the device has stored EGMs; the total is now scaled to 100.
+- Checks: scripted visits (cl1, phone) 100/100 on ahre (6 of 6 EGMs opened, 4/4 report), eri and routine; devicecheck
+  15/15.
+
+## claude/pacemaker round 34: six new clinic cases, new episode EGMs, episode list, threshold test layout (2026-12-16)
+
+The author asked for varied cases that each need one setting changed, new EGMs, an episode list with the EGMs closed at
+first (a small tracing icon; tap to open in place), and a threshold test screen that fits without scrolling.
+
+- New cases (src/clinic.js), all level 1:
+  - lowRate "Lower rate set too high": sinus node dysfunction, own rate 52-60, lower rate left at 75 or 80 -> 50-65.
+  - raThr "Atrial loss of capture": the atrial threshold rose above the programmed output (non-capture) -> atrial
+    output at least 2x. On this heart a paced beat conducts back to the atria about 270 ms later; with the default PVARP
+    250 a non-captured atrial pulse started a pacemaker-mediated tachycardia (~122/min), so the sinus-node cases with
+    intact conduction program PVARP 300 (a possible PMT case later).
+  - aUnder "Small P waves": the atrial lead's signal scaled down (`leadProps.atrium.gain`, src/device.js `sample()`),
+    P 0.5-0.7 mV against an atrial sensitivity of 0.75 or 1.0 -> 0.3 or 0.25 (half the P wave). The P-wave trend falls
+    from implant (`history.amp`). The sensing test now measures at the most sensitive setting (A 0.15 mV), as a
+    programmer measures the wave whatever the programmed sensitivity.
+  - msOff "Fast pacing in AF": paroxysmal AF with mode switch off, tracked at the upper rate; stored EGMs of a new kind
+    'af-chb-nos' -> mode switch on, anticoagulation. Finding "Mode switch turned off".
+  - permAF "Permanent AF": live AF in complete heart block, the device in mode switch all the time (burden 100%), paced
+    at 60 -> VVIR or DDIR. The atrial threshold test is not required (`spec.skip`).
+  - msRate "Tracked atrial tachycardia": a live ectopic atrial rhythm at 145-160/min below the mode switch and AHR rate
+    (170): tracked at 130 with pacemaker Wenckebach (3:2), nothing detected -> mode switch rate below the tachycardia.
+- Variety: a new patient is never one of the last two cases seen (when the case is not fixed by the link).
+- EGMs (tools/clinic_episodes.js): three recordings per kind (af-av, af-chb, af-chb-nos), so the three featured episodes
+  show different strips; lead II kept at 250 Hz. src/clinic_episodes.json 534 KB.
+- Episode list: one list per type, newest first, every EGM closed; the longest, fastest and most recent have a tracing
+  icon (grey once opened) and open their EGM in place, with the Report tick. Only EGMs stored before the first change
+  programmed are graded; a device stores no new episode while a test runs (temporary programming).
+- Threshold test: one header line (back, test name, "Tap where capture is lost" when picking), the settings as a
+  two-column grid of tiles, a shorter pick strip. Setup, run and pick each fit a Pixel 7 without scrolling (an iPhone SE
+  still scrolls: the live EGM takes most of its height).
+- A CSS clash fixed: the episode list's `.egm` label reused the live EGM panel's class name.
+- Checks: scripted visits (cl1) 100/100 on lowRate, raThr, aUnder, msOff, ahre, eri, routine; permAF and msRate 100 on
+  everything but EGM review timing in the script (episodes stored after it looked); devicecheck 15/15; parse check clean.
+
+## claude/pacemaker round 35: PMT, lead fracture, myopotentials, dislodged atrial lead, combination cases (2026-12-16)
+
+The author asked for the pacemaker-mediated tachycardia as its own case, the remaining sensing and capture cases (lead
+fracture, polarity), an atrial lead dislodged into the ventricle, and combinations of the easier cases.
+
+- Measured first (Node, the app's heart): a premature ventricular beat conducts back to the atria 233 ms later, a paced
+  beat about 260-270 ms later. With PVARP 200-225 one premature beat starts an endless loop (AS 256 ms after each VP,
+  SAV 220: ~125/min); PVARP 275 or more stops it. T-wave oversensing does not happen on this heart even at an RV
+  sensitivity of 0.45 mV, so the oversensing cases use lead noise.
+- src/device.js: `noise(ch, t)`, added to the EGM before the sense filter (shown and sensed): a broken ring conductor
+  (`leadProps.ventricle.ringFx = { imp, every }`: 140 ms make-break bursts at irregular times, only with bipolar sensing)
+  and myopotentials (`myo = { every, len, mv }`: longer muscle bursts, only with unipolar sensing). Both are hashed from
+  the time, so a seed replays them. A broken ring conductor also loses about half the bipolar pulses (`captures`).
+- src/programmer.js: the impedance test reads `ringFx.imp` when pacing bipolar (normal unipolar); the impedance trend
+  jumps to it partway since the last visit.
+- New cases (src/clinic.js):
+  - pmt "Pacemaker-mediated tachycardia": sinus node dysfunction, intact AV conduction, PVARP 200 or 225, a premature
+    beat every 15-25 s (`heart.pvcEvery`, injected from the RV apex during the visit) -> PVARP 280-400 (DDI or AAI also
+    accepted). Finding "Pacemaker-mediated tachycardia". A PMT running at 125/min also blocks an atrial threshold test
+    at 90/min (no atrial pulses): fixing the PVARP first is part of the case.
+  - rvFx "RV lead fracture": bipolar impedance 2400-3800 Ohm, pulses lost on and off, noise oversensed (pauses to the
+    escape) -> RV pacing and sensing unipolar, refer for revision.
+  - myo "Oversensing with arm use": RV sensing unipolar, muscle bursts every 6-9 s oversensed -> RV sensing bipolar.
+  - aDislodge "Atrial lead dislodged": 2 months after implant, the atrial lead on the RV septum (`spec.leads`, passed to
+    the app's device so the EGM, pacing and the 3D lead follow it): "P waves" 8-14 mV, atrial pulses capture the
+    ventricles without AV synchrony -> VVI, chest X-ray, revision. The RV threshold test has to run in VVI (in DDD the
+    misplaced lead paces the ventricles first and no RV pulse is given).
+- Combinations (level 2): `OWN` says what each combinable case owns (settings, a lead, the battery, the device's memory,
+  the heart); `combo(a, b)` puts the second case's parts onto the first's patient, joins the findings and steps (the
+  sooner follow-up wins; a replacement or revision replaces the follow-up), the truths and the goals (both must be met).
+  18 pairs (`PAIRS`) among eri, battDrop, ahre, aUnder, msOff, msRate, rvFx, myo. One patient in four is a combination
+  once three visits are done; `?case=eri+ahre` picks one (a '+' in a link arrives as a space: both work).
+- Checks: scripted visits (cl1) 100/100 on pmt, rvFx, myo, aDislodge, eri+ahre, battDrop+aUnder, aUnder+myo; msRate+rvFx
+  90 (the script reviewed the EGMs before the last ones were stored); routine, ahre, raThr unchanged; devicecheck 15/15.
+
+## claude/pacemaker round 36: no histogram bins below the lower rate, test screens open at the top (2026-12-16)
+
+The author: a histogram showing sensed or paced beats below the lower rate limit would mean pacemaker failure, and the
+test screens should open at the top of the page.
+
+- Histograms (`src/clinic.js` `diagFor`): an own atrial or ventricular rate below the lower rate is counted as paced at
+  the lower rate (the device paces whenever the own rate falls under it). Beats counted while a test runs (a threshold or
+  sensing test changes the programming for seconds) are no longer added to the histogram (`src/programmer.js` `histo()`).
+  Checked across every case, 30 seeds each: no bin below the lower rate.
+- Test screens (`src/programmer.js` `render()`): opening a test, starting it, and its result or pick step now reset the
+  programmer's scroll to the top. Checked on a phone: threshold setup, run and pick, sensing setup, run and result all
+  at the top after scrolling the Summary down.
+
+## claude/pacemaker round 37: a second pause while recovering is a new episode (2026-12-17)
+
+The author: after fainting, while the patient was coming round, stopping the ventricular pacing again left them 'Coming
+round'; they did not faint again.
+
+- Cause (`src/clinic.js` `monitor()`): a new episode was logged only when its level rose above the episode's level, and the
+  recovering patient kept the faint's level (3), so a second pause never rose above it. The slow-rate check was also off
+  during recovery.
+- Fix: a pause (3 s or more) or a slow rate (under 40/min over 10 s, counted from the heartbeat's return) while recovering
+  ends the recovery and starts a new episode, logged from Lightheaded up; the recovery after it is at least as long as
+  the one it interrupted ('Coming round', 45 s, after a faint). A slow-rate episode now lasts while the rate stays slow
+  (it used to recover, feel well, then turn lightheaded again every ~22 s), and its end reads 'Heart rate back up,
+  recovering'.
+- Scenarios (pacing-dependent and escape-rhythm patients, scripted in the browser): stop V pacing to a faint, restore,
+  stop again while coming round (faints again, comes round again); a 4 s stop while coming round (lightheaded, then 45 s
+  recovery); junctional escape 36/min (lightheaded for as long as it lasts, recovers 12 s after pacing returns); escape
+  46/min (no symptoms); VVI 35 in a dependent patient (lightheaded throughout); DDD with lower rate 35 and sinus tracked
+  (no symptoms). Scripted rvThr visit 100/100; devicecheck 15/15.
+- Measured for the author (no change): an occlusion over the lead tip (proximal or distal LAD, mid RCA, 1 h and 30 days)
+  changes the sensed R wave by at most 0.8 mV of 12 and does not change capture: the capture threshold is a fixed number
+  per lead, not read from the tissue.
+
+## claude/pacemaker round 38: tips trimmed, no test beats in the histogram, damaged tissue raises the threshold, varied P and R (2026-12-17)
+
+- Programmer tips (the author): the Summary's second note is now 'Tap an episode type to see its episodes.'; the sensing
+  test's note and the Parameters note (with its AAI-DDD explanation) are gone; the episode list reads 'Tap an episode with
+  EGM to review, check the box to print'.
+- Histogram (`src/programmer.js`): the author still saw test rates. The markers arrive in batches, so a test's beats were
+  counted after the test had ended on screen. Each test's temporary settings now record the device time they ran
+  (`setTemp()`: from the drained time when set to 2.5 s after it when cleared), and beats in that window are left out;
+  so is the device's first 2 s (a stray short interval as its timers start). Checked: a sensing test at 30/min and a
+  threshold test at 100/min leave no bins at either rate.
+- Damaged tissue and the threshold (`src/device.js` `tissue()`), the author: linked in the simulator; the clinic keeps its
+  case thresholds (no ischaemia there: factor 1). The muscle within 3 mm of the tip: acutely ischaemic muscle up to 2×,
+  dead muscle up to 6×, atrial fibrosis 1.5× (atrial lead). A dead tip cell: the pulse excites the nearest living muscle
+  within 6 mm, none: no capture at any output. Correction to round 37's note: the LAD and mid-RCA occlusions do not reach
+  the RV lead sites, the proximal RCA and the acute marginal do. Measured (threshold 0.75 V, CHB, VVI 60): pRCA 1 h
+  1.5 V (R 12 to 9 mV); pRCA 12 h on: RV apex no capture at any output (everything within 6 mm dead, R about 3 mV), RV
+  septum 4.3–4.4 V (captured at 5 V, not 2.5 V); AM 12 h on: RV apex 4.5 V, septum untouched; distal LAD: none. Before
+  this the device thought it captured while the dead tip did not respond.
+- Sensing (`src/clinic.js`), the author: P 1.5–4 mV and R 5–15 mV from patient to patient (lead gain; its own random
+  numbers, so the rest of a seed's patient is unchanged), except a case that sets its own gain or lead site, and the
+  atria in AF and atrial tachycardia (their waves must stay sensed as planned). Small P waves (aUnder): 0.5–1.2 mV with
+  the sensitivity just above it (0.75–2.0 mV). Scripted visits: routine, lowRate, aDislodge, pmt, myo, aUnder, rvFx 100;
+  msRate 90 (the script's episode timing, as before). In the myo and rvFx cases the sensing test can report the noise as
+  the R wave (2.6, 3.3 mV), as a device would.
+
+## claude/pacemaker round 39: patient actions and the wound check (2026-12-17)
+
+The author: the patient actions as proposed, with a wound check for the first visit after implant.
+
+- The patient sheet (`src/clinic.js`, opened from the programmer's patient button) has five actions under the status: Ask
+  about symptoms, Arm exercise, Deep breath and cough, Walk in the corridor, Check the wound. Each goes into "During this
+  visit" (newest first, a blue dot) with the patient's reply in italics; the sheet follows the visit while open (every
+  second, keeping its scroll).
+- Ask: a reply per case (`SAY`; a combination joins both). Wound: the case's finding, else healing (up to 3 months) or
+  healed.
+- Arm exercise (6 s) and cough (5 s): `Sim.setDeviceProvoke(kind, ms)` (engine, forwarded to the worker); `src/device.js`
+  adds myopotential bursts every 1.5 s (myo lead, unipolar sensing) or conductor make-break noise every 0.7 s (ring
+  fracture, bipolar). The pauses stay under 3 s, so the provocation itself costs no points. Checked: myo arm exercise 12
+  ventricular senses of noise, 'That made me feel dizzy'; rvFx cough 8; other patients 'Nothing unusual.'
+- Walk (40 s): the sinus rate rises by 38/min (to at most 118), by 6 with sick sinus syndrome, not in AF or an atrial
+  tachycardia; `Sim.setDeviceActivity(1)` drives the rate-responsive sensor. The reply gives the peak pulse; below
+  85/min, breathless. Checked: routine 118/min; raThr (sick sinus, DDD) 60/min, breathless.
+- New cases: haematoma (3 weeks after implant, on apixaban: soft bruised swelling; review the wound in 1–2 weeks) and
+  pocketInf (2 months: red, hot, discharging; refer urgently to the implanting centre). Device normal in both. New
+  findings 'Pocket haematoma', 'Device pocket infection'; steps 'Review the wound in 1–2 weeks', 'Refer urgently to the
+  implanting centre'. 19 single cases.
+- Grading: 'Wound check' (5) at visits up to 3 months after implant and in the wound cases. Scripted: haematoma and
+  pocketInf 100; aDislodge without the wound check 95.
+
+## claude/pacemaker round 40: CRT-P models, step 1 (LV lead sites, biventricular pacing) (2026-12-17)
+
+The author: build the CRT-P models.
+
+- LV lead sites (`src/engine.js` `leadSites()`, chamber 'lv'): on the LV epicardium at the coronary-sinus branches, by
+  rotational UVC (anterior groove ~1.7, lateral ±π, posterior groove ~−1.7) and zuvc: lvAnterior (1.95, 0.5),
+  lvAnterolateral (2.45), lvLateral (3.05), lvPosterolateral (−2.5), lvInferior (middle cardiac vein, −1.9, 0.45),
+  lvLateralApical (0.25) and lvLateralBasal (0.75); the ring 0.12 up the vein toward the base. Checked in torso
+  coordinates: anterior to posterior in order, the middle cardiac vein lowest. Not offered in the simulator's lead lists
+  yet (DEV_SITES).
+- Device (`src/device.js`): lvLead, lvOutput (2.5 V, 0.4 ms), lvPacePolarity, crtPace ('BiV', 'RV', 'LV'), vvDelay (LV
+  first, ms; negative RV first); an LV lead (threshold 1.0 V, impedance 750 Ω); a channel helper (leadOf, siteKey,
+  outputOf, pacePolarity) so tissue() and captures() work for the LV too. devicecheck: a CRT case (LBBB with first-degree
+  AV block, DDD sensed AV 100, LV lateral vein): every beat biventricular, LV free wall in step with the septum. 16/16.
+- `tools/crtecg.js`: a CRT candidate (sinus 70, LBBB, first-degree AV block: PR ~260 ms; the model's PR in LBBB alone is
+  146 ms, and the RA lead sees the P 50 ms after it starts, so a 100 ms sensed AV delay came after the own conduction)
+  and 14 pacing arrangements; muscle activation time, LV free wall − septum activation, R/S in I, V1, V6.
+- Measured: resynchronisation works (LV free wall − septum: LBBB +43 ms, biventricular −5 to +6 at any vein, LV first by
+  30 ms −21, a 230 ms AV delay +38 as the own conduction takes over). Morphology as in the textbooks: RV pacing QS in V1;
+  LV pacing alone RBBB-like (V1 R 1.0 mV), lead I negative; biventricular: superior axis, aVR positive, I small and
+  negative, LV first a dominant R in V1. Not as in the textbooks: the QRS does not narrow (muscle activation LBBB 125 ms,
+  biventricular 122–129, RV apex 149, LV alone 184): the last region in biventricular pacing is the base near the valve
+  rings, far from both leads, and the model's LBBB is fast (125 ms; CRT candidates ≥ 150). Slowing the LV muscle 25–40%
+  (heart-failure substrate, a test only) widened LBBB to 139–148 ms and biventricular pacing equally. Not changed: a
+  question for the author.
+
+## claude/pacemaker round 41: Device clinic developer console (2026-12-17)
+
+A console to run any clinic case on demand, without the random draw. Opened with `?clinic&dev` (also in the debug app
+build, through `ents.dev`): a "Developer console" button on the clinic home screen and in the bar menu.
+- It lists every single case (19) and every combination (18). Tapping one starts that case with a new random seed each
+  time, so the values (thresholds, impedances, P and R waves, sensitivity) vary but the scenario is the one picked.
+- An answer key shows under Interrogate and in the patient sheet ("Answer key (developer)", closed by default): the truth,
+  expected findings and steps, thresholds, outputs, impedances, P/R amplitudes, the heart and the programmed settings.
+- Developer visits are not stored in the visit history; the result screen offers "Console" and "Same case, new values".
+  Back from a developer visit returns to the console.
+
+## claude/pacemaker round 42: CRT heart-failure substrate, measured (2026-12-17)
+
+The question from round 40: biventricular pacing resynchronised the LV but did not narrow the QRS. The reason is the
+model's LBBB: once the septum is crossed, the wave enters the LV Purkinje network backwards (20 ms muscle-to-Purkinje
+junction delay, `pmjRetro`) and spreads fast, so LBBB is only 125 ms. In a failing heart, that entry is poor. Measured with
+`tools/crtecg.js` (now takes `MP='{...}'` model overrides) and scratchpad sweeps, muscle activation on the app's heart
+(total ms, LV free wall minus septum ms):
+
+| | today (pmjRetro 20) | pmjRetro 60 | no retrograde entry |
+|---|---|---|---|
+| LBBB | 125 (43) | 159 (55) | 164 (56) |
+| RV apex | 149 | 189 | 214 |
+| BiV, lateral vein | 125 (−4) | 154 (3) | 159 (3) |
+| BiV, posterolateral | 123 | 150 (2) | 159 |
+| BiV, basal lateral | | 145 (2) | |
+| BiV, apical lateral | | 169 (18) | |
+| BiV, RV septum + posterolateral | | 144 (−11) | |
+
+Slowing all LV muscle (cvMul ×1.25) widens LBBB and BiV equally, so it is not the substrate. With `pmjRetro: 60` the
+LBBB is a textbook heart-failure width (≥150 ms, latest region inferolateral, mid to base), biventricular pacing narrows
+it by 5–15 ms and removes the dyssynchrony, and an apical LV lead is worse than LBBB (169 ms): the clinical teaching.
+Nothing changed in the engine yet; proposed as a heart-failure option for CRT cases only.
+
+## claude/pacemaker round 43: Heart failure condition; developer console on previews (2026-12-17)
+
+- **Heart failure (dilated LV)**, a new condition (Conditions, Chambers), the CRT substrate of round 42, to add before
+  implanting a CRT. `Sim.setHeartFailure(on)`: the muscle-to-LV-Purkinje (retrograde junction) delay grows by
+  `hfPmjRetroExtra` (40 ms: 20 → 60), a per-simulation switch in the propagation loop, so no second heart model is built
+  and the condition is instant. It shows only where the LV is reached through its muscle: LBBB 125 → 159 ms (the
+  inferolateral wall last), RV pacing 149 → 189 ms, left-sided ectopy; normal beats, RBBB and LAFB are unchanged (81, 129,
+  81 ms with and without). Same numbers as the rebuilt model with `pmjRetro: 60`; checked through the worker in the
+  browser (LBBB 125 → 159). The simulator's CRT device (an LV lead through the coronary sinus) is the next step.
+- **Developer console:** also on the branch previews (raw.githack) and a local file, without `&dev`; never on
+  ecgstudio.app or in a Play build (the debug app still turns it on through the shell's dev marker).
+
+## claude/pacemaker round 44: CRT-P in the simulator; developer heart controls (2026-12-17)
+
+**CRT-P device** (Devices tab: the CRT-P card is live; leads A RA appendage, V RV apex, L LV lateral vein by default; DDD
+with SAV 100 / PAV 130 so pacing comes before the patient's own conduction).
+- **The LV lead**: a quadripolar lead in a coronary-sinus branch. `Model.leadSites()` lv sites now carry `poles` (D1 the
+  tip, M2, M3, P4 up the vein: zuvc +0.17, +0.25, +0.38), `phi`, `z`. Drawn (`Model._lvLeadPath`) down the RA to the
+  coronary sinus ostium, around the left AV groove from the crux through the lateral wall, and down the vein; the middle
+  cardiac vein straight down from the crux. Three ring electrodes, the programmed cathode in the lead's colour (green).
+  `egmPoint` of an epicardial cell now points outward. Drag or pick among the seven veins as for the other leads.
+- **Device**: `lvPacePolarity` is the pacing vector (`D1-M2` nominal; D1–P4, M2–P4, M3–P4, D1–RV, M2–RV, M3–RV, P4–RV:
+  `Device.LV_VECTORS` [cathode, threshold factor, impedance offset]). The cathode's pole is the pacing site (more proximal
+  = more basal); proximal cathodes have higher thresholds (×1.15–1.5), vectors to the RV ring ×0.9–1.5 and lower impedance.
+  On the heart-failure LBBB, BiV QRS (muscle activation) with the lateral vein: D1–M2 149, M2–P4 143, M3–P4 141, P4–RV 140.
+- **Programmer**: an LV column (amplitude, pulse width, pacing vector in the polarity row, the LV–RV delay in the row below,
+  as the author asked: LV 80 … 0 … RV 80 ms); "Ventricular pacing" (Biventricular, LV only, RV only) under Mode; Summary
+  with LV pacing, impedance (with the vector's offset), threshold, and LV sensing "– paces only"; Diagnostics' LV pacing
+  bar and trends; the LV threshold test paces the LV only (the RV test the RV only) so each lead's capture shows; the
+  impedance test includes the LV; the report lists the LV. Compact three-column table (fits an iPhone 13).
+- **Interpretation**: "biventricular paced rhythm" when the CRT paces both ventricles.
+- Checked: devicecheck 16/16; browser (desktop and iPhone 13): device, 3D lead (lateral view), Summary, Parameters, the
+  vector picker, the LV threshold test stepping 2.5 → 0.75 V with LV-only pacing; heart failure + LBBB + CRT-P reads
+  "Atrial-sensed biventricular paced rhythm", QRS 158 ms.
+
+**Developer console, underlying rhythm** (the author): in a developer visit the patient sheet has "Underlying rhythm
+(developer)": rhythm (sinus, AF, flutter, atrial tachycardia), AV conduction (normal, first degree, Wenckebach, Mobitz II,
+complete), bundle branch (none, LBBB, RBBB), heart failure, and steppers for the sinus/atrial rate and the junctional and
+ventricular escape rates. Applied live (`A.learn` rhythm/block/escape, `setHeartFailure`); the case's answer key is
+unchanged. Checked: complete block, escape −5, AF (the device mode-switched), LBBB, heart failure on a routine case.
+
+## claude/pacemaker round 45: test fixes, episodes, ten new clinic cases (2026-12-17)
+
+The author's review of round 44.
+
+- **Simulator link.** The programmer is enabled on raw.githack previews too (`src/app.js`), so a device implanted in the
+  simulator can be interrogated from a preview link.
+- **Diagnostics.** The live "today" histogram boxes are gone (not needed for the diagnosis).
+- **Episodes during tests.** No episode starts inside a test window or while a test runs. Only episodes stored before the
+  visit are graded (`results()`: `!!e.strip && !!e.past`).
+- **No overlap.** AMS, AHR and VHR are one event, one episode. There is no AHR during a mode switch, and no VHR during a
+  mode switch or an AHR. A mode switch takes over the AHR episode it grew from, and drops a VHR that started within 10 s.
+  `diagFor` stores each AF run once: `ms` when it is at least 8 s long (with mode switch on), `ahr` otherwise.
+- **Threshold test.** The step is fixed at 0.25 V. A polarity setting has been added: bipolar or unipolar for A/RV, and the
+  eight vectors for the LV. It defaults to the programmed value; the run caption and the Summary cell show it.
+- **Sensing test.** A polarity setting for each sensed chamber.
+- **Episode EGMs** (`tools/clinic_episodes.js`, json now 1.27 MB). New kinds, each recorded on the app's heart with
+  `src/device.js`:
+  - `svt`: atrial tachycardia at about 190/min for 2.3 s, conducted (AHR);
+  - `nsvt`: VT from the RV septum, about 3.5 s (true VHR);
+  - `myo`: myopotential noise on unipolar RV sensing (false VHR);
+  - `afx`: atrial ring-conductor fracture noise (false AHR and mode switch, both windows);
+  - `ffr`: far-field R on the atrial lead, with PVAB 60 ms and atrial sensitivity 0.3 mV at a sinus rate of about 100
+    (AS VP AR, false AHR and mode switch).
+  - `ringFx.len` sets the noise burst length (default 140 ms).
+- **Engine.** New lead site `lvSeptum`: an RV lead screwed through the septum, its tip on the LV endocardium nearest
+  `rvSeptum`. It is not in the simulator's lead lists. Paced QRS on the app's heart, mV R/S:
+
+  | Pacing site | V1 | V2 | QRS |
+  |---|---|---|---|
+  | RV septum | 0.0/1.0 (negative) | 0.1/1.5 | 144 ms |
+  | LV septum | 0.6/0.3 (positive) | | 140 ms |
+
+- **New cases** (`src/clinic.js`, each with findings, steps, a goal, a truth and the patient's own words). A `std()` helper
+  supplies the normal leads and outputs.
+  - `vUnder`: own conduction, small R (1.6–2.4 mV) with RV sensitivity 2.8–4 mV. VP falls after every own QRS (checked in
+    the browser). Goal: RV sensitivity at R/2 or below.
+  - `aFx`: atrial ring fracture. Bipolar atrial impedance 2.4–3.8 kΩ; the noise is sensed, so about half the episodes are
+    false mode switches and the rest false AHR. Goal: atrial pacing and sensing unipolar. Turning mode switch off with
+    sensing still bipolar is graded harm (the noise is tracked).
+  - `perf`: RV lead through the septum (`lvSeptum`). Paced QRS positive in V1; a transient visual loss. Steps: echo and
+    revise (anticoagulation neutral).
+  - `vDislodge`: RV lead back in the RA (`raLowSeptal`). It captures the atrium only; ventricular rate 44/min (escape).
+    Steps: CXR and revise.
+  - `swap`: leads swapped at a generator replacement (`{A: 'rvApex', V: 'ra'}`). Goal: AAI (VVI through the atrial
+    port). VVI/VDD/VOO are graded harm.
+  - `chrono`: sick sinus without rate response; the walk peaks at 63/min. Goal: an R mode with max sensor rate 100 or
+    more.
+  - `svt`: tachy-brady with 6–24 short AHR runs (EGM `svt`). Nothing to change; no anticoagulation.
+  - `ffr`: far-field R oversensing, with PVAB 60–80 ms and atrial sensitivity 0.25–0.3 mV.
+    - Stored: 15–60 false mode switches.
+    - Walk: 18 mode switches in 40 s, and the pulse stops at 83/min.
+    - Goal: PVAB 120 ms or more, or atrial sensitivity 0.5–1.0 mV. Turning mode switch off is wrong.
+  - `nsvt`: 2–7 VHR episodes of NSVT, after an old MI. Step: tell the cardiologist (LV function, ICD).
+  - `raThr` renamed "Rising atrial threshold".
+  - `myo` stores 4–12 false VHR episodes (EGM `myo`).
+- Checks: parse ok; devicecheck 16/16. Each new case was run in the browser: markers and episodes as planned.
+
+## claude/pacemaker round 46: LV vector test, phrenic nerve, patient statuses, CRT-P cases (2026-12-17)
+
+The author asked for an automatic LV vector test and more patient statuses.
+
+### Phrenic nerve (`src/device.js`)
+
+- The nerve runs down the lateral pericardium. A pole's phrenic threshold at 0.4 ms is `3 + 8·(π − |phi|) + 8·|z − 0.35|` V,
+  with none above 10 V.
+- Measured per pole (D1, M2, M3, P4), in V:
+
+  | Vein | D1 | M2 | M3 | P4 |
+  |---|---|---|---|---|
+  | Lateral | 4.75 | 6 | 7.25 | 8.5 |
+  | Lateral, apical | 5 | 4.5 | 4.75 | 5.75 |
+  | Lateral, basal | 7.25 | 8.25 | 8.75 | 8.75 |
+  | Posterolateral | 9.25 | none | none | none |
+  | Anterior, inferior | none | none | none | none |
+
+- A case sets its own with `leads.lv.pns = [D1, M2, M3, P4]`. `leads.lv.poleK` adds a per-pole threshold factor (scar
+  under some poles).
+- Each LV pulse at or above the threshold (strength–duration scaled) counts in `counters.PNS`.
+- `drain()` now also gives `qrs` (the last complete beat's activation time) and `lv` (each vector's threshold with its
+  tissue, and each pole's phrenic threshold).
+
+### LV vector test (`src/programmer.js`)
+
+- An "LV vectors" row in the Summary of a CRT-P opens it. It runs live, about 30 s at 90/min, DDD with AV 100 ms. For each
+  of the 8 vectors:
+  - threshold (rounded up to 0.25 V) and impedance, from the device;
+  - 3 biventricular beats at twice the threshold (at least the programmed output); the paced QRS is the median activation
+    time of the last two;
+  - 2 LV-only pulses at the phrenic check output (7.5 V). A patient with phrenic stimulation at that vector hiccups during
+    the test.
+- Vectors that do not capture at the check output are skipped.
+- Ranking: a vector is safe when it has no phrenic stimulation, or 2 V or more between the phrenic and capture thresholds.
+  Among the safe ones the lowest QRS ms + 8 × threshold V wins ("best").
+- "Use" sets the vector and twice its threshold as pending changes.
+- A V-V timing sweep on the chosen vector (LV 40, LV 20, 0, RV 20, RV 40 ms) gives the QRS at each delay; "Use" sets the
+  delay.
+- The programmed vector's threshold counts as today's LV threshold.
+- `tools/lvqrs.js` writes `src/lv_qrs.json`, a reference table of the paced QRS on the heart-failure + LBBB heart (not
+  loaded by the app):
+  - own LBBB 159 ms; RV pacing only 189 ms; LV only 171 ms (anterior vein) or 184 ms (the other veins);
+  - biventricular, simultaneous: 137–150 ms on the lateral and posterolateral veins, 151–162 ms on the anterior vein;
+    LV 40 ms first or RV 40 ms first are wider.
+
+### Patient statuses (`src/clinic.js`)
+
+Shown as the status while they last, and logged once in 30 s. "Ask about symptoms" gives the current one.
+- **Hiccups:** phrenic stimulation within the last 2.5 s.
+- **Pounding in the neck:** pacemaker syndrome, for patients with `spec.pmSyn`. It starts after 10 s of AV dissociation
+  (most ventricular beats without an atrial activation 60–300 ms before them) and clears 5 s after synchrony returns.
+  - About 35% of patients have it; always in the dislodged-lead and swapped-lead cases. Not with AF.
+  - Checked: 15 s after programming VVI over sinus rhythm.
+- **Short of breath on the walk:** when the rate is below 85/min after 15 s. Checked in the chronotropic incompetence
+  case: 63/min.
+- **Sensitive to slow rates** (`spec.slowSens`): lightheaded under 50/min after 6 s, about to faint under 40/min.
+  - About 25% of patients (45% from 80 years), all CRT patients, and the dislodged RV lead case.
+  - Checked at VVI 30 over an escape of 38/min: a sensitive patient is about to faint; an ordinary one is lightheaded.
+- The developer answer key lists each patient's traits.
+
+### CRT-P in the Device clinic
+
+- `spec.type 'crtp'`, the heart with heart failure and LBBB (`heart.hf`), DDD with SAV 100 / PAV 130.
+- Grading:
+  - tests: sense, impedance, and the A, RV and LV thresholds;
+  - LV threshold accuracy at the tested vector;
+  - LV output margin at the programmed vector;
+  - a "Phrenic nerve" item: the output must stay below the phrenic threshold, or 5 points are lost.
+- Cases:
+  - `crt`: a normal check.
+  - `crtPns`: phrenic stimulation from D1 below the programmed 3.5–4 V.
+    - Checked: hiccups; the vector test shows phrenic stimulation on D1/M2 and picks M3–RV; after programming, "Feels well".
+    - Goal: no phrenic stimulation, 1 V or more below its threshold, LV margin 2×.
+  - `crtLoc`: the distal poles' threshold rose 3–3.6× (`poleK`), above the 2.5 V output.
+    - The device still counts 98% biventricular pacing, but only the RV is captured.
+    - Checked: the vector test picks M3–P4 at 1.0 V; QRS 159 → 124 ms.
+- Checks: parse ok; devicecheck 16/16; the vector table fits an iPhone 13.
+
+## claude/pacemaker round 47: CRT display and timing, sensing hold, more case variety (2026-12-18)
+
+The author's list after round 46.
+
+Device (`src/device.js`)
+- An LV EGM channel (`egm.L`, bipolar on the LV lead, gain 0.3: the computed epicardial EGM is 30–40 mV, shown 10–12 mV);
+  `drain()` returns `L`.
+- Marker labels: a ventricular pace on a CRT device is marked `VP` with `lab` 'BP' (both ventricles) or 'LVP' (LV only).
+- Modes ODO and OVO (sense only, no pacing) for the programmer's hold to suppress pacing.
+
+Programmer (`src/programmer.js`)
+- During the LV threshold test and the LV vector test the top row is the LV EGM (green) in place of the atrial EGM, with
+  the LVP markers under it (the live EGM and the capture-loss strip). Labels show `m.lab` (BP, LVP) everywhere.
+- Checked: during the LV threshold test only the LV is paced (`crtPace: 'LV'`). The RV activity after LV capture is lost is
+  the patient's own conducted (LBBB) beat: the CRT patients have intact AV conduction. The LV row now makes that visible.
+- LV–RV timing: the values are +80 to −80 ms in 10 ms steps (+: the LV first), with a hint under the name ("RV 40 ms after
+  LV", "LV and RV together"). A Summary row "LV–RV timing" runs the QRS sweep on its own, on the programmed vector; the
+  sweep is +80, +40, +20, 0, −20, −40, −80 ms. Use no longer shows a toast.
+- The vector test's threshold column shows the pulse width ("1.00 V @ 0.40 ms").
+- Sensing test: "Hold to suppress pacing" (press and hold: ODO, or OVO without an atrial lead; release: the test settings
+  again), to see the patient's own rhythm; also on the results screen (the test itself takes only a few beats).
+- Fixed: the LV vector test and the V-V sweep ran every step after the first in VVI (the feed's data has no `leads`): a
+  patient with a sinus rate above the test rate then showed only own beats.
+- Episode dates with the year, without "N days ago". Battery under 2 years shown in months.
+- The trends are not cached before the device's lead data arrive (a race that left the LV "last visit" threshold
+  undefined and broke the Summary).
+- The patient bar: the status text may shrink with an ellipsis.
+
+Clinic (`src/clinic.js`)
+- "Ask about symptoms" removed; the patient's own words are on the card ("Says"), when the case has any.
+- A patient action (arm exercise, cough, walk) closes the patient card at once so the EGM is visible; the patient bar shows
+  what they are doing ("Walking · 32 s"), then their answer for 8 s. The wound check keeps the card open (its finding is
+  read there).
+- Indications (`avInd`): complete heart block, complete heart block after TAVI, Mobitz II, 2:1 AV block, syncope with
+  bifascicular block; with sick sinus (bradycardia, pauses, tachy-brady), heart failure with LBBB (CRT) and permanent AF
+  with slow ventricular rates (VVI). Mobitz II and 2:1 patients are never pacing dependent.
+- One patient in four (routine, the plain cases, CRT) has a sinus rate of 90–104/min: the threshold test must pace faster.
+- New findings (low BiV pacing, AV delays too long for CRT, upper tracking rate too low, frequent PVCs, mode left over,
+  pacemaker syndrome, battery nearing replacement) and steps (recheck in 6 months, upgrade to dual chamber, refer to the
+  cardiologist). The follow-up interval: the soonest wins in a combination.
+- New cases: crtAv (AV delays 170–200 ms: the own LBBB conduction comes first), crtUtr (upper tracking rate 100–110: lost
+  on the walk), crtPvc, crtAf (AF conducted fast, mode switch on), ddiBack (DDI left from AF, now sinus: back to DDD with
+  mode switch), sssMvp (AAI-DDD, normal), vviAf (single chamber, VVI/VVIR in permanent AF), vviPms (VVI 70 in a patient with
+  sinus 54–62: lower the rate, refer for an upgrade), battYear (about a year: recheck in 6 months), batt6 (about 6 months:
+  recheck in 3 months).
+- Checked in the browser: crtAv all VS at rest; crtUtr BP at rest, VS on the walk (118/min); crtPvc BP with VS; crtAf VS
+  about 107/min; ddiBack AS VP with "Pounding in the neck"; vviPms VP throughout with "Pounding in the neck"; vviAf VP 70.
+
+## claude/pacemaker round 48: more episode recordings, incidental episodes, bipolar muscle noise (2026-12-18)
+
+The author: muscle noise also on bipolar leads (raise the sensitivity value and test); more SVT variety; NSVT in VVI;
+crtAf's own recording; normal high-rate episodes attached to scenarios more often, most needing no action.
+
+- `tools/clinic_episodes.js` records, three takes each: svt (160, 190, 220/min, about 6.5 beats: no mode switch), afs
+  (AF for 3.5–5.5 s), flt (flutter for 4–6 s), nsvt (cycle 300–380 ms, 2.5–4.5 s), each also `-chb` (complete heart block,
+  DDD tracking); nsvt-vvi (a VVI device); af-crt (AF onset in a CRT-P patient with LBBB and heart failure: conducted fast,
+  BP markers); myob (bipolar RV at 1.0 mV, noise of 3.5/4/4.5 mV). Markers keep their label (BP) as a third element.
+  `src/clinic_episodes.json` grows accordingly.
+- Device: `lead.myo.bip` (mV) is the muscle noise that reaches a bipolar lead. Measured (Node, complete heart block,
+  noise every 3 s): it is sensed up to about 0.6–0.7 × bip (bip 3: sensed at 2.0 mV, not at 2.5; bip 4: a few at 2.5, none
+  at 3.0; bip 5: none at 3.5).
+- Clinic: `incidental()`: half the patients whose case has no episodes of its own and no arrhythmia during the visit get
+  one or two kinds of brief true episodes (1–4 each), chosen to match the patient (intact conduction, complete heart
+  block, VVI, CRT). Their findings (atrial tachycardia, AHRE, NSVT) and steps (Holter, cardiologist, anticoagulation) are
+  neutral; the answer key says they need no change.
+- New cases: myoBip (bipolar, RV sensitivity 0.9 or 1.2 mV: dizzy with arm use; the fix is a value of at least 2.8–3.5 mV
+  and no more than half the R wave of 9–13 mV, checked with the arm exercise); vviNsvt (VVIR in permanent AF after a heart
+  attack: refer). crtAf uses the af-crt recording.
+- Programmer: a single chamber device's episode strips have no atrial rows.
+- The patient's answer to the arm exercise follows the bipolar noise too (dizzy while the RV sensitivity value is under
+  0.7 × the noise).
+- Checked in the browser: myoBip arm exercise at 0.9 mV: VS 13, VR 11 (noise, pauses); at 3.5 mV: VP only. vviNsvt and
+  crtAf strips; incidental episodes on 4 of 6 routine patients (svt-chb, nsvt-chb, afs-chb).
+
+## claude/pacemaker round 49: audit fixes (2026-12-18)
+
+From a scripted run through every case and combination (load, interrogate, patient actions, sensing, impedance,
+threshold, vector test, episodes, every drum, end and grade):
+- Threshold test at the lowest output (0.1 V): the test no longer finishes on its own as "below the lowest output". It
+  waits and asks "The lowest output. Capture lost, or kept down to here?", with a button "Capture kept at X V".
+- The patient's symptom after a slow-rate episode (slow-sensing patients) now says "with a heart rate under 40/min",
+  not "after 1 s without a heartbeat".
+- Single-chamber (VVI) patients: the arm exercise and the cough threw an error (the check for a broken atrial lead
+  looked for an atrial lead that is not there), so the patient never answered.
+- Audit result: 93 scripted visits (all 43 cases, 38 combinations, 12 re-runs). After the fixes, no page errors, no NaN
+  or undefined text, every drum shows the programmed value, the thresholds found match the true ones. Not tested by the
+  script: the fixes themselves (it ends each visit without correcting the problem, so only the "left unfixed" grades run).
+- **More combinations** (the author: "add more combinations"): 18 hand-picked pairs among 8 cases become 144 pairs among
+  39 cases (all but the four "nothing wrong" ones), generated from `OWN`. Each combinable case says which patients it fits (`fam`: `chb` dual chamber in AV block,
+  `sss` dual chamber with the patient's own conduction, `*` any patient: the battery and wound cases, whose own goal is only
+  "keep pacing" and is left to the other case; `own`: CRT, VVI, permanent AF, a dislodged atrial lead, swapped leads, only
+  with a `*` case) and when (`phase` `early`: the first weeks after implant; `late`: years in). A pair is made when the
+  families match, the phases do not clash (an early problem only with an early patient, and then not with a year of
+  counters), and they own different parts: settings, a lead's properties or position, the battery, the wound, the counters
+  (`diag`), premature beats, the own rate, how the atrium is sensed. Stored episodes (`eps`: muscle noise, atrial noise,
+  far-field mode switches, short atrial runs, NSVT) are added to the other case's, spread over its days. The patient
+  takes the earlier problem's months when one is early, the later otherwise. A battery or wound case's "pacing dependent"
+  and "leads normal, nothing to reprogram" are dropped (they were about its own patient). Pairs with a battery or wound
+  case are drawn at half weight. Left out on purpose: a tracked atrial tachycardia with an atrial sensing problem; two
+  problems on one lead or one setting; anything early with a battery near replacement or a lead fracture.
+  The developer console groups them: AV block (72), sinus node disease (42), CRT/VVI/AF/early lead problems (30).
+
+## claude/pacemaker round 50: a reentrant VT circuit for ATP (2026-12-18)
+
+First engine step of the ICD (the author: "Build the circuit"; plan in `docs/PACEMAKER_PLAN.md`, "ICD programmer").
+Anti-tachycardia pacing only means something if the VT is a loop that paced beats can get into, so the engine has a new
+VT kind next to the old one (the simulator's VT is unchanged: `node tools/arrhythmia.js` gives the same results).
+- `startArrhythmia('vt', { circuit: true, cl, erpO, erpA, accP, cell })`: a reentrant circuit. It is abstract (not drawn
+  in the voxels): it exits at one ventricular cell every cycle length. A wave from outside (a paced or conducted beat)
+  that reaches the exit cell:
+  - earlier than `vtcErpA` (0.62) × CL: the entrance is refractory, nothing happens;
+  - from `erpO` × CL on: it enters the excitable gap and resets the circuit (entrainment: the VT goes on, one CL after);
+  - between the two: it collides with the circuit's own wave and blocks: the VT ends;
+  - in that window with the last ventricular pulse faster than `vtcAccFrac` (0.70) × CL: a share `vtcAccP` (25%) speeds
+    the circuit up instead (× 0.8; under 230 ms it becomes VF). The rest of that train then only entrains the faster VT,
+    which outlasts the train.
+  - `erpO` is drawn per episode between 0.78 and 0.94 (patients differ; a case can set its own) and varies ±3% beat to
+    beat (`vtcJitter`). Events are logged in `sim.vtcLog`.
+- `shock({ energy })`: an ICD shock can fail. Success follows a logistic curve on energy − `dft` (12 J; VT at a third),
+  width 3 J: 20 J works about 94% of the time for VF, 40 J almost always. Returns true when it worked. A shock with no
+  energy (the simulator's button) always works, as before.
+- `pace()` records the last ventricular pulse interval (`lastPaceIv`) for the acceleration rule.
+- `tools/atpcheck.js`: Burst, Ramp and Scan (8 pulses from the RV apex, first at 84% of the CL, 10 ms steps, minimum
+  200 ms) on the app's heart, 3 sequences, against circuit VTs. With 12 episodes per scheme (gap drawn per episode):
+  - VT 167/min and 200/min: Burst ended 9/12 on the first sequence and 3 never; Ramp 12/12 on the first; Scan 12/12
+    (9 on the first, others on the second or third). None sped up.
+  - An aggressive burst at 62%: 9/12 ended, 3 sped up (to 288 ms).
+  Close to what ICD trials report (a burst ends roughly 70–75% of fast VTs, acceleration a few per cent with usual
+  settings, more with aggressive ones).
+- Not yet: the device's detection, zones and therapies, the Tachy tab, the clinic's ICD cases (next rounds).
+
+## claude/pacemaker round 51: ATP and shocks less reliable; the simulator's VT and torsades (2026-12-18)
+
+The author: "Our ramp, burst, and shock work too well. We also need ... this random gap and re-entry VT, and torsades in
+the simulator". Round 50's circuit ended almost every VT with a ramp, and every shock worked.
+- The circuit's window is now narrow and drawn per episode: the excitable gap 15–30% of the cycle (from `vtcErpOMin`
+  0.82–`vtcErpOMax` 0.96 minus a window `vtcWinMin` 0.08–0.16; 2% lower at 240/min), and a paced wave in the window
+  ends the VT only with the episode's chance `pEnd` (0.2–0.5), otherwise it resets it. A burst puts many pulses at one
+  timing (many tries when the timing fits); a ramp sweeps past the window in one or two pulses. A conducted (not paced)
+  wave only resets the circuit. Acceleration: a non-ending paced entry speeds the VT up with the chance
+  0.004 + (0.72 − pulse interval / CL) when positive.
+- `tools/atpcheck.js` now times the first pulse from the VT beat at the RV lead and reports the first sequence and
+  within three. 40 episodes each:
+
+  | VT | Burst 1st / ≤3 | Ramp 1st / ≤3 | Scan 1st / ≤3 |
+  |---|---|---|---|
+  | 167/min | 80% / 85% | 75% / 90% | 80% / 90% |
+  | 214/min | 75% / 80% | 60% / 80% | 75% / 95% |
+
+  (Before the acceleration base was lowered from 0.01: sped up 1–4 of 40. Trials: PainFREE Rx II, one burst ends 72% of
+  fast VTs; PITAGORA, burst 75% vs ramp 54%; acceleration a few per cent.)
+- Shocks: the patient's defibrillation threshold is drawn once (10–26 J, `sim.dftJ` to set it), logistic width 7 J. First
+  shocks that work, averaged over patients: 20 J 57%, 30 J 83%, 35 J 91%, 40 J 95% (trials: 83–93% at the maximum). VT at
+  a third of the threshold. The simulator's Shock button (no energy) still always works.
+- The simulator's VT (Rhythm menu, links, the course's unit 6) is the circuit VT: the same ECG, but pacing can now reset
+  or end it, and a conducted capture beat resets it.
+- Torsades in runs (`startArrhythmia('tdp', { runs: true })`, the simulator and unit 6): each run lasts 3–12 s and stops by
+  itself; after 2.5–6 s of the patient's own rhythm the next run starts, until a shock or another rhythm. 3% of runs turn
+  into VF (the simulator's description already said "runs often stop on their own and recur; it can degenerate into
+  VF"). Paced beats do not stop torsades or VF. Training's torsades strips are unchanged (no runs).
+- Checks: `node tools/arrhythmia.js` unchanged; devicecheck 16/16; simulator with `#a=tdp` and `#a=vt`, no errors.
+
+## claude/pacemaker round 52: ICD detection and therapies in the device (2026-12-18)
+
+The author: "Yes, start" (the ICD's detection and therapies, after the circuit). `src/device.js`, no programmer screens yet.
+- A device with `icd` in its settings is an ICD (`Device.ICD_NOMINAL`, the author's defaults: VT-1 from 160/min, 30
+  intervals, Burst ×3, Ramp ×2, 30/40/40 J; VT-2 from 185/min, 24, Burst ×1, Scan ×2, 35/40/40 J; VF from 220/min, 18 of
+  24, ATP while charging, 6 × 40 J; ATP pulses 8, Burst 84%, Ramp and Scan 81%, 10 ms steps, minimum 220/200 ms; SVT limit
+  200/min stored for the discriminators, not used yet). `tachy`: on / monitor / off; each zone on / monitor / off.
+- Sensing: the ventricular channel's threshold adjusts itself (half the last R wave after blanking, decaying with 400 ms
+  to the 0.3 mV floor; after a pulse from 6 mV), as ICDs do: VF is sensed, T waves are not (sinus 70 and 150: nothing
+  detected). Each sensed beat is labelled TS (a VT zone interval) or FS (the VF zone).
+- Detection: VT zones, consecutive intervals faster than the lowest active zone (the zone from the mean of the last 4)
+  reaching its count; VF, x of the last y. After a therapy, redetection on new beats only: 12 intervals (VT), 12 of 16
+  (VF). An episode ends after 8 slow intervals (sensed or paced).
+- Therapies: the zone's list in order; no ATP after a shock in the same episode. ATP: the pulses timed from the VT's
+  cycle (mean of the last 4), the first that long after the last sensed beat, at the ATP output (8 V, 1.5 ms, the RV
+  lead), marked TP. Shocks: charge 1.5 s + 150 ms per J (40 J 7.5 s); at the end of the charge the tachycardia must still
+  be there (at least 3 beats in the last 1.5 s, all but one fast): then the shock goes on the next sensed beat (2 s at
+  most), `sim.shock({ energy })`, marked CD; otherwise the charge is aborted (CE "aborted"). VF zone: one burst at 88%
+  while charging when the cycle is 240 ms or longer.
+- Markers TD/FD (detection, with the zone), TP, CE, CD, END, RX-END (therapies used up). Episodes in
+  `dev.icdEpisodes` (zone, cycle, each therapy with its result and charge time) and in `drain().icd`.
+- `tools/icdcheck.js`: 10 scenarios, 10 pass (sinus; sinus tachycardia; VT-1 ended by the first burst, detected at
+  10.5 s; VT-1 where ATP never works: 3 bursts, 2 ramps, 30 J; VT-2 at 6.5 s; VF shocked after 7.5 s; VF with a high
+  threshold, shocks repeated; monitor only; VT that stops while charging, shock aborted; torsades in runs: runs that stop
+  while charging abort the shock, no charge started between runs). Found and fixed on the way: the confirmation read
+  the VT's old beats and shocked a rhythm that had stopped; redetection after an aborted charge read old VF intervals
+  and charged again in sinus rhythm; ATP while charging was given at sinus intervals; a burst while charging took the
+  shock's result in the episode.
+- devicecheck 16/16 (pacemakers unchanged).
+
+## claude/pacemaker round 53: the programmer's Tachy tab; an ICD in the Devices tab (2026-12-18)
+
+The author: "Build Tachy tab" (the mock-up of 2026-12-18, docs/PACEMAKER_PLAN.md "ICD programmer").
+- Devices tab: the ICD card is live (single chamber, RV apex, VVI 40, the zones and therapies of `ICD_NOMINAL`); it is
+  called "ICD", not "ICD pacemaker", in the programmer's header, the generator's label and its popup.
+- Programmer, Parameters: for an ICD a Brady | Tachy switch at the top. Brady is the pacemaker's screen as before.
+  Tachy, as in the mock-up:
+  - Therapies on / Monitor only / Off; when not on, a badge in the programmer header on every screen ("Monitor only",
+    "Tachy therapies off").
+  - The zone graph (100–300/min, ms below): drag an edge (5/min steps, at least 10/min between zones, VT-1 120–280),
+    arrow keys on a focused edge; tap a zone for its panel. A handle is grabbed at its number or a narrow strip along its
+    line, so a narrow zone can still be tapped (found in the browser check: a 33 px zone was covered by the handles).
+    Drawn on it: the discriminators' reach, the patient's fastest own rate counted this session and the device's
+    upper tracking or sensor rate (dashed), the stored episodes as dots (treated / not treated). Warnings when those
+    rates reach VT-1, or the SVT limit is below VT-2.
+  - Zone panel: On / Monitor only / Off; starts at, intervals to detect and to redetect (VF: x of y, ATP while
+    charging); therapies in order: an ATP line opens in a darker block with the zone's colour at its edge (Burst / Ramp
+    / Scan, pulses, coupling %, decrement except Burst, sequences, minimum interval), a shock's energy is tapped (20–40
+    J); x removes a therapy with Undo; + ATP (VT zones), + Shock (up to 6). Every value is set by the scroll wheel.
+  - Discriminators: SVT limit, Sudden onset, R-R stability, A>V count (devices with an atrial lead), Morphology,
+    Sustained rate time-out, each on/off with its value. Stored in `icd.disc`; a note says they are not yet used by
+    detection.
+  - Changes wait in amber with the usual Program / Undo bar (the count is the number of changed values; a removed or
+    added therapy counts once); Program sends the whole ICD setting. The session report logs them as `tachy: [paths]`.
+- Checks: browser, desktop 1440×900 (add the ICD, open the programmer, Tachy, drag VT-1 160→175, open VT-1, expand
+  ATP, remove a shock, Monitor only, Program: the device's feed then reports monitor only; no page errors); iPhone 13
+  (Tachy screen and the VT-2 panel, no horizontal overflow). devicecheck 16/16; icdcheck unchanged.
+
+## claude/pacemaker round 54: close zone edges readable and tappable (2026-12-18)
+
+The author: "With the lines close to each other, it becomes very difficult to tap, and the numbers are covering each
+other." Measured: the 100–300/min axis gave about 1.5 px per /min on a phone (3 px on desktop), so two edges at the
+10/min minimum were 15 px apart under 42 px number pills. The four agreed changes:
+1. The axis is 120–280/min (the zones' own range): about 25% more width per zone.
+2. The number pills drop to a second (or third) row when they would overlap, with the edge's line running down to them.
+3. The pill is the only drag handle (a 48 × 34 target); the lines no longer take touches.
+4. A zone narrower than 44 px has its name as a tag above the graph (spread so tags do not overlap, a short line to the
+   zone), and tapping it opens the zone.
+Also: the patient's rates are drawn only when on the axis (a fastest own rate of 80 had its label run off the left
+edge); the legend still names them. Browser check, desktop and iPhone 13: VT-1 dragged to 175, VF to 195 (edges
+175/185/195): no pills overlap, the VT-2 tag opens the VT-2 panel, no page errors.
+
+## claude/pacemaker round 55: ICD Summary and Episodes (2026-12-18)
+
+The author asked for the ICD's Summary and Episodes, as planned in docs/PACEMAKER_PLAN.md "ICD programmer".
+
+- **Summary order for an ICD:** tachy episodes, then leads, then device (battery, last charge, mode, rates). A pacemaker's Summary is unchanged.
+- **Tachy episodes:** one row per zone (VF, VT-2, VT-1) with its count and "n treated · n monitored · n ended before therapy". Zones with no episodes are hidden. A "Non-sustained (VHR)" row counts the high-rate runs below detection; a VHR run that overlaps an ICD episode (from 15 s before its detection) is counted only as the ICD episode.
+- **Therapies box:** ATP given and successful, shocks given and successful, lifetime shocks (`set.history.shocks` plus today's). Lines with zero are hidden. A therapy is successful when it is the last one given before the episode ends (device.js `endEpisode`).
+- **Shock impedance:** a row in the leads table, tapped to run a painless test pulse (1.5 s, the result with "normal (20–100 Ω)"). The value is `set.hvImp` from a case, else 40–75 Ω per device; the last visit's is `history.hv` or the same ± 4.
+- **Last charge:** the last charge today (time and energy), else `history.charge`, else a capacitor reform at 40 J (7.6 s).
+- **Episodes screen (per zone):** newest first. Each episode shows its therapies as chips (the successful one green and ticked, an aborted charge dimmed), its cycle length and rate, its duration and the outcome ("Terminated by Scan", "Monitored: therapy withheld", "Ended before a therapy", "Ongoing"). Tapping it opens 6 s EGM clips: the detection (4 s before), each ATP sequence (from 1.5 s before), each shock and each aborted charge (3 s either side). A dashed line marks each event, and a shock also has a solid line through the strip. Clips are taken from the programmer's 32 s buffer as they pass (`icdFeed`, `st.clips`, keyed by the episode's start).
+- **Markers:** the ICD's markers (TP, TD/FD, CE, CD, END, RX-END) now sit under the RV EGM. Before, they went in the atrial marker row. Detection, charge end, shock and end are amber and named at the top of the RV EGM ("TD VT-2", "CD 40 J"), stacked when close, so they no longer cover the beat's own TS/FS label. This applies to the live EGM and the clips.
+- **Report:** titled ICD follow-up, with the shock impedance, each zone's episodes, ATP and shocks, and the last charge.
+
+**Checks**
+- Browser (desktop 1440×900 and iPhone 13): a VT at 320 ms gave a VT-2 episode, Burst 1 failed and Scan 1 terminated it, with clips for detection, Burst and Scan. VF gave one 40 J shock and its clip. The HV test reads 40 Ω (normal). No overflow, no errors.
+- devicecheck 16/16, icdcheck 10/10, parse check clean.
+
+## claude/pacemaker round 56: the discriminators in detection; Summary rows on one line (2026-12-18)
+
+The author asked for each tachy episode row on one line (same colours and font), "No tachy episodes monitored" when every row
+is hidden, and then the discriminators.
+
+- **Summary:** a zone row reads "● VT-1   1 treated · 1 withheld   1" on one line (`tr.one`). The VHR row is "Non-sustained (VHR)" alone. With no rows: "No tachy episodes monitored". The Therapies box adds "Withheld (SVT)".
+- **Discriminators (device.js `discVerdict`, `discriminate`, `icdMorph`; constants `DISC`):**
+  - When they apply: in a VT zone below the SVT limit, at the first detection (not at redetection after a therapy). Therapy is withheld when any one that is on says SVT.
+  - **Onset:** the mean of the first 4 fast intervals as a % of the 4 before them. Above the setting (75%) means a gradual rise.
+  - **Stability:** the mean change between successive intervals over the last 12. Above the setting (40 ms) means unstable.
+  - **Morphology:** each sensed beat's RV EGM (30 ms before to 50 ms after its peak, shifted ±8 ms for the best fit), scaled to its own peak, is compared with a template. The template is averaged from beats slower than 100/min outside episodes and needs 3 beats. Match = 100 × (1 − Σ|beat − template| / Σ|template|). SVT when 6 of the last 8 beats match the setting (70%) or more.
+  - **A>V:** not used. It needs an atrial lead, and its row stays hidden on this single-chamber ICD.
+  - **Withheld:** the episode is stored as an SVT (`svt`, `disc` with each reading, marker "SVT withheld"). The discriminators are re-checked each beat, so a VT that starts during it is treated. The time-out (off by default), when on, ends the withholding after its minutes (`timeout`, `td`). The episode ends after 8 slow intervals with the result "withheld".
+  - A treated episode keeps the readings at its detection too.
+- **Programmer:**
+  - The episodes list shows an SVT chip, "SVT: therapy withheld", and the readings ("Onset 40% · Stability 2 ms · Morphology 8/8 match"), with the ones that said SVT in amber.
+  - The clips start with "SVT: therapy withheld", plus "VT detected" when it was treated later.
+  - The Tachy tab's note now says how the discriminators are used.
+- **What they read on the app's heart** (`node tools/disccheck.js`, 7 of 7):
+
+| Rhythm | Onset | Stability | Morphology | Result |
+|---|---|---|---|---|
+| Sinus rising gradually to 180/min | 96% (gradual) | 0 ms | 8/8, 88% | withheld |
+| Atrial tachycardia, sudden 180/min | 42% | 0 ms | 8/8, 90% | withheld (morphology) |
+| AF, fast response ~175/min (VT-1 from 150) | 88% (gradual) | 20 ms | 8/8, 93% | withheld |
+| Flutter 2:1 145/min (VT-1 from 140) | 60% | 2 ms | 8/8, 92% | withheld (morphology) |
+| Same flutter, morphology off | 60% | 4 ms | – | treated: repeated bursts (inappropriate) |
+| VT 167/min and 188/min | 47%, 42% | 0 ms | 0/8, 0% | treated |
+| AF with a 1 min time-out | | | | withheld, then treated |
+
+  - Fast AF in this model is not very irregular (20 ms), so stability alone would miss it; morphology catches it.
+  - Flutter 2:1 (145/min) and the AF setting's default response stay below the nominal VT-1 zone (160), so they need a lower VT-1 edge to be detected at all.
+
+**Checks**
+- disccheck 7/7, icdcheck 10/10, devicecheck 16/16.
+- Browser: a sudden sinus rate of 180/min was withheld, with no errors and no overflow (desktop and iPhone 13).
+
+## claude/pacemaker round 57: Summary layout, End session in the tab bar, one VHR episode for a hovering rate (2026-12-18)
+
+The author's notes on round 56:
+- **The Therapies box:** not needed; removed from the Summary. Every attempt stays saved in its episode: failed ATP and shocks as plain chips, the successful one green and ticked, aborted charges dimmed. The report keeps the ATP and shock totals.
+- **Device information on top:** the ICD's Summary is again device, then tachy episodes, then leads. The charge time sits beside the battery ("10.5 y  charge 7.6 s"), and the AF burden slot is kept as before.
+- **End session:** a small button at the right of the tab bar (Summary, Diagnostics, Parameters), for every device. It opens a sheet with "Export report and end", "End session" and "Cancel". Changes not yet programmed still ask first (`endSession`). The Export report / End session row at the foot of the Summary is gone.
+- **"A continuous AF at 180 recorded a few VHR events; I expected a single episode, withheld by the SVT discriminators."** Measured on the app's heart (60 s each):
+
+  | AF setting | Mean ventricular rate | Intervals faster than 160/min | Longest run (detection needs 30) |
+  |---|---|---|---|
+  | 150 | 144/min | 58% | 7 |
+  | 180 | 160/min | 66% | 13 |
+  | 210 | 169/min | 75% | 22 |
+
+  - So the AF never met VT detection: the counter restarts at each interval slower than the zone, as in real ICDs. No ICD episode was stored, and the discriminators never ran; that part was correct.
+  - The VHR log split the run because its 8-beat mean kept dipping under 160/min.
+  - Fix (programmer `episodes`): a high-rate episode (VHR or AHR) ends only after 8 beats in a row below the rate, timed from the first of them. A run starting within 20 s of the last one's end continues it. The same AF is now one VHR episode (45 s in the browser: 1, before: 3).
+  - The ICD's VHR row is named "High ventricular rate (VHR)", and the note reads "Tap a row".
+  - Also seen: the simulator's AF ventricular-rate setting runs about 20/min under its number at fast settings (180 gives a mean of 160). Not changed here.
+
+**Checks**
+- devicecheck 16/16, icdcheck 10/10.
+- Browser (desktop 1440×900, iPhone 13): AF set to 180 for 45 s gave one VHR episode; the End session sheet works; no overflow, no errors.
+
+## claude/pacemaker round 58: AF's ventricular rate meets its setting; withheld rhythms re-checked each beat (2026-12-18)
+
+The author asked whether the new VT start is in the simulator and whether it gives more VT shapes, and to fix the AF rate gap.
+
+- **VT:** the simulator's VT (Rhythm menu, tutorial unit 6) has used the re-entry circuit since round 51 (`circuit: true`). That circuit changes how VT answers pacing and shocks, not its shape. The QRS shape comes from the exit site, and the Rhythm menu always starts from the same one: the first LV lateral epicardial cell at mid height (app.js, `phi < −2.2`, `zuvc` 0.35–0.45). So it gives no new shapes. A choice of exit sites is proposed to the author.
+- **AF rate:** measured by counting every beat for 60 s on the app's heart. My first measure averaged only the last seconds of the engine's beat log, which is capped; it was replaced.
+  - Before:
+    - 150 wandered from 129 to 152/min with the correction still drifting after a minute;
+    - 180 gave 160–168;
+    - above that the correction hit its floor of 0.3, so the AV node's random extra delay (`afAvnTopJitter`) capped the rate.
+  - Changes (engine.js, the AF gate at the AV node):
+    - the correction follows the running mean of the intervals (`afRrAvg` 0.15) and steers the arithmetic mean to the setting;
+    - stronger correction (`afRrGain` 0.06 → 0.15);
+    - floor `afSMin` 0.05;
+    - the node's refractoriness falls faster at fast settings (`afAvnRvrExp` 2 → 2.5);
+    - its random extra delay falls faster above 100/min (`afJitterExp` 1.5).
+  - After (whole minute, seeds 3 and 4):
+
+    | Setting | Result | Beat-to-beat spread |
+    |---|---|---|
+    | 50 | 47–56/min | |
+    | 80 | ~78 | |
+    | 100 | ~98 | |
+    | 120 | ~118 | ±32% |
+    | 140 | ~139 | ±31% |
+    | 160 | ~162 | ±18% |
+    | 170 | ~170 | ±14% |
+    | 180 | 174–177 | ±10% |
+
+    The default AF (no setting, 110/min) is unchanged: 100–117, ±30%. The response is less irregular at the fastest settings, as in real AF with a rapid response.
+  - Before/after lead II strips, 10 s after 30 s of AF: 180 gave 168/min before and 180/min after.
+- **The withheld state** (device.js `icdBeat`): while a rhythm is withheld as SVT, the discriminators are now re-checked at every beat whose last-4 mean is in a VT zone. Before, they waited for another 30 fast beats in a row, which irregular AF rarely gives, so the time-out was hardly ever checked.
+- **disccheck:** the AF cases now use the setting of 180 with the nominal zones. AF at 180 reaches detection (30 fast beats in a row) at 32 s and is withheld by morphology (8/8 match, 91%). With a 1 min time-out it is treated after the minute (test lengthened to 120 s).
+
+**Checks**
+- arrhythmia.js: only AF's 6 s default-rate line changed (103 → 91/min on 9–10 beats; over 60 s the default is unchanged).
+- reader 55/57 (unchanged).
+- disccheck 8/8, icdcheck 10/10, devicecheck 16/16, parse check clean.
+- Browser: AF at 180 with the ICD for 60 s gave one VHR episode, no detection yet (detection depends on a run of 30), no errors.
+
+## claude/pacemaker round 59
+
+VT exit sites and scar-related VT (the author: "do they all look the same? consider more VT exit sites"; "use the new VT
+model in training").
+- Before: every VT exited from one LV lateral mid epicardial cell (one shape); R on T only started VF (acute ischaemia,
+  0.1–48 h); a healed infarct started nothing.
+- Engine: `VT_EXITS` (exported), eight named endocardial exit sites measured on the app's heart with `tools/vtsites.js`:
+  inferior-basal LV (RBBB-like, ~−90°, positive concordance), lateral LV (RBBB-like, ~−125°), anterolateral LV (RBBB-like,
+  ~+150°), LV apex (RBBB-like, ~−105°, negative V3–V6), LV septum (LBBB-like, ~−35°), anterior-basal septum / LV outflow
+  (LBBB-like, ~+80°), RVOT (LBBB-like, ~+95°, transition V4), RV apex (LBBB-like, ~−70°). `vtExitCell(key)`.
+- Scar VT: `scarSubstrate()` (an occlusion, ischaemia time > `scarVtH` 48 h, scar present); a ventricular stimulus in the
+  T-wave window then starts a reentrant (circuit) VT at a scar-border cell (`scarBorderCells`, `scarExitCell(u)`: LV
+  endocardial cells next to the scar, off the septum and the very apex), CL `scarVtClMin–Max` 300–400 ms;
+  `arrhythmia.exit` 'scar', trigger 'scar'. Acute ischaemia keeps R-on-T → VF. `tools/scarvt.js [sites] [hours]` checks it:
+  mLAD, dLAD, pRCA, dRCA, pLCx and OM1 at 720 h all start VT whose shape follows the scar (anterior: LBBB-like inferior
+  axis or apical superior; inferior: superior axis; lateral: RBBB-like); at 1 h, VF.
+- Simulator: a "VT exit site" menu under the rhythm while VT runs (Auto: the scar border after a healed infarct,
+  otherwise a named site at random; Scar border; the eight sites); the site in use is shown; share links `vx=`; Reset
+  returns it to Auto. The VT info card adds one line on reading the exit site.
+- Training: each VT item draws a named exit site (`rec.vx`), started as the same circuit VT; its link carries `vx=`. VT
+  items carry no other findings, so no scar exit there. All eight sites build, key "VT". (The blind rhythm reader, a
+  development read shown only in dev mode, reads some of them as SVT; the key comes from the engine.)
+- Limitation: a proximal-RCA scar's inferior exits can give a QRS of 110–120 ms (the large scar leaves less muscle to
+  activate).
+- Checks: devicecheck 16/16, icdcheck 10/10, disccheck 8/8, parse check clean.
+
+## claude/pacemaker round 60
+
+S-ICD dropped from the device list (the author, 2026-12-18): its card is gone from the Devices tab and the plan; the
+torso computation it needed is no longer planned.
+
+## claude/pacemaker round 61
+
+ICD clinic cases, batch 2: inappropriate shocks (the author: "start with batch 2").
+
+**Stored ICD episodes.** A real ICD keeps, for every tachycardia since the last visit, the episode and the EGMs around the
+detection and each therapy. `tools/clinic_icd.js` records them by running the real ICD (`src/device.js`) on the app's heart
+and writes `src/clinic_icd.json` (shipped in the page as `#clinic-icd`, `/*__ICDEPS__*/`): at most four 6 s windows an
+episode (detection, the first ATP sequence, the last two therapies), the EGMs at 1 kHz and lead II at 250 Hz, with the
+device's markers. Six kinds: `af-shock`, `st-shock`, `fx-shock`, `myo-shock` (the inappropriate ones) and `vt-atp`,
+`vf-shock` (appropriate, for batches 1 and 3). A clinic case asks for them with `diagFor(r, { icdEps: { kind, n, base } })`;
+the programmer (`icdStored`, `icdPastClips`, `icdAll`) shows them beside today's own, dated, with their EGMs.
+
+**The four cases** (single chamber ICD, `type: 'icd'`):
+- `icdAf` — AF with a fast ventricular response, every discriminator off: ATP then a shock. Fix: morphology back on.
+- `icdSinus` — the first VT zone at 140–145/min, inside the patient's exertional sinus rates: ATP then shocks on the
+  stairs. Fix: the zone above 170/min.
+- `icdFx` — an RV conductor fracture: make-break noise at intervals no heart can reach, pacing impedance up from ~600 Ω to
+  2–3 kΩ. Fix: therapy off (or monitor) and an urgent lead replacement.
+- `icdMyo` — pectoral myopotentials on unipolar RV sensing, shocked while lifting; the arm provocation reproduces it. Fix:
+  bipolar RV sensing (therapy must stay on).
+New findings (`inapp`, `discOff`, `vtSlow`, `afFast`, `sinusTachy`, `rxOk`) and steps (`rateMeds`, `referIcd`, `reassure`).
+
+Also: `icdCfg` in `src/app.js` merges a case's partial ICD settings into the nominal ones (zones by position, the
+discriminators key by key), the clinic knows the `icd` type (patient card, incidental episodes), and the ICD cases skip the
+atrial threshold.
+
+**Not built:** T-wave oversensing. The device's auto-adjusting threshold never falls below the T wave in this model (tried
+with a small R wave, a lower sensitivity floor and hyperkalaemia's tall T), so that case needs a device change first.
+
+Checks: devicecheck 16/16, icdcheck 10/10, disccheck 8/8, parse check clean; a full visit of each case played through in
+Chromium (stored episodes, EGMs, findings, grading).
+
+## claude/pacemaker round 62
+
+ICD clinic cases, batches 1 and 3: appropriate therapy, the dual chamber ICD and the CRT-D, and the A>V discriminator.
+
+**Two new device types.** `icdDual` (Dual chamber ICD: atrial and RV defibrillation leads) and `crtd` (CRT-D: atrial, RV
+and LV leads) join the Devices tab (`DEV_TYPES`, `DEV_CARDS`, `isIcd`); the programmer no longer calls any of them a
+"pacemaker", and `devCfg` gives every ICD type the nominal zones through `icdCfg`.
+
+**The A>V discriminator** (`src/device.js`): with an atrial lead the device can compare the two chambers. `icdS.aT` keeps
+every atrial event (refractory ones too); at detection, with at least nine atrial events in the last 6 s, `discVerdict`
+reports `av = { a, v }` (both as rates) and calls it supraventricular when the atria lead by more than 20%, ventricular
+when the ventricles do. V faster than A overrules every other discriminator (`out.svt = false`), which is what makes a VT
+with dissociated atria treatable even when its beats are stable and look narrow. The episode line in the programmer now
+prints `A 52 : V 171 /min` beside the other discriminators (italic when it was the one that said SVT).
+`tools/disccheck.js` gained three dual chamber cases (fast AF withheld, VT with V>A treated, 1:1 flutter) — 11 of 11 pass.
+
+**Batch 1 — appropriate therapy** (single chamber ICD). The device did its job; the commonest mistake is to change
+something because a shock happened.
+- `icdVt` — VT at 165–175/min ended by the first ATP burst, no shock. Nothing to reprogram.
+- `icdVf` — one VF shocked at 40 J after a normal 7.5 s charge. Nothing to reprogram; the cardiologist for the cause.
+- `icdAtp` — every ATP sequence failed, the shock ended it: the therapy order was right, more ATP only delays the shock.
+- `icdMon` — a symptomatic slow VT in a monitor-only VT-1 zone: turn therapy on in that zone, ATP first.
+
+**Batch 3 — the dual chamber ICD and the CRT-D** (the author: "cases for VT zones set too high and no therapy delivered
+for dual chamber and biventricular devices").
+- `icdDualVt` — VT at about 175/min, ATP ends it; the atrial channel shows A 52 : V 171, dissociated. Change nothing.
+- `icdDualAf` — fast AF reaching the VT zones and correctly withheld (A faster than V, stable, matching morphology).
+  Nothing was missed: treat the AF, leave the discriminators on.
+- `icdDualZone` — VT zones programmed from 200–215/min in a patient whose VT runs at 165–185: no detected episodes at
+  all, only high ventricular rate (VHR) counters with VT on their EGMs. Fix: VT-1 down to 160–170/min with ATP first.
+- `crtdZone` — the same mistake on a CRT-D, with the resynchronisation side working normally and biventricular pacing
+  lost while the VT runs. Fix: the zone down, the CRT settings unchanged.
+New findings: `rxHeld`, `vtHigh`, `vtDiss`. Two more recorded episode kinds (`dvt-atp`, `daf-ok`) in
+`src/clinic_icd.json`; the zone cases need no recording, because the device stored nothing — their evidence is the VHR
+episodes (`vhr: { kind: 'nsvt' }`) and the rate histogram.
+
+Checks: devicecheck 16/16, icdcheck 10/10, disccheck 11/11, parse check clean; every new case played through in Chromium
+(episodes, EGMs, discriminator lines, grading).
+
+## claude/pacemaker round 63
+
+Pacing dependence at about 40%, and separate Brady and Tachy clinics (the author, 2026-12-18: "I would like pacing
+dependency (escape < 30) in brady devices to be about 40%, which is what I'm experiencing in clinic. Separate the Tachy
+clinic and the Brady clinic.").
+
+**Before.** Only six cases could make a patient dependent (each with its own odds, 20–53%), so 2.8% of all clinic patients
+were; four of those cases never credited the "pacing dependent" finding.
+
+**Pacing dependence.** One rule for every pacemaker patient, `dependence()` in `newPatient`: a patient in complete AV block
+(sinus or AF) is dependent with `DEP_P` = 0.8 — no junctional escape, and either no ventricular escape (half) or a slow one
+at 20–28/min. Only complete block can be dependent (a patient with their own conduction never is), and those are about half
+of the brady clinic, hence 80% of them. The finding `depend` ("no escape rhythm above 30/min") is credited, and the case's
+explanation is corrected where it relied on an escape ("pauses until the escape rhythm" etc.) and ends with a sentence on
+dependence. `routine` and `eri` decide it themselves with the same odds (`depSet`); `rvFx` and `vDislodge` keep their escape
+(`noDep`): measured idle for 45 s, a dependent patient fainted from the fault itself in both, before the learner could do
+anything (every other complete-block case was symptom-free when dependent, the arm and cough provocations included).
+Measured: 39.7% of 1500 brady patients, 42.8% with combinations; the tachy clinic none.
+
+**Two clinics.** The clinic's home has two buttons: Brady clinic (pacemakers: single, dual chamber, CRT-P) and Tachy clinic
+(defibrillators: ICD, dual chamber ICD, CRT-D), each with its own rating (last 10 visits there) and its own "not one of the
+last two cases". The 12 ICD cases carry `tachy: true`; combinations are all pacemaker patients, so only the brady clinic
+offers them. Each visit is stored with its clinic (an older one counts as brady); the developer console lists the cases by
+clinic. `ECGClinic.next(kind)` gives a new patient from one clinic (for checks).
+
+Checks: devicecheck 16/16, parse check clean; 1500 patients per clinic sampled in Chromium (no page errors, no case in the
+wrong clinic, every dependent patient with the finding and the sentence).
+
+## claude/pacemaker round 64
+
+Programmer fixes (the author, 2026-12-18).
+
+- **Report box on tachy episodes.** An opened ICD episode has the same Report tick as the pacemaker episodes; the report
+  prints each ticked episode with all its clips (detection and each therapy, the markers and the onset line), and is named
+  "ICD report" on an ICD. Stored episodes from the same day now get distinct times, so ticking one does not tick another.
+- **Hold to suppress pacing** is on the sensing test's set-up page only (ODO/OVO while held, the programmed mode back on
+  release), no longer on the running test or its result.
+- **Capture lost on any pulse of the step, not always the first.** Measured first: from the programmed output the test
+  already reached the threshold after several steps, but the capture model was a hard cut-off, so capture was always lost on
+  the very first pulse at the output below the threshold. Now near threshold capture is intermittent: during a threshold test
+  (`set.capGrace`, `Device.captures`) the first 0–2 pulses at the first output below the threshold may still capture,
+  always fewer than the pulses per step, so the step and the threshold found are unchanged (the grading accepts the true
+  threshold up to one step above). Only coming down from capture; a lower output after that never captures. Normal pacing is
+  unchanged (the setting exists only in the test's temporary program). Checked: routine seed 21 lost on the 2nd pulse at
+  0.25 V (threshold 0.5), seed 4 on the 2nd pulse at 0.5 V (threshold 0.75).
+- **Shock impedance** sits right under the pacing impedances in the Summary, in the RV column.
+- **No atrial EGM row on a device without an atrial lead** (single chamber ICD and single chamber pacemaker): the live EGM
+  panel drew an empty "A EGM off" row; the RV EGM and lead II now share the height. The stored episodes already had none.
+
+Checks: devicecheck 16/16, icdcheck 10/10, disccheck 11/11, parse check clean; each change seen in Chromium (screenshots,
+the report image).
+
+## claude/pacemaker round 65
+
+ICD episode lists, the patient's replies, and an audit of every stored EGM (the author, 2026-12-19).
+
+- **Two ICD episode lists.** The summary's "Tachy episodes" is now "Therapies delivered" (by zone: the episodes with ATP or
+  a shock given, "n by ATP · n with a shock") and "Monitored" (by what happened: SVT therapy withheld, charge aborted with
+  no therapy, monitor zone, ended before therapy, in progress, and the VHR counts). Each row opens its episodes
+  (`icdCat`, `ICDCAT`, `icdEpsRender` filtered by `st.sub.cat`); a monitored episode's line names its zone.
+- **icdAtp showed no stored episodes.** `st.icdPast` (the stored ICD episodes) was never cleared for a new patient: after a
+  case whose diagnostics had an empty `icdEps` (the VT-zone cases), every later ICD patient showed none, and after another
+  ICD case it showed that patient's. Cleared in `checkRev` and keyed to the patient's diagnostics; checked with eight tachy
+  patients in a row.
+- **Arm exercise and cough replies follow the heart.** The reply was "dizzy" or "skipped beats" whenever the lead picked up
+  noise, even with the patient's own rhythm underneath. Now it is measured: the longest gap between ventricular beats during
+  the action and 1.5 s after it; 3 s or more is dizzy, a light-headed spell (the slow-rate status) says so, a gap over 1.5 s
+  and 1.6 times the patient's usual interval is a skipped beat, otherwise "Nothing unusual." Audited on all 55 cases before
+  and after (icdMyo, icdFx, aFx, rvFx, myoBip and myo changed).
+- **daf-ok re-recorded** (same signals): the device keeps its last 400 markers, and 70 s of AF lost the atrial markers of
+  the first 1.5–4 s of the strip. `tools/clinic_icd.js` now keeps every marker.
+- The report note under an episode reads "Tick to print these EGMs in the report" until it is ticked.
+- **Audit for review** (published as a review page with every strip): 30 ICD and 50 pacemaker episodes, 153 strips. To
+  decide: the VT-below-zones runs are 3–4 s and two of three show 1:1 VA conduction (the case says A<V); myo-shock is
+  bursty noise and #0 lacks its shock window; fx-shock #0/#2 and af-shock #1 have no delivered shock, so icdFx and icdAf
+  can show no shock; "terminated by" a therapy for sinus tachycardia and AF; dvt-atp recorded in complete heart block with
+  P waves lost in blanking; the three myo and three afx clips are one strip each; the eight shock-adjudication cases are
+  single chamber (no atrial EGM). Combinations to drop: atrial undersensing with AHRE or mode switch off, two lead fractures.
+
+## claude/pacemaker round 66
+
+The author's decisions on the EGM review (2026-12-19).
+
+- **Re-recorded ICD episodes** (`tools/clinic_icd.js`):
+  - myo-shock: one continuous burst of muscle noise (`myoOn`, 11.8–12.5 s), one 40 J shock into it, the noise ending about
+    a second later; the 4-window cap now keeps every delivered shock's window first.
+  - af-shock and st-shock: no abrupt rate fall after the therapies (it read as a shock that worked). `ramp`: the rate drifts
+    down out of the zone over 35–40 s; for AF it starts 5 s after the first shock, and a shock no longer ends the AF in the
+    recording (it is restarted at once at the same rate), so several shocks per episode.
+  - dvt-atp: the patient's own AV conduction before and after the VT, no VA conduction while it runs (`vaBlock`), PVAB 80 ms
+    so every P wave is marked (A 66–78/min against V 171–182).
+- **VT below the zones**: new VHR recordings (`tools/clinic_episodes.js`) of a VT at 164–176/min that stops by itself
+  after 20–45 s, long enough that a correct VT-1 zone would have treated it: `vtl` (atria dissociated), `vtl-va` (1:1
+  retrograde conduction, half the icdDualZone patients), `vtl-crt` (crtdZone). The symptoms ("up to half a minute") and the
+  truth texts match; the finding is the new `vtSelf`, with `nsvt` neutral. The 1:1 AR markers are real retrograde atrial
+  activations (one per VT beat in the heart), not oversensing.
+- myo and afx: three different strips each (they were one strip three times).
+- icdFx always includes its shock episode (`icdEps.must`).
+- Pacing dependence: `DEP_P` 0.4, 20.1% of brady patients (1,500 generated).
+- ICD combinations (`ICD_PAIRS`): an ICD scenario with one pacemaker problem, never two ICD scenarios: the battery cases
+  with any ICD; a rising atrial threshold or small P waves with icdDualVt and icdDualZone; a rising atrial threshold with
+  crtdZone. One tachy patient in four once three tachy visits are done, as for brady.
+- Dropped from the combinations (the author): two lead fractures in one patient (rvFx + aFx, contrived) and small P waves
+  with AHRE or mode switch off (a lead that misses the P waves would miss the AF too; `OWN.no`); 182 left.
+- Measured for the author: the far-field R on the atrial channel is about 0.4 mV in every dual chamber patient (P 2.1 mV),
+  inside the 150 ms PVAB and below the 0.5 mV sensitivity, so sensed only in the ffr case. Recording an episode live costs
+  0.2 (sinus) to 1.1 s (VF) of computing per simulated second on this machine, more on a phone: left as stored recordings.
+
+## claude/pacemaker round 67
+
+The Devices purchase, and the biventricular QRS (2026-12-19).
+
+- **Devices** (the author): a second store product, `devices` (`PRODUCTS` in `src/shell.html`). Free: the simulator and its
+  programmer in the app, one Brady clinic visit a day (`FREE_BRADY`, counted when the visit starts, `store.free`). Locked:
+  the Tachy clinic and further Brady visits; a "Devices" page in the clinic (`paywall()`), buy and restore through the shell
+  as Training does. `site.json` "premium" switches it (the build writes `PREMIUM_LIVE` into `src/clinic.js`). The website
+  shows no clinic and no programmer: `?prog`/`?clinic` only in the app, on raw.githack previews, local files, or with the
+  author's preview `?devices=1` (a stand-in purchase on that browser; `?devices=0` off). The developer console and
+  `?case=` links are not counted. Checked in Chromium (phone size): the free visit, the wall for Tachy and the second Brady
+  visit, the stand-in unlock, and a website host with and without the preview.
+- **Rhythm Devices Module** (the author, 2026-12-19): the purchase page laid out as Training's (logo, headline, the
+  features as cards, price, buy, restore, Not now, what stays free), named "Rhythm Devices Module" and promoting the
+  scenarios of each clinic, the visit itself, the grading and the simulator's programmer. The programmer is part of the
+  purchase: in the simulator the Devices card's button reads "Programmer · Rhythm Devices" and opens the page
+  (`openProgrammer`, `PROG_PREMIUM` written by the build; `?clinic#pay`, or the clinic module with `cmd: 'pay'`), and Back
+  or "Not now" returns to the simulator. The clinic's own page keeps the programmer, since the free daily visit needs it.
+  Then shortened (the author): no headline, five one-line cards, Restore and Not now as links; it fits an iPhone 13
+  screen without scrolling, Safari's bars included (390×664).
+- **Biventricular QRS** (measured, no change): on the CRT patient's heart (heart failure, LBBB, first-degree AV block,
+  sinus 70, LV lead lateral vein), the ventricles' activation time: own LBBB 159 ms, RV only 189, LV only 183, BiV D1–M2
+  simultaneous 154, LV first by 40 ms 165, RV first by 40 ms 183, BiV M3–P4 145, P4–RV 144. The same numbers in the
+  app (Chromium, the programmer's settings applied live). The 12-lead changes with each: V1 turns positive with the LV
+  first or LV only, negative with the RV first; lead I flips between the distal and proximal LV poles. The narrowing
+  from the patient's own LBBB is small (5–15 ms; clinically often 20–40).
+
+## claude/pacemaker round 68
+
+Two ICD cases (T-wave oversensing; far-field R waves on the atrial channel), and the clinic play-through (2026-12-19).
+
+- **ICD RV sensitivity** is now a setting: the ICD's sensing floor reads `vSens` (nominal 0.3 mV, the old fixed floor),
+  so the programmer can raise it (0.3, 0.45, 0.6 … mV). The auto-adjusting threshold (half the last R, decaying) is
+  unchanged. The simulator's ICD starts at 0.3. PVAB can now be programmed down to 20 ms.
+- **T waves on the RV lead** (`leads.ventricle.twave {mv, w, from}`, `Device.tWave`): a bump 300 ms × √(RR/850) after
+  each ventricular beat, grown with the heart rate from `from` (/min) to full 30/min higher, so a patient with small R
+  waves counts the T only on exertion. Measured: at rest and walking (100–118/min) one count per beat; at 130–136/min
+  each beat twice (85 events for 44 beats at 0.3 or 0.45 mV), 1:1 at 0.6 mV.
+- **`icdTwos`** "ICD: shocked for T-wave oversensing" (Tachy clinic): VVI ICD, HCM, a shock on the rehab bike. R waves
+  1.1–1.2 mV, RV sensitivity 0.3. The stored episode (`tw-shock`, recorded 3 seeds): sinus 130–136 counted double into
+  the VF zone, one 40 J shock and an aborted charge, then the rate falls slowly. Findings: inappropriate therapy, T-wave
+  oversensing. The fix: RV sensitivity 0.6 mV; 0.3–0.45 fails, ≥ 0.9 mV is harm (VF may be missed), tachy or VF therapy
+  off is harm.
+- **`icdFfrVt`** "Dual chamber ICD: VT treated late (far-field R)": atrial sensitivity 0.25 mV with PVAB 20 ms counts the
+  far-field R (0.4–0.6 mV, 0–40 ms after the V sense), so in VT A ≥ V and the A>V discriminator calls it SVT
+  (`dvt-ffr`, 3 seeds: ATP after 8.6 s and 12.7 s, or withheld until the VT stopped by itself). Finding: far-field R
+  made VT look like SVT. The fix: PVAB 60–150 ms or atrial sensitivity 0.75–1.0 mV; turning the discriminator off fails,
+  tachy therapy off is harm.
+- Recorder (`tools/clinic_icd.js`): runs take `tw` (lead gain and T wave) and `aSens`; the slow rate fall after a shock
+  works for any run with `ramp.afterShock`.
+- **Play-through** (`tools/clinicplay.js`, the author: "run play-through, judge fairness of grading"): every case (2 seeds)
+  and all 182 combinations (1 seed), 302 visits, in Chromium (10 min). For each: the case's goal on the settings as
+  found, on each single programmable change (mode, rates, AV delays, PVARP, PVAB, sensitivities, polarities, outputs, LV
+  vector and timing, ICD zones, discriminators) and on pairs of changes, and the best grade a perfect visit can reach.
+  Every visit can reach 100 (the ddiBack pairs need three changes: DDD, mode switch on, the other fix). Cases with
+  nothing to reprogram pass as found and mark harm only for unsafe changes (AAI in heart block, therapy off). Six goals
+  judged unfair and changed: icdAf now also accepts stability on (the classic AF discriminator in a single chamber ICD);
+  icdSinus accepts onset or morphology on (raising the zone stays the cleaner fix, said in the reason); icdDualZone and
+  crtdZone fail VT-1 below 140/min (exertional sinus enters it); vviPms fails a lower rate under 40/min (the pauses come
+  back); msOff fails AAI-DDD with mode switch still off (its DDD phase tracks AF); ffr (pacemaker) fails a PVAB over
+  200 ms and icdFfrVt over 150 ms (real atrial beats blanked, AF undercounted). Test handles: `ECGClinic.open(id)`,
+  `ECGClinic.pairs()`.
+
+## claude/pacemaker round 69
+
+The author's notes from testing the debug app (2026-12-19).
+
+- **Hold to suppress pacing** acted as a plain button on the phone. In Chromium (desktop and a touch Pixel 7) it held; the
+  likely cause on the phone: the button was redrawn under the finger and a long press can send a pointercancel. Now the
+  button changes in place, and only lifting the finger or mouse (pointerup, touchend, touchcancel, mouseup, blur)
+  releases it; a pointercancel no longer does.
+- **End session:** "Export report" only exports (the session stays); End session is its own button.
+- **Tachy parameters:** no master "Therapies on / Monitor only / Off"; each zone's own switch. The badge on every screen
+  reads Tachy therapies off (every zone off), Monitor only (none treating) or VF therapy off. The grading: `vfOff` (the
+  VF zone not treating: harm, as therapy off was) and `txOff` (no zone treating: icdFx's fix), both still reading an
+  older setting's `tachy`.
+- **Clinic home:** no "Patients seen" card (each clinic's card has its count).
+- **Scroll:** Summary, Diagnostics and each Parameters page (Brady, Tachy) come back where they were left (`st.scr`,
+  kept as the page scrolls; restored on a tab, a Back, the end of a test, reopening); a new interrogation opens them at
+  the top. Checked: Summary at 300 px, Parameters, Summary again at 300.
+- **Atrial episodes on ICDs:** a dual chamber ICD or CRT-D lists High atrial rate (AHR) and Mode switch under Monitored
+  (they were detected but the ICD Summary never showed them). icdDualAf's memory now holds its AF (8–15 episodes, one of
+  2–6 days: burden about 1–5%; it had none, 0%). An event both AHR and VHR is now a VHR episode only: no AHR during a
+  VHR, and a VHR starting during an AHR replaces it (it was the other way round).
+- **Programmer mode:** the dual chamber ICD and the CRT-D had no mode list, so their mode could not be changed (in the
+  simulator and the clinic). Now: DDD(R), AAI(R)-DDD(R) (dual ICD only), DDI(R), VDD, VVI(R); no asynchronous modes.
+- **Shock coil:** an ICD's RV lead shows its coil in yellow (about 5 cm, from 14 mm behind the tip) and a yellow band
+  where it leaves the header (a high-voltage lead).
+- **EGM slowing in capture tests** (measured, no change yet): the simulation's cost grows with the heart rate, and a paced
+  beat costs about 1.5 times a sinus beat: per simulated second on this machine, sinus 72 0.08–0.1 s, sinus 120 0.24 s,
+  paced 120 0.36 s, paced 150 0.39–0.49 s. A phone 3–4 times slower falls behind real time at test rates. The page
+  itself stays light (60 frames a second, a quarter of the main thread). Where the time goes (paced 150): activating cells
+  30%, the EGM channels 13%, the 12-lead sums 24%, the step 10%.
+
+## claude/pacemaker round 70
+
+A private preview address (the author, 2026-12-19).
+
+- `?key=<the author's word>` on any page (the simulator, Training, `/app/`) unlocks Training, the course and the Rhythm
+  Devices Module on that browser, as if bought; `?key=0` turns it off (`src/previewkey.js`, put by the build at the top of
+  both pages' first script and of the app shell's). Only the word's SHA-256 is in the code (salted `ecgstudio:`): reading
+  the page's source does not give it away. It replaced `?premium=1` and `?devices=1`, which were easy to guess (both
+  now do nothing). Checked in Chromium on a stand-in website address: the old switches, a wrong word and `?key=0` leave
+  the website without the clinic; the word opens it, unlocked.
+
+## claude/adoring-faraday-b281vx round 23: legend off, a short fibrosis message, middle-button pan (2026-12-15)
+
+The author:
+- The 3D view's **Legend** is off by default on every layout (was on for desktop); the toggle still turns it on.
+- Choosing atrial fibrillation without fibrosis says only "Condition: Atrial fibrosis added".
+- Desktop: the **middle mouse button** pans the heart, as the right button does (`OrbitControls.mouseButtons`); the wheel
+  still zooms.
+- Checked: desktop 1440×900 (legend hidden; middle drag pans; the AF message), iPhone 13 (legend hidden); built scripts
+  parse.
+
+## Round 71: the pacemaker and ICD module merged; stray screenshots removed (2026-12-19)
+
+- `claude/pacemaker` merged (pull request 63; its rounds are the `claude/pacemaker round N` sections above).
+- 18 test screenshots committed to the repository root on that branch (`dev_*.png`, `c_routine_phone_*.png`,
+  `c_rvThr_phone_*.png`) removed; `.gitignore` now ignores `/*.png` so new ones at the root are not committed.
+
+## Round 72: the old model retired; Training's answer-key self-test rerun (2026-12-21)
+
+- `/app-oldmodel/` (the model live until Round 69) retired at the author's request: its pages and `src/variants/`
+  (`oldmodel.json`, `torso_oldmodel.json`) removed; the address redirects to `/app/`, as `/app-48normalaxis/` does. The
+  build's variant step stays, with no variants.
+- The answer-key self-test (`tools/keyaudit_gen.js`, 4 × 60 items, seeds 62000–65000, two runs with the ischaemia focus;
+  `tools/keyaudit_check.js`), the first since 2026-12-01 (escapes with partial AV blocks, the VT exit sites and the device
+  module changed the engine since): 223 readable items of 240; 0 unlisted visible changes, 0 weak named leads, 1 unasked
+  ischaemic finding with changes still visible. That one: AF with a planned proximal RCA hyperacute T that failed the
+  T-shape test (magnitude and symmetry, `HYPER_SHAPE`), leaving T inversion in I, aVL, V5, V6 (to −3.8 mm in aVL) accepted
+  as also true but nothing asked. The two hyperacute drops (T not taller than the heart's own; T not broad and symmetric)
+  bypassed the "as is" rule; they now add the finding to `seenIsch` when ischaemic changes still show, so that ECG asks
+  lateral T wave inversion. The 24 hyperacute items of the test rebuilt: only that key changed; the checker finds 0 of each
+  kind. Hyperacute T asked in 7 of the 24 planned (0 of 9 on 2026-12-01).
+
+## Round 73: leftover engine work (2026-12-22)
+
+- **AVNRT rate**: the simulator's AVNRT followed the slider (156/min at a sinus 50, 207 at 130). The sinus drive now moves to 72
+  while AVNRT runs (`startRhythm`, `rateHeld`, as for AVRT): 174/min at 50, 72 and 130 (browser), as in Training.
+- **Flutter waves**: ~1 mm with no sawtooth. Each atrium alone: the left atrium draws the sawtooth (slowly down, sharply up in
+  II, III, aVF); the right atrium's wave filled its notches. While flutter runs each atrial activation is weighted on the
+  surface ECG only (`flutterRaGain` 0.2, `flutterLaGain` 2.5; `_ecgG`): II 1.4 → 2.4 mm, III 1.1 → 1.8, aVF 0.9 → 2.0; V1 stays
+  0.8; I 1.1 → 1.7. The EGMs and the 3D view keep the cells' own voltage. Blind rhythm read of 12 variable-block strips:
+  flutter in 8 (was 7), every one with a 4:1 pause; the 2:1/3:1 strips have no T–Q gap long enough for the reader
+  (Training rebuilds those, `strictRead`).
+- **Ventricular re-entry after a start from standstill**: 24 plain AF runs at 150–170/min: none. The remaining cause was an old
+  LAD infarct (mid or proximal) started at 130/min or more, sinus or AF: the first beat out of standstill has the longest
+  refractoriness, and the second broke up at the scar into a lasting VF-like rhythm (share links opening at a fast rate; Training
+  rejected such strips). The first sinus cycles are now at least 600 ms (`sinusWarmN` 3, `sinusWarmCl`). Moving the slider to
+  120–150 never did it.
+- **Fast AF was misread in Training** (found on the way): at 130–170/min the reader took the rounded top of the previous T wave
+  for the baseline: Q waves, ST depression and T inversion that are not there. 11 of 12 test items measured wrong; five wrong
+  keys, e.g. an acute anterior STEMI keyed as Q waves and T inversion. `medianBeat` now takes the beats after a longer cycle in
+  irregular fast rhythms, and `tools/reader.js` looks for the baseline after the previous T's known end (`baseGap`). The
+  answer-key self-test cannot see this kind of error: it trusts the same measurement.
+- **Hyperacute T**: the mid-LAD T is twice this heart's own (V3 10.5 mm, V4 9.0) but the key wanted 10 mm in two neighbouring chest
+  leads. Now one at 10 mm and its neighbour at 8; the other conditions stay (1.4× the heart's own, broad, symmetric, no ST
+  elevation). Asked in 13 of the 24 planned (was 7). A stronger K-ATP effect was tried and dropped: V4 +0.8 mm, and the ST rose.
+- **Speed**: ~20% less time per simulated second paced at 150/min (408 → 329 ms), 14% at 90: no recovery formula for a
+  neighbour already due sooner (`_activate`), a plateau shortcut in `egmSample`. Every sample of the 12 leads and the EGMs
+  identical (checksums, also fast AF with an old infarct, fibrosis and a pathway). Lead II only while the programmer covers the
+  screen was tried and dropped: 12% more, at the price of blank leads on return.
+- **LBBB keyed as an infarct** (read by hand in the self-test's fast rhythms): an ischaemic finding under its criteria with LBBB
+  still asked the visible ST elevation, LBBB's own in V1–V3 (the "as is" rule of 2026-12-01). Not with LBBB or WPW now. The 11
+  LBBB combinations of both self-tests rebuilt: 2 keys changed (both wrong before), the STEMIs that meet Sgarbossa still asked.
+- Checks: reader 55/57, scorecard 61/66, fullcheck iErr 1 / axErr 5.67 (unchanged), devicecheck 16/16, icdcheck 10/10, disccheck
+  11/11; the answer-key self-test, 160 new items (seeds 72000–75000): 150 readable, 0 of each kind; pages at every size, no errors.
+
+## Round 74: acute right heart strain (S1Q3T3) and pacemaker ECGs in Training (2026-12-22)
+
+The author: "Build both into training, build the Acute right heart strain (S1Q3T3) into conditions as well. Accept answers such
+as variations of pulmonary embolism and RV strain or cor pulmonale."
+
+- **Engine**, `hypertrophyOptions({ rvs: true })`: RV wall 4 layers centred 0.6 rad (`rvThickPhiC`, width 0.8), `rvStrain` 3,
+  `rvSourceGain` 0.7, RV action potential −40 ms. Read at 112/min: S in I 7.6 mm, Q in III 4.2 mm, T in III −3.4 mm, T inversion
+  in V1–V3, axis +53°, QRS 78 ms, QTc 474 (Bazett). The model has no dilated RV, so its wall is thicker instead (visible in 3D).
+  RVH takes precedence. The normal heart is untouched: reader 55/57, scorecard 61/66, fullcheck (iErr 1, axErr 5.67) identical.
+- **Simulator**: Conditions → Chambers → "Acute right heart strain (S1Q3T3)" (`rvs`; found by PE, pulmonary embolism, cor
+  pulmonale; links `s=rvs`); choosing it turns RVH off and the reverse. Learn entry and interpretation line.
+- **Training, `rvs`** (id `rvstrain`): with sinus rhythm (four in five sinus tachycardia) or AF; asked when S in I ≥ 1.5 mm, Q in
+  III ≥ 1.5 mm, inverted T in III and T inversion in two of V1–V3. Synonyms: PE and its variants, RV strain, cor pulmonale. The
+  explanation says that it suggests PE and does not prove it. An RVH item accepts it as also true.
+- **Training, pacemakers**: rhythms `paceA`, `paceV`, `paceAV`, `paceTrack` (P waves sensed, ventricle paced: V paced or dual chamber,
+  both right), and the failures `paceNoCap`/`paceNoCapD`, `paceUnder` (sinus rhythm or V paced, both right), `paceOver`. Settings and
+  lead faults are `Device.STRIPS` (`src/device.js`, now in Training's worker too): unipolar pulses for tall spikes;
+  `leadProps.ventricle.capFx` = stretches without capture. The key is checked on the engine's own pulses and beats (`paceRead`);
+  the paced QRS and its ST-T are neutral; no other abnormality is added. The Model button opens the same pacemaker
+  (`pm=<strip>.<lower rate>`).
+- **Fixed on the way** (`src/app.js`): the QT chip took the next P wave for the T at fast rates when the T in II is small (normal
+  heart at 130/min: QTcF 549 → 411 ms; RVH at 110: 622 → 423); 13 other settings unchanged. A paced P wave is no longer
+  read as left atrial enlargement.
+- **Checked**: 24 pacemaker recipes (23 accepted; one oversensing recipe rejected by its own check), answer-key self-test on 70
+  readable items (13 with S1Q3T3): 0 errors; devicecheck 16/16, icdcheck 10/10, disccheck 11/11; Training play-through of five new ECGs in the browser, desktop,
+  phone and tablet views, 0 page errors.
+
+## Round 75: audit of the Device clinic's cases and stored EGMs (2026-12-22)
+
+The author: "I'd like to run another audit of the devices scenarios and egms." Every case, pair, answer and stored strip (86
+pacemaker strips, 91 ICD windows) read against each other; the engine and the device are untouched.
+
+- **VT zones graded too leniently** (`icdDualZone`, `crtdZone`): the stored VTs run at 164–177/min, but a first zone at up to 180
+  passed. Now it must be 160 or lower, and the text says 150–155. The cases that need no change (`icdVt`, `icdAtp`, `icdDualVt`)
+  now fail when VT-1 is raised above 165 (was 180–185), as their VT is at 167–182.
+- **Lists match their strips**: a stored episode's listed rate and duration are now those of the strip it opens (`CLIPS`,
+  `fitClips` in `src/clinic.js`, `clip.i`); before they were drawn at random (a "9 s, 224/min" run opened a 2 s strip at 180). The
+  longest, the fastest and the most recent open different recordings. `tools/clinic_strips.js` checks the table.
+- **Re-recorded** (`tools/clinic_episodes.js`, `tools/clinic_icd.js`): `nsvt-vvi` (patients in permanent AF showed P waves in lead
+  II; now fibrillation), `flt`/`flt-chb` (the flutter broke up in the last second or the mode switch dropped out after 0.4 s; now
+  regular to the end, PVAB 100 with 2:1 conduction), `afx` (the short noise bursts have their own strips, without a mode switch),
+  `ffr` (the mode switch at the onset line), `myo`/`myob` (the onset at the noise, not a beat before it), `svt-chb` and `af-shock`
+  (one patient "shocked for AF, not VT" had a real ventricular flutter at 412/min before the last shock; another patient, seed 12).
+- **Incidental episodes only where that device could have stored them** (`noIncidental`, `benign`): none with a displaced, swapped,
+  perforated or undersensing lead, with rate or pacing-delay cases whose strips use other settings, or in sinus rhythm with a VVI
+  pacemaker; no atrial ones where the P waves are missed. Dropped pairs: small P waves or DDI with muscle noise; RV pacing, low rate
+  or R wave undersensing with the SVT/NSVT cases; small P waves with the dual chamber ICD cases.
+- **Seen, not changed**: a shock in fast AF can start a real ventricular flutter in the engine (one of five recordings).
+- **Words**: ages that fit the story (`patient.ages`: weightlifting, stairs, lifting boxes, exercise bike), no "he/him" (sex is
+  random), the VT "slow and well tolerated" yet "nearly killed them", several descriptions that did not match their EGMs, and a rising atrial
+  threshold with an ICD, whose patient has no symptom of it (`inIcd`).
+- **Checked**: 3688 generated patients (every case × 40, every pair × 8): ages, texts, and each episode's rate and duration
+  against its strip, 0 problems; the play-through of 290 visits: every one can reach 100 except
+  three pairs with a DDI pacemaker, which need three changes (the player tries two); devicecheck 16/16, icdcheck 10/10, disccheck
+  11/11; the episode lists on a desktop and a phone, 0 page errors.
+
+## Round 76: the isolated right ventricular infarct (2026-12-22)
+
+The author: "Try the right ventricular infarct first." The proximal RCA already read right (1 h: V1 2.2, V2 1.5 mm, III > II). An
+acute marginal (RV branch) occlusion did not: V1 0.8, V3 1.6, V4 1.8, III 1.6 mm, read as an inferior STEMI.
+
+- **Cause**: by region, the RV strip beside the septum (which the LAD's RV branches supply in life) gave the V3–V4 and inferior
+  elevation; the right-hand half alone gives V1 ≥ V2 > V3 > V4.
+- **Tried, not used**: handing the strip to the LAD (`ladRvMm` 15–30): mid-LAD V4 6.4 → 12–15 mm. V1–V2 from the solved torso: V1
+  smaller (0.8 → 0.5), V4 still the highest. A stronger RV injury alone: V4 grows with V1.
+- **Used** (`occlusionAM`, this branch only; every other artery is untouched): RV within 40 mm of the LAD spared, the injury current ×1.8.
+  At 1 h V1 1.9, V2 2.2, V3 1.6, V4 −0.3, III 1.1, I −0.9 mm; 24 h V1 1.1, V2 1.3; back to normal at 30 days, no Q waves.
+- **Limit**: from ×2.3 the sinus beats stop at 130/min (×2.8 at rest). At ×1.8 every beat conducts at 72–175/min (normal heart), to 150 with
+  RVH; in the acutely strained RV ×1.8 stopped them at 130, so it stays at ×1 there.
+- **Reading**: V1–V2 elevation alone is called anteroseptal, the real-life trap. With ST up in III and down in I, "Possible right
+  ventricular involvement" is added; III goes the other way in the septal perforator, left main and proximal to mid LAD occlusions
+  (measured), and V4 is up from the mid LAD down. One sentence added to its Learn entry.
+- **Checked**: reader 55/57 (acute marginal passes on V1–V2), scorecard 61/66, fullcheck iErr 1 / axErr 5.67, all as before.
+- **Help**: the limitation about the acute marginal was no longer true; it now says there is no V4R lead.
+- **The vessel redrawn** (the author: "redraw the acute marginal longer"): the engine's branch is a 2.5 cm stub beside the RCA, taken for
+  part of it in Anterior. It is now drawn along the RV's acute margin towards the apex (`acuteMarginalCourse`, app.js), with its marker, label
+  and tap points (`g3.corTap`). Drawing only: nodes, share links and territory are the engine's. Checked: a double-click or double-tap
+  at five points along it occludes the same 1320 cells (desktop, phone); LAD and RCA taps as before; RVH, RV strain and LVH hearts.
+  In the opening view (from above) it is still out of sight; with RVH a few mm near its start dip under the thicker wall.
+- **Not done**: a V4R lead; the acute marginal in Training.
+
+## Round 77: biventricular pacing narrows the QRS (2026-12-22)
+
+The author: "Try the biventricular pacing QRS next." On the CRT patient's heart (heart failure, LBBB, first-degree AV block) biventricular
+pacing narrowed the QRS by only 5–15 ms. Measured: the reported QRS matches the width visible on the 12 leads.
+
+- **Cause** (the route to the last cell, traced): the LBBB wave reached the LV too early, 26 ms after the QRS onset, so the patient's own QRS
+  was short. Biventricular pacing does not cross the septum, so a slow crossing widens LBBB alone.
+- **Change**, heart failure only: `hfSeptalDelay` 15 ms where the wave passes from the right side (the RV and the right half of the septum) to
+  the rest of the LV, right to left, above the apex (`hfSeptalApexZ` 0.3).
+- **Tried**: a delay inside the septum only: no effect (the wave went round its edges). The apex included: RV pacing 193 → 208 ms and the
+  inferior leads of a biventricular beat turned from negative to mixed; with the apex left out RV pacing stays 193 and they stay negative.
+- **Result** (ventricular activation, `src/lv_qrs.json`): own LBBB 159 → 174 ms (178 as shown), RV pacing 189, LV only 170–184. Narrowing by
+  simultaneous biventricular pacing, poles D1/M2/M3/P4: lateral 5/12/14/15 → 15/19/26/28; posterolateral 9/14/22/15 → 23/28/36/30; basal
+  lateral 14–20 → 26–36; anterior −3–8 → 9–18; apical lateral −10–10 → 5–18.
+- **Checked**: ECGs without heart failure are identical sample for sample (normal, LBBB); with it, normal, RBBB and LAFB keep their QRS widths.
+  devicecheck 16/16; the eight CRT clinic cases can all reach 100. icdcheck and disccheck do not use heart failure.
+- **App** (Chromium, PR 264 ms, lateral vein, tip): own 163 → 178 ms, CRT-P 158 → 163. The QTc of the own LBBB grows with it, 458 → 510 ms.
+- **Not changed**: with a normal PR the own beat fuses with the pacing and the heading still reads left bundle branch block (as before); lead I
+  stays small in LBBB.
+- **CRT episodes re-recorded** (the author): `af-crt` and `vtl-crt` (`ONLY=af-crt,vtl-crt node tools/clinic_episodes.js`), three strips each;
+  the episodes and mode switches are detected as before, the other 18 kinds are untouched, `tools/clinic_strips.js` matches.
+
+## Round 78: hyperacute T of a proximal LAD occlusion (2026-12-22)
+
+The author chose "early tall T waves in a proximal LAD blockage: they're still mostly too small".
+
+- **Measured** (app's heart, 72/min, 15 min): T in V3/V4 9.3/7.5 mm proximal, 8.5/9.3 mid LAD (this heart's own 5.4/5.1). The key wants one
+  chest lead at 10 mm and its neighbour at 8. V3 follows the septum, V4 the outer free wall.
+- **Engine** (`ischEarlyLAD`, `_ischemicState`): LAD family only, full to 0.4 h and gone by 0.8 h: K-ATP shortening × 1.43, plateau fall × 0.4 (keeps
+  the ST down), and in the free wall more shortening outside than inside (× 0.1 endocardium to × 1.1 epicardium). Now 11.2/10.0 proximal,
+  9.8/11.4 mid; ST at J+40 about 2 mm in V3 (1.7 before). The mirror image grows too: T in III -2.8 → -4.8 mm. At 1 h every sampled lead
+  equals the old engine's; the circumflex, RCA and left main are identical at 15 min too.
+- **Tried and dropped**: the same gradient in the septum (V3 falls: its far side is the RV's); all arteries (circumflex ST at 15 min above
+  its 1 h value, left main T 13 mm in III).
+- **Reading** (`ischFindings`): one T inversion or small q ruled out "hyperacute", so 15 min of proximal LAD read "ST depression in II, III, aVF",
+  and left main and proximal RCA "Infarct ..., age undetermined". In the first half hour (`early`, no muscle has died) Q waves and lost R
+  waves are not read, and T inversion beside hyperacute T waves is called reciprocal. 1 h reads as before (LAD, RCA).
+- **Library**: the hyperacute page's image and read redone (it read as an anterior STEMI; now "Hyperacute T waves in V2-V5").
+- **Training**: the same planned ECGs, asked: proximal LAD 0 of 20 → 19 of 28, mid LAD 6 of 12 → 9 of 12 (the old engine's run was cut short).
+  Misses: AF and other fast or irregular rhythms, two sinus ECGs just under the shape rule.
+- Checks: reader 55/57, scorecard 61/66, fullcheck iErr 1 / axErr 5.67; answer-key self-test, 42 new ischaemia items: 0 of each kind; sinus at
+  130-160/min (also LVH, RVH) and AF at 150 with an LAD occlusion at 15 min: no extra beats or re-entry.
+
+## claude/festive-cori round 5: the App Store link on the website (2026-12-22)
+
+- iOS 1.1.0 is on the App Store. The website's "get the app" places now know both stores. The unlock pages of Training, the
+  course and the Device clinic use `ECGInApp.store()` (`src/inapp.js`): an iPhone or iPad gets the App Store, Android gets
+  Google Play, a computer gets `/training`. `/training` has both buttons and is worded for iPhone and Android ("iOS app in
+  development" removed); `llms.txt` and the header button's tooltip likewise.
+- Checked on the built `app/training.html` with iPhone 13, Pixel 7 and desktop: the unlock button's label and address.
+  The App Store build (261218.0430) has the course and Training, not the Rhythm Devices Module.
+- `/training` shows the stores' official badges (`tools/promo_assets/badge-*.svg`, unaltered, copied to `training/img/` by
+  `tools/learn_pages.py`), both 48 px high, Apple's first, with the trademark line in the footer.
+
+## claude/festive-cori round 6: app version 1.2.0
+
+- `app/package.json` (and the lock file) 1.1.0 → 1.2.0, the first release with the Rhythm Devices Module: 1.1.0 is already
+  on the App Store. Android and iOS both take the number from there. Still needed before it is submitted: the `devices`
+  purchase in App Store Connect, sent with the version, and a try on a real phone.
+
+## claude/gracious-knuth-iadqwl round 2: the pacemaker plan's status line (2026-12-22)
+
+- `docs/PACEMAKER_PLAN.md`: the status line said "phase 1 under way"; it now says the module is built and live (Round 71),
+  what the website and the app each have, and that the S-ICD was dropped. The interface section no longer lists the S-ICD.
+
+## claude/gracious-knuth-iadqwl round 3: the tutorial on the website's desktop layout (2026-12-22)
+
+- The interactive tutorial (`src/tutorial.js`) is now offered on the website too, with a mouse in the desktop layout
+  (`webDesktop()`: not in the app, `!isM()`, `pointer: fine`), on the first visit to the plain simulator (no query, no
+  scenario hash); the app's phone tour is unchanged. Help → Tutorial shows on the desktop website (`src/template.html`).
+- Seven steps: a welcome that offers the tour ("Not now" / "Take the tour"), turn the heart (drag, scroll), click for an
+  ectopic beat, double-click the LAD, click the left bundle branch, **implant a pacemaker** (the author: complete heart
+  block is set first so the dual chamber pacemaker visibly paces: "Atrial-sensed ventricular paced rhythm (DDD 60)"),
+  the full-screen ECG; the end card points to the ECG library and the app. Mouse wording in `TEXT.*Web`.
+- New tour hooks in `tourApi()` (`src/app.js`): `device`, `devicesOpen`, `devicesTab`, `devCard`, `openDevices`,
+  `addDevice`.
+- Checked in Chromium at 1440×900 and 1280×720 (every step by its Next button, no page errors).
+
+## claude/gracious-knuth-iadqwl round 4: the app page shows the course, Training and the Rhythm Devices Module (2026-12-22)
+
+- `/training` (`app_page()` in `tools/learn_pages.py`) rewritten: a hero and three feature sections (ECG course, Training,
+  Rhythm Devices Module) and a closing call with the store badges. The author asked for images "more dynamic and eye
+  catching, not just boring phones": each section has a "stage", the app's screens without phone frames, tilted in
+  perspective and overlapping over a coloured glow, with two floating labels (a slow float; none with reduced motion).
+  Phones: the stages stack under their text instead of being hidden.
+- New screenshots (`tools/app_shots.js [training,course,devices]`): `course-teach` and `course-stemi` (lesson 12.1: the
+  injury current; the occluded LAD's territory and the ST in V3), `devices-phone` (the programmer, dual chamber, complete
+  heart block: AS → VP) and `devices-tablet` (a tablet held sideways, CRT-D, the programmer beside the 12-lead).
+- `DEVICES_IN_STORES = False` in `tools/learn_pages.py` labels the module "In the next update" until app 1.2.0 is out;
+  set it to True then and rebuild.
+- Title, description and the structured data mention the Rhythm Devices Module. The page CSS is shared by every library
+  page; the `/ecg/` pages were not rewritten here (dates only), so they keep the old app rules until their next rebuild.
+
+## claude/gracious-knuth-iadqwl round 5: the pages' header links as the simulator's buttons; the clinic's count (2026-12-22)
+
+- The author: the links at the top of the app page did not match the rest of the site. The shared header of the generated
+  pages (`shell()` in `tools/learn_pages.py`: the ECG library, the app page, the contact and privacy pages) now draws its
+  links as the simulator's header buttons (bordered, 13 px, 6 px corners), "Get the app" in the accent colour with the
+  same arrow icon as the simulator's button. All `/ecg/` pages rebuilt for it.
+- The app page: "more than 50 patient visits" → "more than 200 patient scenarios" (the author: more than 144
+  combinations): 54 single cases and 182 combinations (the play-through of Round 75), each visit a newly generated patient.
+
+## claude/gracious-knuth-iadqwl round 6: a mouse double-click on the ECG gives it full width (2026-12-22)
+
+- The author: "Double click on ECG to go full screen isn't a function on desktop" (the desktop tour's last step asks for
+  it). Only a finger's double tap did it (tablets held sideways); a mouse had only the Expand button. `initEcgTouch()` in
+  `src/app.js` now takes a mouse double-click on the ECG (not on its buttons) as Expand, and another as back; a finger's
+  dblclick is ignored there (its own double tap already toggles). Checked at 1440×900: on, then off, no page errors.
+
 ## claude/gallant-gates-oigqmh round: AVNRT slowed-down video
 
 - `tools/promo_avnrt.js`: "AVNRT, slowed down 10×" (13.4 s, four laps). Close-up of the dual AV-node pathways for laps 1–2:
