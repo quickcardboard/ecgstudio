@@ -4622,7 +4622,14 @@ body.only .chips { margin-top: 0; }
   }
   function initEcgTouch() {
     const wrap = $('ecgWrap'), a = $('cgroup'), b2 = $('cgroup2');
-    let down = null, lastTap = null;
+    let down = null, lastTap = null, lastType = '';
+    // a mouse on the desktop layout: a double-click gives the ECG the whole width, and another gives it back (as the
+    // Expand button and a finger's double tap; a finger's own double tap is handled below, so its dblclick is ignored)
+    wrap.addEventListener('pointerdown', (e) => { lastType = e.pointerType; }, true);
+    wrap.addEventListener('dblclick', (e) => {
+      if (isM() || lastType === 'touch' || e.target.closest('button')) return;
+      setEcgMax(!document.body.classList.contains('ecgmax'));
+    });
     wrap.addEventListener('pointerdown', (e) => {
       if ((!isM() && e.pointerType !== 'touch') || e.target.closest('button')) return;
       const r = wrap.getBoundingClientRect();
