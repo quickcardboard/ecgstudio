@@ -66,7 +66,7 @@ author; this file is the current state. Other documents, only when the task need
   Connect still to do, and the app versions with the module not yet released. The author's preview on the web:
   `?key=<word>` (`src/previewkey.js`). Open: the simulation slows on phones at fast heart rates (capture tests): the
   engine is ~20% faster at 150/min since Round 73 (identical output), to be tried on the phone; the biventricular QRS narrows
-  only 5–15 ms (a refit, only if asked). Checks: `tools/devicecheck.js` 16/16, `tools/icdcheck.js` 10/10,
+  15–36 ms on the lateral and posterolateral veins since Round 77 (`hfSeptalDelay`, heart failure only). Checks: `tools/devicecheck.js` 16/16, `tools/icdcheck.js` 10/10,
   `tools/disccheck.js` 11/11, the clinic play-through `tools/clinicplay.js` (every visit can reach 100),
   `tools/clinic_strips.js` (stored episodes against their strips). Cases and EGMs audited again in Round 75.
 - **Escapes with partial AV blocks** (2026-12-12): in the simulator (and the course, which drives it) the junctional and

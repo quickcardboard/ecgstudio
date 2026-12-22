@@ -3189,7 +3189,7 @@
       apply: (v) => { S.setDualAVN(!!v); if (g3.slowPath) g3.slowPath.visible = !!v; } },
     // atrial fibrosis: the substrate of AF (uneven atrial refractoriness, so AF breaks into wavelets); a
     // structural condition, so it stays after a shock; starting AF adds it
-    // heart failure (claude/pacemaker round 43): the CRT substrate; shows with LBBB (wider, about 160 ms) or RV pacing
+    // heart failure (claude/pacemaker round 43): the CRT substrate; shows with LBBB (wider, about 175 ms) or RV pacing
     { id: 'hf', cat: 'Chambers', label: 'Heart failure', name: 'Heart failure (dilated LV)', also: 'HF cardiomyopathy dilated CRT resynchronisation LBBB dyssynchrony biventricular',
       apply: (v) => S.setHeartFailure(!!v) },
     { id: 'fib', cat: 'Chambers', label: 'Atrial fibrosis', name: 'Atrial fibrosis (AF substrate)', also: 'fibrosis remodelling scar substrate atrial fibrillation AF',
