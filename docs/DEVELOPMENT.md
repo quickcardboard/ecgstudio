@@ -6550,3 +6550,5 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   development" removed); `llms.txt` and the header button's tooltip likewise.
 - Checked on the built `app/training.html` with iPhone 13, Pixel 7 and desktop: the unlock button's label and address.
   The App Store build (261218.0430) has the course and Training, not the Rhythm Devices Module.
+- `/training` shows the stores' official badges (`tools/promo_assets/badge-*.svg`, unaltered, copied to `training/img/` by
+  `tools/learn_pages.py`), both 48 px high, Apple's first, with the trademark line in the footer.
