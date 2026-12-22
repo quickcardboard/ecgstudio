@@ -1,7 +1,6 @@
 # Pacemaker and ICD module: plan
 
-Status: **phase 1 under way** on branch `claude/pacemaker` (2026-12-14; plan 2026-12-12). Agreed with the author; building waits for the author's go-ahead and the
-clinical content in the checklist at the end.
+Status: **built and live** (merged into `milestone-1` on 2026-12-19, Round 71; built on `claude/pacemaker`, plan 2026-12-12). The website has devices at nominal settings with lead positions only; the app has the programmer and the Device clinic, sold as the Rhythm Devices Module (`docs/APP.md`, Billing). S-ICD dropped by the author (2026-12-18). The sections below are the original plan and the build log.
 
 ## Scope the author wants before release
 
@@ -20,8 +19,8 @@ clinical content in the checklist at the end.
 ### 1. The 3D view: implant
 
 - A new **Device** tab beside the existing control tabs, with one job: choosing the device (single chamber, dual chamber,
-  CRT-P, ICD, CRT-D, S-ICD).
-- The generator appears in the left chest (S-ICD: left lateral, with the parasternal coil) and the leads thread in.
+  CRT-P, ICD, CRT-D; S-ICD dropped).
+- The generator appears in the left chest and the leads thread in.
 - Lead tips move by tapping marked sites: RA appendage, RV apex, RV septum, His, left bundle branch area, coronary sinus
   branches (lateral, posterolateral, anterior).
 - With no device the simulator looks exactly as it does today.

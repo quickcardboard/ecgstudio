@@ -6558,3 +6558,8 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
 - `app/package.json` (and the lock file) 1.1.0 → 1.2.0, the first release with the Rhythm Devices Module: 1.1.0 is already
   on the App Store. Android and iOS both take the number from there. Still needed before it is submitted: the `devices`
   purchase in App Store Connect, sent with the version, and a try on a real phone.
+
+## claude/gracious-knuth-iadqwl round 2: the pacemaker plan's status line (2026-12-22)
+
+- `docs/PACEMAKER_PLAN.md`: the status line said "phase 1 under way"; it now says the module is built and live (Round 71),
+  what the website and the app each have, and that the S-ICD was dropped. The interface section no longer lists the S-ICD.
