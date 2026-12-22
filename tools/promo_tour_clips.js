@@ -92,7 +92,7 @@ const CLIPS = {
       await ev(pg, () => { const D = window.ECGLearn.data, l = (D.lessons || D).units.find((x) => x.id === 4).lessons.find((x) => x.id === '4.1'); l.steps[0] = { kind: 'Set-up', layout: 'A', heart: { view: 'outside', speed: 1, rate: 84, leads: { show: 'all', vector: false } }, text: ' ' }; window.ECGLearn.start('4.1', 0); });
       await pg.addStyleTag({ content: FULL_CSS + '#labels, #labels * { visibility: visible !important; } #labels > * { font-size: 19px !important; background: #13202b !important; opacity: 1 !important; } ' }); await ev(pg, () => window.dispatchEvent(new Event('resize'))); await pg.waitForTimeout(800); await ev(pg, STEP_JS); await ev(pg, () => window.__settle(5000)); return pg; },
     frame: async (pg, t, dt) => { const L = ['I', 'II', 'V1', 'V5'], hi = L[Math.min(3, Math.floor(t / 0.85))];
-      await ev(pg, (h) => { if (window.__hi !== h) { window.__hi = h; window.ECGStudioApp.learn.leads({ show: 'all', hi: [h] }); } }, hi);
+      await ev(pg, (h) => { if (window.__hi !== h) { window.__hi = h; window.ECGStudioApp.learn.leads({ show: 'all', hi: [h], vector: false }); } }, hi);
       await step(pg, dt, keys([[0, -42, 10, 1.05, 0], [3.6, 38, 4, 0.92, 0]], t)); return { hi }; } }),
   // the leads threaded into the heart (complete heart block, no escape), then every beat paced
   pace: () => { const at = once(); return { v: HERO, secs: 3.8,
@@ -226,7 +226,7 @@ async function record(name, dir, times) {
       fs.writeFileSync(path.join(d, `f${String(f).padStart(4, '0')}.${clear ? 'webp' : 'jpg'}`), Buffer.from(r.data, 'base64'));
       frames[f] = { t: await ev(pg, () => (window.ECGStudioApp ? window.ECGStudioApp.sim.t : 0)), ...pts };
     }
-    const samples = await ev(pg, () => (window.__buf || []).slice(-9000));
+    const samples = await ev(pg, () => (window.__buf || []).slice(-16000));
     fs.writeFileSync(path.join(d, 'track.json'), JSON.stringify({ samples, frames }));
   } finally { await browser.close(); urls.clean(); }
 }
