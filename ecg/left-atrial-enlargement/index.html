@@ -31,7 +31,7 @@ header.top div { max-width: 960px; margin: 0 auto; padding: 10px 16px; display: 
 header.top a.brand { display: flex; align-items: center; gap: 8px; color: var(--fg); text-decoration: none; font: 600 18px/1 "IBM Plex Sans Condensed", "Arial Narrow", sans-serif; }
 header.top a.brand span { color: var(--accent); }
 header.top svg.logo { width: 28px; height: 28px; }
-header.top nav { margin-left: auto; display: flex; gap: 16px; font-size: 15px; }
+header.top nav { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
 .crumbs { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
 .crumbs a { color: var(--muted); }
@@ -60,18 +60,60 @@ iframe { display: block; width: 100%; height: 1100px; border: 1px solid var(--li
 .stores { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 10px; }
 .stores a { display: block; }
 .stores img { display: block; height: 48px; width: auto; }
-.apphero { display: flex; gap: 40px; align-items: center; }
-.apptext { flex: 1 1 380px; }
-.apptext .lede { margin-bottom: 12px; }
-ul.feat { margin: 0 0 18px; }
-.shots { display: flex; gap: 20px; justify-content: center; }
-figure.phone { width: 230px; background: #05090d; border: 0; border-radius: 36px; padding: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
-figure.phone img { border-radius: 28px; }
-figure.phone figcaption { color: #c9d3dc; text-align: center; padding: 10px 6px 4px; font-size: 15px; }
-header.top nav a { white-space: nowrap; }
-@media (max-width: 860px) { .shots { display: none; } .apphero { display: block; } }
-@media (max-width: 400px) { .apptext h1 { font-size: 24px; margin-bottom: 8px; } .apptext .lede { font-size: 16px; } ul.feat li { margin: 3px 0; } .apptext .cta { margin: 10px 0 6px; } }
-ul.feat { padding-left: 20px; } ul.feat li { margin: 6px 0; }
+/* the app page (/training): features with "stages", the app's screens unframed, tilted and overlapping over a glow */
+.apppage section { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; margin: 0 0 88px; }
+.apppage .rev .ftext { order: 2; }
+.apppage .hero { margin-top: 8px; }
+.apppage .hero h1 { font-size: 40px; }
+.apppage h2 { font-size: 28px; margin: 0 0 10px; }
+.apppage .kicker { margin: 0 0 6px; font: 600 13px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.apppage .soon { margin-left: 8px; padding: 3px 8px; border-radius: 10px; background: var(--soft); font-size: 11px; letter-spacing: 0.04em; }
+.apppage ul.feat { padding-left: 20px; margin: 0; } .apppage ul.feat li { margin: 6px 0; }
+.apppage .closer { display: block; text-align: center; margin-bottom: 24px; }
+.apppage .closer .stores { justify-content: center; }
+.stage { position: relative; aspect-ratio: 1.12; perspective: 1600px; }
+.stage .shot { position: absolute; display: block; height: auto; border-radius: 22px; border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 30px 70px rgba(4,10,16,0.45), 0 6px 18px rgba(4,10,16,0.30); background: #0b131a; }
+.stage .shot.tablet { border-radius: 16px; }
+.stage .glow { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.55; }
+.stage .g1 { width: 70%; height: 70%; left: 10%; top: 12%; background: radial-gradient(circle, #ef5b7a, transparent 70%); }
+.stage .g2 { width: 70%; height: 70%; right: 0; top: 18%; background: radial-gradient(circle, #5aa2ff, transparent 70%); }
+.stage .g3 { width: 80%; height: 70%; left: 6%; top: 14%; background: radial-gradient(circle, #3fbf7f, transparent 70%); }
+.hero-stage .g1 { left: 0; top: 30%; width: 55%; } .hero-stage .g2 { top: 0; }
+/* hero: the tablet programmer turned away to the left, a course phone in front */
+.hero-stage { aspect-ratio: 1.15; }
+.hero-stage .tablet { width: 88%; right: -2%; top: 4%; transform: rotateY(-18deg) rotateX(6deg) rotateZ(1deg); transform-origin: right center; }
+.hero-stage .front { width: 33%; left: 2%; top: 26%; transform: rotate(-5deg); }
+/* two phones fanned */
+.fan .back { width: 42%; left: 9%; top: 3%; transform: rotate(-8deg); filter: brightness(0.85); }
+.fan .front { width: 42%; left: 47%; top: 7%; transform: rotate(5deg); }
+/* the programmer: the tablet turned the other way, the phone in front at the right */
+.devices .tablet { width: 90%; left: -3%; top: 8%; transform: rotateY(16deg) rotateX(5deg); transform-origin: left center; }
+.devices .front { width: 31%; right: 0; top: 24%; transform: rotate(4deg); }
+/* floating labels */
+.chip { position: absolute; display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 999px; white-space: nowrap;
+  font: 600 13px/1 "IBM Plex Mono", ui-monospace, monospace; color: #e3eaf0; background: rgba(18,29,39,0.88); border: 1px solid rgba(255,255,255,0.14);
+  box-shadow: 0 10px 26px rgba(4,10,16,0.4); backdrop-filter: blur(6px); animation: chipFloat 6s ease-in-out infinite; z-index: 2; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, #ef5b7a); box-shadow: 0 0 10px var(--c, #ef5b7a); }
+.chip.c1 { left: 0; bottom: 8%; } .chip.c2 { right: 2%; top: 0; animation-delay: -3s; }
+.hero-stage .chip.c1 { left: 6%; bottom: 2%; } .hero-stage .chip.c2 { right: 6%; top: -2%; }
+@keyframes chipFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@media (prefers-reduced-motion: reduce) { .chip { animation: none; } }
+@media (max-width: 860px) {
+  .apppage section { grid-template-columns: 1fr; gap: 24px; margin-bottom: 64px; }
+  .apppage .rev .ftext { order: 0; }
+  .apppage .hero h1 { font-size: 30px; }
+  .stage { max-width: 520px; width: 100%; margin: 0 auto; }
+  .chip { font-size: 12px; padding: 7px 11px; }
+}
+@media (max-width: 400px) { .apppage .hero h1 { font-size: 26px; } .apppage h2 { font-size: 23px; } }
+/* the header's links as the simulator's header buttons (src/template.html: button, a.hbtn, .balpha) */
+header.top nav a { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  color: var(--fg); text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px; }
+header.top nav a:hover { border-color: var(--muted); }
+header.top nav a.app { color: var(--accent); border-color: var(--accent); }
+header.top nav a[aria-current] { border-color: var(--muted); }
+header.top nav a.app svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 600px) { h1 { font-size: 26px; } header.top nav a.hide { display: none; } }
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "MedicalWebPage", "name": "Left atrial enlargement", "headline": "Left Atrial Enlargement ECG: P Mitrale and Biphasic P in V1", "description": "Left atrial enlargement makes the P wave longer: a broad, notched P wave of 120 ms or more in lead II (P mitrale) and a deep, wide terminal negative part of the P wave in V1.", "url": "https://ecgstudio.app/ecg/left-atrial-enlargement/", "inLanguage": "en", "audience": {"@type": "MedicalAudience", "audienceType": "Clinician"}, "about": {"@type": "MedicalCondition", "name": "Left atrial enlargement"}, "author": {"@type": "Person", "name": "Thomas Liou"}, "isPartOf": {"@type": "WebSite", "name": "ECG Studio", "url": "https://ecgstudio.app/"}, "image": "https://ecgstudio.app/ecg/left-atrial-enlargement/ecg.png", "lastReviewed": "2026-12-22"}</script>
@@ -81,7 +123,7 @@ ul.feat { padding-left: 20px; } ul.feat li { margin: 6px 0; }
 <header class="top"><div><a class="brand" href="/"><svg class="logo" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="236.3,437.8 275.7,460.5 275.7,506.0 236.3,483.3" fill="#a66f81"/><polygon points="315.0,437.8 275.7,460.5 275.7,506.0 315.0,483.3" fill="#f4a3bd"/><polygon points="354.4,369.6 315.0,392.4 315.0,437.8 354.4,415.1" fill="#f4a3bd"/><polygon points="393.8,301.5 354.4,324.2 354.4,369.6 393.8,346.9" fill="#f4a3bd"/><polygon points="433.1,233.3 393.8,256.0 393.8,301.5 433.1,278.7" fill="#f4a3bd"/><polygon points="472.5,165.1 433.1,187.8 433.1,233.3 472.5,210.5" fill="#f4a3bd"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#a66f81"/><polygon points="315.0,392.4 275.7,415.1 275.7,460.5 315.0,437.8" fill="#f4a3bd"/><polygon points="354.4,324.2 315.0,346.9 315.0,392.4 354.4,369.6" fill="#f4a3bd"/><polygon points="393.8,256.0 354.4,278.7 354.4,324.2 393.8,301.5" fill="#f4a3bd"/><polygon points="433.1,187.8 393.8,210.5 393.8,256.0 433.1,233.3" fill="#f4a3bd"/><polygon points="472.5,119.6 433.1,142.4 433.1,187.8 472.5,165.1" fill="#f4a3bd"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#f4a3bd"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#f4a3bd"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#f4a3bd"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#f4a3bd"/><polygon points="433.1,142.4 393.8,165.1 393.8,210.5 433.1,187.8" fill="#f4a3bd"/><polygon points="433.1,51.5 472.5,74.2 433.1,96.9 393.8,74.2" fill="#f8c0d2"/><polygon points="472.5,74.2 433.1,96.9 433.1,142.4 472.5,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#2049ad"/><polygon points="275.7,369.6 236.3,392.4 236.3,437.8 275.7,415.1" fill="#f4a3bd"/><polygon points="315.0,301.5 275.7,324.2 275.7,369.6 315.0,346.9" fill="#f4a3bd"/><polygon points="354.4,233.3 315.0,256.0 315.0,301.5 354.4,278.7" fill="#f4a3bd"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#f4a3bd"/><polygon points="433.1,96.9 393.8,119.6 393.8,165.1 433.1,142.4" fill="#f4a3bd"/><polygon points="354.4,6.0 393.8,28.7 354.4,51.5 315.0,28.7" fill="#f8c0d2"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#2049ad"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#a5c0ff"/><polygon points="275.7,96.9 315.0,119.6 275.7,142.4 236.3,119.6" fill="#729aff"/><polygon points="236.3,119.6 275.7,142.4 275.7,187.8 236.3,165.1" fill="#2049ad"/><polygon points="393.8,119.6 354.4,142.4 354.4,187.8 393.8,165.1" fill="#f4a3bd"/><polygon points="315.0,28.7 354.4,51.5 315.0,74.2 275.7,51.5" fill="#f8c0d2"/><polygon points="275.7,51.5 315.0,74.2 315.0,119.6 275.7,96.9" fill="#a66f81"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="433.1,51.5 393.8,74.2 393.8,119.6 433.1,96.9" fill="#f4a3bd"/><polygon points="236.3,392.4 275.7,415.1 236.3,437.8 197.0,415.1" fill="#729aff"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#2049ad"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#2f6bff"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#536ead"/><polygon points="236.3,346.9 197.0,369.6 197.0,415.1 236.3,392.4" fill="#7aa2ff"/><polygon points="275.7,324.2 315.0,346.9 275.7,369.6 236.3,346.9" fill="#729aff"/><polygon points="236.3,346.9 275.7,369.6 275.7,415.1 236.3,392.4" fill="#2049ad"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#2f6bff"/><polygon points="275.7,278.7 236.3,301.5 236.3,346.9 275.7,324.2" fill="#7aa2ff"/><polygon points="315.0,256.0 354.4,278.7 315.0,301.5 275.7,278.7" fill="#729aff"/><polygon points="275.7,278.7 315.0,301.5 315.0,346.9 275.7,324.2" fill="#2049ad"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#2f6bff"/><polygon points="275.7,187.8 315.0,210.5 275.7,233.3 236.3,210.5" fill="#a5c0ff"/><polygon points="315.0,210.5 275.7,233.3 275.7,278.7 315.0,256.0" fill="#7aa2ff"/><polygon points="315.0,210.5 354.4,233.3 354.4,278.7 315.0,256.0" fill="#2049ad"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#2f6bff"/><polygon points="315.0,119.6 354.4,142.4 315.0,165.1 275.7,142.4" fill="#729aff"/><polygon points="275.7,142.4 315.0,165.1 315.0,210.5 275.7,187.8" fill="#2049ad"/><polygon points="354.4,51.5 393.8,74.2 354.4,96.9 315.0,74.2" fill="#f8c0d2"/><polygon points="315.0,74.2 354.4,96.9 354.4,142.4 315.0,119.6" fill="#a66f81"/><polygon points="393.8,74.2 354.4,96.9 354.4,142.4 393.8,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#536ead"/><polygon points="197.0,369.6 157.6,392.4 157.6,437.8 197.0,415.1" fill="#7aa2ff"/><polygon points="236.3,301.5 197.0,324.2 197.0,369.6 236.3,346.9" fill="#7aa2ff"/><polygon points="275.7,233.3 236.3,256.0 236.3,301.5 275.7,278.7" fill="#7aa2ff"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#8bcfd8"/><polygon points="354.4,142.4 393.8,165.1 354.4,187.8 315.0,165.1" fill="#729aff"/><polygon points="315.0,165.1 354.4,187.8 354.4,233.3 315.0,210.5" fill="#2049ad"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#2f6bff"/><polygon points="39.5,324.2 78.9,346.9 78.9,392.4 39.5,369.6" fill="#3a7e86"/><polygon points="197.0,324.2 157.6,346.9 157.6,392.4 197.0,369.6" fill="#55b9c5"/><polygon points="236.3,256.0 197.0,278.7 197.0,324.2 236.3,301.5" fill="#55b9c5"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#8bcfd8"/><polygon points="275.7,187.8 236.3,210.5 236.3,256.0 275.7,233.3" fill="#55b9c5"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#3a7e86"/><polygon points="157.6,346.9 118.2,369.6 118.2,415.1 157.6,392.4" fill="#55b9c5"/><polygon points="39.5,278.7 78.9,301.5 78.9,346.9 39.5,324.2" fill="#208d5e"/><polygon points="197.0,278.7 157.6,301.5 157.6,346.9 197.0,324.2" fill="#2fcf8a"/><polygon points="236.3,210.5 197.0,233.3 197.0,278.7 236.3,256.0" fill="#2fcf8a"/><polygon points="157.6,119.6 197.0,142.4 157.6,165.1 118.2,142.4" fill="#72deaf"/><polygon points="78.9,301.5 118.2,324.2 118.2,369.6 78.9,346.9" fill="#208d5e"/><polygon points="157.6,301.5 118.2,324.2 118.2,369.6 157.6,346.9" fill="#2fcf8a"/><polygon points="78.9,210.5 118.2,233.3 78.9,256.0 39.5,233.3" fill="#72deaf"/><polygon points="39.5,233.3 78.9,256.0 78.9,301.5 39.5,278.7" fill="#208d5e"/><polygon points="197.0,233.3 157.6,256.0 157.6,301.5 197.0,278.7" fill="#2fcf8a"/><polygon points="118.2,142.4 157.6,165.1 118.2,187.8 78.9,165.1" fill="#72deaf"/><polygon points="78.9,165.1 118.2,187.8 118.2,233.3 78.9,210.5" fill="#208d5e"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#72deaf"/><polygon points="236.3,165.1 197.0,187.8 197.0,233.3 236.3,210.5" fill="#2fcf8a"/><polygon points="118.2,233.3 157.6,256.0 118.2,278.7 78.9,256.0" fill="#72deaf"/><polygon points="78.9,256.0 118.2,278.7 118.2,324.2 78.9,301.5" fill="#208d5e"/><polygon points="157.6,256.0 118.2,278.7 118.2,324.2 157.6,301.5" fill="#2fcf8a"/><polygon points="157.6,165.1 197.0,187.8 157.6,210.5 118.2,187.8" fill="#72deaf"/><polygon points="118.2,187.8 157.6,210.5 157.6,256.0 118.2,233.3" fill="#208d5e"/><polygon points="197.0,187.8 157.6,210.5 157.6,256.0 197.0,233.3" fill="#2fcf8a"/>
 </svg>ECG <span>Studio</span></a>
-<nav><a href="/ecg/">ECG library</a><a class="hide" href="/">3D simulator</a><a class="hide" href="/contact/">Contact</a><a href="/training/">Get the app</a></nav></div></header>
+<nav><a href="/ecg/">ECG library</a><a class="hide" href="/">3D simulator</a><a class="hide" href="/contact/">Contact</a><a class="app" href="/training/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</a></nav></div></header>
 <main>
 <p class="crumbs"><a href="/ecg/">ECG library</a> › Chambers, pre-excitation and other conditions</p>
 <h1>Left atrial enlargement</h1>

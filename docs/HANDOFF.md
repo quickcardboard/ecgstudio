@@ -6,7 +6,7 @@ author; this file is the current state. Other documents, only when the task need
 | Document | For |
 |---|---|
 | `docs/APP.md` | the Android and iOS apps: releases, signing, billing, testing purchases |
-| `docs/PACEMAKER_PLAN.md` | the planned pacemaker and ICD module (plan only, not started; the author's checklist) |
+| `docs/PACEMAKER_PLAN.md` | the pacemaker and ICD module: its plan and build log (built and live) |
 | `docs/MARKETING.md`, `docs/VIDEO_TOOLS.md` | discoverability, outreach, and how the promo videos are made |
 | `docs/SIMULATOR_TEXT.md`, `docs/TRAINING_TEXT.md` | every line of text the simulator's reading and Training show (TRAINING_TEXT is generated: `node tools/training_text.js`) |
 | `docs/DEVELOPMENT.md` | the full history, per round (search it, do not read it through) |
@@ -75,6 +75,8 @@ author; this file is the current state. Other documents, only when the task need
   (a focus slower than the sinus node first waits 1.5 × its cycle, `escapeSuppression`): single dropped beats (Mobitz I/II,
   2:1) bring none out; a fast escape takes over ("High-grade AV block with accelerated idioventricular rhythm"). Training
   keeps escapes for complete block only; its complete AV block escape is 40–60/min junctional, 25–40 ventricular (was 48, 32).
+- **Desktop tutorial** (2026-12-22, branch `claude/gracious-knuth-iadqwl` round 3): the website offers the interactive tour to first-time desktop visitors, with a pacemaker step; not yet merged.
+- **App page** (2026-12-22, branch `claude/gracious-knuth-iadqwl` round 4): `/training` covers the course, Training and the Rhythm Devices Module with new screenshots ("In the next update" until 1.2.0: `DEVICES_IN_STORES`); not yet merged.
 - **WebGL context loss** (2026-12-05, round 20): the page says the 3D view stopped and reloads where the student was; a
   Pixel 8 lost the course's heart repeatedly (cause not found; Chrome then blocks 3D for the site until it restarts).
 - **Course canvas fixed size** (2026-12-05, round 22): the course's 3D canvas no longer resizes with the layout (each resize reallocated GPU surfaces; suspected cause of the Pixel 8's lost 3D view); the heart is framed above the sheet with `setViewOffset`. Not yet confirmed on the phone.

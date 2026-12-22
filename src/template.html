@@ -313,6 +313,7 @@ body.m .vsum { display: none; }
 .sheet .tourbtn { margin-right: 8px; display: none; }   /* (the interactive tutorial: the app's phone layout only) */
 html.inapp body.m .sheet .tourbtn { display: block; }
 @media (pointer: coarse) and (min-width: 900px) { html.inapp .sheet .tourbtn { display: block; } }   /* (tablets held sideways too) */
+@media (pointer: fine) { html:not(.inapp) body:not(.m) .sheet .tourbtn { display: block; } }   /* (the website with a mouse: the desktop tour) */
 html.inapp body.m #guide .toc { clear: both; padding-top: 6px; }   /* (room below the Tutorial and Close buttons) */
 .toc { display: flex; flex-wrap: nowrap; gap: 6px; margin: 10px 0 4px; overflow-x: auto; scrollbar-width: none; }
 .toc::-webkit-scrollbar { display: none; }
