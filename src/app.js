@@ -1043,16 +1043,59 @@
   }
   const MAJOR = { LM: 1.9, LAD: 1.45, LCx: 1.45, RCA: 1.5, S1: 0.8 };
   const SEE_THROUGH = ['S1'];   // (vessels inside the muscle)
+  // The acute marginal's drawn course: the engine's branch is a short stub beside the RCA; it is drawn (and tapped) along the
+  // acute margin of the RV towards the apex, a few mm in front of the edge seen from the chest. Drawing only: the
+  // nodes, and what an occlusion injures, are the engine's. Returns points from the RCA on, or null.
+  function acuteMarginalCourse(start) {
+    const R = M.rot, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
+    const v = unit([R[6], R[7], R[8]]), lad = M.coronary.branches.LAD.map((i) => M.coronary.nodes[i]), end = lad[lad.length - 1], p0 = [start.x, start.y, start.z];
+    let ax = [end.x - p0[0], end.y - p0[1], end.z - p0[2]]; { const d = dot(ax, v); ax = unit(ax.map((x, j) => x - d * v[j])); }   // (along the margin, in the picture plane)
+    const e = [v[1] * ax[2] - v[2] * ax[1], v[2] * ax[0] - v[0] * ax[2], v[0] * ax[1] - v[1] * ax[0]]; if (R[3] * e[0] + R[4] * e[1] + R[5] * e[2] > 0) for (let j = 0; j < 3; j++) e[j] = -e[j];   // (towards the lower edge)
+    const STEP = 4, IN = 7, slices = [];
+    for (let c = 0; c < A.n; c++) {
+      if (A.label[c] !== 2 || !A.epi[c]) continue;
+      const q = [A.pos[3 * c], A.pos[3 * c + 1], A.pos[3 * c + 2]], t = dot([q[0] - p0[0], q[1] - p0[1], q[2] - p0[2]], ax), k = Math.round(t / STEP);
+      if (k < 2 || k > 30) continue;
+      (slices[k] = slices[k] || []).push({ c, q, s: dot(q, e), v: dot(q, v) });
+    }
+    const out = [p0];
+    for (let k = 2; k < slices.length; k++) {
+      const sl = slices[k]; if (!sl || !sl.length) break;
+      const edge = Math.max(...sl.map((x) => x.s)), band = sl.filter((x) => Math.abs(x.s - (edge - IN)) < 2.5); if (!band.length) break;
+      const b = band.reduce((m, x) => (x.v > m.v ? x : m));   // (the front of the two walls there)
+      if (Math.min(...lad.map((n) => Math.hypot(n.x - b.q[0], n.y - b.q[1], n.z - b.q[2]))) < 26) break;
+      const o = outwardOf(b.c); out.push([0, 1, 2].map((j) => b.q[j] + o[j] * 2.6));
+    }
+    if (out.length < 6) return null;
+    for (let it = 0; it < 2; it++) { const w = out.map((q) => q.slice()); for (let i = 1; i < out.length - 1; i++) for (let j = 0; j < 3; j++) out[i][j] = (w[i - 1][j] + 2 * w[i][j] + w[i + 1][j]) / 4; }
+    // (clear of the muscle again after the smoothing: a hypertrophied wall is uneven)
+    const line = new THREE.CatmullRomCurve3(out.map((q) => new THREE.Vector3(...q))).getSpacedPoints(3 * (out.length - 1));
+    for (const q of line.slice(3)) {
+      for (let k = 0; k < 12; k++) {
+        const c = nearestTissue(q.x, q.y, q.z, 3); if (c < 0 || Math.hypot(q.x - A.pos[3 * c], q.y - A.pos[3 * c + 1], q.z - A.pos[3 * c + 2]) >= 3.4) break;
+        const o = outwardOf(c); q.x += o[0] * 0.4; q.y += o[1] * 0.4; q.z += o[2] * 0.4;
+      }
+    }
+    for (let it = 0; it < 2; it++) { const w = line.map((q) => q.clone()); for (let i = 1; i < line.length - 1; i++) line[i].copy(w[i - 1]).add(w[i]).add(w[i]).add(w[i + 1]).multiplyScalar(0.25); }
+    return line;
+  }
   function buildCoronaries() {
     const cor = M.coronary, grp = g3.cor = new THREE.Group(); g3.inner.add(grp);
     g3.corTubes = []; g3.corPick = [];
     const posOf = cor.nodes.map((n) => { const o = outwardOf(n.vox); return new THREE.Vector3(n.x + o[0] * 2.4, n.y + o[1] * 2.4, n.z + o[2] * 2.4); });
+    g3.corTap = posOf.map((q, i) => [q, i]);   // (points a tap near a vessel is matched to)
+    const am = cor.branches.AM, amLine = am && am.length > 1 && cor.nodes[am[0]].parent >= 0 ? acuteMarginalCourse(posOf[cor.nodes[am[0]].parent]) : null;
+    if (amLine) {
+      const c = new THREE.CatmullRomCurve3(amLine), at = (k) => (k + 1) / am.length;
+      am.forEach((id, k) => { posOf[id] = c.getPointAt(at(k)); g3.corTap[id][0] = posOf[id]; });
+      for (let k = 0; k < am.length - 1; k++) for (const f of [1 / 3, 2 / 3]) g3.corTap.push([c.getPointAt(at(k + f)), am[k + (f > 0.5 ? 1 : 0)]]);
+    }
     for (const [name, ids0] of Object.entries(cor.branches)) {
       const par = cor.nodes[ids0[0]].parent;
       const ids = par >= 0 ? [par].concat(ids0) : ids0, pts = ids.map((id) => posOf[id]);
       if (ids.length < 2) continue;
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const tub = Math.max(6, (ids.length - 1) * 4), rad = 6, r = MAJOR[name] || 1.0;
+      const curve = new THREE.CatmullRomCurve3(name === 'AM' && amLine ? amLine : pts);
+      const tub = Math.max(6, (ids.length - 1) * (name === 'AM' && amLine ? 8 : 4)), rad = 6, r = MAJOR[name] || 1.0;
       const geo = new THREE.TubeGeometry(curve, tub, r, rad, false);
       const nv = geo.attributes.position.count, col = new Float32Array(nv * 3), map = new Int32Array(nv);
       // the joint with the parent belongs to this branch, so occluding a branch's origin greys it
@@ -1408,7 +1451,8 @@
     // coronary arteries (external view): a point along each named branch, lifted off the surface
     for (const [b, text, f] of [['LM', 'Left main', 0.5], ['LAD', 'LAD', 0.45], ['D1', 'Diagonal', 0.6], ['LCx', 'Circumflex', 0.5], ['OM1', 'OM1', 0.6], ['OM2', 'OM2', 0.6], ['RCA', 'RCA', 0.4], ['AM', 'Acute marginal', 0.7], ['PDA', 'PDA', 0.5]]) {
       const ids = M.coronary.branches[b]; if (!ids || !ids.length) continue;
-      const n = M.coronary.nodes[ids[Math.floor((ids.length - 1) * f)]], o = outwardOf(n.vox);
+      const id = ids[Math.floor((ids.length - 1) * f)], am = b === 'AM' && g3.corPos ? g3.corPos[id] : null, n = am || M.coronary.nodes[id];
+      const near = am ? nearestTissue(am.x, am.y, am.z, 3) : -1, o = outwardOf(near >= 0 ? near : M.coronary.nodes[id].vox);   // (the acute marginal: where it is drawn)
       // the left main runs behind the pulmonary trunk to the left atrial appendage: it is seen from the
       // left (lateral view), so its label shows only within ~60° of a left, slightly superior view
       const R = M.rot, t = [1, 0.4, 0.15], lm = b === 'LM';
@@ -2038,14 +2082,14 @@
     const corHit = ray.intersectObjects(g3.corPick, false).find((h) => h.object.userData.seeThrough || inSight(h.point));
     if (corHit) return corHit.object.userData.map[corHit.face.a];
     const cor = M.coronary, rect = $('c3d').getBoundingClientRect(), v = new THREE.Vector3(), mw = g3.inner.matrixWorld, R = (isM() ? 12 : 12) ** 2, near = [];
-    g3.corPos.forEach((q, i) => {
+    g3.corTap.forEach(([q, i]) => {
       if (!cor.branches[cor.nodes[i].branch]) return;
       v.copy(q).applyMatrix4(mw).project(g3.camera);
       const d = ((v.x + 1) / 2 * rect.width - x) ** 2 + ((1 - v.y) / 2 * rect.height - y) ** 2;
-      if (d < R) near.push([d, i]);
+      if (d < R) near.push([d, i, q]);
     });
     near.sort((a, b) => a[0] - b[0]);
-    for (const [, i] of near.slice(0, 12)) if (SEE_THROUGH.includes(cor.nodes[i].branch) || inSight(g3.corPos[i].clone().applyMatrix4(mw))) return i;
+    for (const [, i, q] of near.slice(0, 12)) if (SEE_THROUGH.includes(cor.nodes[i].branch) || inSight(q.clone().applyMatrix4(mw))) return i;
     return -1;
   }
   const clotAt = (ray) => g3.cor.visible && ray.intersectObjects(g3.clots.children, false).find((h) => h.object.userData.seeThrough || inSight(h.point));

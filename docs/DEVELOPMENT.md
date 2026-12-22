@@ -6492,6 +6492,9 @@ acute marginal (RV branch) occlusion did not: V1 0.8, V3 1.6, V4 1.8, III 1.6 mm
   (measured), and V4 is up from the mid LAD down. One sentence added to its Learn entry.
 - **Checked**: reader 55/57 (acute marginal passes on V1–V2), scorecard 61/66, fullcheck iErr 1 / axErr 5.67, all as before.
 - **Help**: the limitation about the acute marginal was no longer true; it now says there is no V4R lead.
-- **The vessel**: drawn and occludable already (double-click checked from four angles), but short (8 nodes) and close to the RCA: out of
-  sight in the opening view, a stub at the right edge in Anterior.
+- **The vessel redrawn** (the author: "redraw the acute marginal longer"): the engine's branch is a 2.5 cm stub beside the RCA, taken for
+  part of it in Anterior. It is now drawn along the RV's acute margin towards the apex (`acuteMarginalCourse`, app.js), with its marker, label
+  and tap points (`g3.corTap`). Drawing only: nodes, share links and territory are the engine's. Checked: a double-click or double-tap
+  at five points along it occludes the same 1320 cells (desktop, phone); LAD and RCA taps as before; RVH, RV strain and LVH hearts.
+  In the opening view (from above) it is still out of sight; with RVH a few mm near its start dip under the thicker wall.
 - **Not done**: a V4R lead; the acute marginal in Training.
