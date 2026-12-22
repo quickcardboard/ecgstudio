@@ -3,7 +3,8 @@
 // full ECG), however the user got there. Next appears after a few seconds if the user is stuck, and does the step for
 // them; Skip is always there.
 // Runs in the app (src/inapp.js; also ecgstudio.app/app/) on phones held upright: on the first open of the simulator,
-// and from Help → Tutorial. Steps 1–6 run in the simulator; step 7 rings the shell's Training tab, and Training then
+// and from Help → Tutorial. On the website with a mouse (the desktop layout) it is offered on the first visit too, with
+// mouse wording, a Devices step and its own ending (the library and the app); no Training there. Steps 1–6 run in the simulator; step 7 rings the shell's Training tab, and Training then
 // walks through answering one fixed ECG (not rated). At the end, or on Skip, the simulator is back at the Reset state.
 (function () {
   'use strict';
@@ -46,6 +47,25 @@
     otherBlock: (name) => `That blocked the ${name}. Tap the ringed left bundle branch.`,
     end: 'Replay it any time: Simulator → Help → Tutorial. Have fun and explore!',
     endSim: 'Replay it any time: Help → Tutorial.',   // (without the app's Training step; not used yet)
+    // the website with a mouse (the desktop tour): the same steps, clicks instead of taps, and a pacemaker step
+    welcomeWeb: 'A 3D heart that computes its own 12-lead ECG. A one-minute tour?',
+    rotateWeb: 'Drag the heart to turn it. Scroll to zoom.',
+    tapMuscleWeb: 'Click the heart muscle here to trigger an ectopic beat.',
+    tapMuscleNoRingWeb: 'Click the heart muscle to trigger an ectopic beat.',
+    stemiWeb: 'Its territory turns purple, and the ST rises in V1–V4: an acute anterior STEMI. The Ischemia tab moves the time since onset.',
+    narrowedWeb: 'A single click narrows it. Double-click quickly to block it.',
+    tapLadWeb: 'Double-click the ringed LAD to occlude it.',
+    tapLadNoRingWeb: 'Turn the heart to its front, then double-click the LAD to occlude it.',
+    tapLbbWeb: 'Inside the heart, the conduction system is in gold. Click the ringed left bundle branch to block it.',
+    otherBlockWeb: (name) => `That blocked the ${name}. Click the ringed left bundle branch.`,
+    pacWeb: 'The early beat on the ECG is a PAC because the atrium was clicked.',
+    pvcWeb: 'The early, wide beat on the ECG is a PVC because the ventricle was clicked.',
+    devTab: 'This heart now has complete heart block: the P waves no longer reach the ventricles. Open the Devices tab to implant a pacemaker.',
+    devCard: 'Click Dual chamber.',
+    devPaced: 'Leads in the right atrium and right ventricle: the pacemaker senses each P wave and paces the ventricle, a spike before each wide QRS. Drag a lead tip on the heart to move it.',
+    fullEcgWeb: 'Double-click the ECG to see it full screen.',
+    fullEcgOpenWeb: 'Double-click again to go back.',
+    endWeb: 'Replay it any time: Help → Tutorial. The ECG library explains each pattern; the app adds Training, the ECG course and the pacemaker programmer.',
     // tablets show the whole 12-lead sheet: these replace the sentences about swiping and expanding there
     fullEcgTablet: 'Double tap the ECG to see it full screen.',
     typeSinusTablet: 'Read the ECG. Name the rhythm first: type S, I.',
@@ -184,7 +204,8 @@
 
   // ------------------------------------------------------------------ simulator (steps 1–7)
   function simTour() {
-    const app = window.ECGStudioApp, T = app.tour, sim = () => app.sim, total = INAPP ? TOTAL : 6;
+    const app = window.ECGStudioApp, T = app.tour, sim = () => app.sim, web = webDesktop(), total = INAPP ? TOTAL : web ? 7 : 6;
+    const W = (k) => (web && TEXT[k + 'Web'] !== undefined ? TEXT[k + 'Web'] : TEXT[k]);   // (the mouse wording on the website)
     const n = (k) => `${k} / ${total}`;
     const heart = () => $('pane3d').getBoundingClientRect(), ecg = () => $('paneEcg').getBoundingClientRect();
     const near = (a, b) => a.dot(b) > 0.9985;   // (the camera has not moved: about 3°)
@@ -194,15 +215,18 @@
     let rect = null;   // (the Training tab, from the shell)
     if (INAPP) window.ECGInApp.listen('tour', (d) => { if (d.step === 'rect') rect = { left: d.x, top: d.y, width: d.w, height: d.h }; });
     const steps = [
-      { n: n(1), view: () => ({ modal: true, title: TEXT.welcomeTitle, text: TEXT.welcome,
-        buttons: [{ label: 'Start', primary: true, fn: () => run.next() }] }) },
+      { n: n(1), view: () => (web
+        ? { modal: true, title: TEXT.welcomeTitle, text: TEXT.welcomeWeb, noSkip: true,
+          buttons: [{ label: 'Not now', fn: () => run.skip() }, { label: 'Take the tour', primary: true, fn: () => run.next() }] }
+        : { modal: true, title: TEXT.welcomeTitle, text: TEXT.welcome,
+          buttons: [{ label: 'Start', primary: true, fn: () => run.next() }] }) },
       (() => {
         let d0 = null;
         return { n: n(2), enter() { d0 = T.camDir(); },
           view() {
             if (T.camDir().dot(d0) < Math.cos(0.45)) { setTimeout(() => run && run.steps[run.i] === this && run.next(), 400); }
             const h = heart();
-            return { target: { x: h.left + h.width / 2, y: h.top + h.height / 2, r: Math.min(h.width, h.height) * 0.36 }, text: TEXT.rotate, next: () => run.next() };
+            return { target: { x: h.left + h.width / 2, y: h.top + h.height / 2, r: Math.min(h.width, h.height) * 0.36 }, text: W('rotate'), next: () => run.next() };
           } };
       })(),
       (() => {
@@ -211,10 +235,10 @@
         T.on('ectopic', on);
         const step = { n: n(3), enter() { beat = null; },
           view() {
-            if (beat) return { target: { rect: ecg() }, text: beat === 'atrial' ? TEXT.pac : TEXT.pvc,
+            if (beat) return { target: { rect: ecg() }, text: beat === 'atrial' ? W('pac') : W('pvc'),
               buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
             const s = spot();
-            return { target: s && { x: s.x, y: s.y, r: 24 }, text: s ? TEXT.tapMuscle : TEXT.tapMuscleNoRing, next: () => { if (s) T.stimulate(s); else run.next(); } };
+            return { target: s && { x: s.x, y: s.y, r: 24 }, text: s ? W('tapMuscle') : W('tapMuscleNoRing'), next: () => { if (s) T.stimulate(s); else run.next(); } };
           } };
         return step;
       })(),
@@ -225,12 +249,12 @@
             const ins = sim().insults, occ = ins.some((v) => v.kind === 'occlusion'), narrow = ins.some((v) => v.stenosis);
             if (occ) {
               if (!shown) { shown = true; T.group(2); }
-              return { target: { rect: ecg() }, text: TEXT.stemi,
+              return { target: { rect: ecg() }, text: W('stemi'),
                 buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
             }
             const s = spot(), lad = app.model.coronary.branches.LAD;
             return { target: s && { x: s.x, y: s.y, r: 24 },
-              text: narrow ? TEXT.narrowed : s ? TEXT.tapLad : TEXT.tapLadNoRing,
+              text: narrow ? W('narrowed') : s ? W('tapLad') : W('tapLadNoRing'),
               next: () => T.occlude(s ? s.node : lad[Math.round(lad.length * 0.3)]) };
           } };
       })(),
@@ -246,17 +270,26 @@
             }
             const other = Object.keys(b)[0], s = spot();
             return { target: s && { x: s.x, y: s.y, r: 22 },
-              text: other ? TEXT.otherBlock(T.siteName(other).toLowerCase()) : TEXT.tapLbb,
+              text: other ? W('otherBlock')(T.siteName(other).toLowerCase()) : W('tapLbb'),
               next: () => T.block('LBB') };
           } };
       })(),
+      // (the website with a mouse: implant a pacemaker from the Devices tab; the phone layout has no Devices tab)
+      // (complete heart block first, so the pacemaker has something to do: at the Reset state's sinus rhythm it would be inhibited)
+      ...(web ? [{ n: n(6), enter() { T.closeAll(); T.reset(); T.outside(); T.block('AVN'); },
+        view() {
+          if (T.device) return { target: { rect: ecg() }, text: TEXT.devPaced, buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
+          if (!T.devicesOpen()) { const r = T.devicesTab(); return { target: r && { rect: r, pad: 3 }, text: TEXT.devTab, next: () => T.openDevices() }; }
+          const r = T.devCard('dual');
+          return { target: r && { rect: r, pad: 3 }, text: TEXT.devCard, next: () => T.addDevice('dual') };
+        } }] : []),
       (() => {
         let opened = false;
-        return { n: n(6), enter() { opened = false; T.closeAll(); },
+        return { n: n(web ? 7 : 6), enter() { opened = false; T.closeAll(); },
           view() {
-            if (T.fsEcg) { opened = true; return { where: 'top', text: TEXT.fullEcgOpen, next: () => T.setFsEcg(false) }; }
+            if (T.fsEcg) { opened = true; return { where: 'top', text: web ? TEXT.fullEcgOpenWeb : TEXT.fullEcgOpen, next: () => T.setFsEcg(false) }; }
             if (opened) { run.next(); return {}; }
-            return { target: { rect: ecg() }, text: document.body.classList.contains('t') || T.desktop ? TEXT.fullEcgTablet : TEXT.fullEcg, next: () => T.setFsEcg(true) };
+            return { target: { rect: ecg() }, text: web ? TEXT.fullEcgWeb : document.body.classList.contains('t') || T.desktop ? TEXT.fullEcgTablet : TEXT.fullEcg, next: () => T.setFsEcg(true) };
           } };
       })(),
     ];
@@ -264,7 +297,8 @@
       enter() { rect = null; T.closeAll(); window.ECGInApp.post('tour', { step: 'ring', module: 'training' }); },
       view: () => ({ target: rect && { rect, pad: 3, bare: true }, where: 'center', text: TEXT.trainingTab,
         next: () => window.ECGInApp.go('training') }) });
-    else steps.push({ view: () => ({ modal: true, title: TEXT.endTitle, text: TEXT.endSim, noSkip: true, buttons: [{ label: 'Done', primary: true, fn: () => run.next() }] }) });
+    else steps.push({ view: () => ({ modal: true, title: TEXT.endTitle, text: web ? TEXT.endWeb : TEXT.endSim, noSkip: true,
+      buttons: (web ? [{ label: 'ECG library', fn: () => { run.next(); window.open('ecg/', '_blank', 'noopener'); } }] : []).concat([{ label: 'Done', primary: true, fn: () => run.next() }]) }) });
     return steps;
   }
   function startSim() {
@@ -342,14 +376,17 @@
   // (phones and tablets held upright: the phone layout; tablets held sideways: the desktop layout on a touch screen)
   const upright = () => (document.body.classList.contains('m') && !document.body.classList.contains('ml'))
     || (!document.body.classList.contains('m') && matchMedia('(pointer: coarse)').matches && innerWidth >= 900);
+  // the website with a mouse, in the desktop layout (a tablet held sideways has it too, with a finger: not offered there)
+  function webDesktop() { const app = window.ECGStudioApp; return !INAPP && !!app && app.tour.desktop && matchMedia('(pointer: fine)').matches; }
   let visible = true;
   if (INAPP) { window.ECGInApp.listen('hide', () => { visible = false; }); window.ECGInApp.listen('show', () => { visible = true; }); }
-  const pending = () => INAPP && !seen() && !location.hash.slice(1) && !!$('pane3d') && !/(^|[?&])learn\b/.test(location.search.slice(1));   // (not in the app's course frame)
+  // (the website: first visits to the plain simulator only; a scenario link, a lesson or the clinic opens without it)
+  const pending = () => (INAPP || !location.search.slice(1)) && !seen() && !location.hash.slice(1) && !!$('pane3d') && !/(^|[?&])learn\b/.test(location.search.slice(1));   // (not in the app's course frame)
   window.ECGTour = { pending, start: startSim, startTraining, get running() { return !!run; } };
   if (pending()) {
     const t0 = Date.now(), wait = setInterval(() => {
       if (Date.now() - t0 > 120000) { clearInterval(wait); return; }
-      if (!window.ECGStudioApp || !visible || !upright()) return;
+      if (!window.ECGStudioApp || !visible || !(INAPP ? upright() : webDesktop())) return;
       clearInterval(wait); setTimeout(startSim, 600);
     }, 300);
   }

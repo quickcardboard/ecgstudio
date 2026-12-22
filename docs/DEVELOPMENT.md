@@ -6558,3 +6558,45 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
 - `app/package.json` (and the lock file) 1.1.0 → 1.2.0, the first release with the Rhythm Devices Module: 1.1.0 is already
   on the App Store. Android and iOS both take the number from there. Still needed before it is submitted: the `devices`
   purchase in App Store Connect, sent with the version, and a try on a real phone.
+
+## claude/gracious-knuth-iadqwl round 2: the pacemaker plan's status line (2026-12-22)
+
+- `docs/PACEMAKER_PLAN.md`: the status line said "phase 1 under way"; it now says the module is built and live (Round 71),
+  what the website and the app each have, and that the S-ICD was dropped. The interface section no longer lists the S-ICD.
+
+## claude/gracious-knuth-iadqwl round 3: the tutorial on the website's desktop layout (2026-12-22)
+
+- The interactive tutorial (`src/tutorial.js`) is now offered on the website too, with a mouse in the desktop layout
+  (`webDesktop()`: not in the app, `!isM()`, `pointer: fine`), on the first visit to the plain simulator (no query, no
+  scenario hash); the app's phone tour is unchanged. Help → Tutorial shows on the desktop website (`src/template.html`).
+- Seven steps: a welcome that offers the tour ("Not now" / "Take the tour"), turn the heart (drag, scroll), click for an
+  ectopic beat, double-click the LAD, click the left bundle branch, **implant a pacemaker** (the author: complete heart
+  block is set first so the dual chamber pacemaker visibly paces: "Atrial-sensed ventricular paced rhythm (DDD 60)"),
+  the full-screen ECG; the end card points to the ECG library and the app. Mouse wording in `TEXT.*Web`.
+- New tour hooks in `tourApi()` (`src/app.js`): `device`, `devicesOpen`, `devicesTab`, `devCard`, `openDevices`,
+  `addDevice`.
+- Checked in Chromium at 1440×900 and 1280×720 (every step by its Next button, no page errors).
+
+## claude/gracious-knuth-iadqwl round 4: the app page shows the course, Training and the Rhythm Devices Module (2026-12-22)
+
+- `/training` (`app_page()` in `tools/learn_pages.py`) rewritten: a hero and three feature sections (ECG course, Training,
+  Rhythm Devices Module) and a closing call with the store badges. The author asked for images "more dynamic and eye
+  catching, not just boring phones": each section has a "stage", the app's screens without phone frames, tilted in
+  perspective and overlapping over a coloured glow, with two floating labels (a slow float; none with reduced motion).
+  Phones: the stages stack under their text instead of being hidden.
+- New screenshots (`tools/app_shots.js [training,course,devices]`): `course-teach` and `course-stemi` (lesson 12.1: the
+  injury current; the occluded LAD's territory and the ST in V3), `devices-phone` (the programmer, dual chamber, complete
+  heart block: AS → VP) and `devices-tablet` (a tablet held sideways, CRT-D, the programmer beside the 12-lead).
+- `DEVICES_IN_STORES = False` in `tools/learn_pages.py` labels the module "In the next update" until app 1.2.0 is out;
+  set it to True then and rebuild.
+- Title, description and the structured data mention the Rhythm Devices Module. The page CSS is shared by every library
+  page; the `/ecg/` pages were not rewritten here (dates only), so they keep the old app rules until their next rebuild.
+
+## claude/gracious-knuth-iadqwl round 5: the pages' header links as the simulator's buttons; the clinic's count (2026-12-22)
+
+- The author: the links at the top of the app page did not match the rest of the site. The shared header of the generated
+  pages (`shell()` in `tools/learn_pages.py`: the ECG library, the app page, the contact and privacy pages) now draws its
+  links as the simulator's header buttons (bordered, 13 px, 6 px corners), "Get the app" in the accent colour with the
+  same arrow icon as the simulator's button. All `/ecg/` pages rebuilt for it.
+- The app page: "more than 50 patient visits" → "more than 200 patient scenarios" (the author: more than 144
+  combinations): 54 single cases and 182 combinations (the play-through of Round 75), each visit a newly generated patient.
