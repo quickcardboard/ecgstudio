@@ -413,7 +413,7 @@
     const ctl = g3.controls = new THREE.OrbitControls(cam, canvas);
     ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.enablePan = true; ctl.screenSpacePanning = true;   // (two fingers: pinch, pan and, below, twist)
     ctl.minDistance = 140; ctl.maxDistance = 900;
-    ctl.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };   // (the author: the middle button pans too; the wheel still zooms)
+    ctl.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };   // (the author: the middle button pans, the right one turns as the left does; the wheel zooms)
     ctl.enableRotate = false;   // (turning is the trackball's, initTrackball: about the screen's axes, no lock at the poles)
     setView('external'); setCut(0); cameraPreset('front');
     new ResizeObserver(resize3D).observe($('pane3d'));
@@ -1960,7 +1960,7 @@
   function initPicking() {
     const canvas = $('c3d'), ray = new THREE.Raycaster();
     let down = null; const ischClick = { last: null };
-    canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+    canvas.addEventListener('pointerdown', (e) => { down = e.pointerType === 'mouse' && e.button !== 0 ? null : { x: e.clientX, y: e.clientY }; });   // (the right and middle buttons only move the heart)
     canvas.addEventListener('pointerup', (e) => {
       if (isM()) { down = null; return; }                       // phones: see initTouch
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > (e.pointerType === 'touch' ? 10 : 5)) { down = null; return; }   // (fingers wobble more than a mouse)
@@ -4531,7 +4531,7 @@ body.only .chips { margin-top: 0; }
     // (the sheet stays as it is: the time scrubber appears on the heart, and opening the Ischemia tab would move the view)
     return pickIschemia(rayAt(x, y), x, y, mode);
   }
-  // trackball (the author, 2026-11-19): a one-finger or left-mouse drag turns the heart about the screen's axes, a
+  // trackball (the author, 2026-11-19): a one-finger drag, or a mouse drag with the left or right button, turns the heart about the screen's axes, a
   // sideways drag about the screen's vertical and an up-down drag about its horizontal, with no lock at the top or bottom
   // (OrbitControls orbits about one fixed axis and stops at the poles). The heart (the world group) turns about the view's
   // centre; zoom and pan stay the orbit controls', the two-finger twist is initTwist's. Taps keep their own movement checks.
@@ -4539,7 +4539,7 @@ body.only .chips { margin-top: 0; }
     const canvas = $('c3d'), live = new Set(); let drag = null;
     canvas.addEventListener('pointerdown', (e) => {
       live.add(e.pointerId);
-      if (live.size > 1 || (e.pointerType === 'mouse' && e.button !== 0) || e.ctrlKey || e.metaKey || e.shiftKey) { drag = null; return; }   // (two fingers, the right or middle button, modifier keys: pan and zoom)
+      if (live.size > 1 || (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) || e.ctrlKey || e.metaKey || e.shiftKey) { drag = null; return; }   // (two fingers, the middle button, modifier keys: pan and zoom)
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
     canvas.addEventListener('pointermove', (e) => {
