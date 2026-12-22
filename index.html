@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-22 (d042cc2)">
+<meta name="version" content="2026-12-22 (a0835f5)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1071,7 +1071,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (d042cc2).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (a0835f5).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1116,7 +1116,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (d042cc2).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (a0835f5).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -2550,6 +2550,12 @@ THE SOFTWARE.
     ischInjuryOnset: 0.15, // hours before the injury current starts (the first minutes show hyperacute T only)
     ischInjuryH: 0.6,      // hours for the injury current (resting depolarisation) to develop
     ischApdShort: 0.35, ischApdLate: 0.9, ischLateH: 3,
+    // the first minutes of an LAD occlusion (Round 78: the hyperacute T of a proximal LAD was under 10 mm in every chest lead):
+    // × short on the K-ATP shortening and × drop on the plateau's fall (taller T, no more ST), and in the free wall more
+    // shortening outside than inside (× endo at the endocardium to × epi at the epicardium; more K-ATP current there). Not
+    // that gradient in the septum (rotational UVC within septPhi), whose far side is the RV's. Full until hours[0], gone
+    // hours[1] later: the STEMI at 1 h is unchanged. Other arteries keep theirs (inferior T already tall)
+    ischEarlyLAD: { short: 1.43, drop: 0.4, endo: 0.1, epi: 1.1, septPhi: [-1.2, 1.4], hours: [0.4, 0.4] },
     ischPlateauDrop: 0.25, ischKatpFloor: 0.7,    // minutes (with the K-ATP shortening): extra fall of the plateau over the APD in the ischaemic zone (a broad T rising from the ST)
     subendoQRS: 0.3,       // (Round 68: 1 → 0.3, left-main narrowing had swung the QRS axis by 60–80°) share of the occlusion's QRS effects (amplitude drop, slowing) in subendocardial ischaemia
     ischSubendoGain: 1.6, subendoInj: 0.6, subendoRVGain: 0.5, subendoSpanPhi: 1.6, subendoSpanZ: 0.5,  // demand ischaemia: the inner wall is the most severely injured
@@ -4796,7 +4802,7 @@ THE SOFTWARE.
 
     // Cell state h hours after onset for severity s and transmural depth tm.
     // Returns {apd, vRest, amp, cv, dead} multipliers/values.
-    _ischemicState(s, tm, h, kind, k = 1, kl = 1, hg = 1, ds = this.P.ischDeadS) {   // ds: the severity above which the cell dies (per artery family: occlusionDeadS)   // k: occlusionInj of the artery family (the early ST/T sources: injury current, K-ATP shortening)
+    _ischemicState(s, tm, h, kind, k = 1, kl = 1, hg = 1, ds = this.P.ischDeadS, lad = 0) {   // lad: 1 LAD territory, 2 its free wall (ischEarlyLAD)   // ds: the severity above which the cell dies (per artery family: occlusionDeadS)   // k: occlusionInj of the artery family (the early ST/T sources: injury current, K-ATP shortening)
       const P = this.P, sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
       if (kind === 'subendo') s *= 1 - sm((tm - 0.12) / 0.2);                // confined to the inner wall
       if (s <= 0.01) return null;
@@ -4806,7 +4812,9 @@ THE SOFTWARE.
       const inj = Math.min(1, s * (kind === 'subendo' ? P.ischSubendoGain : 1)) * (kind === 'subendo' ? P.subendoInj : 1) * sm((h - P.ischInjuryOnset) / P.ischInjuryH)
         * (kind === 'subendo' ? (1 - P.ischStResolve * sm((h - 3) / 5)) * (1 - sm((h - 12) / 30)) : stResidual(h));
       const kk = Math.max(k, P.ischKatpFloor * hg);   // (the hyperacute T keeps at least this share where occlusionInj trims the injury current)
-      let apd = 1 - P.ischApdShort * s * katp * kk;
+      const E = lad && kind === 'occlusion' ? P.ischEarlyLAD : null, early = E ? 1 - sm((h - E.hours[0]) / E.hours[1]) : 0;
+      const eS = early > 0 ? 1 + early * (E.short * (lad === 2 ? E.endo + (E.epi - E.endo) * tm : 1) - 1) : 1, eD = early > 0 ? 1 + early * (E.drop - 1) : 1;
+      let apd = 1 - P.ischApdShort * s * katp * kk * eS;
       // prolonged repolarisation in the surviving border: T inversion from ~6 h, deepest at 1–3 days,
       // fading over the following weeks (T waves upright again in an old infarct)
       const late = sm((h - P.ischLateH) / 3) * (1 + 0.8 * sm((h - 12) / 30)) * (1 - P.ischTRecover * sm((h - 200) / 400));
@@ -4822,7 +4830,7 @@ THE SOFTWARE.
       // conducting (sodium-channel inactivation) while it still drives injury current
       const unexcitable = !dead && kind !== 'subendo' && h >= 2 && s > ds && inj > P.ischBlockInj;
       return {
-        apd, dead, rim, unexcitable, level: Math.max(inj, 0.5 * s * katp), kind, decl: dead ? 0 : P.ischPlateauDrop * s * katp * kk,
+        apd, dead, rim, unexcitable, level: Math.max(inj, 0.5 * s * katp), kind, decl: dead ? 0 : P.ischPlateauDrop * s * katp * kk * eD,
         // necrotic muscle stays depolarised (and partly coupled, see _uncoupleDead) until it turns to scar
         vRest: dead ? P.vRest + P.ischDvRest * k * (kind === 'subendo' ? 0 : stResidual(h)) : P.vRest + P.ischDvRest * inj * k,
         // (subendoQRS < 1: subendocardial ischaemia changes the QRS less: its amplitude drop and slowing scaled down)
@@ -4883,14 +4891,14 @@ THE SOFTWARE.
       if (this._pDeclSave) { for (const [c, v] of this._pDeclSave) this.pDecl[c] = v; this._pDeclSave.clear(); }
       this._ischCells = new Set();
       const best = new Map();                                                // strongest insult per cell
-      for (const ins of this.insults) for (let q = 0; q < ins.cells.length; q++) {
+      for (const ins of this.insults) for (let q = 0, lad = P.ischEarlyLAD && ins.branch && this._family(ins.branch) === 'LAD'; q < ins.cells.length; q++) {
         // transmural depth: the thin RV wall has none in the model; occlusions treat
         // it as mid-wall (it dies through its thickness), subendocardial patches
         // take its inner layers (everything off the epicardial surface)
         const c = ins.cells[q], rv = A.label[c] === LAB.RV, tm = rv ? (ins.kind === 'subendo' ? (A.epi[c] ? 1 : 0.05) : 0.5) : A.tm[c] < 0 ? 0.5 : A.tm[c];
         const hg = P.ischHypComp ? Math.pow(rv ? P.rvSourceGain : P.lvSourceGain, -P.ischHypComp) : 1;   // (hypertrophy: its source gain would multiply the injury current too)
         const salv = ins.marginMm > 0 && (ins._depth || (ins._depth = this._territoryDepth(ins.cells))).hops[q] * A.h < ins.marginMm;   // (occlusionMarginMm: the salvaged rim)
-        const st = this._ischemicState(ins.sev[q], tm, h, ins.kind, rv && ins.injRV ? (P.rvStrain > 1 ? 1 : ins.injRV * Math.min(1, hg)) : (ins.injScale === undefined ? 1 : rv ? Math.min(1, ins.injScale * this.P.occlusionInjRV) : ins.injScale) * hg, ins.lateScale === undefined ? 1 : ins.lateScale, hg, salv ? Infinity : ins.deadS === undefined ? this.P.ischDeadS : ins.deadS);   // (RV muscle less reduced: the V1 elevation of RV involvement)
+        const st = this._ischemicState(ins.sev[q], tm, h, ins.kind, rv && ins.injRV ? (P.rvStrain > 1 ? 1 : ins.injRV * Math.min(1, hg)) : (ins.injScale === undefined ? 1 : rv ? Math.min(1, ins.injScale * this.P.occlusionInjRV) : ins.injScale) * hg, ins.lateScale === undefined ? 1 : ins.lateScale, hg, salv ? Infinity : ins.deadS === undefined ? this.P.ischDeadS : ins.deadS, lad ? (!rv && (A.phi[c] < P.ischEarlyLAD.septPhi[0] || A.phi[c] > P.ischEarlyLAD.septPhi[1]) ? 2 : 1) : 0);   // (RV muscle less reduced: the V1 elevation of RV involvement)
         if (!st) continue;
         st.scarK = ins.scarK;   // (occlusionScarWindow: this artery's scar window)
         const prev = best.get(c);
@@ -11487,14 +11495,18 @@ THE SOFTWARE.
     // new: absent from the healthy beat, or at least 0.2 mV deeper than its physiological q
     const newQ = (n) => isQ(m[n]) && (!was(n, isQ) || (ref && m[n].qAmp < ref[n].qAmp - 0.2));
     // (not in leads with reciprocal ST depression: the depressed ST pulls the whole complex down)
-    const Q = order(new Set(LH.LEADS.filter((n) => n !== 'aVR' && !std(n) && (newQ(n) || isQS(n)))));
+    // (Round 78: none in the first half hour of an occlusion, when no muscle has died: a small q made a hyperacute LAD read as an
+    // old infarct)
+    const early = S.ischemiaHours > 0 && S.ischemiaHours <= 0.5;
+    const Q = early ? [] : order(new Set(LH.LEADS.filter((n) => n !== 'aVR' && !std(n) && (newQ(n) || isQS(n)))));
     // R waves lost over the infarct (the precordial Q-wave equivalent)
-    const rLoss = ref ? ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'I', 'aVL', 'II', 'III', 'aVF'].filter((n) => ref[n].rMax > 0.2 && m[n].rMax < 0.65 * ref[n].rMax && ref[n].rMax - m[n].rMax > 0.1 && !Q.includes(n)) : [];
+    const rLoss = ref && !early ? ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'I', 'aVL', 'II', 'III', 'aVF'].filter((n) => ref[n].rMax > 0.2 && m[n].rMax < 0.65 * ref[n].rMax && ref[n].rMax - m[n].rMax > 0.1 && !Q.includes(n)) : [];
     const rLossC = order(contiguous((n) => rLoss.includes(n)));
     // T inversion (4th UDMI): ≥ 1 mm with a prominent R wave (R/S > 1), new compared with the healthy beat;
     // behind Q/QS waves (an infarct) the R is gone and inverted T still counts
     const twi = order(new Set(LH.LEADS.filter((n) => !['aVR', 'V1', 'III'].includes(n) && m[n].t <= -0.1 && (m[n].rMax > m[n].s || Q.includes(n) || isQS(n)) && !was(n, (r) => r.t < -0.05))));
-    const hyper = ref && !Q.length && !twi.length ? order(new Set(LH.LEADS.filter((n) => ref[n].t > 0.15 && m[n].t > ref[n].t * 1.35 && m[n].t > 0.3 && Math.abs(m[n].st) < 0.25))) : [];
+    // (early: the T inversion is the mirror image, in the opposite leads)
+    const hyper = ref && !Q.length && (early || !twi.length) ? order(new Set(LH.LEADS.filter((n) => ref[n].t > 0.15 && m[n].t > ref[n].t * 1.35 && m[n].t > 0.3 && Math.abs(m[n].st) < 0.25))) : [];
     const out = [];
     const sub = S.insults.every((x) => x.kind === 'subendo');
     if (sub) {
@@ -11524,7 +11536,7 @@ THE SOFTWARE.
       if (post && !ant) out.push('Possible posterior extension');
     } else if (post) {
       out.push({ head: true, text: `Possible posterior STEMI: ST depression in ${span(['V1', 'V2', 'V3'].filter((n) => D.has(n)))}` });
-    } else if (Q.length || rLossC.length || twi.length >= 2) {
+    } else if (Q.length || rLossC.length || (twi.length >= 2 && !early)) {
       // ST resolved: an infarct read from its Q waves, lost R waves and T waves
       const leads = new Set(Q.concat(twi, rLossC)), has = (g) => g.filter((n) => leads.has(n)).length >= 2;
       const where = [has(['V1', 'V2', 'V3', 'V4']) && 'anterior', has(['II', 'III', 'aVF']) && 'inferior', has(['I', 'aVL', 'V5', 'V6']) && 'lateral'].filter(Boolean).join(' and ');
@@ -11545,7 +11557,7 @@ THE SOFTWARE.
     if (!S.blocks.LBB) {   // (in LBBB, Q/QS waves, R progression and T inversion cannot be read for infarction)
       if (Q.length) out.push(`Q waves in ${span(Q)}`);
       if (rLossC.length) out.push(`R waves lost in ${span(rLossC)}`);
-      if (twi.length) out.push(`T-wave inversion in ${span(twi)}`);
+      if (twi.length) out.push(`${early && hyper.length >= 2 ? 'Reciprocal T-wave inversion' : 'T-wave inversion'} in ${span(twi)}`);
     }
     return out;
   }

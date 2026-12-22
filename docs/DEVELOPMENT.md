@@ -6520,3 +6520,24 @@ pacing narrowed the QRS by only 5–15 ms. Measured: the reported QRS matches th
   stays small in LBBB.
 - **CRT episodes re-recorded** (the author): `af-crt` and `vtl-crt` (`ONLY=af-crt,vtl-crt node tools/clinic_episodes.js`), three strips each;
   the episodes and mode switches are detected as before, the other 18 kinds are untouched, `tools/clinic_strips.js` matches.
+
+## Round 78: hyperacute T of a proximal LAD occlusion (2026-12-22)
+
+The author chose "early tall T waves in a proximal LAD blockage: they're still mostly too small".
+
+- **Measured** (app's heart, 72/min, 15 min): T in V3/V4 9.3/7.5 mm proximal, 8.5/9.3 mid LAD (this heart's own 5.4/5.1). The key wants one
+  chest lead at 10 mm and its neighbour at 8. V3 follows the septum, V4 the outer free wall.
+- **Engine** (`ischEarlyLAD`, `_ischemicState`): LAD family only, full to 0.4 h and gone by 0.8 h: K-ATP shortening × 1.43, plateau fall × 0.4 (keeps
+  the ST down), and in the free wall more shortening outside than inside (× 0.1 endocardium to × 1.1 epicardium). Now 11.2/10.0 proximal,
+  9.8/11.4 mid; ST at J+40 about 2 mm in V3 (1.7 before). The mirror image grows too: T in III -2.8 → -4.8 mm. At 1 h every sampled lead
+  equals the old engine's; the circumflex, RCA and left main are identical at 15 min too.
+- **Tried and dropped**: the same gradient in the septum (V3 falls: its far side is the RV's); all arteries (circumflex ST at 15 min above
+  its 1 h value, left main T 13 mm in III).
+- **Reading** (`ischFindings`): one T inversion or small q ruled out "hyperacute", so 15 min of proximal LAD read "ST depression in II, III, aVF",
+  and left main and proximal RCA "Infarct ..., age undetermined". In the first half hour (`early`, no muscle has died) Q waves and lost R
+  waves are not read, and T inversion beside hyperacute T waves is called reciprocal. 1 h reads as before (LAD, RCA).
+- **Library**: the hyperacute page's image and read redone (it read as an anterior STEMI; now "Hyperacute T waves in V2-V5").
+- **Training**: the same planned ECGs, asked: proximal LAD 0 of 20 → 19 of 28, mid LAD 6 of 12 → 9 of 12 (the old engine's run was cut short).
+  Misses: AF and other fast or irregular rhythms, two sinus ECGs just under the shape rule.
+- Checks: reader 55/57, scorecard 61/66, fullcheck iErr 1 / axErr 5.67; answer-key self-test, 42 new ischaemia items: 0 of each kind; sinus at
+  130-160/min (also LVH, RVH) and AF at 150 with an LAD occlusion at 15 min: no extra beats or re-entry.
