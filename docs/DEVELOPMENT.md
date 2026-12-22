@@ -6621,3 +6621,14 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   60 fps stepped take redrew the heart only every other frame (the earlier promo videos' heart moves at 30 fps), and a
   zero-length step draws nothing (the AVNRT take's first frame kept the previous view, breaking the loop).
   `promo_avnrt.js` sets `DRAW_GAP` to 0 and draws every frame in its temporary page copy; the other promo tools do not yet.
+
+## claude/gallant-gates-oigqmh round: the showcase with the Rhythm Devices Module, stills (2026-12-22)
+
+- `tools/promo_tour.js` (stage) and `tools/promo_tour_clips.js` (screens): the storyboard the author approved (simulator first and
+  longest, course twice, pacemaker last and short, purchase note). `TOUR_PREVIEW=1` makes 17 stills with the render's own code,
+  recording only the frames they need (about a minute); `TOUR_CLIPS=hook,pace` re-records only those screens.
+- Full-frame hearts are the page's own 3D pane over the whole viewport; the lead directions use the course's page (its arrows are
+  solid, the simulator's are thin lines). The pacing leads are threaded by the tool (`setDrawRange` on their tubes, the tip on
+  the end); the app itself places them at once.
+- `DRAW_GAP` is 0 in the temporary copies, and `__nodraw` skips the 3D while a clip settles.
+- Not rendered yet: waiting for the author's approval of the stills.

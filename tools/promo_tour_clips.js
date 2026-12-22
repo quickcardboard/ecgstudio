@@ -1,0 +1,184 @@
+// The screens of the showcase with the Rhythm Devices Module (tools/promo_tour.js): each clip is a real recording of the
+// app, stepped by hand. Full-frame hearts (the page's 3D pane over the whole viewport) and phone/tablet screens.
+//   node tools/promo_tour_clips.js <clipsdir> <name> [t1,t2,…]     (times: stills of the clip only)
+// Writes <clipsdir>/<name>/fNNNN.jpg and track.json: { samples: [[ms, 12 leads…]…], frames: { n: { t, …points } } }.
+// The app draws every frame here (DRAW_GAP 0; on touch it draws at most every 30 ms) and nothing while settling (__nodraw).
+const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const { ease } = require('./promo_logo.js');
+const root = path.resolve(__dirname, '..'), FPS = 60;
+const lerp = (a, b, u) => a + (b - a) * u, seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+const keys = (ks, t) => { const k = ks.findIndex((c) => c[0] > t); if (k < 0) return ks[ks.length - 1].slice(1); if (k === 0) return ks[0].slice(1);
+  const a = ks[k - 1], b = ks[k], u = ease((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, i) => lerp(v, b[i + 1], u)); };
+const HERO = { w: 1280, h: 720, dsf: 1.5 }, PANEL = { w: 480, h: 720, dsf: 1.5 }, PHONE = { w: 390, h: 844, dsf: 2, touch: true }, TAB = { w: 1180, h: 820, dsf: 1.6, touch: true }, TABUP = { w: 800, h: 900, dsf: 1.5, touch: true };
+const T = { shock: 1.35, tap: 0.9, cut: 0.7, lbbb: 1.0, tabletAnswer: 1.3, lesson: 0.7, thread: [0.15, 1.15] };
+
+// ---- page helpers
+const STEP_JS = () => {
+  let q = []; window.__t = performance.now(); performance.now = () => window.__t;
+  window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
+  const app = window.ECGStudioApp, C = app && app.tour && app.tour.controls(), V = window.THREE && window.THREE.Vector3;
+  if (C) {
+    const cam = C.object; let off0, up, side;
+    window.__rebase = () => { off0 = cam.position.clone().sub(C.target); up = cam.up.clone(); side = new V().crossVectors(up, off0).normalize(); };
+    window.__rebase();
+    window.__cam = (az, el, dist, roll = 0) => {
+      const off = off0.clone().applyAxisAngle(side, -el * Math.PI / 180).applyAxisAngle(up, az * Math.PI / 180).multiplyScalar(dist);
+      cam.position.copy(C.target).add(off); cam.up.copy(up); C.update(); cam.up.copy(up).applyAxisAngle(off.clone().normalize(), roll * Math.PI / 180); cam.lookAt(C.target); C.dispatchEvent({ type: 'change' });
+    };
+    const S = () => app.sim; window.__buf = []; let hooked = null;
+    window.__hook = () => { if (hooked === S()) return; hooked = S(); hooked.onSample((t, v) => window.__buf.push([Math.round(t), ...Array.from(v).slice(0, 12).map((x) => +x.toFixed(3))])); };
+    window.__hook();
+  }
+  window.__step = (dt, c) => { window.__t += dt; if (window.__hook) window.__hook(); if (c) window.__cam(...c); const cbs = q; q = []; for (const cb of cbs) cb(window.__t); };
+  window.__settle = (ms) => { window.__nodraw = true; for (let i = 0; i < ms / 31; i++) window.__step(31); window.__nodraw = false; };
+};
+const POINTER_JS = () => {
+  const p = document.createElement('div'); p.id = 'pPtr'; p.style.cssText = 'position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.55);border:3px solid #fff;box-shadow:0 3px 14px rgba(0,0,0,.5);z-index:2147483647;pointer-events:none;display:none';
+  document.body.appendChild(p);
+  window.__ptr = (x, y, on, press) => { p.style.display = on ? 'block' : 'none'; p.style.transform = `translate(${x}px,${y}px) scale(${press ? 0.72 : 1})`; p.style.background = press ? 'rgba(239,91,122,.85)' : 'rgba(255,255,255,.55)'; };
+  window.__rect = (sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.getBoundingClientRect().width > 0); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; };
+};
+const FULL_CSS = `#pane3d { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important; z-index: 2147483600 !important; border-radius: 0 !important; margin: 0 !important; border: 0 !important; }
+  #pane3d > :not(#c3d):not(#genIcon):not(#labels) { display: none !important; } #labels { visibility: hidden; } #c3d { width: 100% !important; height: 100% !important; }
+  #genIcon { opacity: 0 !important; position: absolute !important; left: auto !important; right: 70px !important; top: 60px !important; bottom: auto !important; width: 150px !important; height: 150px !important; }`;
+const ev = (pg, fn, a) => pg.evaluate(fn, a);
+
+async function open(browser, v, url, init) {
+  const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, deviceScaleFactor: v.dsf, isMobile: !!v.touch, hasTouch: !!v.touch, colorScheme: 'dark' });
+  await ctx.addInitScript(() => { for (const k of ['ecgstudio.tour', 'ecgstudio.devicesPreview', 'ecgstudio.owned.devices', 'ecgstudio.premiumPreview', 'ecgstudio.owned.training']) localStorage.setItem(k, '1'); });
+  if (init) await ctx.addInitScript(init);
+  const pg = await ctx.newPage(); pg.on('pageerror', (e) => console.error('page error:', e.message));
+  await pg.goto(url); return pg;
+}
+async function sim(browser, v, urls, query, hash, full) {
+  const pg = await open(browser, v, `${urls.sim}?noworker${query}#${hash}`);
+  await pg.waitForFunction(() => window.ECGStudioApp && document.getElementById('loading').hidden, null, { timeout: 180000 });
+  if (full) await pg.addStyleTag({ content: FULL_CSS });
+  await ev(pg, () => { window.dispatchEvent(new Event('resize')); window.ECGStudioApp.tour.closeAll(); });
+  await pg.waitForTimeout(800); return pg;
+}
+const step = (pg, dt, c) => ev(pg, ([dt, c]) => window.__step(dt, c), [dt, c]);
+
+// ---- the clips: { v: viewport, secs, setup(browser, urls) → page, frame(pg, t, dt) → tracked points }
+const once = () => { const done = new Set(); return async (k, cond, fn) => { if (cond && !done.has(k)) { done.add(k); await fn(); } }; };
+const CLIPS = {
+  // the hook: VF, a shock, the first normal beats (four-chamber cut)
+  hook: () => { const at = once(); return { v: HERO, secs: 3.4,
+    setup: async (b, u) => { const pg = await sim(b, HERO, u, '', 'r=84&a=vf', true); await ev(pg, () => window.ECGStudioApp.tour.cut4()); await ev(pg, STEP_JS); await ev(pg, () => window.__settle(5000)); return pg; },
+    frame: async (pg, t, dt) => { await at('shock', t >= T.shock, () => ev(pg, () => document.getElementById('btnShock').click())); await step(pg, dt, keys([[0, -16, 6, 0.82, -7], [T.shock, 0, 2, 0.56, 4], [3.4, 6, 0, 0.68, 0]], t)); return {}; } }; },
+  // the phone: a double tap on the LAD, the ST segments rise
+  phoneSim: () => { const at = once(); let node; return { v: PHONE, secs: 3.6,
+    setup: async (b, u) => { const pg = await sim(b, PHONE, u, '&app', 'r=84'); await ev(pg, () => { window.ECGStudioApp.tour.outside(); window.ECGStudioApp.tour.group(2); }); await pg.waitForTimeout(800); await ev(pg, STEP_JS); await ev(pg, POINTER_JS);
+      await ev(pg, () => window.__settle(6000)); node = await ev(pg, () => { const l = window.ECGStudioApp.model.coronary.branches.LAD; return l[Math.round(l.length * 0.3)]; }); return pg; },
+    frame: async (pg, t, dt) => {
+      await at('occ', t >= T.tap + 0.18, () => ev(pg, (n) => window.ECGStudioApp.tour.occlude(n), node));
+      await step(pg, dt, keys([[0, 35, 6, 0.95], [3.6, 58, 2, 0.85]], t));
+      const lad = await ev(pg, (n) => window.ECGStudioApp.coronaryScreen(n), node), k = ease(seg(t, T.tap - 0.7, T.tap - 0.05));
+      await ev(pg, (a) => window.__ptr(...a), [lerp(330, lad.x, k), lerp(560, lad.y, k), t > T.tap - 0.7 && t < T.tap + 0.45, [0, 0.18].some((o) => t >= T.tap + o && t < T.tap + o + 0.09)]);
+      return { lad }; } }; },
+  // the tablet: the heart opened, the left bundle blocked
+  tabletSim: () => { const at = once(); return { v: TAB, secs: 3.4,
+    setup: async (b, u) => { const pg = await sim(b, TAB, u, '&app', 'r=84'); await ev(pg, () => window.ECGStudioApp.tour.outside()); await pg.waitForTimeout(800); await ev(pg, STEP_JS); await ev(pg, () => window.__settle(7000)); return pg; },
+    frame: async (pg, t, dt) => {
+      await at('cut', t >= T.cut, () => ev(pg, () => { window.ECGStudioApp.tour.cut4(); window.__rebase(); }));
+      await at('lbbb', t >= T.lbbb, () => ev(pg, () => window.ECGStudioApp.tour.block('LBB')));
+      await step(pg, dt, t < T.cut ? keys([[0, -20, 6, 1.05], [T.cut, 10, 2, 0.95]], t) : keys([[T.cut, -10, 0, 1.0], [3.4, 10, -2, 0.92]], t));
+      return { lbb: t >= T.cut ? await ev(pg, () => window.ECGStudioApp.tour.conductionSpot('LBB')) : null }; } }; },
+  // the lead directions around the turning heart, one after another highlighted
+  leads: () => ({ v: HERO, secs: 3.2,
+    setup: async (b, u) => { const pg = await open(b, HERO, `${u.sim}?learn&noworker`); await pg.waitForFunction(() => window.ECGLearn && window.ECGStudioApp && window.ECGStudioApp.learn, null, { timeout: 180000 }); await pg.waitForTimeout(1000);
+      await ev(pg, () => { const D = window.ECGLearn.data, l = (D.lessons || D).units.find((x) => x.id === 4).lessons.find((x) => x.id === '4.1'); l.steps[0] = { kind: 'Set-up', layout: 'A', heart: { view: 'outside', speed: 1, rate: 84, leads: { show: 'all', vector: false } }, text: ' ' }; window.ECGLearn.start('4.1', 0); });
+      await pg.addStyleTag({ content: FULL_CSS + '#labels { visibility: visible !important; } #labels > * { font-size: 19px !important; } #learn { visibility: hidden !important; } html, body { background: #13202b !important; }' }); await ev(pg, () => window.dispatchEvent(new Event('resize'))); await pg.waitForTimeout(800); await ev(pg, STEP_JS); await ev(pg, () => window.__settle(5000)); return pg; },
+    frame: async (pg, t, dt) => { const L = ['I', 'II', 'V1', 'V5'], hi = L[Math.min(3, Math.floor(t / 0.75))];
+      await ev(pg, (h) => { if (window.__hi !== h) { window.__hi = h; window.ECGStudioApp.learn.leads({ show: 'all', hi: [h] }); } }, hi);
+      await step(pg, dt, keys([[0, -42, 10, 0.95, 0], [3.2, 34, 4, 0.8, 0]], t)); return { hi }; } }),
+  // the leads threaded into the heart (complete heart block, no escape), then every beat paced
+  pace: () => { const at = once(); return { v: HERO, secs: 3.6,
+    setup: async (b, u) => { const pg = await sim(b, HERO, u, '&prog', 'r=78&b=AVN.complete&je=0&ve=0', true); await ev(pg, () => window.ECGStudioApp.tour.cut4()); await pg.waitForTimeout(500);
+      await ev(pg, () => window.ECGStudioApp.device({ type: 'dual' })); await pg.addStyleTag({ content: '#genIcon { right: 290px !important; }' }); await pg.waitForTimeout(500); await ev(pg, STEP_JS); await ev(pg, () => { window.ECGStudioApp.sim.setDevice(null); window.__settle(8000); });
+      await ev(pg, () => {   // (a lead threaded: its tube drawn from the vein to u of its length, the tip riding on the end, the ring shown when it is home)
+        const T3 = window.THREE, groups = []; window.ECGStudioApp.scene.traverse((o) => { if (/^lead[AVL]$/.test(o.name)) groups.push(o); });
+        window.__thread = (u) => { for (const g of groups) {
+          const tubes = g.children.filter((m) => m.geometry.type === 'TubeGeometry'), main = tubes.reduce((a, m) => (m.geometry.index.count > a.geometry.index.count ? m : a), tubes[0]), geo = main.geometry, P = geo.attributes.position, ring = 9, n = P.count / ring - 1, k = Math.max(0, Math.min(n, Math.round(u * n)));
+          geo.setDrawRange(0, k * 8 * 6); const c = new T3.Vector3(); for (let j = 0; j < 8; j++) c.add(new T3.Vector3().fromBufferAttribute(P, k * ring + j)); c.multiplyScalar(1 / 8);
+          const tips = g.children.filter((m) => m.geometry.type === 'SphereGeometry'); for (const m of tips) { m.userData.home = m.userData.home || m.position.clone(); m.position.copy(u >= 1 ? m.userData.home : c); }
+          for (const m of g.children) if (m.geometry.type === 'CylinderGeometry') m.visible = u >= 1;
+        } };
+      }); return pg; },
+    frame: async (pg, t, dt) => {
+      const u = ease(seg(t, ...T.thread)); if (t < T.thread[1] + 0.1) await ev(pg, (u) => window.__thread(u), u);
+      await at('on', t >= T.thread[1] + 0.05, () => ev(pg, () => { const a = window.ECGStudioApp; a.device({ type: 'dual' }); }));
+      await step(pg, dt, keys([[0, -26, 4, 0.92, -5], [1.2, -4, 2, 0.66, 0], [3.6, 12, -2, 0.76, 3]], t));
+      return { A: await ev(pg, () => window.ECGStudioApp.deviceTip('A')), V: await ev(pg, () => window.ECGStudioApp.deviceTip('V')) }; } }; },
+  // the programmer beside the 12-lead (a dual chamber pacemaker over complete heart block)
+  programmer: () => ({ v: TAB, secs: 3,
+    setup: async (b, u) => { const pg = await sim(b, TAB, u, '&prog&dev=dual', 'r=78'); await ev(pg, () => window.ECGStudioApp.tour.block('AVN')); await pg.waitForTimeout(500); await pg.locator('#genIcon').click({ force: true }); await pg.waitForTimeout(800);
+      await ev(pg, STEP_JS); await ev(pg, () => window.__settle(11000)); return pg; },
+    frame: async (pg, t, dt) => { await step(pg, dt); return {}; } }),
+  // a Device clinic visit: the patient's card
+  clinic: () => ({ v: PHONE, secs: 2.5,
+    setup: async (b, u) => { const pg = await open(b, PHONE, `${u.sim}?clinic&noworker&case=${process.env.TOUR_CASE || 'rvFx'}&seed=7`); await pg.waitForFunction(() => window.ECGClinic && window.ECGStudioApp && document.getElementById('loading').hidden, null, { timeout: 180000 }); await pg.waitForTimeout(2500);
+      await ev(pg, () => { if (!window.ECGClinic.visit) window.ECGClinic.next('brady'); }); await pg.waitForTimeout(1200); await ev(pg, STEP_JS); return pg; },
+    frame: async (pg, t, dt) => { await step(pg, dt); return {}; } }),
+  // the course: a lesson opened from the list (phone); a question answered (tablet, upright)
+  phoneCourse: () => { const at = once(); let row; return { v: PHONE, secs: 3,
+    setup: async (b, u) => { const pg = await open(b, PHONE, `${u.sim}?learn&app&noworker`); await pg.waitForFunction(() => window.ECGLearn, null, { timeout: 180000 }); await pg.waitForTimeout(1500); await ev(pg, POINTER_JS); await ev(pg, STEP_JS); await ev(pg, () => window.__settle(2000));
+      row = await ev(pg, () => { const b = [...document.querySelectorAll('button, [role=button]')].find((e) => /^\s*4\.1/.test(e.textContent)); if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }); if (!row) throw new Error('lesson 4.1 not in the list'); return pg; },
+    frame: async (pg, t, dt) => { const k = ease(seg(t, 0.05, T.lesson - 0.05)); await ev(pg, (a) => window.__ptr(...a), [lerp(330, row.x, k), lerp(780, row.y, k), t < T.lesson + 0.2, t >= T.lesson && t < T.lesson + 0.12]);
+      await at('tap', t >= T.lesson, () => pg.touchscreen.tap(row.x, row.y)); await step(pg, dt); await ev(pg, () => { for (const e of document.querySelectorAll('body *')) if (!e.children.length && /^\s*Course v\d/.test(e.textContent)) e.style.setProperty('visibility', 'hidden', 'important'); }); return {}; } }; },
+  tabletCourse: () => { const at = once(); let c; return { v: TABUP, secs: 3,
+    setup: async (b, u) => { const pg = await open(b, TABUP, `${u.sim}?learn&app&noworker`); await pg.waitForFunction(() => window.ECGLearn, null, { timeout: 180000 }); await pg.waitForTimeout(1500); await ev(pg, () => window.ECGLearn.start('3.5', 2)); await pg.waitForTimeout(800); await ev(pg, POINTER_JS); await ev(pg, STEP_JS); await ev(pg, () => window.__settle(2500)); return pg; },
+    frame: async (pg, t, dt) => { c = c || await ev(pg, () => { const e = document.querySelectorAll('#learn .l-choice')[1], b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }); const k = ease(seg(t, 0.3, T.tabletAnswer - 0.05));
+      if (c) { await ev(pg, (a) => window.__ptr(...a), [lerp(700, c.x, k), lerp(840, c.y, k), t > 0.3 && t < T.tabletAnswer + 0.25, t >= T.tabletAnswer && t < T.tabletAnswer + 0.12]); await at('tap', t >= T.tabletAnswer, () => pg.touchscreen.tap(c.x, c.y)); await at('check', t >= T.tabletAnswer + 0.4, () => ev(pg, () => [...document.querySelectorAll('#learn button')].find((b) => /^\s*Check/.test(b.textContent))?.click())); }
+      await step(pg, dt); await ev(pg, () => { for (const e of document.querySelectorAll('body *')) if (!e.children.length && /^\s*Course v\d/.test(e.textContent)) e.style.setProperty('visibility', 'hidden', 'important'); }); return {}; } }; },
+  // Training: a Wellens ECG named right and submitted (the page's own time; the purchase lock off in the copy)
+  train: () => { const at = once(); return { v: TAB, secs: 2.8,
+    setup: async (b, u) => {
+      const pg = await open(b, TAB, u.train + '?app', () => { const sk = (r) => ({ r, rd: 70, v: 0.06 }), days = {}; for (let i = 1; i <= 23; i++) days[new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)] = { n: 3 };
+        localStorage.setItem('ecgTraining.v1', JSON.stringify({ skills: { rhythm: sk(1768), conduction: sk(1752), ischemia: sk(1741), conditions: sk(1760) }, hist: Array.from({ length: 40 }, () => ({ mode: 'train', rated: true, score: 0.9, keys: ['sinus'], title: 'Sinus rhythm', delta: 4, time: 30 })), reviews: [], days })); });
+      await pg.waitForFunction(() => window.ECGTraining && window.ECGTraining.gen.ready, null, { timeout: 240000 });
+      await pg.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
+      await ev(pg, () => new Promise((res) => { const g = window.ECGTraining.gen, wk = g.workers.filter((x) => x.ready)[0], req = ++g.req; g.cb[req] = (it) => { g.queue.unshift({ ...it, tag: '' }); res(); }; g.by[req] = wk; wk.busy++; wk.w.postMessage({ type: 'build', recipe: { rhythm: 'sinus', rate: 72, seed: 11, abn: [{ k: 'wellensA' }] }, req }); }));
+      await ev(pg, () => window.ECGTraining.startMode('train')); await pg.waitForTimeout(700); return pg; },
+    frame: async (pg, t) => { const key = (c) => `#kbd [data-k="${c}"]`;
+      for (const [tt, s] of [[0.1, key('s')], [0.18, key('i')], [0.26, '#suggest button[data-id="sinus"]'], [0.45, key('w')], [0.53, key('e')], [0.61, key('l')], [0.75, '#suggest button[data-id="wellens"]'], [1.1, '#submit']]) await at(s + tt, t >= tt, async () => { await pg.waitForTimeout(60); await pg.locator(s).first().tap({ timeout: 8000 }); });
+      return {}; } }; },
+};
+// three rhythms, each its own panel: the opened heart
+for (const [name, hash] of [['af', 'a=af&v=110'], ['flutter', 'a=flutter'], ['chb', 'r=78&b=AVN.complete&je=38']]) CLIPS[name] = () => ({ v: PANEL, secs: 3.2,
+  setup: async (b, u) => { const pg = await sim(b, PANEL, u, '&app', hash, true); await ev(pg, () => window.ECGStudioApp.tour.cut4()); await pg.waitForTimeout(500); await ev(pg, STEP_JS); await ev(pg, () => window.__settle(7000)); return pg; },
+  frame: async (pg, t, dt) => { await step(pg, dt, keys([[0, -10, 3, 1.12, 0], [3.2, 10, 0, 1.0, 0]], t)); return {}; } });
+
+function tempPages(tag) {
+  const simTmp = path.join(root, `.rec-tour-${tag}.html`), trTmp = path.join(root, 'app', `.rec-tour-${tag}.html`), src = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const rep = (s, a, b) => { if (!s.includes(a)) throw new Error('not in index.html: ' + a); return s.split(a).join(b); };
+  let s = rep(src, "const DRAW_GAP = matchMedia('(pointer: coarse)').matches ? 30 : 14;", 'const DRAW_GAP = 0;');
+  s = rep(s, '!hidden3D && !(PG && PG.open) && (++Q.frame % Q.every === 0 || ui.paused) && now - (g3.lastDraw || 0) >= DRAW_GAP', '!hidden3D && !window.__nodraw');
+  s = rep(s, 'Math.min(1.5, window.devicePixelRatio', 'Math.min(3, window.devicePixelRatio'); s = s.split('Math.min(2, window.devicePixelRatio').join('Math.min(3, window.devicePixelRatio');
+  fs.writeFileSync(simTmp, s);
+  fs.writeFileSync(trTmp, rep(fs.readFileSync(path.join(root, 'app', 'training.html'), 'utf8'), '<meta name="premium" content="1">', '<meta name="premium" content="0">'));
+  return { sim: 'file://' + simTmp, train: 'file://' + trTmp, clean: () => { fs.rmSync(simTmp, { force: true }); fs.rmSync(trTmp, { force: true }); } };
+}
+async function record(name, dir, times) {
+  const c = CLIPS[name](), urls = tempPages(name + process.pid), d = path.join(dir, name);
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  try {
+    fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
+    const pg = await c.setup(browser, urls), cdp = await pg.context().newCDPSession(pg), n = Math.round(c.secs * FPS), want = times && new Set(times.map((t) => Math.round(t * FPS))), last = want ? Math.max(...want) : n - 1, frames = {};
+    // (stills: two frames of time per step on the way, none drawn but the wanted ones)
+    for (let f = 0; f <= last; f++) {
+      const shot = !want || want.has(f); if (want && !shot && f % 2) continue;
+      if (want) await ev(pg, (x) => { window.__nodraw = x; }, !shot);
+      const pts = await c.frame(pg, f / FPS, want && !shot ? 2000 / FPS : 1000 / FPS);
+      if (!shot) continue;
+      if (want) await pg.waitForTimeout(150);
+      const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93 });
+      fs.writeFileSync(path.join(d, `f${String(f).padStart(4, '0')}.jpg`), Buffer.from(r.data, 'base64'));
+      frames[f] = { t: await ev(pg, () => (window.ECGStudioApp ? window.ECGStudioApp.sim.t : 0)), ...pts };
+    }
+    const samples = await ev(pg, () => (window.__buf || []).slice(-9000));
+    fs.writeFileSync(path.join(d, 'track.json'), JSON.stringify({ samples, frames }));
+  } finally { await browser.close(); urls.clean(); }
+}
+module.exports = { CLIPS, T, FPS, record, lerp, seg, keys };
+if (require.main === module) record(process.argv[3], path.resolve(process.argv[2]), process.argv[4] ? process.argv[4].split(',').map(Number) : null).then(() => console.log(process.argv[3], 'done')).catch((e) => { console.error(process.argv[3], e.message); process.exit(1); });
