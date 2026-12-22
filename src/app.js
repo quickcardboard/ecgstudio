@@ -2410,7 +2410,11 @@
       if (S.ap) setCondition('ap', false);
       if (!ui.struct.dual) setCondition('dual', true);             // AVNRT needs dual AV-nodal pathways (as AVRT needs a pathway)
       S.stopArrhythmia();
-      inductionTrial('avnrt', Math.min(280, Math.round(60000 / ui.rate - 80)));
+      // (the sinus rate sets the AV node's tone, and with it the circuit's rate: 156/min at a sinus 50, 207 at 130. The
+      // drive moves to 72 for 2.5 s first (AVNRT ~174/min, as in Training) and stays there while AVNRT runs; the slider's
+      // rate applies again afterwards, as for AVRT)
+      if (ui.rate !== 72) { S.setRate(72); ui.rateHeld = true; ui.avnrt = { kind: 'avnrt', startAt: S.t + 2500, c0: 280 }; }
+      else inductionTrial('avnrt', 280);
       return;
     }
     if (type === 'antidromic') {

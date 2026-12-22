@@ -64,8 +64,8 @@ author; this file is the current state. Other documents, only when the task need
   clinic. The app: the programmer and the Device clinic (Brady and Tachy clinics), sold as the Rhythm Devices Module
   (store product `devices`; one free Brady visit a day). The `devices` product exists in the Play Console; App Store
   Connect still to do, and the app versions with the module not yet released. The author's preview on the web:
-  `?key=<word>` (`src/previewkey.js`). Open: the simulation slows on phones at fast heart rates (capture tests), measured
-  in round 69, a fix (a cheaper engine while the programmer shows) proposed, not started; the biventricular QRS narrows
+  `?key=<word>` (`src/previewkey.js`). Open: the simulation slows on phones at fast heart rates (capture tests): the
+  engine is ~20% faster at 150/min since Round 73 (identical output), to be tried on the phone; the biventricular QRS narrows
   only 5–15 ms (a refit, only if asked). Checks: `tools/devicecheck.js` 16/16, `tools/icdcheck.js` 10/10,
   `tools/disccheck.js` 11/11, the clinic play-through `tools/clinicplay.js` (every visit can reach 100).
 - **Escapes with partial AV blocks** (2026-12-12): in the simulator (and the course, which drives it) the junctional and
@@ -132,18 +132,17 @@ author; this file is the current state. Other documents, only when the task need
 - **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the
   2026-12-01 self-test, 0 of 9 planned hyperacute ECGs asked it (5 rejected: the ST had already risen or a T inversion
   showed; 4 left unasked: T not tall or broad enough). Start by measuring the T height and shape against the key's rule.
-  2026-12-21: asked in 7 of 24 planned.
+  2026-12-21: asked in 7 of 24 planned. 2026-12-22 (Round 73): 13 of 24; the proximal LAD is still mostly too small.
 - **Answer-key self-test** (`tools/keyaudit_gen.js`, `tools/keyaudit_check.js`; CLAUDE.md, Validation): rerun it after any
   generator or engine change that touches Training. 2026-12-01: 0 errors in 196 readable items (was 31 in 220);
   2026-12-21 (Round 72): 1 in 223 (a hyperacute T dropped by its shape test skipped the as-is rule; fixed), then 0.
 - **Unasked ischaemia that still shows is asked as it is** (the author, 2026-12-01): when a planned ischaemic finding misses
   its criteria but the ECG still shows ST elevation, ST depression, Q waves or T inversion, those are required (T inversion
   with ST depression in the same lead groups: also true); under 2 mm, a non-specific ST-T abnormality is an equal answer.
-- **AVNRT rate follows the sinus rate** (~165/min at 60–72, up to ~215 at 150: the sinus rate sets the AV node's tone).
-  The author wants 150–180 but said to leave it for now. Likely fix: hold the node's tone fixed while AVNRT runs.
-- **Variable-block flutter** often reads as AF (4 of 6 strips rebuilt): its flutter waves could be made clearer.
-- **Fast AF (150–170/min)** can fall into an unlogged ventricular re-entry in 0–2 of 12 ten-second runs (5–8 before the
-  R-on-T fix); Training rejects those strips.
+- **AVNRT rate**: fixed in Round 73 (174/min whatever the slider).
+- **Variable-block flutter**: a visible sawtooth since Round 73; 2:1/3:1 strips still read as other rhythms and are rebuilt.
+- **Fast AF**: the ventricular re-entry (an old LAD infarct started fast from standstill) and the misread baseline at 130–170/min
+  are fixed (Round 73). The self-test cannot catch a wrong baseline: it trusts the same measurement.
 - **Generator:** with an `adjust` weight of 0 for every option left, `pickW` returns the first option instead of none (only
   with custom weights, as for reading batches; the live app never sets them).
 - From 2026-11-10, not rechecked since: a solved-torso field for V1–V2 is the planned fix for the chest leads; distal LCx
