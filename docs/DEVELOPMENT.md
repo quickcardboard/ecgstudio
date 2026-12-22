@@ -6552,3 +6552,9 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   The App Store build (261218.0430) has the course and Training, not the Rhythm Devices Module.
 - `/training` shows the stores' official badges (`tools/promo_assets/badge-*.svg`, unaltered, copied to `training/img/` by
   `tools/learn_pages.py`), both 48 px high, Apple's first, with the trademark line in the footer.
+
+## claude/festive-cori round 6: app version 1.2.0
+
+- `app/package.json` (and the lock file) 1.1.0 → 1.2.0, the first release with the Rhythm Devices Module: 1.1.0 is already
+  on the App Store. Android and iOS both take the number from there. Still needed before it is submitted: the `devices`
+  purchase in App Store Connect, sent with the version, and a try on a real phone.
