@@ -60,18 +60,54 @@ iframe { display: block; width: 100%; height: 1100px; border: 1px solid var(--li
 .stores { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 10px; }
 .stores a { display: block; }
 .stores img { display: block; height: 48px; width: auto; }
-.apphero { display: flex; gap: 40px; align-items: center; }
-.apptext { flex: 1 1 380px; }
-.apptext .lede { margin-bottom: 12px; }
-ul.feat { margin: 0 0 18px; }
-.shots { display: flex; gap: 20px; justify-content: center; }
-figure.phone { width: 230px; background: #05090d; border: 0; border-radius: 36px; padding: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
-figure.phone img { border-radius: 28px; }
-figure.phone figcaption { color: #c9d3dc; text-align: center; padding: 10px 6px 4px; font-size: 15px; }
+/* the app page (/training): features with "stages", the app's screens unframed, tilted and overlapping over a glow */
+.apppage section { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; margin: 0 0 88px; }
+.apppage .rev .ftext { order: 2; }
+.apppage .hero { margin-top: 8px; }
+.apppage .hero h1 { font-size: 40px; }
+.apppage h2 { font-size: 28px; margin: 0 0 10px; }
+.apppage .kicker { margin: 0 0 6px; font: 600 13px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.apppage .soon { margin-left: 8px; padding: 3px 8px; border-radius: 10px; background: var(--soft); font-size: 11px; letter-spacing: 0.04em; }
+.apppage ul.feat { padding-left: 20px; margin: 0; } .apppage ul.feat li { margin: 6px 0; }
+.apppage .closer { display: block; text-align: center; margin-bottom: 24px; }
+.apppage .closer .stores { justify-content: center; }
+.stage { position: relative; aspect-ratio: 1.12; perspective: 1600px; }
+.stage .shot { position: absolute; display: block; height: auto; border-radius: 22px; border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 30px 70px rgba(4,10,16,0.45), 0 6px 18px rgba(4,10,16,0.30); background: #0b131a; }
+.stage .shot.tablet { border-radius: 16px; }
+.stage .glow { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.55; }
+.stage .g1 { width: 70%; height: 70%; left: 10%; top: 12%; background: radial-gradient(circle, #ef5b7a, transparent 70%); }
+.stage .g2 { width: 70%; height: 70%; right: 0; top: 18%; background: radial-gradient(circle, #5aa2ff, transparent 70%); }
+.stage .g3 { width: 80%; height: 70%; left: 6%; top: 14%; background: radial-gradient(circle, #3fbf7f, transparent 70%); }
+.hero-stage .g1 { left: 0; top: 30%; width: 55%; } .hero-stage .g2 { top: 0; }
+/* hero: the tablet programmer turned away to the left, a course phone in front */
+.hero-stage { aspect-ratio: 1.15; }
+.hero-stage .tablet { width: 88%; right: -2%; top: 4%; transform: rotateY(-18deg) rotateX(6deg) rotateZ(1deg); transform-origin: right center; }
+.hero-stage .front { width: 33%; left: 2%; top: 26%; transform: rotate(-5deg); }
+/* two phones fanned */
+.fan .back { width: 42%; left: 9%; top: 3%; transform: rotate(-8deg); filter: brightness(0.85); }
+.fan .front { width: 42%; left: 47%; top: 7%; transform: rotate(5deg); }
+/* the programmer: the tablet turned the other way, the phone in front at the right */
+.devices .tablet { width: 90%; left: -3%; top: 8%; transform: rotateY(16deg) rotateX(5deg); transform-origin: left center; }
+.devices .front { width: 31%; right: 0; top: 24%; transform: rotate(4deg); }
+/* floating labels */
+.chip { position: absolute; display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 999px; white-space: nowrap;
+  font: 600 13px/1 "IBM Plex Mono", ui-monospace, monospace; color: #e3eaf0; background: rgba(18,29,39,0.88); border: 1px solid rgba(255,255,255,0.14);
+  box-shadow: 0 10px 26px rgba(4,10,16,0.4); backdrop-filter: blur(6px); animation: chipFloat 6s ease-in-out infinite; z-index: 2; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, #ef5b7a); box-shadow: 0 0 10px var(--c, #ef5b7a); }
+.chip.c1 { left: 0; bottom: 8%; } .chip.c2 { right: 2%; top: 0; animation-delay: -3s; }
+.hero-stage .chip.c1 { left: 6%; bottom: 2%; } .hero-stage .chip.c2 { right: 6%; top: -2%; }
+@keyframes chipFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@media (prefers-reduced-motion: reduce) { .chip { animation: none; } }
+@media (max-width: 860px) {
+  .apppage section { grid-template-columns: 1fr; gap: 24px; margin-bottom: 64px; }
+  .apppage .rev .ftext { order: 0; }
+  .apppage .hero h1 { font-size: 30px; }
+  .stage { max-width: 520px; width: 100%; margin: 0 auto; }
+  .chip { font-size: 12px; padding: 7px 11px; }
+}
+@media (max-width: 400px) { .apppage .hero h1 { font-size: 26px; } .apppage h2 { font-size: 23px; } }
 header.top nav a { white-space: nowrap; }
-@media (max-width: 860px) { .shots { display: none; } .apphero { display: block; } }
-@media (max-width: 400px) { .apptext h1 { font-size: 24px; margin-bottom: 8px; } .apptext .lede { font-size: 16px; } ul.feat li { margin: 3px 0; } .apptext .cta { margin: 10px 0 6px; } }
-ul.feat { padding-left: 20px; } ul.feat li { margin: 6px 0; }
 @media (max-width: 600px) { h1 { font-size: 26px; } header.top nav a.hide { display: none; } }
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ContactPage", "name": "Contact ECG Studio", "url": "https://ecgstudio.app/contact/"}</script>

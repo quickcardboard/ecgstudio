@@ -6576,3 +6576,18 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
 - New tour hooks in `tourApi()` (`src/app.js`): `device`, `devicesOpen`, `devicesTab`, `devCard`, `openDevices`,
   `addDevice`.
 - Checked in Chromium at 1440×900 and 1280×720 (every step by its Next button, no page errors).
+
+## claude/gracious-knuth-iadqwl round 4: the app page shows the course, Training and the Rhythm Devices Module (2026-12-22)
+
+- `/training` (`app_page()` in `tools/learn_pages.py`) rewritten: a hero and three feature sections (ECG course, Training,
+  Rhythm Devices Module) and a closing call with the store badges. The author asked for images "more dynamic and eye
+  catching, not just boring phones": each section has a "stage", the app's screens without phone frames, tilted in
+  perspective and overlapping over a coloured glow, with two floating labels (a slow float; none with reduced motion).
+  Phones: the stages stack under their text instead of being hidden.
+- New screenshots (`tools/app_shots.js [training,course,devices]`): `course-teach` and `course-stemi` (lesson 12.1: the
+  injury current; the occluded LAD's territory and the ST in V3), `devices-phone` (the programmer, dual chamber, complete
+  heart block: AS → VP) and `devices-tablet` (a tablet held sideways, CRT-D, the programmer beside the 12-lead).
+- `DEVICES_IN_STORES = False` in `tools/learn_pages.py` labels the module "In the next update" until app 1.2.0 is out;
+  set it to True then and rebuild.
+- Title, description and the structured data mention the Rhythm Devices Module. The page CSS is shared by every library
+  page; the `/ecg/` pages were not rewritten here (dates only), so they keep the old app rules until their next rebuild.
