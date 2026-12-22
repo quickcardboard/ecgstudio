@@ -6607,3 +6607,13 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   it). Only a finger's double tap did it (tablets held sideways); a mouse had only the Expand button. `initEcgTouch()` in
   `src/app.js` now takes a mouse double-click on the ECG (not on its buttons) as Expand, and another as back; a finger's
   dblclick is ignored there (its own double tap already toggles). Checked at 1440×900: on, then off, no page errors.
+
+## Round 79: the right mouse button turns the heart (2026-12-22)
+
+The author: "add right click to rotate heart on the website".
+
+- A right-button drag turns the heart as the left does (`initTrackball`); it used to pan, which the middle button still does (also Ctrl, Cmd
+  or Shift with a drag). The wheel zooms.
+- A press of the right or middle button no longer acts on the heart: a still right-click used to stimulate a beat or act on an artery (`initPicking`).
+- Checked in the browser at 1440×900 and 1280×720: right and left drags give the same turn, middle pans, a right-click stimulates nothing, a left one
+  does, the browser's menu stays closed. Touch is unchanged. The Help text and the hint ("Drag to rotate") are still true.
