@@ -6636,4 +6636,8 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   Full-frame hearts are recorded on a clear background (`__clear3d` in the temporary copy, webp frames with alpha). The hook runs
   into the title on the heartbeat: the heart pulls back and turns to the logo's angle and size, and the next beat runs through
   the logo's blocks (`logoSvg(lt, S, landed)`). The floating shapes are blocks like the logo's (`block`).
-- The length is free now (the author, 2026-12-22): a longer storyboard is proposed, its extra scenes not built.
+- No ECG strip in the intro (the author). Two cuts, `CUTS` in `promo_tour.js`: 57.8 s, and 29.5 s for the App Store.
+- New scenes: `infarct` (the app's time slider moved one stop between beats, 15 min to 1 month, V3), `circuit` (AVNRT on the
+  course's heart, the two pathways traced at quarter speed, then adenosine; its AV block is 1.5 s here, the app's is 3 s),
+  `wallNormal`/`wallThick` (LVH beside the normal heart, V5). On the course's page the 3D pane needs a stronger selector to fill
+  the window (`#pane3d#pane3d`), or the picture is cut at the lesson column.
