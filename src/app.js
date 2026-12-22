@@ -3101,14 +3101,18 @@
     // new: absent from the healthy beat, or at least 0.2 mV deeper than its physiological q
     const newQ = (n) => isQ(m[n]) && (!was(n, isQ) || (ref && m[n].qAmp < ref[n].qAmp - 0.2));
     // (not in leads with reciprocal ST depression: the depressed ST pulls the whole complex down)
-    const Q = order(new Set(LH.LEADS.filter((n) => n !== 'aVR' && !std(n) && (newQ(n) || isQS(n)))));
+    // (Round 78: none in the first half hour of an occlusion, when no muscle has died: a small q made a hyperacute LAD read as an
+    // old infarct)
+    const early = S.ischemiaHours > 0 && S.ischemiaHours <= 0.5;
+    const Q = early ? [] : order(new Set(LH.LEADS.filter((n) => n !== 'aVR' && !std(n) && (newQ(n) || isQS(n)))));
     // R waves lost over the infarct (the precordial Q-wave equivalent)
-    const rLoss = ref ? ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'I', 'aVL', 'II', 'III', 'aVF'].filter((n) => ref[n].rMax > 0.2 && m[n].rMax < 0.65 * ref[n].rMax && ref[n].rMax - m[n].rMax > 0.1 && !Q.includes(n)) : [];
+    const rLoss = ref && !early ? ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'I', 'aVL', 'II', 'III', 'aVF'].filter((n) => ref[n].rMax > 0.2 && m[n].rMax < 0.65 * ref[n].rMax && ref[n].rMax - m[n].rMax > 0.1 && !Q.includes(n)) : [];
     const rLossC = order(contiguous((n) => rLoss.includes(n)));
     // T inversion (4th UDMI): ≥ 1 mm with a prominent R wave (R/S > 1), new compared with the healthy beat;
     // behind Q/QS waves (an infarct) the R is gone and inverted T still counts
     const twi = order(new Set(LH.LEADS.filter((n) => !['aVR', 'V1', 'III'].includes(n) && m[n].t <= -0.1 && (m[n].rMax > m[n].s || Q.includes(n) || isQS(n)) && !was(n, (r) => r.t < -0.05))));
-    const hyper = ref && !Q.length && !twi.length ? order(new Set(LH.LEADS.filter((n) => ref[n].t > 0.15 && m[n].t > ref[n].t * 1.35 && m[n].t > 0.3 && Math.abs(m[n].st) < 0.25))) : [];
+    // (early: the T inversion is the mirror image, in the opposite leads)
+    const hyper = ref && !Q.length && (early || !twi.length) ? order(new Set(LH.LEADS.filter((n) => ref[n].t > 0.15 && m[n].t > ref[n].t * 1.35 && m[n].t > 0.3 && Math.abs(m[n].st) < 0.25))) : [];
     const out = [];
     const sub = S.insults.every((x) => x.kind === 'subendo');
     if (sub) {
@@ -3138,7 +3142,7 @@
       if (post && !ant) out.push('Possible posterior extension');
     } else if (post) {
       out.push({ head: true, text: `Possible posterior STEMI: ST depression in ${span(['V1', 'V2', 'V3'].filter((n) => D.has(n)))}` });
-    } else if (Q.length || rLossC.length || twi.length >= 2) {
+    } else if (Q.length || rLossC.length || (twi.length >= 2 && !early)) {
       // ST resolved: an infarct read from its Q waves, lost R waves and T waves
       const leads = new Set(Q.concat(twi, rLossC)), has = (g) => g.filter((n) => leads.has(n)).length >= 2;
       const where = [has(['V1', 'V2', 'V3', 'V4']) && 'anterior', has(['II', 'III', 'aVF']) && 'inferior', has(['I', 'aVL', 'V5', 'V6']) && 'lateral'].filter(Boolean).join(' and ');
@@ -3159,7 +3163,7 @@
     if (!S.blocks.LBB) {   // (in LBBB, Q/QS waves, R progression and T inversion cannot be read for infarction)
       if (Q.length) out.push(`Q waves in ${span(Q)}`);
       if (rLossC.length) out.push(`R waves lost in ${span(rLossC)}`);
-      if (twi.length) out.push(`T-wave inversion in ${span(twi)}`);
+      if (twi.length) out.push(`${early && hyper.length >= 2 ? 'Reciprocal T-wave inversion' : 'T-wave inversion'} in ${span(twi)}`);
     }
     return out;
   }

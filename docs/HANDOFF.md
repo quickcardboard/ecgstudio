@@ -130,10 +130,9 @@ author; this file is the current state. Other documents, only when the task need
   fast rates started a ventricular re-entry: 2 of 12 runs at 130–150 before, 0 of 24 after).
 - **Antidromic AVRT** (2026-12-01): in the simulator's rhythm menu only; Training never generates it (it reads as VT). Its
   pathway (antegrade-only, 40 ms, ERP 240) is set back to normal on any other rhythm, a shock, or the end of the circuit.
-- **Hyperacute T is almost never asked in Training** (an engine fix, saved for later; the author 2026-12-01): in the
-  2026-12-01 self-test, 0 of 9 planned hyperacute ECGs asked it (5 rejected: the ST had already risen or a T inversion
-  showed; 4 left unasked: T not tall or broad enough). Start by measuring the T height and shape against the key's rule.
-  2026-12-21: asked in 7 of 24 planned. 2026-12-22 (Round 73): 13 of 24; the proximal LAD is still mostly too small.
+- **Hyperacute T in Training** (Round 78): a planned proximal-LAD one is asked in 19 of 28 ECGs (was 0 of 20), mid LAD 9 of 12; the
+  misses are nearly all fast rates and AF (the T is lower, or not symmetric enough). Other arteries are unchanged. The
+  simulator's reading names it in the first half hour of any occlusion.
 - **Answer-key self-test** (`tools/keyaudit_gen.js`, `tools/keyaudit_check.js`; CLAUDE.md, Validation): rerun it after any
   generator or engine change that touches Training. 2026-12-01: 0 errors in 196 readable items (was 31 in 220);
   2026-12-21 (Round 72): 1 in 223 (a hyperacute T dropped by its shape test skipped the as-is rule; fixed), then 0.

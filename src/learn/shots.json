@@ -283,11 +283,10 @@
    "PR 136 ms",
    "QRS 81 ms",
    "QT/QTcF 373/396 ms",
-   "Axis +27° · normal axis"
+   "Axis +26° · normal axis"
   ],
   "findings": [
-   "Acute anterior STEMI: ST elevation in V3, V4",
-   "Hyperacute T waves in V3, V4"
+   "Hyperacute T waves in V2–V5"
   ]
  },
  "old-inferior-myocardial-infarction": {
