@@ -387,7 +387,7 @@
   // locked: two Train ECGs a day stay free (the author, 2026-12-08); counted when one is shown
   const FREE_TRAIN = 2, freeLeft = () => (ownsTraining() ? Infinity : Math.max(0, FREE_TRAIN - ((st.days[dayKey()] || {}).free || 0)));
   const PRICE = '$9.99', price = () => shop.prices.training || PRICE;   // (Play's price, in the local currency, once known)
-  const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app';
+  const appStore = () => window.ECGInApp.store();   // (the website: the visitor's store, or the app's page on a computer)
   const webStore = () => !shop.app && !preview();   // (no Google Play here, as on the website and its /app copy: Training is bought in the app)
   // the daily ECG is rated with the switch on: the first answer of the day counts, a second look does not
   const dailyRated = () => premiumOn() && !(st.days[dayKey()] && st.days[dayKey()].daily !== undefined);
@@ -919,14 +919,14 @@
   function payButtons(busy) {
     const web = webStore();
     $('payPrice').textContent = price();
-    $('payBuy').textContent = busy ? `Opening ${shop.store}…` : web ? 'Get ECG Studio on Google Play' : `Unlock everything · ${price()}`;
+    $('payBuy').textContent = busy ? `Opening ${shop.store}…` : web ? appStore().label : `Unlock everything · ${price()}`;
     $('payBuy').disabled = !!busy; $('payRestore').hidden = web;
   }
   function showPaywall() { payButtons(false); $('paywall').hidden = false; }
   function unlocked() { $('paywall').hidden = true; renderHome(); }
   function buyTraining() {
     if (shop.app) { payButtons(true); window.ECGInApp.post('buy', { product: 'training' }); return; }   // (Google Play's own sheet)
-    if (webStore()) { window.open(PLAY_URL, '_blank', 'noopener'); return; }
+    if (webStore()) { window.open(appStore().url, '_blank', 'noopener'); return; }
     store.set(OWNED_KEY, '1'); unlocked();
     toast('Preview: everything unlocked on this device');
   }
