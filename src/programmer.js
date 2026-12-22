@@ -589,7 +589,7 @@
       add(E.reduce((a, b) => (epLen(b) > epLen(a) ? b : a)), 'Longest');
       const wm = E.filter((e) => e.max); if (wm.length) add(wm.reduce((a, b) => (b.max > a.max ? b : a)), 'Fastest');
       add(E.reduce((a, b) => (recency(b) > recency(a) ? b : a)), 'Most recent');
-      let k = 0; for (const [e, t] of tag) { e.feat = t; if (e.past && !e.strip && e.clip) e.strip = epiStrip({ kind: e.clip.kind, i: (e.clip.base || 0) + k }, type); k++; }
+      let k = 0; for (const [e, t] of tag) { e.feat = t; if (e.past && !e.strip && e.clip) e.strip = epiStrip({ kind: e.clip.kind, i: e.clip.i !== undefined ? e.clip.i : (e.clip.base || 0) + k }, type); k++; }
       return [...tag.keys()];
     }
     const agoTxt = (days) => { const dt = new Date(Date.now() - days * 86400000); return dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); };   // (the date with its year; the author, 2026-12-18)

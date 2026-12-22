@@ -18,6 +18,7 @@ Run from the repository root. Each file's first lines say how to run it. The val
 
 | Tool | What |
 |---|---|
+| `clinic_strips.js` | the Device clinic's stored episodes: listed rate and duration against the strip (after re-recording) |
 | `reader.js` | blind read of 57 scenarios (beats and, through `rhythmscen.js` + `rhythmread.js`, 10 s rhythm strips) |
 | `scorecard.js` | 66 textbook checks |
 | `fullcheck.js` | ischaemia lead groups, axes, QRS shape for a parameter set (`cstune.js`, `acttune.js` used by it and `refit.js`) |

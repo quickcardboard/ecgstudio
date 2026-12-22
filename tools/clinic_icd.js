@@ -25,8 +25,9 @@ const M = new LH.Model(A, ho.params), II = LH.LEADS.indexOf('II');
 const exitCell = (key) => { const S0 = new LH.Sim(M, { seed: 1 }); return S0.vtExitCell(key); };
 // off: the discriminators a case has turned off; a zone override replaces that zone's keys
 const RUNS = [
+  // (seed 9 until Round 75: its first shock started a real ventricular flutter, 412/min)
   { kind: 'af-shock', seed: 45, rate: 72, af: 193, ramp: { afterShock: 5000, to: 100, over: 40000 }, off: ['morph', 'onset', 'stab'], ms: 180000 },
-  { kind: 'af-shock', seed: 9, rate: 66, af: 190, ramp: { afterShock: 5000, to: 100, over: 40000 }, off: ['morph', 'onset', 'stab'], ms: 180000 },
+  { kind: 'af-shock', seed: 12, rate: 66, af: 190, ramp: { afterShock: 5000, to: 100, over: 40000 }, off: ['morph', 'onset', 'stab'], ms: 180000 },
   { kind: 'af-shock', seed: 21, rate: 74, af: 192, ramp: { afterShock: 5000, to: 100, over: 40000 }, off: ['morph', 'onset', 'stab'], ms: 180000 },
   { kind: 'st-shock', seed: 5, rate: 150, zone0: { from: 140 }, off: ['morph', 'onset', 'stab'], ramp: { at: 70000, to: 100, over: 35000 }, ms: 125000 },
   { kind: 'st-shock', seed: 13, rate: 158, zone0: { from: 145 }, off: ['morph', 'onset', 'stab'], ramp: { at: 70000, to: 100, over: 35000 }, ms: 125000 },
