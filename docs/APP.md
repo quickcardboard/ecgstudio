@@ -11,6 +11,7 @@ shaped them are in `docs/archive/APP_PLAN.md`, `docs/archive/PREMIUM_PLAN.md`, `
 - **iOS:** Xcode project in `app/ios` (Capacitor iOS, App Store purchases through the same plugin, the real icon and launch
   screen, App Store signing for Release). Built on the author's Mac;
   1.1.0 is on the App Store (approved December 2026): https://apps.apple.com/us/app/ecg-studio/id6840268108.
+  Next release: 1.2.0 (set in `app/package.json`), with the Rhythm Devices Module; not yet built or submitted.
   The App Store Connect product `devices` is still to be created before a release with the Rhythm Devices Module.
 - **Website:** the simulator is free at ecgstudio.app. `ecgstudio.app/training` is the app's page (what the app adds, the
   Google Play link). Training on the web is at `ecgstudio.app/app/training.html` (unlinked; locked: its unlock button
