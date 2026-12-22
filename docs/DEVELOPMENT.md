@@ -6631,7 +6631,7 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   solid, the simulator's are thin lines). The pacing leads are threaded by the tool (`setDrawRange` on their tubes, the tip on
   the end); the app itself places them at once.
 - `DRAW_GAP` is 0 in the temporary copies, and `__nodraw` skips the 3D while a clip settles.
-- Not rendered yet: waiting for the author's approval of the stills.
+- Both cuts were rendered on 2026-12-22 (57.8 s and 29.5 s), then revised: see the next section.
 - The author's second look: everything on one light background from the first frame (no dark-to-light change), no flat squares.
   Full-frame hearts are recorded on a clear background (`__clear3d` in the temporary copy, webp frames with alpha). The hook runs
   into the title on the heartbeat: the heart pulls back and turns to the logo's angle and size, and the next beat runs through
@@ -6641,3 +6641,16 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   course's heart, the two pathways traced at quarter speed, then adenosine; its AV block is 1.5 s here, the app's is 3 s),
   `wallNormal`/`wallThick` (LVH beside the normal heart, V5). On the course's page the 3D pane needs a stronger selector to fill
   the window (`#pane3d#pane3d`), or the picture is cut at the lesson column.
+
+## claude/gallant-gates-oigqmh round: the showcase calmer, app screens only (2026-12-22)
+
+- The author's notes on the rendered cuts: the background too busy, everything too fast. Now four large flat rounded squares
+  (300–460 px) drift up behind every scene, entering at the bottom edge and leaving at the top, plus one larger shape per
+  scene that slides in from the side; scenes cross-fade; words and devices rise in without overshoot; slower turns.
+- "Thicken the wall" removed. The rhythms are three hearts on the same light stage, rising in one after another. AVNRT and
+  adenosine labels larger; adenosine points to the circled AV node.
+- Course shots are the app, not the website: lesson 4.2 on a phone, lesson 3.2 (tap the heart) on an upright tablet.
+- Lengths: 74.5 s and 29.8 s (`CUTS`). `TOUR_AT=s,s` takes stills at those seconds. Stills only; not rendered yet.
+- **Seen in the app, not fixed:** in headless Chromium, in the phone and tablet layouts, the heart goes blank while a lesson
+  shows a pulsing ring (`#learn .l-ring::after`, e.g. 4.2 step 2, "PR segment"); without the ring it returns. Desktop layout is
+  fine. Not checked on a real phone. The recording stops the pulse.
