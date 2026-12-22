@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-22 (31c33b9)">
+<meta name="version" content="2026-12-22 (00d71af)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -1066,6 +1066,12 @@ body.fsforced #fsClose { display: none; }
     ischInjuryOnset: 0.15, // hours before the injury current starts (the first minutes show hyperacute T only)
     ischInjuryH: 0.6,      // hours for the injury current (resting depolarisation) to develop
     ischApdShort: 0.35, ischApdLate: 0.9, ischLateH: 3,
+    // the first minutes of an LAD occlusion (Round 78: the hyperacute T of a proximal LAD was under 10 mm in every chest lead):
+    // × short on the K-ATP shortening and × drop on the plateau's fall (taller T, no more ST), and in the free wall more
+    // shortening outside than inside (× endo at the endocardium to × epi at the epicardium; more K-ATP current there). Not
+    // that gradient in the septum (rotational UVC within septPhi), whose far side is the RV's. Full until hours[0], gone
+    // hours[1] later: the STEMI at 1 h is unchanged. Other arteries keep theirs (inferior T already tall)
+    ischEarlyLAD: { short: 1.43, drop: 0.4, endo: 0.1, epi: 1.1, septPhi: [-1.2, 1.4], hours: [0.4, 0.4] },
     ischPlateauDrop: 0.25, ischKatpFloor: 0.7,    // minutes (with the K-ATP shortening): extra fall of the plateau over the APD in the ischaemic zone (a broad T rising from the ST)
     subendoQRS: 0.3,       // (Round 68: 1 → 0.3, left-main narrowing had swung the QRS axis by 60–80°) share of the occlusion's QRS effects (amplitude drop, slowing) in subendocardial ischaemia
     ischSubendoGain: 1.6, subendoInj: 0.6, subendoRVGain: 0.5, subendoSpanPhi: 1.6, subendoSpanZ: 0.5,  // demand ischaemia: the inner wall is the most severely injured
@@ -3312,7 +3318,7 @@ body.fsforced #fsClose { display: none; }
 
     // Cell state h hours after onset for severity s and transmural depth tm.
     // Returns {apd, vRest, amp, cv, dead} multipliers/values.
-    _ischemicState(s, tm, h, kind, k = 1, kl = 1, hg = 1, ds = this.P.ischDeadS) {   // ds: the severity above which the cell dies (per artery family: occlusionDeadS)   // k: occlusionInj of the artery family (the early ST/T sources: injury current, K-ATP shortening)
+    _ischemicState(s, tm, h, kind, k = 1, kl = 1, hg = 1, ds = this.P.ischDeadS, lad = 0) {   // lad: 1 LAD territory, 2 its free wall (ischEarlyLAD)   // ds: the severity above which the cell dies (per artery family: occlusionDeadS)   // k: occlusionInj of the artery family (the early ST/T sources: injury current, K-ATP shortening)
       const P = this.P, sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
       if (kind === 'subendo') s *= 1 - sm((tm - 0.12) / 0.2);                // confined to the inner wall
       if (s <= 0.01) return null;
@@ -3322,7 +3328,9 @@ body.fsforced #fsClose { display: none; }
       const inj = Math.min(1, s * (kind === 'subendo' ? P.ischSubendoGain : 1)) * (kind === 'subendo' ? P.subendoInj : 1) * sm((h - P.ischInjuryOnset) / P.ischInjuryH)
         * (kind === 'subendo' ? (1 - P.ischStResolve * sm((h - 3) / 5)) * (1 - sm((h - 12) / 30)) : stResidual(h));
       const kk = Math.max(k, P.ischKatpFloor * hg);   // (the hyperacute T keeps at least this share where occlusionInj trims the injury current)
-      let apd = 1 - P.ischApdShort * s * katp * kk;
+      const E = lad && kind === 'occlusion' ? P.ischEarlyLAD : null, early = E ? 1 - sm((h - E.hours[0]) / E.hours[1]) : 0;
+      const eS = early > 0 ? 1 + early * (E.short * (lad === 2 ? E.endo + (E.epi - E.endo) * tm : 1) - 1) : 1, eD = early > 0 ? 1 + early * (E.drop - 1) : 1;
+      let apd = 1 - P.ischApdShort * s * katp * kk * eS;
       // prolonged repolarisation in the surviving border: T inversion from ~6 h, deepest at 1–3 days,
       // fading over the following weeks (T waves upright again in an old infarct)
       const late = sm((h - P.ischLateH) / 3) * (1 + 0.8 * sm((h - 12) / 30)) * (1 - P.ischTRecover * sm((h - 200) / 400));
@@ -3338,7 +3346,7 @@ body.fsforced #fsClose { display: none; }
       // conducting (sodium-channel inactivation) while it still drives injury current
       const unexcitable = !dead && kind !== 'subendo' && h >= 2 && s > ds && inj > P.ischBlockInj;
       return {
-        apd, dead, rim, unexcitable, level: Math.max(inj, 0.5 * s * katp), kind, decl: dead ? 0 : P.ischPlateauDrop * s * katp * kk,
+        apd, dead, rim, unexcitable, level: Math.max(inj, 0.5 * s * katp), kind, decl: dead ? 0 : P.ischPlateauDrop * s * katp * kk * eD,
         // necrotic muscle stays depolarised (and partly coupled, see _uncoupleDead) until it turns to scar
         vRest: dead ? P.vRest + P.ischDvRest * k * (kind === 'subendo' ? 0 : stResidual(h)) : P.vRest + P.ischDvRest * inj * k,
         // (subendoQRS < 1: subendocardial ischaemia changes the QRS less: its amplitude drop and slowing scaled down)
@@ -3399,14 +3407,14 @@ body.fsforced #fsClose { display: none; }
       if (this._pDeclSave) { for (const [c, v] of this._pDeclSave) this.pDecl[c] = v; this._pDeclSave.clear(); }
       this._ischCells = new Set();
       const best = new Map();                                                // strongest insult per cell
-      for (const ins of this.insults) for (let q = 0; q < ins.cells.length; q++) {
+      for (const ins of this.insults) for (let q = 0, lad = P.ischEarlyLAD && ins.branch && this._family(ins.branch) === 'LAD'; q < ins.cells.length; q++) {
         // transmural depth: the thin RV wall has none in the model; occlusions treat
         // it as mid-wall (it dies through its thickness), subendocardial patches
         // take its inner layers (everything off the epicardial surface)
         const c = ins.cells[q], rv = A.label[c] === LAB.RV, tm = rv ? (ins.kind === 'subendo' ? (A.epi[c] ? 1 : 0.05) : 0.5) : A.tm[c] < 0 ? 0.5 : A.tm[c];
         const hg = P.ischHypComp ? Math.pow(rv ? P.rvSourceGain : P.lvSourceGain, -P.ischHypComp) : 1;   // (hypertrophy: its source gain would multiply the injury current too)
         const salv = ins.marginMm > 0 && (ins._depth || (ins._depth = this._territoryDepth(ins.cells))).hops[q] * A.h < ins.marginMm;   // (occlusionMarginMm: the salvaged rim)
-        const st = this._ischemicState(ins.sev[q], tm, h, ins.kind, rv && ins.injRV ? (P.rvStrain > 1 ? 1 : ins.injRV * Math.min(1, hg)) : (ins.injScale === undefined ? 1 : rv ? Math.min(1, ins.injScale * this.P.occlusionInjRV) : ins.injScale) * hg, ins.lateScale === undefined ? 1 : ins.lateScale, hg, salv ? Infinity : ins.deadS === undefined ? this.P.ischDeadS : ins.deadS);   // (RV muscle less reduced: the V1 elevation of RV involvement)
+        const st = this._ischemicState(ins.sev[q], tm, h, ins.kind, rv && ins.injRV ? (P.rvStrain > 1 ? 1 : ins.injRV * Math.min(1, hg)) : (ins.injScale === undefined ? 1 : rv ? Math.min(1, ins.injScale * this.P.occlusionInjRV) : ins.injScale) * hg, ins.lateScale === undefined ? 1 : ins.lateScale, hg, salv ? Infinity : ins.deadS === undefined ? this.P.ischDeadS : ins.deadS, lad ? (!rv && (A.phi[c] < P.ischEarlyLAD.septPhi[0] || A.phi[c] > P.ischEarlyLAD.septPhi[1]) ? 2 : 1) : 0);   // (RV muscle less reduced: the V1 elevation of RV involvement)
         if (!st) continue;
         st.scarK = ins.scarK;   // (occlusionScarWindow: this artery's scar window)
         const prev = best.get(c);
