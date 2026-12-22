@@ -6412,3 +6412,8 @@ The author:
   neighbour already due sooner (`_activate`), a plateau shortcut in `egmSample`. Every sample of the 12 leads and the EGMs
   identical (checksums, also fast AF with an old infarct, fibrosis and a pathway). Lead II only while the programmer covers the
   screen was tried and dropped: 12% more, at the price of blank leads on return.
+- **LBBB keyed as an infarct** (read by hand in the self-test's fast rhythms): an ischaemic finding under its criteria with LBBB
+  still asked the visible ST elevation, LBBB's own in V1–V3 (the "as is" rule of 2026-12-01). Not with LBBB or WPW now. The 11
+  LBBB combinations of both self-tests rebuilt: 2 keys changed (both wrong before), the STEMIs that meet Sgarbossa still asked.
+- Checks: reader 55/57, scorecard 61/66, fullcheck iErr 1 / axErr 5.67 (unchanged), devicecheck 16/16, icdcheck 10/10, disccheck
+  11/11; the answer-key self-test, 160 new items (seeds 72000–75000): 150 readable, 0 of each kind; pages at every size, no errors.

@@ -1378,7 +1378,9 @@
       // they are, so a student learns the ECG is not normal (the author, 2026-12-01: "we need to teach students to notice these
       // abnormalities"). Under 2 mm is borderline: a non-specific ST-T abnormality is then an equal answer, as for a mild
       // narrowing (mildStd). Not when another ischaemic finding is already asked: then these are also true.)
-      if (seenIsch.length && !findings.some((f) => f.skill === 'ischemia')) {
+      // (nor with LBBB or pre-excitation on the ECG: their own ST-T, ST elevation in V1–V3 among it, is not ischaemia; Round 73:
+      // AF with LBBB and multivessel narrowing was keyed as anterior ST elevation)
+      if (seenIsch.length && !findings.some((f) => f.skill === 'ischemia') && !rec.abn.some((x) => ['lbbb', 'wpw'].includes(x.k))) {
         const L = r.L, a = seenIsch[0], site = a.site ? MI_SITES[a.site].name : null, sk = ABN[a.k].skill;
         const cause = causeOf(a), wall = (ls) => cap(andList(groupsOf(ls)));
         const most = (ls, val) => { const t = groupsOf(ls); return t.slice().sort((x, y) => Math.min(...RL[x].filter((n) => ls.includes(n)).map(val)) - Math.min(...RL[y].filter((n) => ls.includes(n)).map(val)))[0]; };
