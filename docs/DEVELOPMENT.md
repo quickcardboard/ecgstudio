@@ -6563,3 +6563,16 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
 
 - `docs/PACEMAKER_PLAN.md`: the status line said "phase 1 under way"; it now says the module is built and live (Round 71),
   what the website and the app each have, and that the S-ICD was dropped. The interface section no longer lists the S-ICD.
+
+## claude/gracious-knuth-iadqwl round 3: the tutorial on the website's desktop layout (2026-12-22)
+
+- The interactive tutorial (`src/tutorial.js`) is now offered on the website too, with a mouse in the desktop layout
+  (`webDesktop()`: not in the app, `!isM()`, `pointer: fine`), on the first visit to the plain simulator (no query, no
+  scenario hash); the app's phone tour is unchanged. Help → Tutorial shows on the desktop website (`src/template.html`).
+- Seven steps: a welcome that offers the tour ("Not now" / "Take the tour"), turn the heart (drag, scroll), click for an
+  ectopic beat, double-click the LAD, click the left bundle branch, **implant a pacemaker** (the author: complete heart
+  block is set first so the dual chamber pacemaker visibly paces: "Atrial-sensed ventricular paced rhythm (DDD 60)"),
+  the full-screen ECG; the end card points to the ECG library and the app. Mouse wording in `TEXT.*Web`.
+- New tour hooks in `tourApi()` (`src/app.js`): `device`, `devicesOpen`, `devicesTab`, `devCard`, `openDevices`,
+  `addDevice`.
+- Checked in Chromium at 1440×900 and 1280×720 (every step by its Next button, no page errors).

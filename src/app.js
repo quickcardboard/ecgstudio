@@ -3727,6 +3727,13 @@ body.only .chips { margin-top: 0; }
       clearIschemia() { S.clearIschemia(); setIschTime(0); recolorIschemia(); renderIschList(); interpret(true); },
       block(site) { setBlockFrom(site, 'complete'); renderBlockList(); interpret(true); },
       setFsEcg(on) { if (isM()) setFsEcg(on); else setEcgMax(on); },
+      // the Devices tab (the website's desktop tour): its tab, a device card, the device implanted
+      get device() { return ui.device; },
+      devicesOpen: () => ui.tab === 'devices' && !$('controls').classList.contains('collapsed'),
+      devicesTab() { const b = document.querySelector('#tabs [data-tab="devices"]'); return b && b.offsetParent ? b.getBoundingClientRect() : null; },
+      devCard(t) { const b = document.querySelector(`#devCards [data-dev="${t}"]`); return b && b.offsetParent ? b.getBoundingClientRect() : null; },
+      openDevices() { setTab('devices'); },
+      addDevice(t) { setTab('devices'); setDevice({ type: t }); interpret(true); },
       siteName: (s) => SITE_NAME[s] || s,
       segmentName: (n) => segmentName(n),
     };
