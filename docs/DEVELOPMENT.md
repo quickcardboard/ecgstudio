@@ -6491,4 +6491,7 @@ acute marginal (RV branch) occlusion did not: V1 0.8, V3 1.6, V4 1.8, III 1.6 mm
   ventricular involvement" is added; III goes the other way in the septal perforator, left main and proximal to mid LAD occlusions
   (measured), and V4 is up from the mid LAD down. One sentence added to its Learn entry.
 - **Checked**: reader 55/57 (acute marginal passes on V1–V2), scorecard 61/66, fullcheck iErr 1 / axErr 5.67, all as before.
+- **Help**: the limitation about the acute marginal was no longer true; it now says there is no V4R lead.
+- **The vessel**: drawn and occludable already (double-click checked from four angles), but short (8 nodes) and close to the RCA: out of
+  sight in the opening view, a stub at the right edge in Anterior.
 - **Not done**: a V4R lead; the acute marginal in Training.
