@@ -6600,3 +6600,10 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   same arrow icon as the simulator's button. All `/ecg/` pages rebuilt for it.
 - The app page: "more than 50 patient visits" → "more than 200 patient scenarios" (the author: more than 144
   combinations): 54 single cases and 182 combinations (the play-through of Round 75), each visit a newly generated patient.
+
+## claude/gracious-knuth-iadqwl round 6: a mouse double-click on the ECG gives it full width (2026-12-22)
+
+- The author: "Double click on ECG to go full screen isn't a function on desktop" (the desktop tour's last step asks for
+  it). Only a finger's double tap did it (tablets held sideways); a mouse had only the Expand button. `initEcgTouch()` in
+  `src/app.js` now takes a mouse double-click on the ECG (not on its buttons) as Expand, and another as back; a finger's
+  dblclick is ignored there (its own double tap already toggles). Checked at 1440×900: on, then off, no page errors.
