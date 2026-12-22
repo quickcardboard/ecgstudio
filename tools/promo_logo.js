@@ -36,4 +36,12 @@ function logoSvg(lt, S = 420) {   // lt: seconds into the logo animation
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" width="${S}" height="${S}">${s}</svg>`;
 }
-module.exports = { logoSvg, ease };
+// The finished mark's front faces, in the same S-wide frame as logoSvg: [{ o: corner, u, v: edge vectors, col }] (promo_tour.js flies squares onto them).
+function logoFronts(S = 420) {
+  const pts = []; H9.cells.forEach((c) => { for (let x = 0; x < 3; x++) for (const f of Object.values(FACES)) for (const q of f.q) pts.push(proj(x + q[0], H9.w - 1 - c.i + q[1], H9.h - 1 - c.j + q[2])); });
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const sc = (S - 12) / Math.max(x1 - x0, y1 - y0), ox = (S - (x1 - x0) * sc) / 2 - x0 * sc, oy = (S - (y1 - y0) * sc) / 2 - y0 * sc;
+  return H9.cells.map((c, k) => { const d = G.FRONT - PH[k], X = 2 + Math.round(Math.exp(-Math.pow((d - 0.05) / 0.07, 2))), y = H9.w - 1 - c.i, z = H9.h - 1 - c.j, [a, b] = proj(X, y + 1, z + 1);
+    return { o: [ox + a * sc, oy + b * sc], u: [C30 * sc, -0.5 * sc], v: [0, sc], col: G.state(d) }; });
+}
+module.exports = { logoSvg, logoFronts, ease };
