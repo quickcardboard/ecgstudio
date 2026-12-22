@@ -6650,7 +6650,7 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
 - "Thicken the wall" removed. The rhythms are three hearts on the same light stage, rising in one after another. AVNRT and
   adenosine labels larger; adenosine points to the circled AV node.
 - Course shots are the app, not the website: lesson 4.2 on a phone, lesson 3.2 (tap the heart) on an upright tablet.
-- Lengths: 74.5 s and 29.8 s (`CUTS`). `TOUR_AT=s,s` takes stills at those seconds. Stills only; not rendered yet.
+- Lengths: 74.5 s and 29.8 s (`CUTS`). `TOUR_AT=s,s` takes stills at those seconds. Both rendered 2026-12-22 after the stills were approved.
 - **Seen in the app, not fixed:** in headless Chromium, in the phone and tablet layouts, the heart goes blank while a lesson
   shows a pulsing ring (`#learn .l-ring::after`, e.g. 4.2 step 2, "PR segment"); without the ring it returns. Desktop layout is
   fine. Not checked on a real phone. The recording stops the pulse.
