@@ -143,6 +143,8 @@ author; this file is the current state. Other documents, only when the task need
 - **Acute right heart strain (S1Q3T3)** and **pacemaker ECGs** (Round 74): the first in the simulator's Conditions tab and Training,
   the second in Training (atrial, ventricular and dual chamber pacing; failure to capture, undersensing, oversensing). The strained
   right ventricle is drawn with a thicker wall (the model has no dilated one). Paced ECGs carry no other abnormality.
+- **Right ventricular infarct** (Round 76): an isolated acute marginal occlusion raises V1–V2 (`occlusionAM`). Not in Training yet;
+  the model has no V4R lead.
 - **AVNRT rate**: fixed in Round 73 (174/min whatever the slider).
 - **Variable-block flutter**: a visible sawtooth since Round 73; 2:1/3:1 strips still read as other rhythms and are rebuilt.
 - **Fast AF**: the ventricular re-entry (an old LAD infarct started fast from standstill) and the misread baseline at 130–170/min

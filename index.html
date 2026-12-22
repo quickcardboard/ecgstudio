@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-22 (7754b96)">
+<meta name="version" content="2026-12-22 (509d85d)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1071,7 +1071,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (7754b96).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (509d85d).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1111,12 +1111,12 @@ body.upr .upright-sim { display: flex; }
     <section class="hpage" data-page="mabout" hidden>
       <h3>About</h3>
       <ul>
-        <li><b>Limitations:</b> normal axis about 0–15°; LBBB/RBBB axes not textbook (read them on QRS shape); LAFB looks like an old anterior MI; distal LCx STEMI at 1 h not visible; an acute marginal (RV branch) occlusion shows inferior changes rather than the right-ventricular pattern; an old apical infarct also shows inferior Q waves; after an infarct the T inversion in V3–V5 can be deeper and last longer than usual; hyperkalemia T waves are peaked but broader-based than the classic tent; VT, VF and torsades slow older phones.</li>
+        <li><b>Limitations:</b> normal axis about 0–15°; LBBB/RBBB axes not textbook (read them on QRS shape); LAFB looks like an old anterior MI; distal LCx STEMI at 1 h not visible; there is no right-sided lead (V4R) to confirm a right ventricular infarct; an old apical infarct also shows inferior Q waves; after an infarct the T inversion in V3–V5 can be deeper and last longer than usual; hyperkalemia T waves are peaked but broader-based than the classic tent; VT, VF and torsades slow older phones.</li>
         <li>This is meant as an educational aid. Not a medical device or diagnostic tool.</li>
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (7754b96).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-22 (509d85d).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -2569,6 +2569,10 @@ THE SOFTWARE.
     // muscle only (the RV keeps its V1 elevation). Necrosis, Q waves and the time course are unchanged.
     occlusionInj: { LAD: 1, LCx: 2, RCA: 0.65, LM: 1 },
     occlusionInjRV: 0.8,
+    // an isolated acute marginal (RV branch) occlusion (Round 76): the RV within spareLadMm of the LAD is spared (the LAD's own RV
+    // branches feed it: its injury put the ST elevation in V3–V4), and the rest has inj × the injury current: V1–V2 (never
+    // more: from 2.3 the sinus beats stop at 130/min; 1 in an acutely strained RV, which stops at 1.8)
+    occlusionAM: { spareLadMm: 40, inj: 1.8 },
     ischHypComp: 1,        // hypertrophy: the injury current divided by (source gain)^ischHypComp (1: as in a normal heart)
     // BANDAGE, not a fix (with cavityWindowT): the late T inversion (APD prolongation in and around the infarct, from ~6 h)
     // per artery family; see cavityWindowT and docs/DEVELOPMENT.md Round 47
@@ -4517,6 +4521,11 @@ THE SOFTWARE.
     addOcclusion(node) {
       const M = this.M, A = M.A, vn = M.coronary.voxNode, aff = new Uint8Array(A.n);
       for (let c = 0; c < A.n; c++) if (M.coronary.nodes[node].covers ? M.coronary.nodes[node].covers(c) : vn[c] >= 0 && M.isDownstream(vn[c], node)) aff[c] = 1;
+      const am = M.coronary.nodes[node].branch === 'AM' ? this.P.occlusionAM : null;
+      if (am && am.spareLadMm > 0) {
+        const N = M.coronary.nodes, lad = M.coronary.branches.LAD, d2 = am.spareLadMm * am.spareLadMm;
+        for (let c = 0; c < A.n; c++) if (aff[c] && lad.some((i) => (A.pos[3 * c] - N[i].x) ** 2 + (A.pos[3 * c + 1] - N[i].y) ** 2 + (A.pos[3 * c + 2] - N[i].z) ** 2 < d2)) aff[c] = 0;
+      }
       const fam0 = this._family(M.coronary.nodes[node].branch), ob = this.P.occlusionBorderMm;
       const ins = this._makeInsult('occlusion', aff, ob && ob[fam0] !== undefined ? ob[fam0] : this.P.ischBorderMm);
       ins.node = node; ins.branch = M.coronary.nodes[node].branch;
@@ -4525,6 +4534,7 @@ THE SOFTWARE.
         const od = this.P.occlusionDeadS; ins.deadS = od && od[fam] !== undefined ? od[fam] : this.P.ischDeadS;
         const om = this.P.occlusionMarginMm; ins.marginMm = om && om[fam] ? om[fam] : 0;
         const osw = this.P.occlusionScarWindow; ins.scarK = osw && osw[fam] !== undefined ? osw[fam] : null; }
+      if (am) ins.injRV = am.inj;
       ins.nodal = { san: M.isDownstream(M.coronary.sanNode, node), avn: M.isDownstream(M.coronary.avnNode, node) };
       return this._addInsult(ins);
     }
@@ -4870,7 +4880,7 @@ THE SOFTWARE.
         const c = ins.cells[q], rv = A.label[c] === LAB.RV, tm = rv ? (ins.kind === 'subendo' ? (A.epi[c] ? 1 : 0.05) : 0.5) : A.tm[c] < 0 ? 0.5 : A.tm[c];
         const hg = P.ischHypComp ? Math.pow(rv ? P.rvSourceGain : P.lvSourceGain, -P.ischHypComp) : 1;   // (hypertrophy: its source gain would multiply the injury current too)
         const salv = ins.marginMm > 0 && (ins._depth || (ins._depth = this._territoryDepth(ins.cells))).hops[q] * A.h < ins.marginMm;   // (occlusionMarginMm: the salvaged rim)
-        const st = this._ischemicState(ins.sev[q], tm, h, ins.kind, (ins.injScale === undefined ? 1 : rv ? Math.min(1, ins.injScale * this.P.occlusionInjRV) : ins.injScale) * hg, ins.lateScale === undefined ? 1 : ins.lateScale, hg, salv ? Infinity : ins.deadS === undefined ? this.P.ischDeadS : ins.deadS);   // (RV muscle less reduced: the V1 elevation of RV involvement)
+        const st = this._ischemicState(ins.sev[q], tm, h, ins.kind, rv && ins.injRV ? (P.rvStrain > 1 ? 1 : ins.injRV * Math.min(1, hg)) : (ins.injScale === undefined ? 1 : rv ? Math.min(1, ins.injScale * this.P.occlusionInjRV) : ins.injScale) * hg, ins.lateScale === undefined ? 1 : ins.lateScale, hg, salv ? Infinity : ins.deadS === undefined ? this.P.ischDeadS : ins.deadS);   // (RV muscle less reduced: the V1 elevation of RV involvement)
         if (!st) continue;
         st.scarK = ins.scarK;   // (occlusionScarWindow: this artery's scar window)
         const prev = best.get(c);
@@ -9408,16 +9418,59 @@ THE SOFTWARE.
   }
   const MAJOR = { LM: 1.9, LAD: 1.45, LCx: 1.45, RCA: 1.5, S1: 0.8 };
   const SEE_THROUGH = ['S1'];   // (vessels inside the muscle)
+  // The acute marginal's drawn course: the engine's branch is a short stub beside the RCA; it is drawn (and tapped) along the
+  // acute margin of the RV towards the apex, a few mm in front of the edge seen from the chest. Drawing only: the
+  // nodes, and what an occlusion injures, are the engine's. Returns points from the RCA on, or null.
+  function acuteMarginalCourse(start) {
+    const R = M.rot, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
+    const v = unit([R[6], R[7], R[8]]), lad = M.coronary.branches.LAD.map((i) => M.coronary.nodes[i]), end = lad[lad.length - 1], p0 = [start.x, start.y, start.z];
+    let ax = [end.x - p0[0], end.y - p0[1], end.z - p0[2]]; { const d = dot(ax, v); ax = unit(ax.map((x, j) => x - d * v[j])); }   // (along the margin, in the picture plane)
+    const e = [v[1] * ax[2] - v[2] * ax[1], v[2] * ax[0] - v[0] * ax[2], v[0] * ax[1] - v[1] * ax[0]]; if (R[3] * e[0] + R[4] * e[1] + R[5] * e[2] > 0) for (let j = 0; j < 3; j++) e[j] = -e[j];   // (towards the lower edge)
+    const STEP = 4, IN = 7, slices = [];
+    for (let c = 0; c < A.n; c++) {
+      if (A.label[c] !== 2 || !A.epi[c]) continue;
+      const q = [A.pos[3 * c], A.pos[3 * c + 1], A.pos[3 * c + 2]], t = dot([q[0] - p0[0], q[1] - p0[1], q[2] - p0[2]], ax), k = Math.round(t / STEP);
+      if (k < 2 || k > 30) continue;
+      (slices[k] = slices[k] || []).push({ c, q, s: dot(q, e), v: dot(q, v) });
+    }
+    const out = [p0];
+    for (let k = 2; k < slices.length; k++) {
+      const sl = slices[k]; if (!sl || !sl.length) break;
+      const edge = Math.max(...sl.map((x) => x.s)), band = sl.filter((x) => Math.abs(x.s - (edge - IN)) < 2.5); if (!band.length) break;
+      const b = band.reduce((m, x) => (x.v > m.v ? x : m));   // (the front of the two walls there)
+      if (Math.min(...lad.map((n) => Math.hypot(n.x - b.q[0], n.y - b.q[1], n.z - b.q[2]))) < 26) break;
+      const o = outwardOf(b.c); out.push([0, 1, 2].map((j) => b.q[j] + o[j] * 2.6));
+    }
+    if (out.length < 6) return null;
+    for (let it = 0; it < 2; it++) { const w = out.map((q) => q.slice()); for (let i = 1; i < out.length - 1; i++) for (let j = 0; j < 3; j++) out[i][j] = (w[i - 1][j] + 2 * w[i][j] + w[i + 1][j]) / 4; }
+    // (clear of the muscle again after the smoothing: a hypertrophied wall is uneven)
+    const line = new THREE.CatmullRomCurve3(out.map((q) => new THREE.Vector3(...q))).getSpacedPoints(3 * (out.length - 1));
+    for (const q of line.slice(3)) {
+      for (let k = 0; k < 12; k++) {
+        const c = nearestTissue(q.x, q.y, q.z, 3); if (c < 0 || Math.hypot(q.x - A.pos[3 * c], q.y - A.pos[3 * c + 1], q.z - A.pos[3 * c + 2]) >= 3.4) break;
+        const o = outwardOf(c); q.x += o[0] * 0.4; q.y += o[1] * 0.4; q.z += o[2] * 0.4;
+      }
+    }
+    for (let it = 0; it < 2; it++) { const w = line.map((q) => q.clone()); for (let i = 1; i < line.length - 1; i++) line[i].copy(w[i - 1]).add(w[i]).add(w[i]).add(w[i + 1]).multiplyScalar(0.25); }
+    return line;
+  }
   function buildCoronaries() {
     const cor = M.coronary, grp = g3.cor = new THREE.Group(); g3.inner.add(grp);
     g3.corTubes = []; g3.corPick = [];
     const posOf = cor.nodes.map((n) => { const o = outwardOf(n.vox); return new THREE.Vector3(n.x + o[0] * 2.4, n.y + o[1] * 2.4, n.z + o[2] * 2.4); });
+    g3.corTap = posOf.map((q, i) => [q, i]);   // (points a tap near a vessel is matched to)
+    const am = cor.branches.AM, amLine = am && am.length > 1 && cor.nodes[am[0]].parent >= 0 ? acuteMarginalCourse(posOf[cor.nodes[am[0]].parent]) : null;
+    if (amLine) {
+      const c = new THREE.CatmullRomCurve3(amLine), at = (k) => (k + 1) / am.length;
+      am.forEach((id, k) => { posOf[id] = c.getPointAt(at(k)); g3.corTap[id][0] = posOf[id]; });
+      for (let k = 0; k < am.length - 1; k++) for (const f of [1 / 3, 2 / 3]) g3.corTap.push([c.getPointAt(at(k + f)), am[k + (f > 0.5 ? 1 : 0)]]);
+    }
     for (const [name, ids0] of Object.entries(cor.branches)) {
       const par = cor.nodes[ids0[0]].parent;
       const ids = par >= 0 ? [par].concat(ids0) : ids0, pts = ids.map((id) => posOf[id]);
       if (ids.length < 2) continue;
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const tub = Math.max(6, (ids.length - 1) * 4), rad = 6, r = MAJOR[name] || 1.0;
+      const curve = new THREE.CatmullRomCurve3(name === 'AM' && amLine ? amLine : pts);
+      const tub = Math.max(6, (ids.length - 1) * (name === 'AM' && amLine ? 8 : 4)), rad = 6, r = MAJOR[name] || 1.0;
       const geo = new THREE.TubeGeometry(curve, tub, r, rad, false);
       const nv = geo.attributes.position.count, col = new Float32Array(nv * 3), map = new Int32Array(nv);
       // the joint with the parent belongs to this branch, so occluding a branch's origin greys it
@@ -9773,7 +9826,8 @@ THE SOFTWARE.
     // coronary arteries (external view): a point along each named branch, lifted off the surface
     for (const [b, text, f] of [['LM', 'Left main', 0.5], ['LAD', 'LAD', 0.45], ['D1', 'Diagonal', 0.6], ['LCx', 'Circumflex', 0.5], ['OM1', 'OM1', 0.6], ['OM2', 'OM2', 0.6], ['RCA', 'RCA', 0.4], ['AM', 'Acute marginal', 0.7], ['PDA', 'PDA', 0.5]]) {
       const ids = M.coronary.branches[b]; if (!ids || !ids.length) continue;
-      const n = M.coronary.nodes[ids[Math.floor((ids.length - 1) * f)]], o = outwardOf(n.vox);
+      const id = ids[Math.floor((ids.length - 1) * f)], am = b === 'AM' && g3.corPos ? g3.corPos[id] : null, n = am || M.coronary.nodes[id];
+      const near = am ? nearestTissue(am.x, am.y, am.z, 3) : -1, o = outwardOf(near >= 0 ? near : M.coronary.nodes[id].vox);   // (the acute marginal: where it is drawn)
       // the left main runs behind the pulmonary trunk to the left atrial appendage: it is seen from the
       // left (lateral view), so its label shows only within ~60° of a left, slightly superior view
       const R = M.rot, t = [1, 0.4, 0.15], lm = b === 'LM';
@@ -10403,14 +10457,14 @@ THE SOFTWARE.
     const corHit = ray.intersectObjects(g3.corPick, false).find((h) => h.object.userData.seeThrough || inSight(h.point));
     if (corHit) return corHit.object.userData.map[corHit.face.a];
     const cor = M.coronary, rect = $('c3d').getBoundingClientRect(), v = new THREE.Vector3(), mw = g3.inner.matrixWorld, R = (isM() ? 12 : 12) ** 2, near = [];
-    g3.corPos.forEach((q, i) => {
+    g3.corTap.forEach(([q, i]) => {
       if (!cor.branches[cor.nodes[i].branch]) return;
       v.copy(q).applyMatrix4(mw).project(g3.camera);
       const d = ((v.x + 1) / 2 * rect.width - x) ** 2 + ((1 - v.y) / 2 * rect.height - y) ** 2;
-      if (d < R) near.push([d, i]);
+      if (d < R) near.push([d, i, q]);
     });
     near.sort((a, b) => a[0] - b[0]);
-    for (const [, i] of near.slice(0, 12)) if (SEE_THROUGH.includes(cor.nodes[i].branch) || inSight(g3.corPos[i].clone().applyMatrix4(mw))) return i;
+    for (const [, i, q] of near.slice(0, 12)) if (SEE_THROUGH.includes(cor.nodes[i].branch) || inSight(q.clone().applyMatrix4(mw))) return i;
     return -1;
   }
   const clotAt = (ray) => g3.cor.visible && ray.intersectObjects(g3.clots.children, false).find((h) => h.object.userData.seeThrough || inSight(h.point));
@@ -11208,7 +11262,7 @@ THE SOFTWARE.
   };
   const ISCH_TEACH = {
     stemi: { t: 'ST-elevation myocardial infarction', f: ['ST elevation ≥ 1 mm in two contiguous leads (≥ 1.5–2.5 mm in V2–V3, depending on age and sex), measured at the J point.', 'Reciprocal ST depression in the opposite leads supports a true infarction.', 'Territory: V1–V2 (with V3 and aVR) septal (septal perforator); V1–V4 anterior (LAD; add I, aVL for proximal); I and aVL high lateral (first diagonal); II, III, aVF inferior (RCA or LCx; ST elevation III > II suggests RCA); I, aVL, V5–V6 lateral (LCx, diagonals); ST depression V1–V3 posterior.'], p: ['Pericarditis gives diffuse concave ST elevation without reciprocal depression (except aVR) and with PR depression.'] },
-    rvInv: { t: 'Right ventricular involvement', f: ['Any inferior STEMI can involve the right ventricle when the RCA is blocked proximally. ST elevation in V1, or more ST elevation in III than in II, makes it more likely.', 'The standard 12 leads can only suggest it. Record a 15-lead ECG: ST elevation ≥ 1 mm in the right-sided lead V4R confirms it.'], p: ['A right ventricular infarct depends on its filling pressure: nitrates and diuretics can drop the blood pressure sharply; treat hypotension with fluids.'] },
+    rvInv: { t: 'Right ventricular involvement', f: ['Any inferior STEMI can involve the right ventricle when the RCA is blocked proximally. ST elevation in V1, or more ST elevation in III than in II, makes it more likely.', 'An isolated right ventricular infarct (acute marginal branch) raises the ST in V1–V2 and looks like an anteroseptal STEMI; ST elevation in III with ST depression in I points to the right ventricle.', 'The standard 12 leads can only suggest it. Record a 15-lead ECG: ST elevation ≥ 1 mm in the right-sided lead V4R confirms it.'], p: ['A right ventricular infarct depends on its filling pressure: nitrates and diuretics can drop the blood pressure sharply; treat hypotension with fluids.'] },
     postInv: { t: 'Posterior involvement', f: ['Horizontal ST depression in V1–V3, often with upright T waves and a tall R wave in V2, is the mirror image of ST elevation on the posterior wall.', 'The standard 12 leads can only suggest it. Record a 15-lead ECG: ST elevation ≥ 0.5 mm in the posterior leads V7–V9 confirms a posterior STEMI.'], p: ['Read as anterior ischemia (an NSTEMI pattern), a posterior STEMI loses the urgent reperfusion it needs.'] },
     hyper: { t: 'Hyperacute phase', f: ['The first minutes: tall, broad, symmetric T waves over the territory before ST elevation develops.', 'Judge the T against the QRS in front of it: a T whose area is large for a small QRS, in two contiguous leads, is more telling than height alone.', 'Symmetric: the T falls about as slowly as it rises, on a broad base (a normal T rises slowly and falls faster).'], p: ['Compare with the patient’s baseline: hyperacute T waves are easy to miss on a single ECG.', 'Peaked but narrow-based T waves suggest hyperkalemia rather than ischemia.'] },
     evolving: { t: 'Evolving infarct', f: ['Q waves (≥ 40 ms or ≥ 1 mm deep in two contiguous leads) or QS complexes appear within hours.', 'ST elevation resolves over days while T waves invert.', 'Lost R waves (poor R-wave progression) are the precordial equivalent of Q waves.'], p: ['Persistent ST elevation weeks after an infarct suggests a ventricular aneurysm.'] },
@@ -11453,7 +11507,9 @@ THE SOFTWARE.
       out.push({ head: true, text: `${stage[0].toUpperCase() + stage.slice(1)} ${where} STEMI: ST elevation in ${span(order(E))}` });
       const recip = order(new Set([...D].filter((n) => n !== 'aVR' || !inf)));
       if (recip.length) out.push(`Reciprocal ST depression in ${span(recip)}`);
-      if (inf && E.has('V1')) out.push('Possible right ventricular involvement');
+      // (V1–V3 only with ST up in III and down in I: the right ventricle (an acute marginal occlusion), not the septum, whose
+      // limb leads go the other way; Round 76)
+      if ((inf && E.has('V1')) || (sept && !inf && m.III.st >= 0.05 && m.I.st <= -0.04)) out.push('Possible right ventricular involvement');
       if (post && !ant) out.push('Possible posterior extension');
     } else if (post) {
       out.push({ head: true, text: `Possible posterior STEMI: ST depression in ${span(['V1', 'V2', 'V3'].filter((n) => D.has(n)))}` });
