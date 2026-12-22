@@ -6517,4 +6517,6 @@ pacing narrowed the QRS by only 5–15 ms. Measured: the reported QRS matches th
   devicecheck 16/16; the eight CRT clinic cases can all reach 100. icdcheck and disccheck do not use heart failure.
 - **App** (Chromium, PR 264 ms, lateral vein, tip): own 163 → 178 ms, CRT-P 158 → 163. The QTc of the own LBBB grows with it, 458 → 510 ms.
 - **Not changed**: with a normal PR the own beat fuses with the pacing and the heading still reads left bundle branch block (as before); lead I
-  stays small in LBBB; the stored CRT episodes keep the earlier LBBB.
+  stays small in LBBB.
+- **CRT episodes re-recorded** (the author): `af-crt` and `vtl-crt` (`ONLY=af-crt,vtl-crt node tools/clinic_episodes.js`), three strips each;
+  the episodes and mode switches are detected as before, the other 18 kinds are untouched, `tools/clinic_strips.js` matches.
