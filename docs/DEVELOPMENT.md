@@ -6680,3 +6680,13 @@ The author asked for these after the Play numbers (37 first opens of 61 installs
 - Checked in the browser (phone size, the app shell with stand-ins for the native plugins): the tour's Training part, the
   end card, Read an ECG → AF, answered 100% "not rated", the button "Today's ECG" → the daily ECG, answered 100% on a second
   day of use → the review sheet asked once; the unlock page after two free ECGs (the website's Training). No page errors.
+
+## claude/gracious-knuth-iadqwl round 10: the App Store app preview and header (2026-12-23)
+
+- **App preview** (`tools/promo_preview.js`): 28.9 s, 886×1920, 30 fps, H.264 with a silent stereo AAC track. The app full
+  screen, a caption over each of six shots: the heart at 1/5 speed, an LAD occlusion (15 min, 1 h, V1–V3), AF shocked to
+  sinus, a Training ECG (LBBB) typed and graded, the Device clinic's programmer, a course lesson. Captions sit low where the
+  top of the screen is the ECG. Not yet uploaded to App Store Connect.
+- **Header** (`tools/store_header.js`): the heart part-way through ventricular activation, cut out on a transparent
+  background at 6×, over ECG paper with the name and "ECG training for med students, nurses and paramedics". Three
+  backgrounds (the author asked for something brighter than black): `coral`, `blue`, `paper`; each 5244×2950 and 3840×1646.

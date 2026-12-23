@@ -11,6 +11,7 @@ Python with PIL. Output goes to the folder given (use the scratchpad; the parts 
 | `PROMO_CAM=1 node tools/promo_clips.js <out>` then `node tools/promo_edit.js <out>` | the same with zooms (camera at capture), captions, flash, end card, and `-script.txt` voice-over scripts | ~20 + 1 min | `tools/promo_story.json` |
 | `node tools/promo_store.js <out> [--skip-take] [--music song.mp3 [--music-start s]]` | the 30 s Google Play video, 1920×1080: one camera take through the heart, app reveal, Training phone, logo | ~25 min; overlays only ~3 min | tables at the top (`CAM`, `SPEED`, `EVENTS`, `CAPTIONS`) |
 | `node tools/promo_vf.js <out> [--skip-take]` | "Recipe for disaster" 19.6 s, 1080×1920: VF cold open, click on the LAD, ischaemia, an R-on-T click that starts VF, logo | ~25 min; overlays ~3 min | `SHOTS`, `CAPTIONS`, `CLICK_*`, `LAD_AT` at the top |
+| `node tools/promo_preview.js <out> [shots]` | the App Store app preview, 28.9 s, 886×1920, 30 fps: six captioned shots of the app full screen (heart, STEMI, AF shock, Training, Device clinic, course) | ~10 min; one shot ~3 min | `SHOTS`, `RUN` |
 | `python3 tools/music_loop.py song.mp3 out.wav --start s --length s` | loop part of a song in whole bars (crossfaded joins) | seconds | |
 
 Shared: `tools/promo_logo.js` (the animated logo: voxels drop in, the activation wave sweeps them), `tools/promo_purple.py`
