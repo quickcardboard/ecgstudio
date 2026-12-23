@@ -11,6 +11,10 @@
       "insetsHandling": "css",
       "initialViewportFitValueHint": "cover",
       "style": "DARK"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_ecg",
+      "iconColor": "#EF5B7A"
     }
   }
 }

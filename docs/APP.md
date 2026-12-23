@@ -54,6 +54,18 @@ the author and in the repository's GitHub secrets (`ANDROID_KEYSTORE_BASE64`, `A
 `ANDROID_KEY_ALIAS` = `upload`, `ANDROID_KEY_PASSWORD`), never in the repository. If it is lost, Play support can reset it.
 How it was made: `docs/archive/APP_PLAN.md`, "Release signing".
 
+## Reminders
+
+Local notifications (`@capacitor/local-notifications`), scheduled on the phone by the shell (`src/shell.html`, "Reminders"):
+no server, nothing sent anywhere, so the privacy policy and the stores' privacy forms are unchanged. At most one a day at the
+chosen time (default 7 pm): today's daily ECG (with the streak once it is 2 days or more; none on a day the daily ECG is
+done), and, when the user has opened the course and asked for it, the course's next lesson every other day instead. The
+next 8 days are rescheduled at every start, return and leave of the app, so each says what is true then. Training offers
+them once after a daily ECG and once under the course's card (Remind me / No thanks); ⋯ → Reminders turns them on or off
+and sets the time. Tapping one opens today's ECG or the course where it was left. Android: the notification permission
+(Android 13 on) is asked at Remind me; the plugin's exact-alarm permission is removed from the manifest (inexact alarms,
+within minutes), so Play needs no exact-alarm declaration; the status-bar icon is `res/drawable/ic_stat_ecg.xml`.
+
 ## Billing
 
 - Plugin `@capgo/native-purchases`. The shell owns it: on start and on every return to the app it lists the account's

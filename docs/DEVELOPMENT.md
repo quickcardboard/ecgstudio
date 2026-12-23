@@ -6617,3 +6617,26 @@ The author: "add right click to rotate heart on the website".
 - A press of the right or middle button no longer acts on the heart: a still right-click used to stimulate a beat or act on an artery (`initPicking`).
 - Checked in the browser at 1440×900 and 1280×720: right and left drags give the same turn, middle pans, a right-click stimulates nothing, a left one
   does, the browser's menu stays closed. Touch is unchanged. The Help text and the hint ("Drag to rotate") are still true.
+
+## claude/gracious-knuth-iadqwl round 7: reminders in the app (2026-12-23)
+
+The author: Play Console shows 61 installs in 28 days, 37 first opens and a 7-day retention of 2 devices; "build the daily
+ECG reminder, and if they have opened the course, an option to remind them to come back to the course as well".
+
+- `@capacitor/local-notifications` added to the app (`app/package.json`, synced into the Android and iOS projects). The
+  shell (`src/shell.html`, "Reminders") keeps the settings (`ecgApp.remind`: daily, course, hour, minute, what was offered)
+  and schedules the next 8 days one by one (ids 100–107) at every start, resume and pause: one a day at most, the course's
+  next lesson (from `ecgstudio.learn.card`) every other day when asked, the daily ECG otherwise; none for today when today's
+  daily ECG is done (`ecgTraining.v1` days), the streak named when it is 2 days or more. Tapping one opens Training's daily
+  ECG (`cmd` 'daily', new in `src/training.js`) or the course where it was left (`cmd` 'continue').
+- Training (`src/training.html`, `src/training.js`): offered once on the result of a daily ECG ("Get a reminder for each
+  day's ECG?") and once under the course's card on Training's home after the course has been opened ("Remind you to come
+  back to the course?"); Remind me asks the phone's notification permission and confirms the time; ⋯ → Reminders (a page:
+  Daily ECG, ECG course, Time). Only in the app: the website shows none of it.
+- Android: the plugin's `SCHEDULE_EXACT_ALARM` is removed from the manifest (`tools:node="remove"`): inexact alarms, no
+  "Alarms & reminders" request, no Play declaration. A one-colour status-bar icon (`ic_stat_ecg`, an ECG trace) and the
+  accent colour in `capacitor.config.json`. The privacy policy stays true (nothing leaves the phone).
+- Checked in the browser with a stand-in for the phone's notification plugin (phone size): the offer after a daily ECG,
+  Remind me → 7 reminders from tomorrow at 7 pm; the course offer once the course has a card → course and daily alternate;
+  the time changed to 08:30 → all moved; a tapped reminder opens the daily ECG or the course; the website's Training shows
+  no reminder controls; no page errors. Not yet tried on a real phone (the debug APK of `app-1` builds it).
