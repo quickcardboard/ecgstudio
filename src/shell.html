@@ -144,7 +144,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
     load(id, hash);
     for (const m of MODULES) if (frame[m.id]) frame[m.id].classList.toggle('on', m.id === id);
     if (prev && prev !== id) post(prev, 'hide');
-    post(id, 'show');
+    post(id, 'show'); if (Notify) sendRemind(id);   // (the reminders' state: the course may have been opened since)
     if (tour.ring && tour.ring === id) { btn[id].classList.remove('tour'); tour.ring = null; post(id, 'tour', { step: 'train' }); }
     sendWidth(); syncChrome();
   }
@@ -154,10 +154,11 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
     if (!d || !d.ecgApp) return;
     const id = Object.keys(frame).find((k) => frame[k].contentWindow === e.source);
     if (!id) return;
-    if (d.ecgApp === 'ready') { ready[id] = true; if (cmds[id]) { post(id, 'cmd', { cmd: cmds[id] }); delete cmds[id]; } sendEnts(id); if (id === 'training' && tour.prep) post(id, 'tour', { step: 'prep' }); post(id, 'tabs', { w: tabsWidth() }); post(id, id === current ? 'show' : 'hide'); if (SharePlugin && FsPlugin) post(id, 'caps', { share: true }); }
+    if (d.ecgApp === 'ready') { ready[id] = true; if (cmds[id]) { post(id, 'cmd', { cmd: cmds[id] }); delete cmds[id]; } sendEnts(id); if (id === 'training' && tour.prep) post(id, 'tour', { step: 'prep' }); post(id, 'tabs', { w: tabsWidth() }); post(id, id === current ? 'show' : 'hide'); if (SharePlugin && FsPlugin) post(id, 'caps', { share: true }); if (typeof sendRemind === 'function') sendRemind(id); }
     if (d.ecgApp === 'share') share(id, d);
     if (d.ecgApp === 'buy') buy(id, d);
     if (d.ecgApp === 'restore') restore(id);
+    if (d.ecgApp === 'remind') setRemind(id, d);
     if (d.ecgApp === 'open' && /^https:\/\//.test(d.url || '')) { if (AppPlugin) location.href = d.url; else window.open(d.url, '_blank', 'noopener'); }   // (an outside link: in the app, Capacitor hands the page's own navigation to the phone's browser)
     if (d.ecgApp === 'tour') {
       if (d.step === 'prep' && BY.training) { tour.prep = true; load('training'); if (ready.training) post('training', 'tour', { step: 'prep' }); }
@@ -268,6 +269,78 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
     fetch('dev-unlock.json', { cache: 'no-store' }).then((r) => { if (r.ok) { shop.dev = true; sendEnts(); } }).catch(() => {});
     refreshEnts(); loadPrices();
     if (AppPlugin) AppPlugin.addListener('resume', refreshEnts);   // (a purchase finished or refunded while away)
+  }
+  // Reminders (local notifications, scheduled on the phone: no server, nothing leaves it; the author 2026-12-23).
+  // At most one a day, at the time chosen: today's daily ECG, and, for someone who has opened the course and asked for it,
+  // the course's next lesson every other day (in place of the daily ECG's that day). Training asks and shows the settings ('remind' → 'remindState').
+  // The next 8 days are scheduled one by one, again at every start, return and leave, so each says what is true then
+  // (the streak, the lesson) and none comes for a daily ECG already done today. Inexact alarms: no exact-alarm permission.
+  const Notify = plugin('LocalNotifications'), REMIND_KEY = 'ecgApp.remind', TRAIN_KEY = 'ecgTraining.v1', CARD_KEY = 'ecgstudio.learn.card';
+  const RID = 100, RN = 8;   // (notification ids 100–107)
+  const remind = Object.assign({ daily: false, course: false, h: 19, m: 0, asked: {} }, (() => { try { return JSON.parse(localStorage.getItem(REMIND_KEY)) || {}; } catch (e) { return {}; } })());
+  const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const readJson = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  function trainingDays() { return ((readJson(TRAIN_KEY) || {}).days) || {}; }
+  // (as Training's streak: a day with the daily ECG or any ECG answered; today not yet done does not break it)
+  function streakNow(days) {
+    const done = (k) => days[k] && (days[k].daily !== undefined || days[k].n >= 1);
+    let n = 0, t = Date.now(); if (!done(dayKey(t))) t -= 864e5;
+    while (done(dayKey(t))) { n++; t -= 864e5; }
+    return n;
+  }
+  const courseCard = () => { const c = readJson(CARD_KEY); return c && c.pct < 100 && c.k !== 'Course complete' ? c : null; };
+  function remindState(perm) { return { available: !!Notify, daily: remind.daily, course: remind.course, h: remind.h, m: remind.m, asked: remind.asked, courseOpen: !!readJson(CARD_KEY), perm: perm || remind.perm || 'prompt' }; }
+  function sendRemind(id, perm) { if (id) post(id, 'remindState', remindState(perm)); else for (const k in frame) post(k, 'remindState', remindState(perm)); }
+  async function scheduleReminders() {
+    if (!Notify) return;
+    try {
+      await Notify.cancel({ notifications: Array.from({ length: RN }, (_, i) => ({ id: RID + i })) });
+      const card = courseCard(), wantCourse = remind.course && !!card;
+      if (!remind.daily && !wantCourse) return;
+      if ((await Notify.checkPermissions()).display !== 'granted') return;
+      const days = trainingDays(), doneToday = !!(days[dayKey(Date.now())] && days[dayKey(Date.now())].daily !== undefined);
+      const st = streakNow(days), list = [], now = Date.now();
+      const unit = card && String(card.w || '').split(' · ').filter((x) => !/screen/.test(x)).slice(0, 2).join(' · ');
+      for (let i = 0; i < RN; i++) {
+        const at = new Date(now); at.setDate(at.getDate() + i); at.setHours(remind.h, remind.m, 0, 0);
+        if (at.getTime() <= now + 60e3) continue;
+        // (course days: every other calendar day, the daily ECG's reminder on the others; none for the course tonight, the
+        // app being open today)
+        const courseDay = wantCourse && i > 0 && Math.floor(at.getTime() / 864e5) % 2 === 0;
+        if (courseDay) {
+          list.push({ id: RID + i, title: card.k === 'Continue' ? 'Continue the ECG course' : 'Next in the ECG course', body: `${card.title}${unit ? ` (${unit})` : ''}`, extra: { go: 'course' } });
+        } else if (remind.daily && !(i === 0 && doneToday)) {
+          const keep = i === 0 || (i === 1 && doneToday) ? st : 0;
+          list.push({ id: RID + i, title: 'Today\u2019s ECG is ready', body: keep >= 2 ? `Can you read it? Keep your ${keep}-day streak going.` : 'One 12-lead, the same for everyone today. Can you read it?', extra: { go: 'daily' } });
+        } else continue;
+        Object.assign(list[list.length - 1], { schedule: { at, allowWhileIdle: true }, isExactNotification: false, smallIcon: 'ic_stat_ecg', iconColor: '#EF5B7A' });
+      }
+      if (list.length) await Notify.schedule({ notifications: list });
+    } catch (e) { /* no notifications on this phone: the app works the same */ }
+  }
+  async function setRemind(id, d) {
+    for (const k of ['daily', 'course']) if (typeof d[k] === 'boolean') remind[k] = d[k];
+    if (Number.isInteger(d.h) && d.h >= 0 && d.h < 24) remind.h = d.h;
+    if (Number.isInteger(d.m) && d.m >= 0 && d.m < 60) remind.m = d.m;
+    if (d.asked) remind.asked = Object.assign({}, remind.asked, d.asked);
+    let perm = null;
+    if (Notify && (remind.daily || remind.course)) {
+      try { perm = (await Notify.checkPermissions()).display; if (perm !== 'granted') perm = (await Notify.requestPermissions()).display; } catch (e) { perm = 'denied'; }
+      remind.perm = perm;
+    }
+    try { localStorage.setItem(REMIND_KEY, JSON.stringify(remind)); } catch (e) { /* private mode */ }
+    await scheduleReminders();
+    sendRemind(null, perm);
+  }
+  if (Notify) {
+    // a reminder tapped: today's daily ECG in Training, or the course where it was left
+    Notify.addListener('localNotificationActionPerformed', (a) => {
+      const go = a && a.notification && a.notification.extra && a.notification.extra.go;
+      if (go === 'course' && BY.course) { open('course'); if (ready.course) post('course', 'cmd', { cmd: 'continue' }); else cmds.course = 'continue'; }
+      if (go === 'daily' && BY.training) { open('training'); if (ready.training) post('training', 'cmd', { cmd: 'daily' }); else cmds.training = 'daily'; }
+    });
+    scheduleReminders();
+    if (AppPlugin) { AppPlugin.addListener('resume', scheduleReminders); AppPlugin.addListener('pause', scheduleReminders); }
   }
   addEventListener('resize', sendWidth);
   if (document.fonts) document.fonts.ready.then(sendWidth);   // (the tab names are wider once the font is in)
