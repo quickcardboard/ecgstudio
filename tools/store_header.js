@@ -1,5 +1,5 @@
 // The App Store product page header (5244×2950; App Store Connect also takes 3840×1646): the app's heart mid-beat (the
-// activation waves in colour), an ECG trace through it, "ECG Studio" and who it is for. The key elements stay in the middle
+// activation waves in colour), flat tilted squares behind it, an ECG trace from both edges, "ECG Studio" and who it is for. The key elements stay in the middle
 // third, which every crop keeps. The heart is rendered by the app (index.html, the phone's view, on a hand-driven clock,
 // on a transparent background, 8 ms a frame through one beat; the frame with the wave half way is kept), then composed by Chromium.
 // Not part of the build.
@@ -62,32 +62,34 @@ print(best[1] + '.crop.png')`, dir]).toString().trim();
   } finally { fs.rmSync(tmp, { force: true }); }
 }
 
-// the backgrounds: [page, trace, "ECG", "Studio", subline, shade behind the title, grid]
+// Flat colours only (the author does not want gradients): the landscape promo video's look (tools/promo_tour.js), a plain
+// stage with a few big tilted rounded squares and one larger one behind the heart. Each shape: [x, y from the middle and
+// size, in header heights; colour; degrees], the one behind the heart last.
 const LOOKS = {
-  paper: { bg: 'radial-gradient(ellipse 60% 80% at 50% 38%, #ffffff 0%, #ffe9ee 45%, #ffc4d0 100%)', trace: '#16202a', a: '#16202a', b: '#e0325a', sub: '#2b3844', shade: '#fff4f6', grid: '#ee7f98' },
-  coral: { bg: 'radial-gradient(ellipse 55% 75% at 50% 36%, #ffd0a8 0%, transparent 70%), linear-gradient(115deg, #ff8a4c 0%, #f43f6e 48%, #7a2be0 100%)', trace: '#ffffff', a: '#ffffff', b: '#ffffff', sub: '#ffffff', shade: '#a81f5e', grid: '#ffffff' },
-  blue: { bg: 'radial-gradient(ellipse 55% 75% at 50% 36%, #a9f0ff 0%, transparent 70%), linear-gradient(115deg, #06b6d4 0%, #2563eb 50%, #6d28d9 100%)', trace: '#ffffff', a: '#ffffff', b: '#ffd84d', sub: '#ffffff', shade: '#1e3fae', grid: '#ffffff' },
+  light: { bg: '#f4f6fb', trace: '#13202b', a: '#13202b', b: '#e0325a', sub: '#2b3844',
+    shapes: [[-0.93, 0.12, 0.62, '#f58ca2', 18], [0.86, -0.26, 0.66, '#5ccb93', -14], [-0.52, -0.52, 0.42, '#ffcc33', 32], [0.84, 0.48, 0.42, '#c9b0f5', 24], [0, -0.25, 0.70, '#7fa6f8', 12]] },
+  pink: { bg: '#ef4f73', trace: '#ffffff', a: '#ffffff', b: '#ffffff', sub: '#ffffff',
+    shapes: [[-0.93, 0.12, 0.62, '#d93661', 18], [0.86, -0.26, 0.66, '#ff8a4c', -14], [-0.54, -0.52, 0.42, '#3d7bf2', 32], [0.84, 0.48, 0.42, '#8b3fd6', 24], [0, -0.25, 0.70, '#ffcc33', 12]] },
+  blue: { bg: '#2f63e8', trace: '#ffffff', a: '#ffffff', b: '#ffcc33', sub: '#ffffff',
+    shapes: [[-0.93, 0.12, 0.62, '#1d49bd', 18], [0.86, -0.26, 0.66, '#ef5b7a', -14], [-0.54, -0.52, 0.42, '#2fbf71', 32], [0.84, 0.48, 0.42, '#7a45e0', 24], [0, -0.25, 0.70, '#ffcc33', 12]] },
 };
 function html(W, H, look) {
-  const L = LOOKS[look], g = H / 60;   // (a small square of ECG paper)
+  const L = LOOKS[look];
   const heart = 'file://' + path.join(out, 'heart.png');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: Cond; font-weight: 700; src: url(${font('ibm-plex-sans-condensed', 'ibm-plex-sans-condensed-latin-700-normal.woff2')}); }
 @font-face { font-family: Sans; font-weight: 500; src: url(${font('ibm-plex-sans', 'ibm-plex-sans-latin-500-normal.woff2')}); }
 html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; }
 body { position: relative; background: ${L.bg}; font-family: Sans; color: #fff; }
-.heart { position: absolute; left: 50%; top: ${H * 0.035}px; height: ${H * 0.61}px; transform: translateX(-50%); filter: drop-shadow(0 ${H * 0.02}px ${H * 0.05}px #0007); }
-.shade { position: absolute; left: 50%; top: ${H * 0.68}px; width: ${H * 1.3}px; height: ${H * 0.36}px; transform: translate(-50%, -50%); background: radial-gradient(ellipse closest-side, ${L.shade}${look === 'paper' ? 'f0' : 'b0'}, transparent); }
-.grid { position: absolute; inset: 0; opacity: ${look === 'paper' ? 0.55 : 0.16}; background-image: linear-gradient(${L.grid} 2px, transparent 2px), linear-gradient(90deg, ${L.grid} 2px, transparent 2px), linear-gradient(${L.grid}66 1px, transparent 1px), linear-gradient(90deg, ${L.grid}66 1px, transparent 1px);
-  background-size: ${g * 5}px ${g * 5}px, ${g * 5}px ${g * 5}px, ${g}px ${g}px, ${g}px ${g}px; background-position: center; }
+.heart { position: absolute; left: 50%; top: ${H * 0.035}px; height: ${H * 0.61}px; transform: translateX(-50%); }
+.shape { position: absolute; }
 svg.trace { position: absolute; left: 0; top: ${H * 0.555}px; width: ${W}px; height: ${H * 0.2}px; }
 .title { position: absolute; left: 0; right: 0; top: ${H * 0.62}px; text-align: center; }
 h1 { margin: 0; font: 700 ${H * 0.17}px/1 Cond; letter-spacing: 0.005em; color: ${L.a}; }
 h1 span { color: ${L.b}; }
 p { margin: ${H * 0.022}px 0 0; font: 500 ${H * 0.042}px/1.2 Sans; color: ${L.sub}; }
 </style></head><body>
-<div class="grid"></div>
-<div class="shade"></div>
+${L.shapes.map(([x, y, z, c, r]) => `<div class="shape" style="left:${W / 2 + (x - z / 2) * H}px;top:${H / 2 + (y - z / 2) * H}px;width:${z * H}px;height:${z * H}px;border-radius:${z * H * 0.2}px;background:${c};transform:rotate(${r}deg)"></div>`).join('\n')}
 <img class="heart" src="${heart}">
 <svg class="trace" viewBox="0 0 1000 100" preserveAspectRatio="none"><path d="${trace()}" fill="none" stroke="${L.trace}" stroke-width="${(H * 0.0062).toFixed(1)}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>
 <div class="title"><h1>ECG <span>Studio</span></h1><p>${SUB}</p></div>

@@ -6687,6 +6687,7 @@ The author asked for these after the Play numbers (37 first opens of 61 installs
   screen, a caption over each of six shots: the heart at 1/5 speed, an LAD occlusion (15 min, 1 h, V1–V3), AF shocked to
   sinus, a Training ECG (LBBB) typed and graded, the Device clinic's programmer, a course lesson. Captions sit low where the
   top of the screen is the ECG. Not yet uploaded to App Store Connect.
-- **Header** (`tools/store_header.js`): the heart part-way through ventricular activation, cut out on a transparent
-  background at 6×, over ECG paper with the name and "ECG training for med students, nurses and paramedics". Three
-  backgrounds (the author asked for something brighter than black): `coral`, `blue`, `paper`; each 5244×2950 and 3840×1646.
+- **Header** (`tools/store_header.js`): the heart part-way through ventricular activation, cut out at 6×, with the name and
+  "ECG training for med students, nurses and paramedics". The author does not want gradients: flat colours, with the big
+  tilted rounded squares of the landscape promo video (`tools/promo_tour.js`, on `claude/gallant-gates-oigqmh`). Three
+  colourings, `pink`, `blue`, `light` (the video's own light stage); each 5244×2950 and 3840×1646.
