@@ -86,21 +86,21 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
       const [lx, row] = w.lab, ly = ROW0 + row * ROWH, a = lit(w.from) * dim; if (a < 0.01) continue; g.font = NAME; const w1 = w.name ? g.measureText(w.name + ' ').width : 0; g.font = BODY; const tw = w1 + g.measureText(w.text).width + 20, bx = Math.min(Math.max(lx - tw / 2, 10), 374 - tw), xw = xOf(st.zero + w.at);
       if (pass) { box(lx, ly, w.name, w.text, w.col, a); continue; }
       const sx = Math.min(Math.max(xw, bx + 12), bx + tw - 12), my = TOP - 14 + (row ? 0 : -4); g.globalAlpha = a; g.strokeStyle = w.col; g.lineWidth = 2.2; g.beginPath(); g.moveTo(sx, ly + 14); g.lineTo(sx, my); g.lineTo(xw, my); g.lineTo(xw, TOP - 3); g.stroke(); g.fillStyle = w.col; g.beginPath(); g.arc(xw, TOP - 3, 3.5, 0, 7); g.fill();
-      if (w.cell !== undefined && ph >= w.from - 12) { const p = app.screenOf(w.cell), u = (ph - w.from) / 60; g.beginPath(); g.moveTo(Math.min(bx + tw - 14, p.x), ly - 17); g.lineTo(p.x, p.y + 8); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, 7, 0, 7); g.fill(); g.fillStyle = w.col; g.beginPath(); g.arc(p.x, p.y, 5, 0, 7); g.fill(); if (u > 0 && u < 1) { g.globalAlpha = 1 - u; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 7 + u * 34, 0, 7); g.stroke(); } }
+      if (w.cell !== undefined && ph >= w.from - 12 && ph < rl[1] + 25) { const p = app.screenOf(w.cell), u = (ph - w.from) / 60; g.beginPath(); g.moveTo(Math.min(bx + tw - 14, p.x), ly - 17); g.lineTo(p.x, p.y + 8); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, 7, 0, 7); g.fill(); g.fillStyle = w.col; g.beginPath(); g.arc(p.x, p.y, 5, 0, 7); g.fill(); if (u > 0 && u < 1) { g.globalAlpha = 1 - u; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 7 + u * 34, 0, 7); g.stroke(); } }
       g.globalAlpha = 1;
     }
     // the blocked bundle and branches
     for (const [seg, name, dx, dy] of V.marks || []) { const s = M.csSegments[seg], p = app.screenOf(s[Math.floor(s.length * { LBB: 0.4, LAF: 0.7, LPF: 0.6 }[seg])]); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + dx, p.y + dy); g.stroke(); cross(p, 6, 1); box(p.x + dx, p.y + dy, name, '', '#e5202f', 1, true); }
     // flutter: the path with the wave's head on it, the laps, and what the AV node does with each
     if (V.laps && ring) {
-      const lap = Math.min(3, Math.floor(ph / (C / 4))), n = ring.length, q = (u) => { u = ((u - ring[0].ph) % 1 + 1) % 1 + ring[0].ph; let i = n - 1; while (i > 0 && ring[i].ph > u) i--; const a = ring[i], b = ring[(i + 1) % n], bp = i === n - 1 ? b.ph + 1 : b.ph, f = (u - a.ph) / (bp - a.ph); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }; };
+      const lap = Math.max(0, Math.min(3, Math.floor(ph / (C / 4)))), n = ring.length, q = (u) => { u = ((u - ring[0].ph) % 1 + 1) % 1 + ring[0].ph; let i = n - 1; while (i > 0 && ring[i].ph > u) i--; const a = ring[i], b = ring[(i + 1) % n], bp = i === n - 1 ? b.ph + 1 : b.ph, f = (u - a.ph) / (bp - a.ph); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }; };
       const S1 = Array.from({ length: 145 }, (_, k) => { let x = 0, y = 0; for (let j = -6; j <= 6; j++) { const p = q((k + j) / 144); x += p.x; y += p.y; } return { x: x / 13, y: y / 13 }; }), qs = (u) => S1[Math.round((((u % 1) + 1) % 1) * 144)];
       const u0 = ((now - st.ringFrom) / (C / 4)) % 1;
       for (const [c, w] of [['rgba(0,0,0,0.55)', 8], ['#ffe14d', 4]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.setLineDash([9, 10]); g.lineDashOffset = -now * 0.3; g.beginPath(); S1.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.stroke(); } g.setLineDash([]);
       const h = qs(u0), b = qs(u0 - 0.03), an = Math.atan2(h.y - b.y, h.x - b.x); g.save(); g.translate(h.x, h.y); g.rotate(an); g.fillStyle = '#ffe14d'; g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(14, 0); g.lineTo(-9, 11); g.lineTo(-4, 0); g.lineTo(-9, -11); g.closePath(); g.stroke(); g.fill(); g.restore(); g.lineCap = 'butt';
       const av = app.screenOf(M.avn[1]);
       st.avAt.forEach((t, i) => { const d = ph - t; if (d < 0 || d > 95) return; const a = Math.min(1, d / 10, (95 - d) / 20); if (i < 3) cross(av, 9, a); else { g.globalAlpha = a; for (const [c, w] of [['#fff', 9], [GREEN_, 5.5]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(av.x - 9, av.y); g.lineTo(av.x - 2, av.y + 8); g.lineTo(av.x + 11, av.y - 9); g.stroke(); } g.lineCap = 'butt'; g.globalAlpha = 1; } });
-      st.laps.forEach((l, i) => box(xOf(st.zero + (l.from + l.to) / 2), ROW0 + ROWH, 'Lap ' + (i + 1), '', l.col, lit(l.from), i === lap && ph >= 0));
+      st.laps.forEach((l, i) => box(xOf(st.zero + (l.from + l.to) / 2), ROW0 + ROWH, 'Lap ' + (i + 1), '', l.col, lit(l.from), i === lap));
       const gate = ph >= st.avAt[3] - 4; box(190, ROW0, gate ? 'Lap 4' : 'AV node', gate ? 'gets through: the ventricles fire' : 'blocks laps 1, 2 and 3', gate ? GREEN_ : '#ff6b6b', 1);
     }
     // the rule
@@ -144,9 +144,9 @@ async function recordTake(browser, url, file) {
   console.log(`  ${VARIANT}: loop ${Math.round(cycle)} ms, QRS ${m.v.slice(-2).map((v) => Math.round(v[1] - v[0])).join(' ')} ms; sinus`, m.fires.slice(1).map((f, i) => Math.round(f - m.fires[i])).join(' '));
   await pg.evaluate((s) => window.ECGStudioApp.learn.speed(s), SPEED);
   while (zero - V.lead < m.t + 40) zero += cycle;
-  const start = zero - V.lead, d = 1000 / FPS * SPEED; for (;;) { const t = await simT(); if (t >= start - d / 2) break; await step(Math.min(1000 / 32, Math.max(1, (start - t) / SPEED))); }
+  // (drawn again from 130 ms before the start, so the heart vector's arrow has settled: else it flashes where the loop meets)
+  const start = zero - V.lead, d = 1000 / FPS * SPEED; for (;;) { const t = await simT(); if (t >= start - d / 2) break; if (!PREVIEW && start - t < 130) await pg.evaluate(() => { window.__nodraw = false; }); await step(Math.min(1000 / 32, Math.max(1, (start - t) / SPEED))); }
   Object.assign(st, { zero, cycle });
-  if (!PREVIEW) await pg.evaluate(() => { window.__nodraw = false; window.__step(0.01); });
   const n = Math.round(cycle / d), cdp = await ctx.newCDPSession(pg), clip = { x: 0, y: 0, width: VW, height: VH, scale: PREVIEW ? OUT / DSF * 1 : OUT };
   const ff = PREVIEW ? null : spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-', '-vf', 'scale=1080:1920:flags=lanczos,setsar=1', '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', file], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let f = 0; f < n; f++) {
