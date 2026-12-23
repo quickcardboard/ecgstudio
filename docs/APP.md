@@ -66,6 +66,12 @@ and sets the time. Tapping one opens today's ECG or the course where it was left
 (Android 13 on) is asked at Remind me; the plugin's exact-alarm permission is removed from the manifest (inexact alarms,
 within minutes), so Play needs no exact-alarm declaration; the status-bar icon is `res/drawable/ic_stat_ecg.xml`.
 
+## Review prompt
+
+`@capacitor-community/in-app-review`: Training asks after a daily ECG of 80% or more, from the second day of use, at most every
+90 days and three times in all (`askReview`, `ecgTraining.review`); the shell opens the store's own sheet. The stores decide
+whether it shows, and it may not show in debug or TestFlight builds.
+
 ## Billing
 
 - Plugin `@capgo/native-purchases`. The shell owns it: on start and on every return to the app it lists the account's

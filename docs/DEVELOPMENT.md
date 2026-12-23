@@ -6660,3 +6660,23 @@ The author: the App Store screenshots look "very boring and blurry" (bare captur
 - Tablets (`--tablet`): the same eight screens on a 13" iPad held upright (1032×1352, 2×; the course runs upright only:
   held sideways it asks to be turned), in a tablet frame under the headline: `ipad-*.png` 2064×2752 (App Store, iPad 13")
   and `play-tablet-*.png` 1440×2560 (Play, 7" and 10" tablets). Sent as zips.
+
+## claude/gracious-knuth-iadqwl round 9: a first win, the review prompt, the unlock page after the free ECGs (2026-12-23)
+
+The author asked for these after the Play numbers (37 first opens of 61 installs, 2 devices still there after 7 days).
+
+- **A first ECG on one's own.** The tour's last card (in Training) now reads "Now one on your own…" with Later / Read an
+  ECG (`src/tutorial.js`, `endFirst`). Read an ECG opens Training's new mode `first`: a fixed easy ECG, atrial
+  fibrillation alone (`FIRST_RECIPE`, rated 1266; the daily is made at 1500), not rated, kept in the history (it counts
+  for the streak). Its result's button is "Today's ECG" (`Done` once the daily is done), which opens the daily ECG.
+- **The store's review prompt.** `@capacitor-community/in-app-review` 8.0.0 (synced to Android and iOS). Training asks
+  (`askReview`) after a daily ECG of 80% or more, from the second day of use, at most every 90 days and three times in all;
+  the shell calls the store's sheet (`review` message). The stores decide whether it shows (Apple at most three times a
+  year; Google's quota; neither shows it for a debug or TestFlight build reliably).
+- **The unlock page when the day's 2 free ECGs are used** (`showPaywall` in `src/training.js`): it opens on today's free
+  ECGs with their scores, the four skill ratings so far, "Unlimited ECGs at your level", the price and the buy button
+  right below (CSS `order` under `:has`), the list of what is unlocked after. Other openings are unchanged.
+- **Store text** for who it is for: `docs/MARKETING.md`, "Store text".
+- Checked in the browser (phone size, the app shell with stand-ins for the native plugins): the tour's Training part, the
+  end card, Read an ECG → AF, answered 100% "not rated", the button "Today's ECG" → the daily ECG, answered 100% on a second
+  day of use → the review sheet asked once; the unlock page after two free ECGs (the website's Training). No page errors.

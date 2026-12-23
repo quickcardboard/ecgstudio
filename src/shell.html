@@ -159,6 +159,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
     if (d.ecgApp === 'buy') buy(id, d);
     if (d.ecgApp === 'restore') restore(id);
     if (d.ecgApp === 'remind') setRemind(id, d);
+    if (d.ecgApp === 'review' && Review) Review.requestReview().catch(() => {});   // (Training decides when: src/training.js, askReview; the store decides whether it shows)
     if (d.ecgApp === 'open' && /^https:\/\//.test(d.url || '')) { if (AppPlugin) location.href = d.url; else window.open(d.url, '_blank', 'noopener'); }   // (an outside link: in the app, Capacitor hands the page's own navigation to the phone's browser)
     if (d.ecgApp === 'tour') {
       if (d.step === 'prep' && BY.training) { tour.prep = true; load('training'); if (ready.training) post('training', 'tour', { step: 'prep' }); }
@@ -184,7 +185,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
   const back = { wait: 0, leave() { if (AppPlugin) AppPlugin.minimizeApp(); } };
   // sharing from a module (src/inapp.js): files are written to the app's cache, then the system share sheet
   const plugin = (n) => CAP && CAP.isNativePlatform && CAP.isNativePlatform() && (CAP.Plugins[n] || (CAP.registerPlugin && CAP.registerPlugin(n)));
-  const SharePlugin = plugin('Share'), FsPlugin = plugin('Filesystem');
+  const SharePlugin = plugin('Share'), FsPlugin = plugin('Filesystem'), Review = plugin('InAppReview');   // (the store's own rating sheet)
   // Store billing (Google Play on Android, the App Store on iOS; docs/APP.md): one-time products, by module id →
   // store product id (the course's units 5 on are unlocked by the same purchase, 'training': the course asks for it by that name) (the same ids in the Play Console and App Store Connect). The shell owns the purchases; the modules get
   // what this account owns ('ents', with the local prices and the store's name), and ask to buy ('buy') or to restore

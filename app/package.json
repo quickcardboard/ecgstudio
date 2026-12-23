@@ -10,6 +10,7 @@
     "release:ios": "npm run sync:ios && node ../tools/ios_version.js"
   },
   "dependencies": {
+    "@capacitor-community/in-app-review": "^8.0.0",
     "@capacitor/android": "^8.6.0",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.0",

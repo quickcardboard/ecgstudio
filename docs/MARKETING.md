@@ -197,3 +197,19 @@ simulators), Product Hunt, Indie Hackers, the free-resource threads of r/medical
 (as submitted: `docs/archive/PLAY_LISTING.md`), and link the store page from the site. A poster at a medical-education or EMS
 conference, or a short paper (MedEdPORTAL, JMIR Medical Education), gives lasting credibility with search engines and AI
 assistants alike.
+
+## Store text: who it is for (2026-12-23)
+
+People search the stores by their role and the word they use (EKG in the US), not "3D heart". Drafts, each within the
+store's limit:
+
+| Field | Limit | Text |
+|---|---|---|
+| App Store subtitle | 30 | `ECG Training for Med & Nursing` |
+| App Store keywords | 100, commas, no spaces after them | `ekg,nurse,paramedic,emt,medical student,arrhythmia,cardiology,pacemaker,stemi,acls,usmle,rhythm` |
+| Play short description | 80 | `ECG practice for med students, nurses & paramedics, from a beating 3D heart` |
+| Play app name (optional) | 30 | `ECG Studio: EKG & ECG Practice` |
+
+The App Store's keywords should not repeat words already in the name or subtitle (they count once). Apple changes the
+subtitle and keywords only with a new version (1.2.1); Play's short description and name change any time (Main store
+listing, reviewed within a day).
