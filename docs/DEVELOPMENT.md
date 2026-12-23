@@ -6640,3 +6640,54 @@ ECG reminder, and if they have opened the course, an option to remind them to co
   Remind me → 7 reminders from tomorrow at 7 pm; the course offer once the course has a card → course and daily alternate;
   the time changed to 08:30 → all moved; a tapped reminder opens the daily ECG or the course; the website's Training shows
   no reminder controls; no page errors. Not yet tried on a real phone (the debug APK of `app-1` builds it).
+
+## claude/gracious-knuth-iadqwl round 8: store screenshots; the paced rhythms' explanation in Training (2026-12-23)
+
+The author: the App Store screenshots look "very boring and blurry" (bare captures, no headlines, one caught at
+"Acquiring…"); make them more like Google Play's, and add the Device clinic.
+
+- `tools/store_shots.js <outdir> [--skip-capture] [names]` (new, not part of the build): eight screens captured from the
+  built pages at 393×798, 3× (an iPhone's screen below its status bar), each composed in a phone frame (status bar, dynamic
+  island) under a headline in the Play set's style (IBM Plex Sans Condensed, one coloured word, a subline, a glow and a faint
+  trace in that colour), at each store's exact size: `apple-*.png` 1320×2868 (App Store, iPhone 6.9") and `play-*.png`
+  1080×2160 (Play phone, 2:1). Screens: the simulator, the course (12.1 teach and the tombstone ST), Training (a fixed
+  sinus + LBBB item, typed then answered 100%), the Device clinic (a new patient, `?clinic&case=aDislodge&seed=5`, and the
+  programmer at interrogation), a proximal LAD occlusion at 1 h with V1–V3 shown. About 5 minutes. Not in git (26 MB);
+  sent to the author as zips.
+- Training: a paced rhythm's result read "Not sinus rhythm. undefined": the rhythm lines of the paced recipes are under
+  the recipe's name (`paceTrack`…), the read rhythm under the answer's (`vpaced`). `src/training_gen.js` falls back to the
+  recipe's line (checked: paceTrack and paceNoCapD now carry their lines).
+- Tablets (`--tablet`): the same eight screens on a 13" iPad held upright (1032×1352, 2×; the course runs upright only:
+  held sideways it asks to be turned), in a tablet frame under the headline: `ipad-*.png` 2064×2752 (App Store, iPad 13")
+  and `play-tablet-*.png` 1440×2560 (Play, 7" and 10" tablets). Sent as zips.
+
+## claude/gracious-knuth-iadqwl round 9: a first win, the review prompt, the unlock page after the free ECGs (2026-12-23)
+
+The author asked for these after the Play numbers (37 first opens of 61 installs, 2 devices still there after 7 days).
+
+- **A first ECG on one's own.** The tour's last card (in Training) now reads "Now one on your own…" with Later / Read an
+  ECG (`src/tutorial.js`, `endFirst`). Read an ECG opens Training's new mode `first`: a fixed easy ECG, atrial
+  fibrillation alone (`FIRST_RECIPE`, rated 1266; the daily is made at 1500), not rated, kept in the history (it counts
+  for the streak). Its result's button is "Today's ECG" (`Done` once the daily is done), which opens the daily ECG.
+- **The store's review prompt.** `@capacitor-community/in-app-review` 8.0.0 (synced to Android and iOS). Training asks
+  (`askReview`) after a daily ECG of 80% or more, from the second day of use, at most every 90 days and three times in all;
+  the shell calls the store's sheet (`review` message). The stores decide whether it shows (Apple at most three times a
+  year; Google's quota; neither shows it for a debug or TestFlight build reliably).
+- **The unlock page when the day's 2 free ECGs are used** (`showPaywall` in `src/training.js`): it opens on today's free
+  ECGs with their scores, the four skill ratings so far, "Unlimited ECGs at your level", the price and the buy button
+  right below (CSS `order` under `:has`), the list of what is unlocked after. Other openings are unchanged.
+- **Store text** for who it is for: `docs/MARKETING.md`, "Store text".
+- Checked in the browser (phone size, the app shell with stand-ins for the native plugins): the tour's Training part, the
+  end card, Read an ECG → AF, answered 100% "not rated", the button "Today's ECG" → the daily ECG, answered 100% on a second
+  day of use → the review sheet asked once; the unlock page after two free ECGs (the website's Training). No page errors.
+
+## claude/gracious-knuth-iadqwl round 10: the App Store app preview and header (2026-12-23)
+
+- **App preview** (`tools/promo_preview.js`): 28.9 s, 886×1920, 30 fps, H.264 with a silent stereo AAC track. The app full
+  screen, a caption over each of six shots: the heart at 1/5 speed, an LAD occlusion (15 min, 1 h, V1–V3), AF shocked to
+  sinus, a Training ECG (LBBB) typed and graded, the Device clinic's programmer, a course lesson. Captions sit low where the
+  top of the screen is the ECG. Not yet uploaded to App Store Connect.
+- **Header** (`tools/store_header.js`): the heart part-way through ventricular activation, cut out at 6×, with the name and
+  "ECG training for med students, nurses and paramedics". The author does not want gradients: flat colours, with the big
+  tilted rounded squares of the landscape promo video (`tools/promo_tour.js`, on `claude/gallant-gates-oigqmh`). Three
+  colourings, `pink`, `blue`, `light` (the video's own light stage); each 5244×2950 and 3840×1646.

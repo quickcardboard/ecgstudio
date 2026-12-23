@@ -46,6 +46,7 @@
     endTitle: 'That’s the tour',
     otherBlock: (name) => `That blocked the ${name}. Tap the ringed left bundle branch.`,
     end: 'Replay it any time: Simulator → Help → Tutorial. Have fun and explore!',
+    endFirst: 'Now one on your own: an ECG to read without help. Replay the tour any time: Simulator → Help → Tutorial.',
     endSim: 'Replay it any time: Help → Tutorial.',   // (without the app's Training step; not used yet)
     // the website with a mouse (the desktop tour): the same steps, clicks instead of taps, and a pacemaker step
     welcomeWeb: 'A 3D heart that computes its own 12-lead ECG. A one-minute tour?',
@@ -318,11 +319,12 @@
   if (INAPP) window.ECGInApp.listen('hide', () => { if (run && window.ECGStudioApp && run.steps.length === run.i + 1) { run.stop(); const T = window.ECGStudioApp.tour; T.closeAll(); T.reset(); T.restoreView(); } });
 
   // ------------------------------------------------------------------ Training (step 7: answer one ECG)
+  let first = false;   // (the end card's Read an ECG: Training's first ECG on one's own once the tour closes)
   function trainTour() {
     const TR = window.ECGTraining, st = TR.st, kind = (p) => TR.BY_ID[p.id].kind;
     const vis = (el) => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
     const R = (el, pad) => ({ rect: el.getBoundingClientRect(), pad });
-    let answered = false;
+    let answered = false; first = false;
     const n = (k) => `${k} / ${TOTAL}`, tab = () => document.body.classList.contains('tabp') || document.body.classList.contains('tabl');
     return [
       { view() {
@@ -357,7 +359,8 @@
         return { target: vis(res) && R(res, 4), where: 'top', n: n(12), text: TEXT.result,
           buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
       } },
-      { view: () => ({ modal: true, title: TEXT.endTitle, text: TEXT.end, noSkip: true, buttons: [{ label: 'Done', primary: true, fn: () => run.next() }] }) },
+      // (then a first ECG on one's own, an easy one: a first win, the author 2026-12-23; src/training.js, FIRST_RECIPE)
+      { view: () => ({ modal: true, title: TEXT.endTitle, text: TEXT.endFirst, noSkip: true, buttons: [{ label: 'Later', fn: () => run.next() }, { label: 'Read an ECG', primary: true, fn: () => { first = true; run.next(); } }] }) },
     ].map((s) => Object.assign(s, { answered: () => answered }));
   }
   function startTraining() {
@@ -366,7 +369,7 @@
     for (const el of document.querySelectorAll('#menu, #help, .page:not(#home)')) el.hidden = true;
     TR.setFs(false); TR.startMode('tutorial');
     runner(trainTour(), () => {
-      if (TR.st.mode === 'tutorial') TR.goHome();
+      if (first) { first = false; TR.startMode('first'); } else if (TR.st.mode === 'tutorial') TR.goHome();
       if (INAPP) window.ECGInApp.post('tour', { step: 'end' });
     }).go(0);
   }

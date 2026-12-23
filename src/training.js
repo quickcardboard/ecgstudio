@@ -408,6 +408,20 @@
   // (mid LAD, as in the simulator's step), prepared in the background while the simulator's steps run
   const TOUR_RECIPE = { rhythm: 'sinus', rate: 75, seed: 7, abn: [{ k: 'stemi', site: 'mLAD' }] };
   const tour = { item: null, asked: false, wait: null };
+  const dailyDone = () => { const d = st.days[dayKey()]; return !!(d && d.daily !== undefined); };
+  // the store's own review prompt (in the app; src/shell.html asks the store): after a daily ECG of 80% or more, from the
+  // second day of use, at most every 90 days and three times in all (the stores also limit how often it shows)
+  const REVIEW_KEY = 'ecgTraining.review';
+  function askReview(total) {
+    if (!INAPP || total < 0.8 || Object.keys(st.days).length < 2) return;
+    let r = {}; try { r = JSON.parse(localStorage.getItem(REVIEW_KEY)) || {}; } catch (e) { r = {}; }
+    if ((r.n || 0) >= 3 || Date.now() - (r.last || 0) < 90 * 864e5) return;
+    try { localStorage.setItem(REVIEW_KEY, JSON.stringify({ n: (r.n || 0) + 1, last: Date.now() })); } catch (e) { return; }
+    setTimeout(() => window.ECGInApp.post('review'), 1800);   // (once the score has shown)
+  }
+  // the first ECG on one's own, offered at the end of the tour (the author, 2026-12-23: a first win in the first minute):
+  // an easy one, atrial fibrillation alone (rated 1266), not rated; its result leads on to today's ECG
+  const FIRST_RECIPE = { rhythm: 'af', rate: 92, seed: 5, abn: [] };
   function prepTour(cb) {
     if (tour.item) { if (cb) cb(tour.item); return; }
     if (cb) tour.wait = cb;
@@ -426,6 +440,7 @@
     const loading = () => { setLoading(gen.ready ? 'Recording the ECG…' : 'Building the heart…'); render(); };
     if (st.mode === 'tutorial') { loading(); prepTour((item) => { if (st.mode === 'tutorial' && !st.item) showItem(item); }); return; }
     if (st.mode === 'daily') { loading(); request({ type: 'make', target: 1500, focus: null, seed: dailySeed() }, showItem); return; }
+    if (st.mode === 'first') { loading(); request({ type: 'build', recipe: FIRST_RECIPE }, (item) => { if (st.mode === 'first' && !st.item) showItem(item); }); return; }
     if (st.mode === 'review') {
       const id = st.reviewRun.shift(), r = st.reviews.find((x) => x.id === id);
       if (!r) { toast('Reviews done for today'); goHome(); return; }
@@ -728,11 +743,12 @@
     // Glicko-2 per skill against the item's rating (from its rhythm and the number and type of its
     // abnormalities): the rhythm skill on the rhythm, each other skill on its findings (location half)
     const before = overall(), opp = { r: st.item.rating, rd: 60 }, sub = st.score.skill;
-    const rated = st.mode !== 'daily' || st.rateDaily; st.rated = rated;
+    const rated = st.mode === 'first' ? false : st.mode !== 'daily' || st.rateDaily; st.rated = rated;
     if (rated) for (const k of SKILLS) if (sub[k] !== undefined) st.skills[k] = glicko(st.skills[k], opp, sub[k]);   // (the daily ECG: only with premium on, the day's first answer)
     st.delta = overall() - before;
     const d = today(); if (st.mode === 'daily') d.daily = st.score.total; else d.n++;
-    scheduleReview(st.item, st.score.total);
+    if (st.mode !== 'first') scheduleReview(st.item, st.score.total);
+    if (st.mode === 'daily') askReview(st.score.total);
     st.phase = 'result'; st.typed = ''; st.shownAt = performance.now();
     const rk = st.item.recipe || { rhythm: st.item.key.rhythm, abn: [] };
     st.hist.push({ id: st.item.id, title: itemTitle(st.item.key), score: st.score.total, time: st.time, rhythm: st.score.rhythm, delta: st.delta, at: Date.now(), mode: st.mode,
@@ -834,7 +850,7 @@
     $('rdelta').innerHTML = unrated ? 'not rated' : st.mode === 'view' ? `<span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '−'}${Math.abs(d)}</span>` : `${Math.round(overall() - st.delta)}<span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '−'}${Math.abs(d)}</span>`;
     $('share').hidden = st.mode !== 'daily';
     $('remindOffer').hidden = !(st.mode === 'daily' && rem.st && rem.st.available && !rem.st.daily && !(rem.st.asked || {}).daily);
-    $('next').textContent = daily || st.mode === 'view' || (st.mode === 'review' && !st.reviewRun.length) ? 'Done' : 'Next';
+    $('next').textContent = st.mode === 'first' ? (dailyDone() ? 'Done' : 'Today\u2019s ECG') : daily || st.mode === 'view' || (st.mode === 'review' && !st.reviewRun.length) ? 'Done' : 'Next';
     $('rtime').textContent = `${Math.round(st.time)} s`;
     $('rchips').innerHTML = sc.rows.map((r, i) => `<button type="button" class="achip ${r.cls}${st.selRow === r ? ' sel' : ''}" data-i="${i}">${r.label}${r.tag ? ` <span class="tag">${r.tag}</span>` : ''}</button>`).join('');
     $('rline').textContent = st.selRow ? rowLine(st.selRow, st.item) : oneLine(sc, st.item);
@@ -945,7 +961,20 @@
     $('payBuy').textContent = busy ? `Opening ${shop.store}…` : web ? appStore().label : `Unlock everything · ${price()}`;
     $('payBuy').disabled = !!busy; $('payRestore').hidden = web;
   }
-  function showPaywall() { payButtons(false); $('paywall').hidden = false; }
+  // (the day's free ECGs used: the page opens on them, their scores and the skill ratings so far, the author 2026-12-23)
+  function showPaywall() {
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const done = !ownsTraining() && freeLeft() <= 0 ? st.hist.filter((h) => h.mode === 'train' && h.at >= t0.getTime()).slice(-FREE_TRAIN) : [];
+    const free = done.length > 0;
+    $('payFree').hidden = !free;
+    $('payTitle').textContent = free ? 'Unlimited ECGs at your level' : 'The full course and unlimited Training';
+    if (free) {
+      const pc = (x) => Math.round(x * 100);
+      $('pfScores').innerHTML = done.map((h) => `<span class="pfs ${pc(h.score) >= 80 ? 'ok' : pc(h.score) >= 40 ? 'part' : 'bad'}"><b>${pc(h.score)}%</b><small>${h.title.replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m])}</small></span>`).join('');
+      $('pfSkills').innerHTML = SKILLS.map((k) => `<span><b>${Math.round(st.skills[k].r)}</b><small>${SKILL_NAME[k]}</small></span>`).join('');
+    }
+    payButtons(false); $('paywall').hidden = false;
+  }
   function unlocked() { $('paywall').hidden = true; renderHome(); }
   function buyTraining() {
     if (shop.app) { payButtons(true); window.ECGInApp.post('buy', { product: 'training' }); return; }   // (Google Play's own sheet)
@@ -1041,6 +1070,7 @@
     const justShown = () => performance.now() - (st.shownAt || 0) < 450;
     $('next').addEventListener('click', () => {
       if (justShown()) return;
+      if (st.mode === 'first' && $('next').textContent !== 'Done') { startMode('daily'); return; }   // (the first ECG: on to today's)
       if ($('next').textContent !== 'Done') { nextItem(); return; }
       const back = st.mode === 'view' && st.fromStats; st.fromStats = false; goHome();
       if (back) { renderStats(); $('stats').hidden = false; }   // (a past ECG: back to Statistics)
