@@ -3,7 +3,7 @@
 // plain words. After promo_beat.js (one heartbeat, WPW) and promo_avnrt.js; new here: everything that must be read keeps
 // clear of TikTok's own controls (SAFE: its tabs at the top, the buttons on the right, the caption at the bottom), and the
 // trace is scaled to its strip, so no wave is cut off. Each loop is a whole number of cycles of the simulation.
-//   node tools/promo_slow.js <outdir> --v lbbb|pvc|flutter [--skip-take]
+//   node tools/promo_slow.js <outdir> --v lbbb|pvc|flutter [--lead III] [--skip-take]
 //   SLOW_PREVIEW=0.5,2,4 node tools/promo_slow.js <outdir> --v lbbb     (stills, with the title; SLOW_SAFE=1 shades SAFE)
 const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process'), { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..'), out = path.resolve(process.argv[2] || '.'), SKIP = process.argv.includes('--skip-take');
@@ -34,13 +34,14 @@ const V = {
   flutter: { title: 'Atrial flutter, slowed down 10×', lead: 0, heart: { rhythm: { type: 'flutter', vr: 75 }, leads: { show: [], vector: false } }, cycle: null, laps: 4, waves: [], stills: '0.8,3,5.2,7,8' },
 }[VARIANT];
 if (!V) throw new Error('no variant ' + VARIANT);
+V.leadName = process.argv.find((a, i) => process.argv[i - 1] === '--lead') || 'II'; V.leadNo = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF'].indexOf(V.leadName); if (V.leadNo < 0 || V.leadNo !== 1 && VARIANT !== 'flutter') throw new Error('--lead: a limb lead, flutter only');
 
 const OVERLAY_JS = ([V, GHOST, RA_]) => {
   const RA = new Set(RA_);
   const app = window.ECGStudioApp, S = app.sim, M = app.model, dpr = 4, cv = document.createElement('canvas'), sm = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   cv.width = 432 * dpr; cv.height = 768 * dpr; cv.style.cssText = 'position:fixed;left:0;top:0;width:432px;height:768px;z-index:2147483646;pointer-events:none';
   document.body.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const buf = []; S.onSample((t, v) => { buf.push([t, v[1]]); if (buf.length > 16000) buf.splice(0, 4000); });
+  const buf = []; S.onSample((t, v) => { buf.push([t, v[V.leadNo]]); if (buf.length > 16000) buf.splice(0, 4000); });
   const X0 = 14, X1 = 372, TOP = V.laps ? 466 : 476, H = 612 - TOP, ROW0 = V.laps ? 438 : 398, ROWH = 39, TAB = V.laps ? 28 : 0, FOOT = V.laps ? 18 : 0;   // (flutter: the laps' names along the top of the strip, II at its foot)   // (inside SAFE: up to x 940 and y 1530 of the video)
   const NAME = "700 18px 'IBM Plex Sans Condensed'", BODY = "600 14.5px 'IBM Plex Sans'";
   const box = (x, y, name, text, col, a, solid) => {
@@ -79,7 +80,7 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
     g.strokeStyle = '#141414'; g.lineWidth = 2.4; g.lineJoin = 'round'; const ERASE = 10 / PX;
     for (const [lo, hi, off] of [[ws, now, 0], [now - WIN + ERASE, ws - 1, WIN]]) { if (hi <= lo) continue; g.beginPath(); let f = true; for (const [t, v] of buf) { if (t < lo || t > hi) continue; const x = X0 + (t - ws + off) * PX; f ? g.moveTo(x, yOf(v)) : g.lineTo(x, yOf(v)); f = false; } g.stroke(); }
     g.fillStyle = 'rgba(194,48,79,0.4)'; g.fillRect(xOf(now) - 1, TOP, 3, H); g.restore();
-    g.fillStyle = '#5b2430'; g.font = NAME; g.textAlign = 'left'; g.fillText('II', X0 + 9, V.laps ? TOP + H - 8 : TOP + 21);
+    g.fillStyle = '#5b2430'; g.font = NAME; g.textAlign = 'left'; g.fillText(V.leadName, X0 + 9, V.laps ? TOP + H - 8 : TOP + 21);
     if (GHOST) { g.font = "600 12.5px 'IBM Plex Sans'"; g.fillStyle = '#5a6473'; g.textAlign = 'right'; g.fillText('- - normal beat', X1 - 9, TOP + H - 9); }
     // the labels' lines, then the labels
     if (!V.laps) for (const pass of [0, 1]) for (const w of V.waves) {
@@ -171,7 +172,7 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
   if (PREVIEW) for (const x of fs.readdirSync(out)) if (/^raw-.*png$/.test(x)) fs.rmSync(f(x));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   if (PREVIEW || !SKIP || !fs.existsSync(take)) {
-    const tmp = path.join(root, `.rec-slow-${VARIANT}.html`); let s = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const tmp = path.join(root, `.rec-slow-${VARIANT}-${V.leadName}.html`); let s = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const rep = (a, b) => { if (!s.includes(a)) throw new Error('not in index.html: ' + a); s = s.split(a).join(b); };
     rep('Math.min(1.5, window.devicePixelRatio', 'Math.min(4, window.devicePixelRatio'); rep('Math.min(2, window.devicePixelRatio', 'Math.min(4, window.devicePixelRatio');
     rep('const grp = g3.cs = new THREE.Group();', 'const grp = g3.cs = new THREE.Group(); window.__g3 = g3;');

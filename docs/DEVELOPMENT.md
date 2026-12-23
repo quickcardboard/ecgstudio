@@ -6671,3 +6671,6 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
 - Flutter revised (the author: the beat nearer the middle, each lap its own colour and label on the strip): lap 2 now gets through
   (the beat at 42% of the strip, was 92%), laps 1, 3 and 4 are blocked; the laps' names are coloured tabs on the paper. Stills
   made; to be rendered again once approved.
+- Which lead shows the sawtooth best (the author)? Flutter waves on the app's heart, peak to peak between T and QRS: II 0.23 mV,
+  aVF 0.18, aVR 0.17, I 0.16, III 0.15, aVL 0.11, V1 0.07, V2 0.08, V3-V6 0.05 or less. III has the flattest T, so the most even laps,
+  but no lead is clearly better than II. `--lead III` (flutter only) draws another limb lead.
