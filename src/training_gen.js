@@ -1542,7 +1542,7 @@
       return {
         ok: true,
         item: { id: `${rec.rhythm}-${rec.seed}`, title, recipe: rec, hz: HZ, ms: STRIP, leads, m, read: { rhythm: rr.rhythm, dx: b.dx, checks, hiddenP: pv }, key, highlight: hl.size ? LEADS.filter((l) => hl.has(l)) : ['II'], hlBy, caliper,
-          lines: { rhythm: avPat === '2:1' || avPat === 'mixed 2:1' ? RHYTHM_LINE.avb2to1 : rhythmLine(rhythm !== rec.rhythm && !SINUS.includes(rhythm) ? { ...rec, rhythm } : rec, rhythm, rate, flutter21), ...lines }, link: linkOf(rec), rating, skills: Object.keys(skills), n: kept.abn.length },
+          lines: { rhythm: avPat === '2:1' || avPat === 'mixed 2:1' ? RHYTHM_LINE.avb2to1 : (rhythmLine(rhythm !== rec.rhythm && !SINUS.includes(rhythm) ? { ...rec, rhythm } : rec, rhythm, rate, flutter21) || RHYTHM_LINE[rec.rhythm]), ...lines }, link: linkOf(rec), rating, skills: Object.keys(skills), n: kept.abn.length },
       };
     }
     // make: sample scenarios near the target until one passes the gate (or give up)

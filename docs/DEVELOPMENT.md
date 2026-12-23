@@ -6640,3 +6640,20 @@ ECG reminder, and if they have opened the course, an option to remind them to co
   Remind me → 7 reminders from tomorrow at 7 pm; the course offer once the course has a card → course and daily alternate;
   the time changed to 08:30 → all moved; a tapped reminder opens the daily ECG or the course; the website's Training shows
   no reminder controls; no page errors. Not yet tried on a real phone (the debug APK of `app-1` builds it).
+
+## claude/gracious-knuth-iadqwl round 8: store screenshots; the paced rhythms' explanation in Training (2026-12-23)
+
+The author: the App Store screenshots look "very boring and blurry" (bare captures, no headlines, one caught at
+"Acquiring…"); make them more like Google Play's, and add the Device clinic.
+
+- `tools/store_shots.js <outdir> [--skip-capture] [names]` (new, not part of the build): eight screens captured from the
+  built pages at 393×798, 3× (an iPhone's screen below its status bar), each composed in a phone frame (status bar, dynamic
+  island) under a headline in the Play set's style (IBM Plex Sans Condensed, one coloured word, a subline, a glow and a faint
+  trace in that colour), at each store's exact size: `apple-*.png` 1320×2868 (App Store, iPhone 6.9") and `play-*.png`
+  1080×2160 (Play phone, 2:1). Screens: the simulator, the course (12.1 teach and the tombstone ST), Training (a fixed
+  sinus + LBBB item, typed then answered 100%), the Device clinic (a new patient, `?clinic&case=aDislodge&seed=5`, and the
+  programmer at interrogation), a proximal LAD occlusion at 1 h with V1–V3 shown. About 5 minutes. Not in git (26 MB);
+  sent to the author as zips.
+- Training: a paced rhythm's result read "Not sinus rhythm. undefined": the rhythm lines of the paced recipes are under
+  the recipe's name (`paceTrack`…), the read rhythm under the answer's (`vpaced`). `src/training_gen.js` falls back to the
+  recipe's line (checked: paceTrack and paceNoCapD now carry their lines).
