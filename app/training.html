@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-22 (a665453)">
+<meta name="version" content="2026-12-23 (87cc119)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -342,6 +342,20 @@ body.locked #btnReviews, body.locked .hskills button { opacity: 0.6; }
 body.locked .hskills button { justify-content: flex-start; }
 body.locked .hskills button b { margin-right: auto; }
 .linkish { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 10px; font-size: 13px; }
+/* reminders: the offers (after a daily ECG; under the course card) and the settings page */
+.roffer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; }
+.roffer > span:first-child { flex: 1 1 180px; }
+.roffer .rbtns { display: flex; gap: 8px; }
+.roffer button { padding: 7px 12px; font-size: 13px; }
+#result .roffer { margin-top: 8px; }
+.pbody.rem { display: flex; flex-direction: column; gap: 10px; }
+.rrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--surface); }
+.rrow span { display: flex; flex-direction: column; gap: 4px; }
+.rrow small { color: var(--muted); font-size: 13px; }
+.rrow input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.rrow input[type=time] { font: inherit; color: var(--fg); background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; color-scheme: dark; }
+.rnote { margin: 4px 2px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.rnote.warn { color: #f0b429; }
 #paywall .payhero .logo { width: 96px; height: 96px; }
 .pay { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .payhero { display: flex; justify-content: center; padding: 6px 0 0; }
@@ -623,6 +637,7 @@ body.fsforced #fsClose { display: none; }
     <button type="button" data-go="home">Training home</button>
     <button type="button" data-go="report">Report a problem with this ECG</button>
     <button type="button" data-go="stats">Statistics</button>
+    <button type="button" data-go="remind" id="menuRemind" hidden>Reminders</button>
     <button type="button" data-go="help">Help</button>
     <a class="contact" href="https://ecgstudio.app/contact/" target="_blank" rel="noopener">Contact</a>
     <button type="button" data-go="hand" id="menuHand" hidden>Keyboard on the left</button>
@@ -646,6 +661,7 @@ body.fsforced #fsClose { display: none; }
     <div id="rline"></div>
     </div>
     <div class="acts"><button type="button" class="why" id="why">Model</button><button type="button" class="why" id="share" hidden>Share</button><button type="button" class="primary" id="next">Next</button></div>
+    <div class="roffer" id="remindOffer" hidden><span id="roText">Get a reminder for each day's ECG?</span><span class="rbtns" id="roBtns"><button type="button" class="primary" id="roYes">Remind me</button><button type="button" id="roNo">No thanks</button></span></div>
     <button type="button" class="report" id="report">⚑ Report a problem with this ECG</button>
   </div>
 
@@ -669,6 +685,7 @@ body.fsforced #fsClose { display: none; }
 </svg></span><span>ECG <span class="red">Studio</span> Training</span></h2><button type="button" id="homeMenuBtn" aria-label="Menu" aria-expanded="false">⋯</button></div>
     <div class="pbody hbody hub">
       <button type="button" class="hcard course" id="btnCourse"></button>
+      <div class="roffer" id="courseOffer" hidden><span id="coText">Remind you to come back to the course?</span><span class="rbtns" id="coBtns"><button type="button" class="primary" id="coYes">Remind me</button><button type="button" id="coNo">No thanks</button></span></div>
       <div class="hcard etcard" id="btnETrain" role="button" tabindex="0">
         <span class="k">ECG training</span>
         <span class="ht">Read ECGs, get rated <svg class="lock" viewBox="0 0 24 24" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
@@ -717,6 +734,17 @@ body.fsforced #fsClose { display: none; }
       <button type="button" class="payrestore" id="payRestore">Restore purchase</button>
       <button type="button" class="linkish" id="payLater">Not now</button>
       <p class="paynote">Free: the simulator, the daily ECG, 2 Train ECGs a day, and the course's Lesson 0 and Units 1–4.</p>
+    </div>
+  </div>
+  <!-- reminders (in the app: local notifications, set on the phone by the app shell, src/shell.html) -->
+  <div class="page" id="reminders" hidden>
+    <div class="phead"><button type="button" data-close>‹ Back</button><h2>Reminders</h2></div>
+    <div class="pbody rem">
+      <label class="rrow"><span><b>Daily ECG</b><small>Each day's ECG, with your streak</small></span><input type="checkbox" id="remDaily"></label>
+      <label class="rrow" id="remCourseRow"><span><b>ECG course</b><small>Your next lesson, every other day</small></span><input type="checkbox" id="remCourse"></label>
+      <label class="rrow"><span><b>Time</b><small>One reminder a day at most</small></span><input type="time" id="remTime" value="19:00"></label>
+      <p class="rnote warn" id="remNote" hidden>Notifications are off for ECG Studio. Turn them on in your phone's settings (Apps › ECG Studio › Notifications).</p>
+      <p class="rnote">Reminders are set on this phone. Nothing is sent anywhere.</p>
     </div>
   </div>
   <div class="page" id="stats" hidden>
@@ -8138,6 +8166,7 @@ self.onmessage = (e) => {
     // the rating before this ECG, then the change ("1500+13")
     $('rdelta').innerHTML = unrated ? 'not rated' : st.mode === 'view' ? `<span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '−'}${Math.abs(d)}</span>` : `${Math.round(overall() - st.delta)}<span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '−'}${Math.abs(d)}</span>`;
     $('share').hidden = st.mode !== 'daily';
+    $('remindOffer').hidden = !(st.mode === 'daily' && rem.st && rem.st.available && !rem.st.daily && !(rem.st.asked || {}).daily);
     $('next').textContent = daily || st.mode === 'view' || (st.mode === 'review' && !st.reviewRun.length) ? 'Done' : 'Next';
     $('rtime').textContent = `${Math.round(st.time)} s`;
     $('rchips').innerHTML = sc.rows.map((r, i) => `<button type="button" class="achip ${r.cls}${st.selRow === r ? ' sel' : ''}" data-i="${i}">${r.label}${r.tag ? ` <span class="tag">${r.tag}</span>` : ''}</button>`).join('');
@@ -8180,7 +8209,7 @@ self.onmessage = (e) => {
     $('hDailyState').textContent = daily === null ? (premiumOn() ? 'Same ECG for everyone today · rated' : 'Same ECG for everyone today · not rated') : `Done today: ${Math.round(daily * 100)}% · tap to see it again`;
     // locked: Train, Reviews and the skills show a lock and open the unlock page; the rating is provisional at first
     const locked = !ownsTraining();
-    courseCard();
+    courseCard(); remindUi();
     document.body.classList.toggle('locked', locked);
     const fl = freeLeft();
     document.body.classList.toggle('freeleft', locked && fl > 0);
@@ -8206,6 +8235,28 @@ self.onmessage = (e) => {
     $('btnCourse').innerHTML = c
       ? `<div class="k">${esc(c.k)}</div><div class="tt"><span>${esc(c.title)}</span><b class="go">${go}</b></div><div class="w">${esc(c.w)}</div><div class="bar"><i style="width:${+c.pct || 0}%"></i></div>`
       : `<div class="k">Course</div><div class="tt"><span>Learn the ECG from the heart</span><b class="go">▶</b></div><div class="w">${ownsTraining() ? '14 units, from the heart\'s wiring to the 12-lead' : 'Lesson 0 and Units 1–4 free'}</div>`;
+  }
+  // reminders (in the app; the shell schedules them, src/shell.html): offered once after a daily ECG, and once under the
+  // course's card when the course has been opened; ⋯ → Reminders turns them on or off and sets the time
+  const rem = { st: null, wait: null };
+  const remTime = (d) => { const t = new Date(); t.setHours(d.h, d.m, 0, 0); return t.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+  function remindUi() {
+    const d = rem.st, on = !!(d && d.available);
+    $('menuRemind').hidden = !on;
+    if (!on) { $('courseOffer').hidden = true; return; }
+    if (!rem.wait) $('courseOffer').hidden = !(d.courseOpen && !d.course && !(d.asked || {}).course);
+    $('remDaily').checked = d.daily; $('remCourse').checked = d.course; $('remCourseRow').hidden = !d.courseOpen && !d.course;
+    $('remTime').value = `${String(d.h).padStart(2, '0')}:${String(d.m).padStart(2, '0')}`;
+    $('remNote').hidden = !((d.daily || d.course) && d.perm === 'denied');
+    if (rem.wait && d.perm !== 'prompt') {   // (the answer to an offer's Remind me)
+      const w = rem.wait; rem.wait = null;
+      w.text.textContent = d.perm === 'granted' ? `Done: ${w.k === 'daily' ? 'a reminder each day' : 'the course every other day'} at ${remTime(d)}. Change it in ⋯ › Reminders.` : 'Notifications are off for ECG Studio: turn them on in your phone\u2019s settings.';
+      setTimeout(() => { w.box.hidden = true; }, 5000);
+    }
+  }
+  function askRemind(k, text, btns) {
+    btns.hidden = true; rem.wait = { k, text, box: text.parentNode };
+    window.ECGInApp.post('remind', { [k]: true, asked: { [k]: 1 } });
   }
   // the Device clinic's card: its rating (the last 10 visits, as in the clinic) and the patients seen (src/clinic.js writes them)
   const CLINIC_KEY = 'ecgstudio.clinic';
@@ -8349,6 +8400,17 @@ self.onmessage = (e) => {
       if (d.step === 'prep') prepTour();
       if (d.step === 'train' && window.ECGTour) window.ECGTour.startTraining();
     });
+    // reminders (the app's local notifications): a reminder tapped opens today's ECG ('cmd' daily)
+    if (INAPP) {
+      window.ECGInApp.listen('cmd', (d) => { if (d.cmd === 'daily') { for (const pg of document.querySelectorAll('.page')) pg.hidden = true; $('menu').hidden = true; $('help').hidden = true; startMode('daily'); } });
+      window.ECGInApp.listen('remindState', (d) => { rem.st = d; remindUi(); });
+      $('roYes').addEventListener('click', () => askRemind('daily', $('roText'), $('roBtns')));
+      $('roNo').addEventListener('click', () => { window.ECGInApp.post('remind', { asked: { daily: 1 } }); $('remindOffer').hidden = true; });
+      $('coYes').addEventListener('click', () => askRemind('course', $('coText'), $('coBtns')));
+      $('coNo').addEventListener('click', () => { window.ECGInApp.post('remind', { asked: { course: 1 } }); $('courseOffer').hidden = true; });
+      for (const k of ['Daily', 'Course']) $(`rem${k}`).addEventListener('change', (e) => window.ECGInApp.post('remind', { [k.toLowerCase()]: e.target.checked, asked: { [k.toLowerCase()]: 1 } }));
+      $('remTime').addEventListener('change', (e) => { const [h, m] = (e.target.value || '').split(':').map(Number); if (Number.isInteger(h) && Number.isInteger(m)) window.ECGInApp.post('remind', { h, m }); });
+    }
     if (INAPP) window.ECGInApp.listen('reselect', () => { $('menu').hidden = true; $('help').hidden = true; for (const pg of document.querySelectorAll('.page:not(#home)')) pg.hidden = true; if ($('home').hidden) goHome(); });
     $('btnTrain').addEventListener('click', () => startMode('train'));
     $('btnDaily').addEventListener('click', () => startMode('daily'));
@@ -8397,6 +8459,7 @@ self.onmessage = (e) => {
       if (b.dataset.go === 'report') reportProblem();
       if (b.dataset.go === 'stats') { if (!ownsTraining()) { showPaywall(); return; } renderStats(); $('stats').hidden = false; }
       if (b.dataset.go === 'help') showHelp();
+      if (b.dataset.go === 'remind') { remindUi(); $('reminders').hidden = false; }
       if (b.dataset.go === 'hand') { const on = !document.body.classList.contains('lefty'); document.body.classList.toggle('lefty', on); try { localStorage.setItem(HAND_KEY, on ? 'left' : 'right'); } catch (e) { /* no storage */ } requestAnimationFrame(drawAll); }
       if (b.dataset.go === 'restart' && confirm('Reset your progress? This clears your ratings and history on this phone.')) {
         st.hist = []; st.skills = Object.fromEntries(SKILLS.map((k) => [k, fresh()])); st.reviews = []; st.days = {}; saveProgress(); goHome();
