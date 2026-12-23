@@ -3,14 +3,21 @@
 // the bottom, as the first Play set. Each is drawn at the store's exact size, so nothing is scaled by the store:
 //   apple-*.png  1320×2868  (App Store, iPhone 6.9"; App Store Connect scales it down for the smaller iPhones)
 //   play-*.png   1080×2160  (Google Play, phone; 2:1 is the tallest Play accepts)
-// The screens are captured from the built pages at 393×798, 3× (an iPhone 16's screen below its status bar). Not part of the build.
-//   node tools/store_shots.js <outdir> [--skip-capture] [names]   (names: e.g. hero,clinic; all by default)
+// The screens are captured from the built pages at 393×798, 3× (an iPhone 16's screen below its status bar).
+// --tablet: the same screens on a 13" iPad held upright (1032×1352, 2×, below its status bar; the course runs upright
+// only), in a tablet frame under the headline:
+//   ipad-*.png         2064×2752  (App Store, iPad 13")
+//   play-tablet-*.png  1440×2560  (Google Play, 7" and 10" tablets; 9:16)
+// Not part of the build.
+//   node tools/store_shots.js <outdir> [--tablet] [--skip-capture] [names]   (names: e.g. hero,patient; all by default)
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
-const root = path.resolve(__dirname, '..'), out = path.resolve(process.argv[2] || 'store-shots'), raw = path.join(out, 'raw');
+const TABLET = process.argv.includes('--tablet');
+const root = path.resolve(__dirname, '..'), out = path.resolve(process.argv[2] || 'store-shots'), raw = path.join(out, TABLET ? 'raw-tablet' : 'raw');
 const SKIP = process.argv.includes('--skip-capture'), ONLY = (process.argv.slice(3).find((a) => !a.startsWith('--')) || '').split(',').filter(Boolean);
 const sim = 'file://' + path.join(root, 'index.html');
 const SB = 54;   // (the phone's status bar, drawn by the frame: the app is captured below it)
-const PHONE = { viewport: { width: 393, height: 852 - SB }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
+const TSB = 24;   // (the tablet's status bar)
+const PHONE = TABLET ? { viewport: { width: 1032, height: 1376 - TSB }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 393, height: 852 - SB }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
 const FONTS = path.join(root, 'app', 'node_modules', '@fontsource');
 const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 
@@ -143,16 +150,57 @@ ${chip ? `<div class="chip"><i></i>${chip}</div>` : ''}
 </script></body></html>`;
 }
 
+// the tablet's slide: a 13" iPad held upright (its screen 1032×1376 with the status bar) under the headline (the side
+// layout, for a canvas wider than 3:2, is not used now)
+function pageTablet([name, head, sub, color], W, H) {
+  const img = 'file://' + path.join(raw, name + '.png'), side = W / H > 1.5;
+  const headHtml = head.replace(/\*(.+?)\*/g, `<em>$1</em>`);
+  const tw = Math.round(side ? W * 0.64 : W / H > 0.7 ? W * 0.86 : W * 0.92), bez = Math.round(tw * 0.03), sw = tw - 2 * bez, sh = Math.round(sw * 1376 / 1032), sb = sw * TSB / 1032;
+  const tx = side ? Math.round(W * 0.335) : Math.round((W - tw) / 2), ty = side ? Math.round((H - sh - 2 * bez) / 2) : null;
+  const fs1 = side ? W * 0.041 : W * 0.068, fs2 = side ? W * 0.019 : W * 0.031;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: Cond; font-weight: 700; src: url(${font('ibm-plex-sans-condensed', 'ibm-plex-sans-condensed-latin-700-normal.woff2')}); }
+@font-face { font-family: Sans; font-weight: 400; src: url(${font('ibm-plex-sans', 'ibm-plex-sans-latin-400-normal.woff2')}); }
+@font-face { font-family: Sans; font-weight: 500; src: url(${font('ibm-plex-sans', 'ibm-plex-sans-latin-500-normal.woff2')}); }
+html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; }
+body { position: relative; background: #0b131a; color: #fff; font-family: Sans; }
+.glow { position: absolute; inset: 0; background:
+  radial-gradient(ellipse 60% 70% at ${side ? '66% 50%' : '50% 70%'}, ${color}38, transparent 70%),
+  radial-gradient(ellipse 50% 40% at ${side ? '10% 50%' : '50% 0%'}, ${color}22, transparent 75%),
+  linear-gradient(#0e1922, #081016); }
+.trace { position: absolute; left: 0; right: 0; top: ${Math.round(H * 0.4)}px; height: ${Math.round(H * 0.25)}px; opacity: 0.2; }
+.text { position: absolute; ${side ? `left: ${Math.round(W * 0.045)}px; width: ${Math.round(W * 0.26)}px; top: 50%; transform: translateY(-50%); text-align: left;` : `left: ${Math.round(W * 0.1)}px; right: ${Math.round(W * 0.1)}px; top: ${Math.round(H * 0.06)}px; text-align: center;`} }
+h1 { margin: 0; font: 700 ${fs1.toFixed(1)}px/1.06 Cond; text-wrap: balance; }
+h1 em { font-style: normal; color: ${color}; }
+p { margin: ${Math.round(fs1 * 0.45)}px ${side ? '0' : 'auto'} 0; font: 400 ${fs2.toFixed(1)}px/1.35 Sans; color: #b9c6d2; text-wrap: balance; }
+.tab { position: absolute; left: ${tx}px; top: var(--top); width: ${tw}px; height: ${sh + 2 * bez}px; box-sizing: border-box; padding: ${bez}px;
+  border-radius: ${Math.round(tw * 0.04)}px; background: linear-gradient(145deg, #3a4651, #151c23 40%, #252f38);
+  box-shadow: 0 0 0 ${Math.max(1, Math.round(tw * 0.002))}px #55626e, 0 ${Math.round(H * 0.03)}px ${Math.round(H * 0.1)}px #000c, 0 0 ${Math.round(H * 0.2)}px ${color}30; }
+.cam { position: absolute; top: ${(bez / 2 - tw * 0.003).toFixed(1)}px; left: 50%; width: ${(tw * 0.006).toFixed(1)}px; height: ${(tw * 0.006).toFixed(1)}px; border-radius: 50%; background: #0a0f14; box-shadow: inset 0 0 0 1px #2c3640; }
+.screen { position: relative; width: ${sw}px; height: ${sh}px; border-radius: ${Math.round(tw * 0.025)}px; overflow: hidden; background: #0b131a; }
+.screen img { display: block; width: 100%; height: ${(sh - sb).toFixed(2)}px; }
+.sbar { height: ${sb.toFixed(2)}px; display: flex; align-items: center; justify-content: space-between; padding: 0 ${(sw * 0.022).toFixed(1)}px; font: 500 ${(sb * 0.55).toFixed(1)}px/1 Sans; color: #fff; }
+.sbar svg { height: ${(sb * 0.42).toFixed(1)}px; }
+</style></head><body>
+<div class="glow"></div>
+<svg class="trace" viewBox="0 0 400 100" preserveAspectRatio="none"><path d="M0 60 H60 l6 -6 6 6 H90 l4 6 6 -52 6 62 4 -10 H150 q10 -14 22 0 H240 l6 -6 6 6 H270 l4 6 6 -52 6 62 4 -10 H330 q10 -14 22 0 H400" fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+<div class="text"><h1>${headHtml}</h1><p>${sub}</p></div>
+<div class="tab"><div class="screen"><div class="sbar"><span>9:41&nbsp;&nbsp;Tue 23 Dec</span><svg viewBox="0 0 44 12"><g fill="#fff"><rect x="14" y="0.5" width="24" height="11" rx="3" fill="none" stroke="#fff" stroke-opacity=".5"/><rect x="16" y="2.5" width="18" height="7" rx="1.5"/><rect x="39" y="4" width="2" height="4" rx="1" fill-opacity=".5"/><path d="M0 4 a8 8 0 0 1 11 0 l-1.4 1.5 a6 6 0 0 0 -8.2 0z M2.6 7 a4.4 4.4 0 0 1 5.8 0 l-1.4 1.5 a2.4 2.4 0 0 0 -3 0z M4.6 10 l1 -1 1 1 -1 1z"/></g></svg></div><img src="${img}"></div></div>
+<script>
+  ${side ? `document.body.style.setProperty('--top', '${ty}px');` : `const t = document.querySelector('.text').getBoundingClientRect(); document.body.style.setProperty('--top', Math.round(Math.max(t.bottom + ${W * 0.06}, ${W * 0.3})) + 'px');`}
+</script></body></html>`;
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ARGS });
   try {
     if (!SKIP) await capture(browser);
-    for (const [kind, W, H] of [['apple', 440, 956], ['play', 360, 720]]) {
-      const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 3 }), p = await ctx.newPage();
+    for (const [kind, W, H, dpr] of TABLET ? [['ipad', 1032, 1376, 2], ['play-tablet', 720, 1280, 2]] : [['apple', 440, 956, 3], ['play', 360, 720, 3]]) {
+      const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: dpr }), p = await ctx.newPage();
       for (const [i, s] of SLIDES.entries()) {
         if (ONLY.length && !ONLY.includes(s[0])) continue;
         if (!fs.existsSync(path.join(raw, s[0] + '.png'))) { console.log('no capture:', s[0]); continue; }
-        const f = path.join(out, `.${kind}.html`); fs.writeFileSync(f, page(s, W, H));
+        const f = path.join(out, `.${kind}.html`); fs.writeFileSync(f, TABLET ? pageTablet(s, W, H) : page(s, W, H));
         await p.goto('file://' + f); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
         await p.screenshot({ path: path.join(out, `${kind}-${i + 1}-${s[0]}.png`) });
         fs.rmSync(f);

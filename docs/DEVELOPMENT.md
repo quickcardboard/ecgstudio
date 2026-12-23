@@ -6657,3 +6657,6 @@ The author: the App Store screenshots look "very boring and blurry" (bare captur
 - Training: a paced rhythm's result read "Not sinus rhythm. undefined": the rhythm lines of the paced recipes are under
   the recipe's name (`paceTrack`…), the read rhythm under the answer's (`vpaced`). `src/training_gen.js` falls back to the
   recipe's line (checked: paceTrack and paceNoCapD now carry their lines).
+- Tablets (`--tablet`): the same eight screens on a 13" iPad held upright (1032×1352, 2×; the course runs upright only:
+  held sideways it asks to be turned), in a tablet frame under the headline: `ipad-*.png` 2064×2752 (App Store, iPad 13")
+  and `play-tablet-*.png` 1440×2560 (Play, 7" and 10" tablets). Sent as zips.
