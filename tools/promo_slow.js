@@ -41,7 +41,7 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
   cv.width = 432 * dpr; cv.height = 768 * dpr; cv.style.cssText = 'position:fixed;left:0;top:0;width:432px;height:768px;z-index:2147483646;pointer-events:none';
   document.body.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const buf = []; S.onSample((t, v) => { buf.push([t, v[1]]); if (buf.length > 16000) buf.splice(0, 4000); });
-  const X0 = 14, X1 = 372, TOP = V.laps ? 500 : 476, H = 612 - TOP, ROW0 = V.laps ? 438 : 398, ROWH = V.laps ? 38 : 39;   // (inside SAFE: up to x 940 and y 1530 of the video)
+  const X0 = 14, X1 = 372, TOP = V.laps ? 466 : 476, H = 612 - TOP, ROW0 = V.laps ? 438 : 398, ROWH = 39, TAB = V.laps ? 28 : 0, FOOT = V.laps ? 18 : 0;   // (flutter: the laps' names along the top of the strip, II at its foot)   // (inside SAFE: up to x 940 and y 1530 of the video)
   const NAME = "700 18px 'IBM Plex Sans Condensed'", BODY = "600 14.5px 'IBM Plex Sans'";
   const box = (x, y, name, text, col, a, solid) => {
     g.font = NAME; const w1 = name ? g.measureText(name + (text ? ' ' : '')).width : 0; g.font = BODY; const w2 = text ? g.measureText(text).width : 0, tw = w1 + w2 + 20, bx = Math.min(Math.max(x - tw / 2, 10), 374 - tw);
@@ -66,7 +66,7 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
   };
   window.__overlay = (st) => {
     const now = S.t, C = st.cycle, ws = st.zero - V.lead, WIN = C, PX = (X1 - X0) / WIN, MM = PX * 40, xOf = (t) => X0 + (((t - ws) % WIN) + WIN) % WIN * PX, ph = now - st.zero;
-    if (!scale) { let lo = 0, hi = 0; for (const [t, v] of buf) if (t > now - WIN) { lo = Math.min(lo, v); hi = Math.max(hi, v); } for (const [, v] of GHOST || []) { lo = Math.min(lo, v); hi = Math.max(hi, v); } const k = Math.min((H - 30) / (hi - lo), 62); scale = { k, base: TOP + H / 2 + (hi + lo) / 2 * k }; }
+    if (!scale) { let lo = 0, hi = 0; for (const [t, v] of buf) if (t > now - WIN) { lo = Math.min(lo, v); hi = Math.max(hi, v); } for (const [, v] of GHOST || []) { lo = Math.min(lo, v); hi = Math.max(hi, v); } const h = H - TAB - FOOT, k = Math.min((h - (TAB ? 14 : 30)) / (hi - lo), 62); scale = { k, base: TOP + TAB + h / 2 + (hi + lo) / 2 * k }; }
     const BASE = scale.base, yOf = (v) => BASE - v * scale.k, sect = V.laps ? st.laps : V.waves;
     const rl = st.rule, ra = rl ? sm(Math.min((ph - rl[1]) / 25, (rl[2] - ph) / 25)) : 0, dim = V.laps ? 1 : 1 - ra;   // (the rule takes the labels' place)
     g.clearRect(0, 0, 432, 768);
@@ -74,12 +74,12 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
     for (let i = 0, x; (x = X0 + i * MM) <= X1 + 1; i++) { if (MM < 5 && i % 5 && MM < 3) continue; g.strokeStyle = i % 5 ? '#f6c9d1' : '#eb8d9f'; g.lineWidth = i % 5 ? 0.6 : 1.2; g.beginPath(); g.moveTo(x, TOP); g.lineTo(x, TOP + H); g.stroke(); }
     for (let i = -60; i <= 60; i++) { const y = BASE + i * MM; if (y < TOP || y > TOP + H) continue; g.strokeStyle = i % 5 ? '#f6c9d1' : '#eb8d9f'; g.lineWidth = i % 5 ? 0.6 : 1.2; g.beginPath(); g.moveTo(X0, y); g.lineTo(X1, y); g.stroke(); }
     const lit = (from) => ph < from ? 0.32 + 0.68 * (1 - sm(ph + V.lead > 0 ? (ph + V.lead) / Math.max(40, Math.min(110, from + V.lead)) : 0)) : 0.32 + 0.68 * sm(Math.min(1, (ph - from) / 22) + (1 - sm((ph + V.lead) / Math.max(40, Math.min(110, from + V.lead)))));
-    for (const w of sect) { g.fillStyle = w.col; g.globalAlpha = 0.06 + 0.13 * lit(w.from); const a = xOf(st.zero + w.from); g.fillRect(a, TOP, (w.to - w.from) * PX, H); g.globalAlpha = 1; }
+    for (const w of sect) { g.fillStyle = w.col; g.globalAlpha = V.laps ? 0.14 + 0.2 * lit(w.from) : 0.06 + 0.13 * lit(w.from); const a = xOf(st.zero + w.from); g.fillRect(a, TOP, (w.to - w.from) * PX, H); g.globalAlpha = 1; }
     if (GHOST) { g.save(); g.strokeStyle = 'rgba(90,100,115,0.6)'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); GHOST.forEach(([d, v], i) => { const x = X0 + (d + V.lead) * PX; i ? g.lineTo(x, yOf(v)) : g.moveTo(x, yOf(v)); }); g.stroke(); g.setLineDash([]); g.restore(); }
     g.strokeStyle = '#141414'; g.lineWidth = 2.4; g.lineJoin = 'round'; const ERASE = 10 / PX;
     for (const [lo, hi, off] of [[ws, now, 0], [now - WIN + ERASE, ws - 1, WIN]]) { if (hi <= lo) continue; g.beginPath(); let f = true; for (const [t, v] of buf) { if (t < lo || t > hi) continue; const x = X0 + (t - ws + off) * PX; f ? g.moveTo(x, yOf(v)) : g.lineTo(x, yOf(v)); f = false; } g.stroke(); }
     g.fillStyle = 'rgba(194,48,79,0.4)'; g.fillRect(xOf(now) - 1, TOP, 3, H); g.restore();
-    g.fillStyle = '#5b2430'; g.font = NAME; g.textAlign = 'left'; g.fillText('II', X0 + 9, TOP + 21);
+    g.fillStyle = '#5b2430'; g.font = NAME; g.textAlign = 'left'; g.fillText('II', X0 + 9, V.laps ? TOP + H - 8 : TOP + 21);
     if (GHOST) { g.font = "600 12.5px 'IBM Plex Sans'"; g.fillStyle = '#5a6473'; g.textAlign = 'right'; g.fillText('- - normal beat', X1 - 9, TOP + H - 9); }
     // the labels' lines, then the labels
     if (!V.laps) for (const pass of [0, 1]) for (const w of V.waves) {
@@ -99,9 +99,10 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
       for (const [c, w] of [['rgba(0,0,0,0.55)', 8], ['#ffe14d', 4]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.setLineDash([9, 10]); g.lineDashOffset = -now * 0.3; g.beginPath(); S1.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.stroke(); } g.setLineDash([]);
       const h = qs(u0), b = qs(u0 - 0.03), an = Math.atan2(h.y - b.y, h.x - b.x); g.save(); g.translate(h.x, h.y); g.rotate(an); g.fillStyle = '#ffe14d'; g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(14, 0); g.lineTo(-9, 11); g.lineTo(-4, 0); g.lineTo(-9, -11); g.closePath(); g.stroke(); g.fill(); g.restore(); g.lineCap = 'butt';
       const av = app.screenOf(M.avn[1]);
-      st.avAt.forEach((t, i) => { const d = ph - t; if (d < 0 || d > 95) return; const a = Math.min(1, d / 10, (95 - d) / 20); if (i < 3) cross(av, 9, a); else { g.globalAlpha = a; for (const [c, w] of [['#fff', 9], [GREEN_, 5.5]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(av.x - 9, av.y); g.lineTo(av.x - 2, av.y + 8); g.lineTo(av.x + 11, av.y - 9); g.stroke(); } g.lineCap = 'butt'; g.globalAlpha = 1; } });
-      st.laps.forEach((l, i) => box(xOf(st.zero + (l.from + l.to) / 2), ROW0 + ROWH, 'Lap ' + (i + 1), '', l.col, lit(l.from), i === lap));
-      const gate = ph >= st.avAt[3] - 4; box(190, ROW0, gate ? 'Lap 4' : 'AV node', gate ? 'gets through: the ventricles fire' : 'blocks laps 1, 2 and 3', gate ? GREEN_ : '#ff6b6b', 1);
+      st.avAt.forEach((t, i) => { const d = ph - t; if (d < 0 || d > 95) return; const a = Math.min(1, d / 10, (95 - d) / 20); if (i !== 1) cross(av, 9, a); else { g.globalAlpha = a; for (const [c, w] of [['#fff', 9], [GREEN_, 5.5]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(av.x - 9, av.y); g.lineTo(av.x - 2, av.y + 8); g.lineTo(av.x + 11, av.y - 9); g.stroke(); } g.lineCap = 'butt'; g.globalAlpha = 1; } });
+      g.save(); g.beginPath(); g.roundRect(X0, TOP, X1 - X0, H, 10); g.clip(); g.font = NAME; g.textAlign = 'center';
+      st.laps.forEach((l, i) => { const x = xOf(st.zero + l.from + 0.01), w = (X1 - X0) / 4, on = i === lap; g.globalAlpha = on ? 1 : 0.4; g.fillStyle = l.col; g.fillRect(x, TOP, w, TAB - 3); g.globalAlpha = 1; g.fillStyle = on ? '#fff' : '#3a2a33'; g.fillText('Lap ' + (i + 1), x + w / 2, TOP + 19); }); g.restore();
+      const through = lap === 1 && ph >= st.avAt[1] - 4; box(192, ROW0, through ? 'Lap 2' : 'AV node', through ? 'gets through: the ventricles fire' : lap < 2 ? 'blocks lap 1' : 'blocks laps 3 and 4', through ? GREEN_ : '#ff6b6b', 1);
     }
     // the rule
     if (ra > 0) { const msg = rl[0], y = V.laps ? 378 : 398, h = V.laps ? 36 : 48; g.globalAlpha = ra; g.font = `700 ${V.laps ? 21 : 24}px 'IBM Plex Sans Condensed'`; g.textAlign = 'center'; const tw = g.measureText(msg).width + 32; g.fillStyle = 'rgba(11,19,26,0.95)'; g.beginPath(); g.roundRect(192 - tw / 2, y, tw, h, 12); g.fill(); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#fff'; g.fillText(msg, 192, y + h / 2 + 8); g.globalAlpha = 1; }
@@ -136,9 +137,9 @@ async function recordTake(browser, url, file) {
   let cycle = V.cycle, zero;
   if (VARIANT === 'lbbb') zero = m.fires[m.fires.length - 1];
   if (VARIANT === 'pvc') { cycle = m.fires.at(-1) - m.fires.at(-2); zero = m.fires.at(-1); }
-  if (V.laps) {   // lap 4 begins as its wave nears the AV node, the beat it makes falls inside it
+  if (V.laps) {   // lap 2 gets through (its beat near the middle of the strip, the author): it begins as its wave nears the AV node, and its beat falls inside it
     const rr = m.v.slice(1).map((v, i) => v[0] - m.v[i][0]); cycle = rr.reduce((a, b) => a + b, 0) / rr.length; const cl = cycle / 4, von = m.v[5][0], avs = m.av.filter((t) => t < von), hit = avs[avs.length - 1] || von - 130;
-    zero = Math.min(hit - 12, von - 90) + cl; st.avAt = [0, 1, 2, 3].map((i) => hit + cl - zero + i * cl); st.laps = [0, 1, 2, 3].map((i) => ({ from: i * cl, to: (i + 1) * cl - 2, col: i < 3 ? ORANGE : '#22b36b' })); console.log('  flutter: RR', rr.map(Math.round).join(' '), 'node reached', Math.round(von - hit), 'ms before the QRS; laps', cl.toFixed(1), 'ms');
+    zero = Math.min(hit - 12, von - 90) - cl; st.avAt = [0, 1, 2, 3].map((i) => hit - cl - zero + i * cl); st.laps = [0, 1, 2, 3].map((i) => ({ from: i * cl, to: (i + 1) * cl - 2, col: ['#f08c00', '#22b36b', '#1c9fd0', '#8f5fe8'][i] })); console.log('  flutter: RR', rr.map(Math.round).join(' '), 'node reached', Math.round(von - hit), 'ms before the QRS; laps', cl.toFixed(1), 'ms');
     st.ringFrom = m.t - cl; const path0 = await pg.evaluate(([f, c]) => window.__ringPath(f, c), [m.t - cl, cl]); if (process.env.SLOW_DEBUG) console.log(JSON.stringify(path0)); st.rule = ['4 laps = 1 heartbeat', -1e6, 1e6];
   }
   console.log(`  ${VARIANT}: loop ${Math.round(cycle)} ms, QRS ${m.v.slice(-2).map((v) => Math.round(v[1] - v[0])).join(' ')} ms; sinus`, m.fires.slice(1).map((f, i) => Math.round(f - m.fires[i])).join(' '));

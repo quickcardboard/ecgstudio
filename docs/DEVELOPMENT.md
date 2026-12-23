@@ -6668,3 +6668,6 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   simulated wave (within 0.13 of a lap on the side wall and floor, which fire almost together; 0.03 elsewhere).
 - All three rendered 2026-12-23 after the stills were approved, without a call to action (the author: none). The first render
   flashed a stale heart vector for one frame at each restart (LBBB, PVC); the take now draws from 130 ms before its start.
+- Flutter revised (the author: the beat nearer the middle, each lap its own colour and label on the strip): lap 2 now gets through
+  (the beat at 42% of the strip, was 92%), laps 1, 3 and 4 are blocked; the laps' names are coloured tabs on the paper. Stills
+  made; to be rendered again once approved.
