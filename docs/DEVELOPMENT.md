@@ -6654,3 +6654,16 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
 - **Seen in the app, not fixed:** in headless Chromium, in the phone and tablet layouts, the heart goes blank while a lesson
   shows a pulsing ring (`#learn .l-ring::after`, e.g. 4.2 step 2, "PR segment"); without the ring it returns. Desktop layout is
   fine. Not checked on a real phone. The recording stops the pulse.
+
+## claude/gallant-gates-oigqmh round: three more "slowed down 10×" loops, clear of TikTok's controls (2026-12-23)
+
+- New `tools/promo_slow.js` (`--v lbbb|pvc|flutter`; the older `promo_beat.js` and `promo_avnrt.js` are unchanged). The
+  author: the title was under TikTok's tabs. The title now starts at 170 px (was 40), and labels and strip end above the bottom
+  370 px and left of the right 140 px (`SAFE`, estimated from TikTok's app; `SLOW_SAFE=1` shades it on stills).
+- LBBB (7.5 s): the left bundle and both fascicles blocked in the simulation and crossed on the heart (the author's request);
+  QRS 124 ms, the same as with the left bundle alone. A dashed normal beat behind.
+- PVC (14.9 s): the course's ventricular site (`lvfree`), 530 ms after each sinus P, so after the T wave; QRS 176 ms, atria
+  fired backwards, a pause; the pattern repeats every 1487 ms.
+- Flutter (7.7 s): four laps of 193 ms, one ventricular beat. The arrow runs along the right atrium's cut wall, timed from the
+  simulated wave (within 0.13 of a lap on the side wall and floor, which fire almost together; 0.03 elsewhere).
+- Stills made; not rendered yet (waiting for the author).
