@@ -6666,4 +6666,5 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   fired backwards, a pause; the pattern repeats every 1487 ms.
 - Flutter (7.7 s): four laps of 193 ms, one ventricular beat. The arrow runs along the right atrium's cut wall, timed from the
   simulated wave (within 0.13 of a lap on the side wall and floor, which fire almost together; 0.03 elsewhere).
-- Stills made; not rendered yet (waiting for the author).
+- All three rendered 2026-12-23 after the stills were approved, without a call to action (the author: none). The first render
+  flashed a stale heart vector for one frame at each restart (LBBB, PVC); the take now draws from 130 ms before its start.
