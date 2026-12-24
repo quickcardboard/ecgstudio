@@ -6673,3 +6673,5 @@ the rhythm has to be named first; the 4-chamber view as the default, its button 
   branch; `arterySpot` now takes the mid-LAD point with the most LAD around it (within 8 px every tap gives the LAD), and a
   branch hit instead is undone and named ("That was the first diagonal…"; before, any blocked artery was called an anterior
   STEMI). No text box along the bottom edge: at the top, or just under what it speaks of (`place`).
+- **Control panel (Help on phones) and Control tabs (Help on the website):** rewritten from what each tab offers now, with
+  the pacemakers and ICDs and the programmer (the author: outdated, and both were missing).

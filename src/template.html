@@ -326,6 +326,7 @@ body:not(.m) .toc .mo, body.m .toc .dk { display: none; }
 .linkbtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .toc button[aria-selected="true"] { background: var(--fg); color: var(--surface); border-color: var(--fg); }
 .hpage { min-height: 260px; }
+.hpage h4 { margin: 14px 0 0; } .hpage h4 + ul { margin-top: 4px; margin-bottom: 0; }
 .showme { font: 500 13px/1 var(--font-ui, sans-serif); color: var(--accent); background: none; border: 1px solid currentColor; border-radius: 999px; padding: 6px 11px; margin: 4px 0 2px; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
 .refs h4 { margin: 14px 0 4px; font: 600 12.5px/1.2 var(--font-display); color: var(--fg); }
 .refs li { font-size: 13px; line-height: 1.45; margin-bottom: 5px; }
@@ -847,11 +848,11 @@ body.upr .upright-sim { display: flex; }
       <h3>Control tabs</h3>
       <p>Clicking a tab toggles its panel. A click on the heart acts on what is drawn where it lands, whichever tab is open: the conduction system (shown in the cut view) or the sinus node, a coronary artery, or else the muscle.</p>
       <ul>
-        <li><b>Rhythm:</b> adjust the heart rate and toggle persistent arrhythmias. Click on the heart to stimulate an ectopic beat.</li>
-        <li><b>Blocks:</b> opens the cut view, where the conduction system shows. Click on it to start a block. <b>External</b> closes the heart again.</li>
+        <li><b>Rhythm:</b> choose a rhythm, adjust the heart rate, and give adenosine or a shock. Click on the heart to stimulate an ectopic beat; three quick clicks start flutter or VT, four start AF or VF.</li>
+        <li><b>Blocks:</b> opens the cut view, where the conduction system shows. Click a bundle branch or fascicle to block it, and again to clear it; the SA node, AV node and His bundle open sliders. <b>External</b> closes the heart again.</li>
         <li><b>Ischemia:</b> click a coronary artery to narrow it there (partial flow: subendocardial ischemia, ST depression and T changes that resolve), or double-click to occlude it (STEMI, then infarction). Use the time slider to see progression of the injury.</li>
         <li><b>Conditions:</b> add conditions such as chamber enlargement, WPW, pericarditis, electrolyte disturbances, hypothermia or Wellens' pattern from the searchable list; remove them from the active list.</li>
-        <li><b>Devices:</b> implant a pacemaker or ICD at standard settings, and drag a lead tip on the heart to move it. The app adds the programmer.</li>
+        <li><b>Devices:</b> implant a single chamber, dual chamber or CRT pacemaker, or an ICD, at standard settings. Drag a lead tip on the heart to move it, or choose its site. The programmer is in the app, with the Rhythm Devices Module: live electrograms, lead tests, diagnostics and settings.</li>
         <li><b>Learn:</b> a review of the key features of this ECG and common pitfalls.</li>
       </ul>
     </section>
@@ -895,7 +896,7 @@ body.upr .upright-sim { display: flex; }
       <ul>
         <li>Tap the muscle for an early beat, or an artery to narrow it. Double-tap an artery to block it.</li>
         <li>Open a tab at the bottom for more: rhythms, blocks, ischemia and conditions.</li>
-        <li>The pacemaker button at the top implants a pacemaker or ICD.</li>
+        <li>The pacemaker button at the top implants a pacemaker or ICD. See <b>Control panel</b> for the programmer.</li>
       </ul>
       <button type="button" class="showme" data-tour="heart">Show me</button>
       <h4>Starting over</h4>
@@ -917,17 +918,46 @@ body.upr .upright-sim { display: flex; }
     </section>
     <section class="hpage" data-page="mpanel" hidden>
       <h3>Control panel</h3>
+      <p>Tap a tab at the bottom to open its panel, and ✕ or the tab again to close it.</p>
+      <h4>Rhythm</h4>
       <ul>
-        <li><b>Rhythm:</b>
-          <ul>
-            <li>Choose a rhythm from the menu, set the rate, and give adenosine or a shock.</li>
-            <li>On the heart: tap an atrium or ventricle for an ectopic beat; three quick taps start flutter (atria) or VT (ventricles), four start AF or VF.</li>
-          </ul>
-        </li>
-        <li><b>Blocks:</b> cuts the heart open to show the conduction system; it stays open until you tap <b>External</b> in the View tab. Tap the conduction system to cycle through its blocks; the SA node, AV node and His bundle open the SA node, AV node and His–Purkinje sliders.</li>
-        <li><b>View:</b> <b>External</b> and <b>Cut</b> close and open the heart. <b>4-chamber</b>, <b>Anterior</b>, <b>Lateral</b> and <b>Apex</b> turn it, without opening or closing it. <b>Labels</b>, <b>Leads</b> and <b>Legend</b> switch those on and off.</li>
-        <li><b>Ischemia:</b> opens the outside view. From any tab, tap a coronary artery to narrow it (partial flow: ST depression and T changes) or double-tap to occlude it; taps elsewhere on the heart still give ectopic beats. Each region (for example proximal, mid or distal LAD) holds one marker, and one tap on it removes it. Use the time scrubber on the heart to follow the injury from onset to one month.</li>
-        <li><b>Conditions:</b> add or remove chronic and acute heart conditions.</li>
+        <li>Choose a rhythm: AF, flutter, AVNRT, AVRT, VT, torsades and more. Set the rate, and give adenosine or a shock.</li>
+        <li>In VT you can choose where it starts. When the AV node or His bundle is blocked, you can set the escape rates.</li>
+        <li>On the heart: one tap gives an early beat. Three quick taps start flutter (atria) or VT (ventricles); four start AF or VF.</li>
+      </ul>
+      <h4>Blocks</h4>
+      <ul>
+        <li>Cuts the heart open to show the conduction system. It stays open until you tap <b>External</b> in the View tab.</li>
+        <li>Tap a bundle branch or fascicle to block it, and again to clear it.</li>
+        <li>Tap the SA node, AV node or His bundle for sliders, from normal to complete block.</li>
+      </ul>
+      <h4>View</h4>
+      <ul>
+        <li><b>External</b> and <b>Cut</b> close and open the heart. <b>4-chamber</b>, <b>Anterior</b>, <b>Lateral</b> and <b>Apex</b> turn it, without opening or closing it.</li>
+        <li><b>Labels</b>, <b>Leads</b> and <b>Legend</b> switch those on and off.</li>
+      </ul>
+      <h4>Ischemia</h4>
+      <ul>
+        <li>Tap a coronary artery to narrow it (ST depression and T changes). Double-tap to occlude it (STEMI, then infarction). Tap its marker again to remove it.</li>
+        <li>The time slider on the heart follows the injury from onset to one month.</li>
+      </ul>
+      <h4>Conditions</h4>
+      <ul>
+        <li><b>+ Add condition</b> opens a searchable list: chamber enlargement, WPW, pericarditis, Brugada, Wellens, acute right heart strain, electrolytes, hypothermia and more. You can combine them.</li>
+      </ul>
+      <h4>Pacemakers and ICDs</h4>
+      <ul>
+        <li>Tap the pacemaker button at the top to implant a single chamber, dual chamber or CRT pacemaker, or an ICD. Once implanted, the button shows its pacing mode.</li>
+        <li>Drag a lead tip on the heart to move it, or choose its site from the list. The paced beats on the ECG change with it.</li>
+        <li><b>Remove device</b> takes it out.</li>
+      </ul>
+      <h4>Programmer</h4>
+      <ul>
+        <li>In the app, with the Rhythm Devices Module. Tap the device beside the heart, or <b>Open programmer</b>.</li>
+        <li>The live electrograms and markers run at the top.</li>
+        <li><b>Summary:</b> battery, pacing, sensing, impedance, thresholds and episodes. Tap a value to test it.</li>
+        <li><b>Diagnostics:</b> rate histograms and trends.</li>
+        <li><b>Parameters:</b> change the settings, then press <b>Program</b> to send them to the device.</li>
       </ul>
     </section>
     <section class="hpage" data-page="mabout" hidden>
