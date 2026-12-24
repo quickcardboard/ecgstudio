@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-24 (74b1ac8)">
+<meta name="version" content="2026-12-24 (3d6c44a)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -8503,7 +8503,7 @@ self.onmessage = (e) => {
 // simulator is back at the Reset state. Training has its own, the first time it is opened (and from Training's Help):
 // it answers one fixed ECG (not rated), then shows Training home.
 // First open: a short version (start('quick'): turn the heart, block the LAD, then two challenges without a ring). The first
-// tap on each section (Rhythm, Blocks, View, Ischemia, Conditions, Devices) opens its own two- or three-card lesson
+// tap on each section (Rhythm, Blocks, Ischemia, Conditions, Devices; the speed; on phones the cut heart and View) opens its own short lesson
 // (start('tip:blocks')). Help → Full tutorial runs the full one. Training likewise: short at first, full from its Help.
 // Help's "Show me" buttons run one part alone (TOPICS: start('views'), ..., or a section's lesson).
 (function () {
@@ -8522,15 +8522,13 @@ self.onmessage = (e) => {
     welcomeTitle: 'Welcome to ECG Studio',
     welcome: 'Your 3D heart simulator and ECG playground',
     rotate: 'Drag the heart to turn it. Two fingers zoom, pan and twist.',
-    openViewCut: 'Open the View tab.',
-    openView: 'To straighten the heart, open the View tab.',
+    openView: 'To straighten the heart, tap View.',
     straight: 'Tap 4‑chamber. The heart turns back to where it started.',
-    cut: 'Tap Cut to look inside the heart.',
-    external: 'This is the inside, with the conduction system. Tap External to close the heart again.',
+    cut: 'Tap the cut heart to look inside.',
+    external: 'This is the inside, with the conduction system. Tap the whole heart to close it again.',
     openBlocks: 'The conduction system is inside the heart. Tap Blocks: it cuts the heart open for you.',
-    reset: 'To start over, press and hold the pause button. (A quick tap only pauses.)',
-    resetOpenView: 'Back to a normal heartbeat. The heart is still cut open: reset keeps your view. Open View to close it.',
-    resetExternal: 'Tap External to close the heart.',
+    reset: 'To start over, tap Reset.',
+    resetExternal: 'Back to a normal heartbeat. The heart is still cut open: reset keeps your view. Tap the whole heart to close it.',
     resetDone: 'Back to a normal heart.',
     swipe: 'Swipe the ECG sideways to see other leads.',
     pac: 'The early beat on the ECG is a PAC because the atrium was tapped.',
@@ -8546,18 +8544,18 @@ self.onmessage = (e) => {
     fullEcgOpen: 'All 12 leads are shown. Double tap again to go back.',
     fullEcg: 'Double tap the ECG to see all 12 leads.',
     endTitle: 'That’s the tour',
-    end: 'Replay it any time: ••• → Help → Full tutorial. To practice reading ECGs, open Training with the cap icon at the top. Have fun and explore!',
+    end: 'Replay it any time: Learn → Tutorial. To practice reading ECGs, open Training with the cap icon at the top. Have fun and explore!',
     otherArtery: (name) => `That was the ${name}. Double tap the ringed LAD.`,
     otherBlock: (name) => `That blocked the ${name}. Tap the ringed left bundle branch.`,
-    endSim: 'Replay it any time: Help → Full tutorial.',   // (the website on a touch screen, from Help)
+    endSim: 'Replay it any time: Learn → Tutorial.',   // (the website on a touch screen, from Help)
     // the website with a mouse (the desktop tour): the same steps, clicks instead of taps, and a pacemaker step
     welcomeWeb: 'A 3D heart that computes its own 12-lead ECG. A one-minute tour?',
     rotateWeb: 'Drag the heart to turn it. Scroll to zoom.',
     straightWeb: 'Click 4‑chamber. The heart turns back to where it started.',
-    cutWeb: 'Click Cut to look inside the heart.',
-    externalWeb: 'This is the inside, with the conduction system. Click External to close the heart again.',
+    cutWeb: 'Click the cut heart to look inside.',
+    externalWeb: 'This is the inside, with the conduction system. Click the whole heart to close it again.',
     resetWeb: 'To start over, click Reset.',
-    resetExternalWeb: 'Back to a normal heartbeat. The heart is still cut open: reset keeps your view. Click External to close it.',
+    resetExternalWeb: 'Back to a normal heartbeat. The heart is still cut open: reset keeps your view. Click the whole heart to close it.',
     tapMuscleWeb: 'Click the heart muscle here to trigger an ectopic beat.',
     tapMuscleNoRingWeb: 'Click the heart muscle to trigger an ectopic beat.',
     stemiWeb: 'Its territory turns purple, and the ST rises in V1–V4: an acute anterior STEMI. The Ischemia tab moves the time since onset.',
@@ -8592,12 +8590,12 @@ self.onmessage = (e) => {
     unblock: 'Now open the artery again: tap the yellow marker.',
     unblockWeb: 'Now open the artery again: click the yellow marker.',
     unblocked: 'The artery is open, and the ECG returns to normal.',
-    normalHint: 'Tap the yellow marker to open the artery. Or press and hold the pause button, which resets everything.',
+    normalHint: 'Tap the yellow marker to open the artery. Or tap Reset, which resets everything.',
     normalHintWeb: 'Click the yellow marker to open the artery. Or click Reset, which resets everything.',
-    normalHintAway: 'Press and hold the pause button. It resets everything.',
+    normalHintAway: 'Tap Reset. It resets everything.',
     normalHintAwayWeb: 'Click Reset. It resets everything.',
     quickTitle: 'You’ve got it',
-    quickEnd: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in ••• → Help.',
+    quickEnd: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in Learn.',
     quickEndTraining: ' To practice reading ECGs, open Training with the cap icon at the top.',
     quickEndWeb: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in Help.',
     tipVt: 'Tap the heart muscle three times, quickly, to start VT.',
@@ -8608,7 +8606,7 @@ self.onmessage = (e) => {
     tipRhythms: 'All the rhythms are in this list. Set the heart rate below it.',
     tipBlocks: 'Blocks cuts the heart open to show the conduction system. Tap the ringed left bundle branch to block it.',
     tipBlocksWeb: 'Blocks cuts the heart open to show the conduction system. Click the ringed left bundle branch to block it.',
-    tipClose: 'The heart stays cut open. To close it, open View.',
+    tipClose: 'The heart stays cut open. Tap the whole heart to close it.', tipCloseWeb: 'The heart stays cut open. Click the whole heart to close it.',
     tipIschemia: 'Tap an artery once to narrow it, or twice quickly to block it. Try the ringed LAD.',
     tipIschemiaWeb: 'Click an artery once to narrow it, or double-click to block it. Try the ringed LAD.',
     tipTime: 'Drag the time, from onset to one month, and watch the ECG change. Tap the marker on the artery to remove it.',
@@ -8616,6 +8614,9 @@ self.onmessage = (e) => {
     tipShut: 'To close the panel, tap ✕, or its tab again.',
     tipShutDevices: 'To close the panel, tap ✕, or the pacemaker button again.',
     tipShutTab: 'To close the panel, tap its tab again.', tipShutTabWeb: 'To close the panel, click its tab again.',
+    speedSlow: 'Too fast to follow? Tap the speed until it says 1/5×.', speedSlowWeb: 'Too fast to follow? Drag the speed down to 1/5×.',
+    speedWatch: 'Watch the beat spread. Blue muscle is activating, green is recovering.',
+    speedBack: 'Keep tapping: after 1/20× it returns to 1×, normal speed.', speedBackWeb: 'Drag it back to 1×, normal speed.',
     tipHome: 'Lost? 4‑chamber turns the heart back to where it started.',
     tipCond: 'Tap Add condition.', tipCondWeb: 'Click Add condition.',
     tipCondList: 'Pick one, and the ECG changes with it. You can combine several.',
@@ -8814,7 +8815,7 @@ self.onmessage = (e) => {
   }
 
   // ------------------------------------------------------------------ simulator
-  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'unblock', 'block'], reset: ['reset'], ecg: ['ecg'] };   // (Help's "Show me")
+  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'unblock', 'block'], reset: ['reset'], speed: ['speed'], ecg: ['ecg'] };   // (Help's "Show me")
   function simTour(topic) {
     const app = window.ECGStudioApp, T = app.tour, sim = () => app.sim, web = webDesktop();
     const W = (k) => (web && TEXT[k + 'Web'] !== undefined ? TEXT[k + 'Web'] : TEXT[k]);   // (the mouse wording on the website)
@@ -8825,6 +8826,8 @@ self.onmessage = (e) => {
     // a spot on the heart is looked for once the view is still, and again only after the view has changed (a search costs many
     // rays: while the heart turns the ring is hidden instead, run.turning)
     const dirSpot = (fn) => { let ver = -1, spot = null; return () => { if (!run.turning && ver !== run.ver) { ver = run.ver; spot = fn(); } return spot; }; };
+    // (phones: the two hearts and View on the heart; the desktop: the bar under it)
+    const OPEN = T.phone ? '#mCut' : '#cutFull', SHUT = T.phone ? '#mExt' : '#cutExt', FRONT = `${T.phone ? '#mCams' : '#presets'} [data-cam="front"]`;
     const steps = [
       { id: 'welcome', view: () => (web
         ? { modal: true, title: TEXT.welcomeTitle, text: TEXT.welcomeWeb, noSkip: true,
@@ -8840,14 +8843,14 @@ self.onmessage = (e) => {
             return { target: { x: h.left + h.width / 2, y: h.top + h.height / 2, r: Math.min(h.width, h.height) * 0.36 }, text: W('rotate'), next: () => run.next() };
           } };
       })(),
-      // lost after turning it: 4-chamber, the angle it opens at (in the View sheet on phones) puts the heart straight
+      // lost after turning it: 4-chamber, the angle it opens at (behind View on phones) puts the heart straight
       (() => {
         let done = false;
-        const step = { id: 'straighten', enter() { done = step.moving = false; if (T.sheet !== 'view') T.closeAll(); },
+        const step = { id: 'straighten', enter() { done = step.moving = false; T.closeAll(); },
           view() {
-            const b = ring('#presets [data-cam="front"]', true);
+            const b = ring(FRONT, true);
             if (done) { later(step, 900); return { target: b, text: W('straight') }; }
-            if (!b) return { target: ring('#mTabs [data-tab="view"]'), text: TEXT.openView, next: () => T.openSheet('view') };
+            if (!b) return { target: ring('#mView', true), text: TEXT.openView, next: () => T.openCams() };
             return { target: b, text: W('straight'), next: () => T.home() };
           } };
         T.on('cam', (c) => { if (run && run.steps[run.i] === step && c === 'front') done = true; });
@@ -8856,10 +8859,9 @@ self.onmessage = (e) => {
       // into the heart and out again
       (() => {
         let inside = false;
-        const step = { id: 'cut', enter() { inside = step.moving = false; if (T.cut) T.setCut(0); },
+        const step = { id: 'cut', enter() { inside = step.moving = false; T.closeAll(); if (T.cut) T.setCut(0); },
           view() {
-            const open = ring('#cutFull', true), shut = ring('#cutExt', true);
-            if (!open) return { target: ring('#mTabs [data-tab="view"]'), text: TEXT.openViewCut, next: () => T.openSheet('view') };
+            const open = ring(OPEN, true), shut = ring(SHUT, true);
             if (T.cut >= 50) inside = true;
             if (!inside) return { target: open, text: W('cut'), next: () => T.setCut(100) };
             if (T.cut === 0) later(step, 900);
@@ -8930,17 +8932,15 @@ self.onmessage = (e) => {
               next: () => T.block('LBB') };
           } };
       })(),
-      // starting over: Reset (phones: hold the pause button). It keeps the view, so a cut heart is closed by hand
+      // starting over: Reset (phones: ↺ beside pause). It keeps the view, so a cut heart is closed by hand
       (() => {
         let done = false;
         const step = { id: 'reset', enter() { done = step.moving = false; T.closeAll(); },
           view() {
-            const btn = ring(T.phone ? '#mPlay' : '#btnReset');
+            const btn = ring(T.phone ? '#mReset' : '#btnReset');
             if (!done) return { target: btn, text: W('reset'), next: () => { T.reset(); done = true; } };
-            if (T.cut === 0) { later(step, 1200); return { target: ring('#cutExt', true) || btn, text: TEXT.resetDone }; }
-            const shut = ring('#cutExt', true);
-            return shut ? { target: shut, text: W('resetExternal'), next: () => T.setCut(0) }
-              : { target: ring('#mTabs [data-tab="view"]'), text: TEXT.resetOpenView, next: () => T.openSheet('view') };
+            if (T.cut === 0) { later(step, 1200); return { target: ring(SHUT, true) || btn, text: TEXT.resetDone }; }
+            return { target: ring(SHUT, true), text: W('resetExternal'), next: () => T.setCut(0) };
           } };
         T.on('reset', () => { if (run && run.steps[run.i] === step) done = true; });
         return step;
@@ -8983,6 +8983,17 @@ self.onmessage = (e) => {
         return { target: ring(T.phone ? '#mShock' : '#btnShock', true) || { rect: ecg(), noDim: true }, text: t ? W('tipShock')(t, T.arrName(t).toLowerCase()) : TEXT.shockDone, next: t ? () => T.shock() : undefined };
       } };
     steps.splice(steps.findIndex((x) => x.id === 'artery'), 0, vt, shock);
+    // ---- the speed: slower, what it shows, and back to 1x
+    const SPEED = T.phone ? '#mSpeed' : '.tsrow';
+    const speeds = [{ id: 'speed', enter() { T.closeAll(); if (!topic && T.cut) T.outside(); }, view() {
+      if (T.speed <= 0.2) { run.next(); return {}; }
+      return { target: ring(SPEED, true), text: W('speedSlow'), next: () => T.setSpeed(0.2) };
+    } }, { id: 'speed', view: () => ({ where: 'below', under: heart(), text: TEXT.speedWatch, buttons: GOT('Next') }) },
+    (() => { const back = { id: 'speed', enter() { back.moving = false; }, view() {
+      if (T.speed === 1) later(back, 700);
+      return { target: ring(SPEED, true), text: W('speedBack'), next: () => T.setSpeed(1) };
+    } }; return back; })()];
+    steps.splice(steps.findIndex((x) => x.id === 'cut') + 1, 0, ...speeds);
     // the first panel ever opened: how to close it (closed by the user, not by the tutorial)
     const shut = { id: 'shut', enter() { tipSeen('close'); },
       view() {
@@ -8991,7 +9002,6 @@ self.onmessage = (e) => {
         return T.phone ? { target: ring('#sclose', true), text: T.sheet === 'devices' ? TEXT.tipShutDevices : TEXT.tipShut, next: () => T.closeAll() }
           : { target: ring('#tabs [aria-selected="true"]', true), text: W('tipShutTab'), next: () => on.click() };
       } };
-    if (!topic && T.phone) steps.splice(steps.findIndex((x) => x.id === 'cut') + 1, 0, shut);   // (the full one: the View panel, just used)
     // ---- the short first tour: two challenges, no ring until Hint (or after 20 s)
     if (topic === 'quick') {
       const by = (id) => steps.find((x) => x.id === id);
@@ -9018,7 +9028,7 @@ self.onmessage = (e) => {
           if (!norm.on()) return { ...free(), text: TEXT.normal, buttons: HINT(norm) };
           const m = T.markerSpot();
           return m ? { target: { x: m.x, y: m.y, r: 24 }, text: W('normalHint'), next: () => T.clearIschemia() }
-            : { target: ring(T.phone ? '#mPlay' : '#btnReset'), text: W('normalHintAway'), next: () => T.reset() };
+            : { target: ring(T.phone ? '#mReset' : '#btnReset'), text: W('normalHintAway'), next: () => T.reset() };
         } });
       const own = [by('welcome'), by('rotate'), by('artery'), by('unblock'), inf, norm];
       own.forEach((x, i) => { x.n = `${i + 1} / ${own.length}`; });
@@ -9027,16 +9037,15 @@ self.onmessage = (e) => {
     }
     // ---- a section's first-use lesson: the section is open, the heart as the user left it; what they add stays
     if (/^tip:/.test(topic || '')) {
-      const t = topic.slice(4), gone = () => T.phone && T.sheet !== t;   // (its sheet closed: the lesson ends)
+      const t = topic.slice(4), gone = () => T.phone && (t === 'view' ? !T.cams : T.sheet !== t);   // (its sheet closed: the lesson ends)
       const st = (s) => { const v = s.view; return Object.assign(s, { view() { if (gone()) { run.skip(); return {}; } return v(); } }); };
       const list = {
         rhythm: () => [st(vt), shock, st({ enter() { T.openTab('rhythm'); }, view: () => ({ target: ring('#rhythmBtn', true), text: TEXT.tipRhythms, buttons: GOT() }) })],
         blocks: () => {
           const lbb = dirSpot(() => T.conductionSpot('LBB')); let faced = false, seenEcg = false;
-          const close = { enter() { close.moving = false; T.closeAll(); }, view() {
-            if (T.cut === 0) { later(close, 900); return { target: ring('#cutExt', true), text: W('external').replace(/^.*?\. /, '') }; }
-            const x = ring('#cutExt', true);
-            return x ? { target: x, text: W('external').replace(/^.*?\. /, ''), next: () => T.setCut(0) } : { target: ring('#mTabs [data-tab="view"]'), text: TEXT.tipClose, next: () => T.openSheet('view') };
+          const close = { enter() { close.moving = false; T.closeAll(); tipSeen('cut'); }, view() {
+            if (T.cut === 0) later(close, 900);
+            return { target: ring(SHUT, true), text: W('tipClose'), next: () => T.setCut(0) };
           } };
           return [{ enter() { if (T.cut < 100) T.setCut(100); }, view() {
             if (sim().blocks.LBB) { if (!seenEcg) { seenEcg = true; T.closeAll(); T.group(3); } return { target: { rect: ecg() }, text: TEXT.lbbb, buttons: GOT('Next') }; }
@@ -9045,16 +9054,13 @@ self.onmessage = (e) => {
             return { target: s && { x: s.x, y: s.y, r: 24 }, where: s ? undefined : 'top', text: W('tipBlocks'), next: () => T.block('LBB') };
           } }, close];
         },
-        view: () => {
-          let inside = false;
-          const cut = st({ enter() { inside = T.cut >= 50; cut.moving = false; }, view() {
-            if (T.cut >= 50) inside = true;
-            if (!inside) return { target: ring('#cutFull', true), text: W('cut'), next: () => T.setCut(100) };
-            if (T.cut === 0) later(cut, 900);
-            return { target: ring('#cutExt', true), text: W('external'), next: () => T.setCut(0) };
-          } });
-          return [cut, st({ view: () => ({ target: ring('#presets [data-cam="front"]', true), text: TEXT.tipHome, buttons: GOT() }) })];
-        },
+        speed: () => speeds,
+        // (phones: the first tap on the cut heart, and on View)
+        cut: () => { const c = { enter() { c.moving = false; if (T.cut < 50) T.setCut(100); }, view() {
+          if (T.cut === 0) later(c, 900);
+          return { target: ring(SHUT, true), text: W('external'), next: () => T.setCut(0) };
+        } }; return [c]; },
+        view: () => [st({ view: () => ({ target: ring(FRONT, true), text: TEXT.tipHome, buttons: GOT() }) })],
         ischemia: () => {
           const lad = dirSpot(() => T.arterySpot()); let faced = false;
           return [st({ enter() { if (T.cut) T.setCut(0); }, view() {
@@ -9077,12 +9083,13 @@ self.onmessage = (e) => {
         },
       }[t]();
       // (phones: while its panel is still open, before the lesson goes on without it; else last)
-      if (!(tips() || []).includes('close')) list.splice(T.phone && (t === 'ischemia' || t === 'devices') ? 1 : list.length, 0, shut);
+      if (!['cut', 'view', 'speed'].includes(t) && !(tips() || []).includes('close')) list.splice(T.phone && (t === 'ischemia' || t === 'devices') ? 1 : list.length, 0, shut);
       list.forEach((x, i) => { x.n = list.length > 1 ? `${i + 1} / ${list.length}` : ''; });
       return list;
     }
     if (topic) { const own = steps.filter((x) => TOPICS[topic].includes(x.id)); own.forEach((x, i) => { x.n = own.length > 1 ? `${i + 1} / ${own.length}` : ''; }); return own; }
-    steps.forEach((x, i) => { x.n = `${i + 1} / ${steps.length}`; });
+    const nth = steps.filter((x) => x.id !== 'speed' || x === speeds[0]);   // (the speed's three cards count as one step)
+    let at = 0; for (const x of steps) { if (nth.includes(x)) at++; x.n = `${at} / ${nth.length}`; }
     steps.push({ view: () => ({ modal: true, title: TEXT.endTitle, text: INAPP ? TEXT.end : web ? TEXT.endWeb : TEXT.endSim, noSkip: true,
       buttons: (web ? [{ label: 'ECG library', fn: () => { run.next(); window.open('ecg/', '_blank', 'noopener'); } }] : []).concat([{ label: 'Done', primary: true, fn: () => run.next() }]) }) });
     return steps;
@@ -9093,16 +9100,16 @@ self.onmessage = (e) => {
   function initTips() {
     if (!$('pane3d') || /(^|[?&])(learn|clinic)\b/.test(location.search.slice(1))) return;
     window.ECGStudioApp.tour.on('tab', (t) => {
-      const a = tips(); if (run || !a || a.includes(t) || !['rhythm', 'blocks', 'view', 'ischemia', 'conditions', 'devices'].includes(t)) return;
+      const a = tips(); if (run || !a || a.includes(t) || !['rhythm', 'blocks', 'cut', 'view', 'speed', 'ischemia', 'conditions', 'devices'].includes(t)) return;
       const T = window.ECGStudioApp.tour;
-      setTimeout(() => { if (!run && (T.phone ? T.sheet === t : document.querySelector(`#tabs [data-tab="${t}"]`).getAttribute('aria-selected') === 'true')) startSim(`tip:${t}`); }, 400);
+      setTimeout(() => { if (!run && (t === 'speed' ? T.speed < 1 : t === 'cut' ? T.cut > 0 : t === 'view' ? T.cams : T.phone ? T.sheet === t : document.querySelector(`#tabs [data-tab="${t}"]`).getAttribute('aria-selected') === 'true')) startSim(`tip:${t}`); }, 400);
     });
   }
   function startSim(topic) {
     const app = window.ECGStudioApp; if (!app || run) return;
     const T = app.tour;
     if (/^tip:/.test(topic || '')) {
-      const t = topic.slice(4); tipSeen(t); T.openTab(t);
+      const t = topic.slice(4); tipSeen(t); if (t === 'view') T.openCams(); else if (t !== 'cut' && t !== 'speed') T.openTab(t);
       runner(simTour(topic), () => {}).go(0);
       return;
     }
@@ -9113,10 +9120,10 @@ self.onmessage = (e) => {
       return;
     }
     markSeen();
-    T.saveView(); T.closeAll(); T.reset();
-    if (topic !== 'quick') for (const t of ['rhythm', 'view', 'blocks']) tipSeen(t);   // (the full one covers them)
+    T.saveView(); T.closeAll(); T.reset(); T.setSpeed(1);
+    if (topic !== 'quick') for (const t of ['rhythm', 'cut', 'view', 'speed', 'blocks']) tipSeen(t);   // (the full one covers them)
     const r = runner(simTour(topic), () => {
-      T.closeAll(); T.reset(); T.restoreView();
+      T.closeAll(); T.reset(); T.setSpeed(1); T.restoreView();
     });
     r.go(0);
   }

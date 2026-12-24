@@ -1905,7 +1905,7 @@ body.m #clinicBar{padding-top:0;min-height:52px}
 #clinic{top:var(--cbar,52px)}
 body.clinic-visit .pg:not(.inpane){top:var(--cbar,52px)}
 body.clinic header.top,
-body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mTabs, body.clinic-visit #mMenu, body.clinic-visit .genPop{display:none !important}
+body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mTabs, body.clinic-visit #mMenu, body.clinic-visit .genPop, body.clinic-visit .mreset{display:none !important}
 .pg .mbox .ptc{margin:0 16px 6px}
 .pg .mbox .ptc h3{margin:0}
 .pg .mbox .ptc dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0 0}
