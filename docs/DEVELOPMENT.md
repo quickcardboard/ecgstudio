@@ -6640,3 +6640,53 @@ ECG reminder, and if they have opened the course, an option to remind them to co
   Remind me → 7 reminders from tomorrow at 7 pm; the course offer once the course has a card → course and daily alternate;
   the time changed to 08:30 → all moved; a tapped reminder opens the daily ECG or the course; the website's Training shows
   no reminder controls; no page errors. Not yet tried on a real phone (the debug APK of `app-1` builds it).
+
+## Round 80: the tutorials, Help and About (2026-12-24)
+
+The author: people get stuck with the cut and external views, resetting, and other basics; Help and About need an update.
+Then: Training's tutorial can just appear when Training is first opened, and be more extensive; many people do not realize
+the rhythm has to be named first; the 4-chamber view as the default, its button on the left.
+
+- **What was wrong** (measured on a phone): opening Blocks cuts the heart open and nothing said how to close it; the view
+  buttons do not close it; Reset is a long press on pause, said only in Help, and keeps the view; the old tutorial cut the
+  heart silently and never named the View tab.
+- **Simulator tutorial** (`src/tutorial.js`, 9 cards in the app, 10 on the website): turn the heart, 4-chamber puts it back,
+  Cut and External, an early beat, the LAD, Blocks opened by the user, hold pause (Reset) and close the cut, swipe and
+  double-tap the ECG. It ends in the simulator; the hand-over to Training through the shell is gone.
+- **Training's own tutorial** (15 cards; 14 on tablets): in the app, the first time Training is opened with no ECG answered
+  yet (`ecgstudio.tour.training`), and from its Help. The chest leads, the 12-lead, the measurements, rhythm first, findings,
+  the lead group, the answer, the score, a finding's explanation, Model, then Training home's cards. Not rated.
+- **Rhythm first** on the answer screen: the box is tagged "1 Rhythm", then "2 Findings"; a finding typed first answers
+  "Name the rhythm first, then Left bundle branch block" instead of "No rhythm starts with…".
+- **4-chamber** is the first view button and the one the tutorial and Help send people back to. The heart already opened at
+  that angle, whole; that is unchanged.
+- **Help:** "Show me" buttons replay one part (`ECGTour.start('views' | 'heart' | 'reset' | 'ecg')`); phone Getting started
+  reorganized; Devices, the mouse buttons and the ECG's double-click added. **About:** outdated facts corrected (the normal
+  axis, the distal circumflex, the limb leads' field, the wall thickness), one list of known limits for both layouts.
+- **Fixes found on the way:** with a mouse, a click on the left bundle's trunk always blocked the anterior fascicle (its tube
+  is hit first; live since the fascicles were drawn): `pickBlock` now takes the part nearest the click, as taps do.
+  `conductionSpot` rings the point with most room. In the tutorial a tap in the refractory period is tried again until it
+  gives a beat (1 of 8 gave none before, 0 of 8 after).
+- Checked in Chromium, by doing the steps and by pressing Next: iPhone 13, iPad Mini, desktop 1440×900 and 1280×720; the
+  tutorials end at Reset, uncut; the rating and history stay untouched; LBB, LAF, LPF and RBB each block and unblock by mouse.
+- **After the author tried it:** the LAD ring sat at the first diagonal's origin, where half of the taps inside it hit a
+  branch; `arterySpot` now takes the mid-LAD point with the most LAD around it (within 8 px every tap gives the LAD), and a
+  branch hit instead is undone and named ("That was the first diagonal…"; before, any blocked artery was called an anterior
+  STEMI). No text box along the bottom edge: at the top, or just under what it speaks of (`place`).
+- **Control panel (Help on phones) and Control tabs (Help on the website):** rewritten from what each tab offers now, with
+  the pacemakers and ICDs and the programmer (the author: outdated, and both were missing).
+- **Shorter first tutorials, the rest at first use** (the author, for completion and recall):
+  - First open (`startSim('quick')`, 5 steps): turn the heart, block the LAD, then two challenges with no ring: cause an
+    inferior infarct (a wrong artery is named and undone) and get back to normal. Hint, or 20 s, brings the ring.
+  - A section's first tap (Rhythm, Blocks, View, Ischemia, Conditions, Devices; `emit('tab')` in `app.js`) opens its own
+    lesson of 1–3 cards (`startSim('tip:…')`; shown ones in `ecgstudio.tips`); Help → Control panel replays each (Show me).
+    The first panel opened also asks the user to close it (once; `close` in the same key).
+  - Rhythm: three quick taps start VT, Shock stops it; in the lesson, the full tutorial and Help.
+  - Training: 6 steps at first opening (`trainTour()`, steps marked `short`), the full 15 from its Help.
+  - The full simulator tutorial (12 steps) stays in Help → Tutorial.
+  - Played through by touch or mouse: iPhone 13, iPad Mini (both ways), desktop 1440×900. Not on a real phone.
+- **The ring slowed the heart** (the author): the search for the ringed spot tested the heart's mesh with hundreds of rays
+  (0.3–0.9 s of blocked page) and ran again at every small turn, and every 1.5 s when still. While turning, on the test
+  machine (iPhone 13 screen): 35 frames/s without a ring, 6 with one. Now the places are chosen from the arteries' screen
+  positions and confirmed with a few rays (~20–70 ms), once per view at rest (`viewKey()`, `run.ver`); while the heart turns
+  the ring and its dimming are hidden (`run.turning`). Frame rate with and without the ring: equal (closed 32–34, cut 17–18).

@@ -1728,7 +1728,7 @@
     corVisible();
     g3.planeDirty = true;
   }
-  // camera presets: Anterior (from the chest), 4-chamber, Lateral, Apex (short axis)
+  // camera presets: 4-chamber (the default, as at the start), Anterior (from the chest), Lateral, Apex (short axis)
   function cameraPreset(name) {
     cutPreset(name === 'short' ? 'short' : name === 'left' ? 'lateral' : name === 'chest' ? 'chest' : 'anterior');
   }
@@ -1997,7 +1997,9 @@
     const hit = ray.intersectObjects(targets, false)[0];
     if (!hit) { flash(x, y, ui.view === 'cutaway' ? 'Click the conduction system' : 'Use Cutaway for blocks'); return; }
     if (hit.object === g3.sanPick) { showAvSliders(x, y); return; }   // (the SA node slider, above the AV ones)
-    const id = hit.object.userData.map[hit.face.a], site = SEG_SITE[M.seg[id]];
+    // (the part nearest the click, as for a tap: the left bundle's short trunk lies under the start of its fascicles, so the
+    // tube hit first there was always the anterior fascicle's)
+    const id = hit.object.userData.map[hit.face.a], site = conductionAt(ray, x, y) || SEG_SITE[M.seg[id]];
     if (!site) return;
     // a single choice (bundle branches, fascicles) needs no menu
     if (BLOCK_MENU[site].length === 1) {
@@ -2027,7 +2029,7 @@
     // (with the worker the page's replica keeps no refractory state: estimated from the snapshot's activation)
     const refractory = SIMW.on ? S.t < S.tAct[c] + S.apd[c] * S.P.erpFrac + (S.erpExtra[c] || 0) : S.t < S.refEnd[c];
     flash(x, y, refractory ? 'No capture (refractory)' : rec.ronT ? 'R-on-T!' : rec.kind === 'atrial' ? 'PAC' : 'PVC');
-    if (!refractory) emit('ectopic', { kind: rec.kind });
+    if (!refractory) emit('ectopic', { kind: rec.kind }); else emit('refractory', { c, x, y });
   }
   function pickStimulus(ray, x, y) {
     const c = tissueAt(ray);
@@ -3654,8 +3656,11 @@ body.only .chips { margin-top: 0; }
     const cv = () => $('c3d').getBoundingClientRect();
     const page = (v) => { const r = cv(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };
     const onCanvas = (q, pad = 30) => { const r = cv(); return q.x > r.left + pad && q.x < r.right - pad && q.y > r.top + pad && q.y < r.bottom - pad; };
+    const corOnScreen = () => { const mw = g3.inner.matrixWorld; return g3.corTap.filter(([, i]) => M.coronary.branches[M.coronary.nodes[i].branch]).map(([p, i]) => { const v = p.clone().applyMatrix4(mw).project(g3.camera); return Object.assign(page(v), { z: v.z, i }); }); };
     let saved = null;
     return {
+      // where three points of the heart are on screen, and the cut: the same numbers while the view is still
+      viewKey() { const c = g3.lvCenter; return [[0, 0, 0], [40, 0, 0], [0, 40, 0], [0, 0, 40]].flatMap(([x, y, z]) => { const q = page(new THREE.Vector3(c.x + x, c.y + y, c.z + z).applyMatrix4(g3.inner.matrixWorld).project(g3.camera)); return [q.x, q.y]; }).concat(ui.cutFrac * 1000); },
       on(type, fn) { (hub[type] = hub[type] || []).push(fn); },
       get phone() { return isM(); },
       get fsEcg() { return document.body.classList.contains('fs-ecg') || document.body.classList.contains('ecgmax'); },
@@ -3678,18 +3683,39 @@ body.only .chips { margin-top: 0; }
         g3.viewRoll = saved.roll; g3.controls.target.copy(saved.tgt); g3.camera.position.copy(saved.pos); g3.camera.up.copy(saved.up); g3.camera.lookAt(saved.tgt); g3.controls.update(); rollView();
         g3.planeDirty = true;
       },
-      outside() { setCut(0); cameraPreset('chest'); },
+      outside() { setCut(0); cameraPreset('front'); },
       ladView() { setCut(0); cutPreset('lad'); },
       cut4() { setCut(100); cameraPreset('front'); },
       group(i) { if (isM()) { setGroup(i); drawPhone(); } },
+      get leadGroup() { return ph.group; },
+      get cut() { return ui.cutFrac; },
+      setCut(f) { setCut(f); },
+      home() { cameraPreset('front'); emit('cam', 'front'); },   // (4-chamber: the angle the heart opens at)
+      // a sheet on phones and tablets (its tab on the tab bar), opened as a tap on its tab does
+      get sheet() { return isM() && sheetOpen() ? ui.tab : ''; },
+      openSheet(t) { if (isM()) openSheet(t); },
+      openTab(t) { if (isM()) openSheet(t); else setTab(t); },
+      get arrhythmia() { return S.arrhythmia ? S.arrhythmia.type : ''; },
+      arrName: (t) => ARR_NAME[t] || t,
+      startVT() { startRhythm('vt'); syncRate(); interpret(); updateFloat(); },
+      shock() { $('btnShock').click(); updateFloat(); syncRhythmUI(); },
+      // where a control is, or null while it is hidden (the View buttons are in the View sheet on phones, always there on the desktop)
+      rectOf(sel) {
+        const b = document.querySelector(sel); if (!b || !b.offsetParent) return null;
+        const r = b.getBoundingClientRect(), at = r.width && document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return at && at.includes(b) ? r : null;
+      },
       reset() { $('btnReset').click(); setPaused(false); if (isM()) { setGroup(0); drawPhone(); } },
       // a spot on the ventricular muscle, in sight, away from the arteries and the sinus node (a tap there stimulates)
+      // (a ray against the heart's mesh takes about 1 ms, more on a phone: the places are chosen from the arteries' positions
+      // on screen, and rays only confirm the choice; hundreds of rays a search froze the page, Round 80)
       muscleSpot() {
         const r = cv(), c = g3.lvCenter.clone().applyMatrix4(g3.inner.matrixWorld).project(g3.camera), o = page(c), cand = [];
         for (let dy = -0.3; dy <= 0.3001; dy += 0.05) for (let dx = -0.3; dx <= 0.3001; dx += 0.05) cand.push({ x: o.x + dx * r.width, y: o.y + dy * r.height });
         cand.sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y));
+        const front = corOnScreen().filter((v) => v.z < c.z);   // (the arteries on the near side)
         for (const q of cand) {
-          if (!onCanvas(q, 40)) continue;
+          if (!onCanvas(q, 40) || (g3.cor.visible && front.some((v) => Math.hypot(v.x - q.x, v.y - q.y) < 30))) continue;
           const lx = q.x - r.left, ly = q.y - r.top, ok = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24]].every(([a, b]) => {
             const ray = rayAt(lx + a, ly + b), cell = tissueAt(ray);
             return cell >= 0 && (A.label[cell] === 1 || A.label[cell] === 2) && !onArtery(ray, lx + a, ly + b) && !ray.intersectObject(g3.sanPick, false).length;
@@ -3698,34 +3724,51 @@ body.only .chips { margin-top: 0; }
         }
         return null;
       },
-      // a node of the mid LAD in sight (a double tap there occludes it)
-      arterySpot() {
-        const lad = M.coronary.branches.LAD, mw = g3.inner.matrixWorld, r = cv();
-        const order = []; for (let k = 0; k < lad.length; k++) order.push(k);
-        order.sort((a, b) => Math.abs(a / lad.length - 0.3) - Math.abs(b / lad.length - 0.3));
-        for (const k of order) {
-          const i = lad[k], w = g3.corPos[i].clone().applyMatrix4(mw), q = page(w.clone().project(g3.camera));
-          if (!onCanvas(q) || !inSight(w)) continue;
-          const at = arteryAt(rayAt(q.x - r.left, q.y - r.top), q.x - r.left, q.y - r.top);
-          if (at >= 0 && /LAD/.test(segmentName(at)) && !/proximal|distal/i.test(segmentName(at))) return Object.assign(q, { node: i });
+      // the artery segment a tap at page point (x, y) picks (tests)
+      arteryName(x, y) { const r = cv(), n = arteryAt(rayAt(x - r.left, y - r.top), x - r.left, y - r.top); return n >= 0 ? segmentName(n) : ''; },
+      // a node of an artery's segment (the mid LAD) in sight (a double tap there occludes it), away from the other arteries: near the first
+      // diagonal's origin half of the taps inside the ring landed on a branch
+      arterySpot(branch = 'LAD', seg = 'mid LAD') {
+        const lad = M.coronary.branches[branch], mw = g3.inner.matrixWorld, r = cv();
+        const at = (x, y) => { const n = arteryAt(rayAt(x - r.left, y - r.top), x - r.left, y - r.top); return n < 0 ? '' : segmentName(n); };
+        // the nodes farthest on screen from the other arteries and segments first (up to 40 px); the first that a tap picks, with
+        // nothing else picked around it
+        const others = corOnScreen().filter((v) => segmentName(v.i) !== seg), cand = [];
+        for (const i of lad) {
+          if (segmentName(i) !== seg) continue;
+          const w = g3.corPos[i].clone().applyMatrix4(mw), q = page(w.clone().project(g3.camera)); if (!onCanvas(q)) continue;
+          cand.push({ x: q.x, y: q.y, node: i, w, room: Math.min(40, ...others.map((v) => Math.hypot(v.x - q.x, v.y - q.y))) });
         }
-        return null;
+        cand.sort((a, b) => b.room - a.room);
+        let best = null;
+        for (const q of cand) {
+          if (!inSight(q.w) || at(q.x, q.y) !== seg) continue;
+          const s = { x: q.x, y: q.y, node: q.node }; best = best || s;
+          if ([0, 1, 2, 3].every((k) => { const a = at(q.x + 14 * Math.cos(k * Math.PI / 2), q.y + 14 * Math.sin(k * Math.PI / 2)); return !a || a.includes(branch); })) return s;
+        }
+        return best;
       },
-      // a point of the conduction system that a tap would pick for this site (cut view)
+      // a point of the conduction system that a tap would pick for this site (cut view), the one with the most room around
+      // it: near the end of the left bundle a click a few pixels off falls on its anterior fascicle
       conductionSpot(site) {
         if (ui.view !== 'cutaway') return null;
-        const r = cv(), mw = g3.inner.matrixWorld, pts = g3.csPts.filter((q) => q.site === site), ok = [];
+        const r = cv(), mw = g3.inner.matrixWorld, pts = g3.csPts.filter((q) => q.site === site);
+        const at = (x, y) => conductionAt(rayAt(x - r.left, y - r.top), x - r.left, y - r.top) === site;
+        let best = null, room = -1;
         for (const q of pts) {
           const s = page(q.p.clone().applyMatrix4(mw).project(g3.camera));
-          if (onCanvas(s) && conductionAt(rayAt(s.x - r.left, s.y - r.top), s.x - r.left, s.y - r.top) === site) ok.push(s);
+          if (!onCanvas(s) || !at(s.x, s.y)) continue;
+          let n = 0; for (const d of [7, 14]) for (let k = 0; k < 8; k++) if (at(s.x + d * Math.cos(k * Math.PI / 4), s.y + d * Math.sin(k * Math.PI / 4))) n++;
+          if (n > room) { room = n; best = s; }
         }
-        return ok.length ? ok[Math.floor(ok.length * 0.4)] : null;
+        return best;
       },
       // the same actions as the gestures (the tutorial's Next when the user is stuck)
       stimulate(q) { const r = cv(), c = tissueAt(rayAt(q.x - r.left, q.y - r.top)); if (c >= 0) stimulateAt(c, q.x - r.left, q.y - r.top); },
       occlude(node) { captureRef(); S.addOcclusion(node); if (!ui.ischH) setIschTime(1); else S.setIschemiaTime(ui.ischH); recolorIschemia(); renderIschList(); interpret(true); },
       clearIschemia() { S.clearIschemia(); setIschTime(0); recolorIschemia(); renderIschList(); interpret(true); },
       block(site) { setBlockFrom(site, 'complete'); renderBlockList(); interpret(true); },
+      again(d) { stimulateAt(d.c, d.x, d.y); },   // (a tap that fell in the refractory period, once more)
       setFsEcg(on) { if (isM()) setFsEcg(on); else setEcgMax(on); },
       // the Devices tab (the website's desktop tour): its tab, a device card, the device implanted
       get device() { return ui.device; },
@@ -3735,6 +3778,7 @@ body.only .chips { margin-top: 0; }
       openDevices() { setTab('devices'); },
       addDevice(t) { setTab('devices'); setDevice({ type: t }); interpret(true); },
       siteName: (s) => SITE_NAME[s] || s,
+      branchName: (b) => BRANCH_NAME[b] || (b === 'LM' ? 'left main' : b),
       segmentName: (n) => segmentName(n),
     };
   }
@@ -4693,7 +4737,7 @@ body.only .chips { margin-top: 0; }
     head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
     $('sclose').addEventListener('click', () => closeLayer('sheet'));
     for (const b of $('mTabs').querySelectorAll('button')) b.addEventListener('click', () => {
-      if (sheetOpen() && ui.tab === b.dataset.tab) closeLayer('sheet'); else openSheet(b.dataset.tab);
+      if (sheetOpen() && ui.tab === b.dataset.tab) closeLayer('sheet'); else { openSheet(b.dataset.tab); emit('tab', b.dataset.tab); }
     });
   }
 
@@ -4743,7 +4787,7 @@ body.only .chips { margin-top: 0; }
     // heart: view options, floating actions, live lead
     $('mLearnItem').addEventListener('click', () => { closeLayer('menu'); openSheet('learn'); });   // (Learn: in the ••• menu, the author 2026-12-14)
     // the pacemaker button (beside •••): the Devices sheet; its icon shows the device (outline: none; filled, with the mode)
-    $('mDev').addEventListener('click', () => { if (sheetOpen() && ui.tab === 'devices') closeLayer('sheet'); else openSheet('devices'); });
+    $('mDev').addEventListener('click', () => { if (sheetOpen() && ui.tab === 'devices') closeLayer('sheet'); else { openSheet('devices'); emit('tab', 'devices'); } });
     $('mScrubR').addEventListener('input', (e) => {
       if (+e.target.value === +$('ischTime').value) return;
       $('ischTime').value = e.target.value; $('ischTime').dispatchEvent(new Event('input')); buzz(8);
@@ -4827,6 +4871,7 @@ body.only .chips { margin-top: 0; }
       placeAPMarker(); showCatalog(false); renderConditions();
       if (rebuild) await rebuildHeart(prev); else newSim();
       renderBlockList(); hideBlockMenu(); setIschTime(0); renderIschList(); ui.rateMode = ''; syncRate();
+      emit('reset');
     });
     $('ischTime').addEventListener('input', (e) => {
       ui.ischH = ISCH_STOPS[+e.target.value][0]; $('ischVal').textContent = fmtHours(ui.ischH); $('ischStage').textContent = ischStage(ui.ischH);
@@ -4848,7 +4893,7 @@ body.only .chips { margin-top: 0; }
     $('btnAdeno').addEventListener('click', () => { S.giveAdenosine(); ui.adenoFrom = S.t; });
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
-    for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
+    for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => { setTab(b.dataset.tab, true); if (sheetOpen()) emit('tab', b.dataset.tab); });   // ('tab': the section's first-use lesson, src/tutorial.js)
     // (the website: a device at nominal settings and its lead positions only, the author 2026-12-19; the programmer and the
     // Device clinic are the app's. ?prog and ?clinic open them on the branch previews, a local file, and on the website only
     // with the Devices preview on this browser, ?key=: the author's testing and demonstrations; src/clinic.js)
@@ -4869,7 +4914,7 @@ body.only .chips { margin-top: 0; }
     }
     initPicking(); initLeadDrag(); initGenIcon(); renderDevices(); initTrackball(); initTwist(); updateActionNote();
     { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
-    for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => cameraPreset(b.dataset.cam));
+    for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => { cameraPreset(b.dataset.cam); emit('cam', b.dataset.cam); });
     $('cutDepth').addEventListener('input', (e) => setCut(+e.target.value));
     { // the view bar scrolls sideways when the pane is narrow: a fade at the right edge says there is more
       const vb = document.querySelector('.viewbar'), more = () => vb.classList.toggle('more', !isM() && vb.scrollLeft + vb.clientWidth < vb.scrollWidth - 2);
@@ -4902,6 +4947,8 @@ body.only .chips { margin-top: 0; }
     }
     $('guideClose').addEventListener('click', hideGuide);
     $('guideTour').addEventListener('click', () => { hideGuide(); setTimeout(() => window.ECGTour && window.ECGTour.start(), 350); });
+    // (Help's "Show me": one part of the tutorial)
+    for (const b of document.querySelectorAll('#guide [data-tour]')) b.addEventListener('click', () => { hideGuide(); setTimeout(() => window.ECGTour && window.ECGTour.start(b.dataset.tour), 350); });
     for (const b of document.querySelectorAll('#guide .toc button')) b.addEventListener('click', () => guidePage(b.dataset.page));
     for (const b of document.querySelectorAll('#guide [data-goto]')) b.addEventListener('click', () => guidePage(b.dataset.goto));
     $('guide').addEventListener('click', (e) => { if (e.target.id === 'guide') hideGuide(); });

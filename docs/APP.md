@@ -20,7 +20,7 @@ shaped them are in `docs/archive/APP_PLAN.md`, `docs/archive/PREMIUM_PLAN.md`, `
 ## How the app is put together
 
 - **Shell** (`src/shell.html` → `app/index.html`): the module tabs (Simulator, Training) over the left of each module's
-  header, one frame per module, billing, the back button, the first-run tutorial's hand-over between modules.
+  header, one frame per module, billing, the back button.
 - **Modules:** the simulator (`index.html?app`) and Training (`app/training.html?app`). `src/inapp.js` handles the app mode in
   each (dark header, no brand or Get the app, no safe-area insets inside the shell, messages to and from the shell).
 - **Build:** `python3 tools/build.py --app` adds `app/www/` (not in git); `--app-only` (the app's `npm run build`) writes

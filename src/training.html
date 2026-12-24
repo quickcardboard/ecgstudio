@@ -185,6 +185,7 @@ header.mbar #menuBtn, #etMenuBtn { width: 42px; height: 34px; padding: 0; border
 .sheet p, .sheet li { line-height: 1.5; color: #c9d3dc; }
 .sheet ul { padding-left: 18px; margin: 6px 0; }
 .sheet .close { float: right; }
+.showme { font: 500 13px/1 var(--font-ui); color: var(--accent); background: none; border: 1px solid currentColor; border-radius: 999px; padding: 6px 11px; margin-left: 8px; vertical-align: 3px; }
 .toc { display: flex; flex-wrap: nowrap; gap: 4px; margin: 10px 0 4px; overflow-x: auto; scrollbar-width: none; }
 .toc::-webkit-scrollbar { display: none; }
 .toc button { flex: none; white-space: nowrap; font-size: 12px; padding: 5px 11px; border-radius: 999px; }
@@ -245,7 +246,10 @@ header.mbar #menuBtn, #etMenuBtn { width: 42px; height: 34px; padding: 0; border
 #field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font-size: 16px; }
 #field .typed { white-space: pre; }
 #field .caret { width: 2px; height: 20px; background: var(--accent); animation: blink 1s steps(1) infinite; margin-left: -6px; }
-#field .ph { color: var(--muted); font-size: 14px; }
+#field .steptag { flex: none; font-size: 12px; font-weight: 600; line-height: 1; padding: 6px 8px; margin-left: -5px; border-radius: 6px; background: var(--accent); color: var(--accent-fg, #160a0d); white-space: nowrap; }
+#field .steptag.done { background: var(--raised, #1b2834); color: var(--fg); }
+#suggest .hint.first { color: var(--fg); font-weight: 500; }
+#field .ph { white-space: nowrap;  color: var(--muted); font-size: 14px; }
 @keyframes blink { 50% { opacity: 0; } }
 #field.shake { animation: shake 0.3s; border-color: var(--accent); }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
@@ -446,7 +450,7 @@ body.fsforced #fsClose { display: none; }
 
   <div id="answer">
     <div id="slot"><div id="picked"></div><div id="suggest" hidden></div></div>
-    <div id="fieldRow"><div id="field"><span class="typed" id="typed"></span><span class="caret"></span><span class="ph" id="ph">Name the rhythm</span></div><button type="button" class="primary" id="submit">Submit</button></div>
+    <div id="fieldRow"><div id="field"><span class="steptag" id="stepTag">1 Rhythm</span><span class="typed" id="typed"></span><span class="caret"></span><span class="ph" id="ph">Name the rhythm</span></div><button type="button" class="primary" id="submit">Submit</button></div>
   </div>
   <div id="kbd" aria-label="Keyboard"></div>
 
@@ -528,12 +532,12 @@ body.fsforced #fsClose { display: none; }
   <div class="overlay" id="help" hidden>
     <div class="sheet" role="dialog" aria-labelledby="helpTitle">
       <button class="close" id="helpClose" type="button">Close</button>
-      <h2 id="helpTitle">Help</h2>
+      <h2 id="helpTitle">Help <button type="button" class="showme" id="helpTour">Tutorial</button></h2>
       <nav class="toc" role="tablist" aria-label="Help pages">
         <button type="button" role="tab" data-page="train" aria-selected="true">Train</button><button type="button" role="tab" data-page="progress" aria-selected="false">Progress</button><button type="button" role="tab" data-page="about" aria-selected="false">About</button>
       </nav>
       <section class="hpage" data-page="train">
-        <p>Read the ECG and type what you see: the rhythm first, then every abnormality. Press <b>Submit</b> when you are done.</p>
+        <p>Read the ECG and type what you see. <b>Always name the rhythm first</b>, even when it is normal; findings are accepted only after it. Then add every abnormality, and press <b>Submit</b>.</p>
         <h3>The ECG</h3>
         <ul>
           <li><b>Swipe</b> left or right on the ECG to scroll.</li>
@@ -565,7 +569,7 @@ body.fsforced #fsClose { display: none; }
           <li><b>Model</b> opens the simulator on the same heart, so you can see what produced the ECG.</li>
         </ul>
         <h3>About these ECGs</h3>
-        <p>Every ECG is generated on your phone by the ECG Studio heart model. Before it is shown, the rhythm and P waves are checked from the heart’s own timing, and each abnormality is measured against its textbook criteria and must visibly change the tracing; only ECGs that pass are used.</p>
+        <p>Every ECG is generated on your phone by the ECG Studio heart model. The answer is what the finished ECG shows, not what was planned: the rhythm is checked from the heart’s own timing, and each abnormality is measured on the tracing against textbook criteria. A planned change too small to see is not asked.</p>
       </section>
     </div>
   </div>

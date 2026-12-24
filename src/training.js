@@ -405,7 +405,7 @@
     $('home').hidden = true; $('etrain').hidden = true; nextItem(); fill();
   }
   // the interactive tutorial (src/tutorial.js) answers one fixed ECG, not rated: sinus rhythm with an anterior STEMI
-  // (mid LAD, as in the simulator's step), prepared in the background while the simulator's steps run
+  // (mid LAD, as in the simulator's step), prepared behind its welcome card
   const TOUR_RECIPE = { rhythm: 'sinus', rate: 75, seed: 7, abn: [{ k: 'stemi', site: 'mLAD' }] };
   const tour = { item: null, asked: false, wait: null };
   function prepTour(cb) {
@@ -471,17 +471,25 @@
     list.sort((a, b) => (a.tier - b.tier) || (a.t.rank - b.t.rank));   // the best match, then the most common
     return { list, q };
   }
+  // the finding that a text typed as the rhythm names, if any
+  function findingFor(q) {
+    let best = null;
+    for (const t of VOCAB) { if (t.kind !== 'finding') continue; const m = matchTerm(t, q); if (m && (!best || m.tier < best.tier || (m.tier === best.tier && t.rank < best.t.rank))) best = { t, tier: m.tier }; }
+    return best ? best.t.name : '';
+  }
   function renderField() {
     const wantRhythm = !rhythmPick();
     $('typed').textContent = st.typed;
-    $('ph').textContent = st.typed ? '' : wantRhythm ? 'Type the rhythm' : 'Add a finding';
+    $('stepTag').textContent = wantRhythm ? '1 Rhythm' : '2 Findings'; $('stepTag').classList.toggle('done', !wantRhythm);
+    $('ph').textContent = st.typed ? '' : wantRhythm ? 'type it first' : 'add one, or submit';
     const { list, q } = suggestions(), el = $('suggest');
     let html = '';
     // (the suggestions take the chips' place while typing)
     const typing = st.typed.length > 0; el.hidden = !typing; $('picked').hidden = typing;
     if (q.replace(/ /g, '').length < 2) {
       html += `<span class="hint">${q.length ? 'one more letter…' : ''}</span>`;
-    } else if (!list.length) html = `<span class="hint">No ${wantRhythm ? 'rhythm' : 'finding'} starts with “${st.typed}”</span>`;
+    } else if (!list.length && wantRhythm && findingFor(q)) html = `<span class="hint first">Name the rhythm first, then ${findingFor(q)}</span>`;   // (a finding typed before the rhythm)
+    else if (!list.length) html = `<span class="hint">No ${wantRhythm ? 'rhythm' : 'finding'} starts with “${st.typed}”</span>`;
     else html = list.map(({ t, via }) => `<button type="button" data-id="${t.id}">${t.name}${via ? `<small>${via}</small>` : ''}</button>`).join('');
     el.innerHTML = html; el.scrollLeft = 0;
   }
@@ -1063,10 +1071,6 @@
       else handled = false;
       window.ECGInApp.post('back', { handled });
     });
-    if (INAPP) window.ECGInApp.listen('tour', (d) => {
-      if (d.step === 'prep') prepTour();
-      if (d.step === 'train' && window.ECGTour) window.ECGTour.startTraining();
-    });
     // reminders (the app's local notifications): a reminder tapped opens today's ECG ('cmd' daily)
     if (INAPP) {
       window.ECGInApp.listen('cmd', (d) => { if (d.cmd === 'daily') { for (const pg of document.querySelectorAll('.page')) pg.hidden = true; $('menu').hidden = true; $('help').hidden = true; startMode('daily'); } });
@@ -1134,6 +1138,7 @@
     });
     // help (a dialog; tap outside or Close)
     for (const b of document.querySelectorAll('#help .toc button')) b.addEventListener('click', () => helpPage(b.dataset.page));
+    $('helpTour').addEventListener('click', () => { if (window.ECGTour) window.ECGTour.startTraining('full'); });
     $('helpClose').addEventListener('click', () => { $('help').hidden = true; });
     $('help').addEventListener('click', (e) => { if (e.target.id === 'help') $('help').hidden = true; });
     addEventListener('keydown', (e) => { if (e.key === 'Escape') $('help').hidden = true; });
