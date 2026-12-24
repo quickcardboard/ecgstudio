@@ -6721,8 +6721,8 @@ from the app and keep it on the desktop; "Cut" and "Close" as pictures (line hea
 - Checked with real taps in Chromium: iPhone 13, 320×568, iPad Mini both ways, desktop 1440×900; quick and full tutorials, the
   lessons; Undo of a paced heart with an LAD occlusion and AV block, of AF with LVH and RBBB, and of VT with pericarditis. The
   engine is unchanged. Not on a real phone.
-- **After the author tried it:** no Shock button on the heart in WAP or MAT (a shock does not treat them; it stays for AF,
-  flutter, VT, torsades, VF and the ectopic atrial rhythm); no subtitles under Tutorial and Help in Learn.
+- **After the author tried it:** no Shock button on the heart in WAP, MAT or an ectopic atrial rhythm (a shock does not treat them;
+  it stays for AF, flutter, VT, torsades and VF); no subtitles under Tutorial and Help in Learn.
 - **A lesson for the speed** (the author): the first tap on the speed (desktop: the first use of the slider) opens three cards:
   down to 1/5×, what blue and green show, and back to 1× (the button wraps round after 1/20×, which nothing said). Also a
   step of the full tutorial and "Show me" in Help (`tip:speed`, `speed`). The full tutorial starts and ends at 1×.

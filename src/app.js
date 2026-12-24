@@ -4351,7 +4351,7 @@ body.only .chips { margin-top: 0; }
     if (!isM()) return;
     const arr = S.arrhythmia && S.arrhythmia.type, s = ui.snap || {};
     const cur = currentRhythm();
-    $('mShock').hidden = !['af', 'flutter', 'vt', 'tdp', 'vf', 'ectopic'].includes(arr);   // (not WAP or MAT: a shock does not treat them, the author 2026-12-24)
+    $('mShock').hidden = !['af', 'flutter', 'vt', 'tdp', 'vf'].includes(arr);   // (not WAP, MAT or an ectopic atrial rhythm: a shock does not treat them, the author 2026-12-24)
     $('mAdeno').hidden = !(s.avnrt || s.avrt || s.anti || ['avnrt', 'avrt', 'antidromic'].includes(cur));
   }
 
