@@ -3656,8 +3656,11 @@ body.only .chips { margin-top: 0; }
     const cv = () => $('c3d').getBoundingClientRect();
     const page = (v) => { const r = cv(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };
     const onCanvas = (q, pad = 30) => { const r = cv(); return q.x > r.left + pad && q.x < r.right - pad && q.y > r.top + pad && q.y < r.bottom - pad; };
+    const corOnScreen = () => { const mw = g3.inner.matrixWorld; return g3.corTap.filter(([, i]) => M.coronary.branches[M.coronary.nodes[i].branch]).map(([p, i]) => { const v = p.clone().applyMatrix4(mw).project(g3.camera); return Object.assign(page(v), { z: v.z, i }); }); };
     let saved = null;
     return {
+      // where three points of the heart are on screen, and the cut: the same numbers while the view is still
+      viewKey() { const c = g3.lvCenter; return [[0, 0, 0], [40, 0, 0], [0, 40, 0], [0, 0, 40]].flatMap(([x, y, z]) => { const q = page(new THREE.Vector3(c.x + x, c.y + y, c.z + z).applyMatrix4(g3.inner.matrixWorld).project(g3.camera)); return [q.x, q.y]; }).concat(ui.cutFrac * 1000); },
       on(type, fn) { (hub[type] = hub[type] || []).push(fn); },
       get phone() { return isM(); },
       get fsEcg() { return document.body.classList.contains('fs-ecg') || document.body.classList.contains('ecgmax'); },
@@ -3704,12 +3707,15 @@ body.only .chips { margin-top: 0; }
       },
       reset() { $('btnReset').click(); setPaused(false); if (isM()) { setGroup(0); drawPhone(); } },
       // a spot on the ventricular muscle, in sight, away from the arteries and the sinus node (a tap there stimulates)
+      // (a ray against the heart's mesh takes about 1 ms, more on a phone: the places are chosen from the arteries' positions
+      // on screen, and rays only confirm the choice; hundreds of rays a search froze the page, Round 80)
       muscleSpot() {
         const r = cv(), c = g3.lvCenter.clone().applyMatrix4(g3.inner.matrixWorld).project(g3.camera), o = page(c), cand = [];
         for (let dy = -0.3; dy <= 0.3001; dy += 0.05) for (let dx = -0.3; dx <= 0.3001; dx += 0.05) cand.push({ x: o.x + dx * r.width, y: o.y + dy * r.height });
         cand.sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y));
+        const front = corOnScreen().filter((v) => v.z < c.z);   // (the arteries on the near side)
         for (const q of cand) {
-          if (!onCanvas(q, 40)) continue;
+          if (!onCanvas(q, 40) || (g3.cor.visible && front.some((v) => Math.hypot(v.x - q.x, v.y - q.y) < 30))) continue;
           const lx = q.x - r.left, ly = q.y - r.top, ok = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24]].every(([a, b]) => {
             const ray = rayAt(lx + a, ly + b), cell = tissueAt(ray);
             return cell >= 0 && (A.label[cell] === 1 || A.label[cell] === 2) && !onArtery(ray, lx + a, ly + b) && !ray.intersectObject(g3.sanPick, false).length;
@@ -3725,12 +3731,20 @@ body.only .chips { margin-top: 0; }
       arterySpot(branch = 'LAD', seg = 'mid LAD') {
         const lad = M.coronary.branches[branch], mw = g3.inner.matrixWorld, r = cv();
         const at = (x, y) => { const n = arteryAt(rayAt(x - r.left, y - r.top), x - r.left, y - r.top); return n < 0 ? '' : segmentName(n); };
-        let best = null, score = -1e9;
+        // the nodes farthest on screen from the other arteries and segments first (up to 40 px); the first that a tap picks, with
+        // nothing else picked around it
+        const others = corOnScreen().filter((v) => segmentName(v.i) !== seg), cand = [];
         for (const i of lad) {
-          const w = g3.corPos[i].clone().applyMatrix4(mw), q = page(w.clone().project(g3.camera));
-          if (!onCanvas(q) || !inSight(w) || at(q.x, q.y) !== seg) continue;
-          let n = 0; for (const d of [8, 16, 24]) for (let k = 0; k < 8; k++) { const a = at(q.x + d * Math.cos(k * Math.PI / 4), q.y + d * Math.sin(k * Math.PI / 4)); n += a === seg ? 1 : a && !a.includes(branch) ? -3 : 0; }
-          if (n > score) { score = n; best = Object.assign(q, { node: i }); }
+          if (segmentName(i) !== seg) continue;
+          const w = g3.corPos[i].clone().applyMatrix4(mw), q = page(w.clone().project(g3.camera)); if (!onCanvas(q)) continue;
+          cand.push({ x: q.x, y: q.y, node: i, w, room: Math.min(40, ...others.map((v) => Math.hypot(v.x - q.x, v.y - q.y))) });
+        }
+        cand.sort((a, b) => b.room - a.room);
+        let best = null;
+        for (const q of cand) {
+          if (!inSight(q.w) || at(q.x, q.y) !== seg) continue;
+          const s = { x: q.x, y: q.y, node: q.node }; best = best || s;
+          if ([0, 1, 2, 3].every((k) => { const a = at(q.x + 14 * Math.cos(k * Math.PI / 2), q.y + 14 * Math.sin(k * Math.PI / 2)); return !a || a.includes(branch); })) return s;
         }
         return best;
       },

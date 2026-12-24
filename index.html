@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-24 (2ca5ed4)">
+<meta name="version" content="2026-12-24 (4a017e2)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1099,7 +1099,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (2ca5ed4).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (4a017e2).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1200,7 +1200,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (2ca5ed4).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (4a017e2).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -12134,8 +12134,11 @@ body.only .chips { margin-top: 0; }
     const cv = () => $('c3d').getBoundingClientRect();
     const page = (v) => { const r = cv(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; };
     const onCanvas = (q, pad = 30) => { const r = cv(); return q.x > r.left + pad && q.x < r.right - pad && q.y > r.top + pad && q.y < r.bottom - pad; };
+    const corOnScreen = () => { const mw = g3.inner.matrixWorld; return g3.corTap.filter(([, i]) => M.coronary.branches[M.coronary.nodes[i].branch]).map(([p, i]) => { const v = p.clone().applyMatrix4(mw).project(g3.camera); return Object.assign(page(v), { z: v.z, i }); }); };
     let saved = null;
     return {
+      // where three points of the heart are on screen, and the cut: the same numbers while the view is still
+      viewKey() { const c = g3.lvCenter; return [[0, 0, 0], [40, 0, 0], [0, 40, 0], [0, 0, 40]].flatMap(([x, y, z]) => { const q = page(new THREE.Vector3(c.x + x, c.y + y, c.z + z).applyMatrix4(g3.inner.matrixWorld).project(g3.camera)); return [q.x, q.y]; }).concat(ui.cutFrac * 1000); },
       on(type, fn) { (hub[type] = hub[type] || []).push(fn); },
       get phone() { return isM(); },
       get fsEcg() { return document.body.classList.contains('fs-ecg') || document.body.classList.contains('ecgmax'); },
@@ -12182,12 +12185,15 @@ body.only .chips { margin-top: 0; }
       },
       reset() { $('btnReset').click(); setPaused(false); if (isM()) { setGroup(0); drawPhone(); } },
       // a spot on the ventricular muscle, in sight, away from the arteries and the sinus node (a tap there stimulates)
+      // (a ray against the heart's mesh takes about 1 ms, more on a phone: the places are chosen from the arteries' positions
+      // on screen, and rays only confirm the choice; hundreds of rays a search froze the page, Round 80)
       muscleSpot() {
         const r = cv(), c = g3.lvCenter.clone().applyMatrix4(g3.inner.matrixWorld).project(g3.camera), o = page(c), cand = [];
         for (let dy = -0.3; dy <= 0.3001; dy += 0.05) for (let dx = -0.3; dx <= 0.3001; dx += 0.05) cand.push({ x: o.x + dx * r.width, y: o.y + dy * r.height });
         cand.sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y));
+        const front = corOnScreen().filter((v) => v.z < c.z);   // (the arteries on the near side)
         for (const q of cand) {
-          if (!onCanvas(q, 40)) continue;
+          if (!onCanvas(q, 40) || (g3.cor.visible && front.some((v) => Math.hypot(v.x - q.x, v.y - q.y) < 30))) continue;
           const lx = q.x - r.left, ly = q.y - r.top, ok = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24]].every(([a, b]) => {
             const ray = rayAt(lx + a, ly + b), cell = tissueAt(ray);
             return cell >= 0 && (A.label[cell] === 1 || A.label[cell] === 2) && !onArtery(ray, lx + a, ly + b) && !ray.intersectObject(g3.sanPick, false).length;
@@ -12203,12 +12209,20 @@ body.only .chips { margin-top: 0; }
       arterySpot(branch = 'LAD', seg = 'mid LAD') {
         const lad = M.coronary.branches[branch], mw = g3.inner.matrixWorld, r = cv();
         const at = (x, y) => { const n = arteryAt(rayAt(x - r.left, y - r.top), x - r.left, y - r.top); return n < 0 ? '' : segmentName(n); };
-        let best = null, score = -1e9;
+        // the nodes farthest on screen from the other arteries and segments first (up to 40 px); the first that a tap picks, with
+        // nothing else picked around it
+        const others = corOnScreen().filter((v) => segmentName(v.i) !== seg), cand = [];
         for (const i of lad) {
-          const w = g3.corPos[i].clone().applyMatrix4(mw), q = page(w.clone().project(g3.camera));
-          if (!onCanvas(q) || !inSight(w) || at(q.x, q.y) !== seg) continue;
-          let n = 0; for (const d of [8, 16, 24]) for (let k = 0; k < 8; k++) { const a = at(q.x + d * Math.cos(k * Math.PI / 4), q.y + d * Math.sin(k * Math.PI / 4)); n += a === seg ? 1 : a && !a.includes(branch) ? -3 : 0; }
-          if (n > score) { score = n; best = Object.assign(q, { node: i }); }
+          if (segmentName(i) !== seg) continue;
+          const w = g3.corPos[i].clone().applyMatrix4(mw), q = page(w.clone().project(g3.camera)); if (!onCanvas(q)) continue;
+          cand.push({ x: q.x, y: q.y, node: i, w, room: Math.min(40, ...others.map((v) => Math.hypot(v.x - q.x, v.y - q.y))) });
+        }
+        cand.sort((a, b) => b.room - a.room);
+        let best = null;
+        for (const q of cand) {
+          if (!inSight(q.w) || at(q.x, q.y) !== seg) continue;
+          const s = { x: q.x, y: q.y, node: q.node }; best = best || s;
+          if ([0, 1, 2, 3].every((k) => { const a = at(q.x + 14 * Math.cos(k * Math.PI / 2), q.y + 14 * Math.sin(k * Math.PI / 2)); return !a || a.includes(branch); })) return s;
         }
         return best;
       },
@@ -13623,8 +13637,10 @@ body.only .chips { margin-top: 0; }
 #tour .t-hbtns button { padding: 6px 11px; font-size: 13px; }
 #tour .t-ring::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--accent, #ef5b7a); animation: tPulse 1.4s ease-out infinite; }
 @keyframes tPulse { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.35); opacity: 0; } }
-#tour .t-ring.rect::after { animation-name: tPulseR; }
-@keyframes tPulseR { from { inset: -2px; opacity: 0.9; } to { inset: -12px; opacity: 0; } }
+#tour .t-ring.rect::after { inset: -8px; animation-name: tPulseR; }
+@keyframes tPulseR { from { opacity: 0.8; } to { opacity: 0; } }
+/* the heart turning: no ring over it until it is still (the dimming is costly to draw over it, and hides it) */
+#tour.turning .t-ring:not(.rect) { visibility: hidden; transition: none; }
 #tour .t-card { position: absolute; left: 12px; right: 12px; margin: 0 auto; max-width: 460px; box-sizing: border-box; pointer-events: auto;
   background: var(--surface, #121d27); color: var(--fg, #e3eaf0); border: 1px solid #33434f; border-radius: 12px; padding: 12px 14px 12px;
   box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
@@ -13724,8 +13740,17 @@ body.only .chips { margin-top: 0; }
       r.tick();
     };
     r.next = () => r.go(r.i + 1);
+    // (the simulator: is the heart turning, moving or being cut? ver: counts the views it came to rest in)
+    r.ver = 0; r.turning = false; let key = null;
+    const still = () => {
+      const app = window.ECGStudioApp; if (!app || !app.tour.viewKey) return;
+      const k = app.tour.viewKey(), moved = !!key && k.some((v, i) => Math.abs(v - key[i]) > 1.5);
+      if (moved || !key) { r.ver++; key = k; }
+      r.turning = moved;
+    };
     r.tick = () => {
       if (run !== r) return;
+      still();
       const s = r.steps[r.i]; if (!s) return;
       const v = s.view();
       if (run !== r || r.steps[r.i] !== s) return;   // (the step moved on)
@@ -13734,6 +13759,7 @@ body.only .chips { margin-top: 0; }
       if (v.text !== r.text) { r.text = v.text; r.t0 = performance.now(); }   // (each new instruction gets its own few seconds)
       if (v.next && performance.now() - r.t0 > NEXT_MS) v.buttons = v.buttons.concat([{ label: 'Next', next: true, fn: v.next }]);
       show(v);
+      if (root) root.classList.toggle('turning', r.turning);
     };
     r.stop = () => { clearInterval(r.timer); if (run === r) run = null; unmount(); };
     r.skip = () => { r.stop(); finish(false); };
@@ -13750,10 +13776,9 @@ body.only .chips { margin-top: 0; }
     // (moves on by itself, once, after a moment to see the result)
     const later = (step, ms) => { if (!step.moving) { step.moving = true; setTimeout(() => { step.moving = false; if (run && run.steps[run.i] === step) run.next(); }, ms); } };
     const ring = (sel, noDim) => { const r = T.rectOf(sel); return r && { rect: r, pad: 3, noDim }; };   // (noDim: the heart stays bright, to watch it change)
-    const near = (a, b) => a.dot(b) > 0.9985;   // (the camera has not moved: about 3°)
-    // (a spot is looked for again when the view turns, every 1.5 s, and on every tick while none is found: the heart may
-    // still be coasting after a drag)
-    const dirSpot = (fn) => { let at = 0, dir = null, spot = null; return () => { const d = T.camDir(); if (!dir || !spot || !near(d, dir) || performance.now() - at > 1500) { dir = d; at = performance.now(); spot = fn(); } return spot; }; };
+    // a spot on the heart is looked for once the view is still, and again only after the view has changed (a search costs many
+    // rays: while the heart turns the ring is hidden instead, run.turning)
+    const dirSpot = (fn) => { let ver = -1, spot = null; return () => { if (!run.turning && ver !== run.ver) { ver = run.ver; spot = fn(); } return spot; }; };
     const steps = [
       { id: 'welcome', view: () => (web
         ? { modal: true, title: TEXT.welcomeTitle, text: TEXT.welcomeWeb, noSkip: true,
@@ -13958,7 +13983,7 @@ body.only .chips { margin-top: 0; }
           return [{ enter() { if (T.cut < 100) T.setCut(100); }, view() {
             if (sim().blocks.LBB) { if (!seenEcg) { seenEcg = true; T.closeAll(); T.group(3); } return { target: { rect: ecg() }, text: TEXT.lbbb, buttons: GOT('Next') }; }
             if (gone()) { run.skip(); return {}; }
-            let s = lbb(); if (!s && !faced) { faced = true; T.cut4(); s = lbb(); }
+            let s = lbb(); if (!s && !faced && !run.turning) { faced = true; T.cut4(); s = lbb(); }
             return { target: s && { x: s.x, y: s.y, r: 24 }, where: s ? undefined : 'top', text: W('tipBlocks'), next: () => T.block('LBB') };
           } }, close];
         },
@@ -13976,7 +14001,7 @@ body.only .chips { margin-top: 0; }
           const lad = dirSpot(() => T.arterySpot()); let faced = false;
           return [st({ enter() { if (T.cut) T.setCut(0); }, view() {
             if (sim().insults.length) { run.next(); return {}; }
-            let s = lad(); if (!s && !faced) { faced = true; T.ladView(); s = lad(); }
+            let s = lad(); if (!s && !faced && !run.turning) { faced = true; T.ladView(); s = lad(); }
             return { target: s && { x: s.x, y: s.y, r: 24 }, where: s ? undefined : 'top', text: W('tipIschemia'), next: () => { if (s) T.occlude(s.node); else run.next(); } };
           } }), { enter() { T.closeAll(); if (sim().insults.some((v) => v.branch === 'LAD')) T.group(2); }, view: () => ({ target: ring(T.phone ? '#mScrub' : '#ischTime', true), where: 'top', text: W('tipTime'), buttons: GOT() }) }];
         },

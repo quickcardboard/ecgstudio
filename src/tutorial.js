@@ -174,8 +174,10 @@
 #tour .t-hbtns button { padding: 6px 11px; font-size: 13px; }
 #tour .t-ring::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--accent, #ef5b7a); animation: tPulse 1.4s ease-out infinite; }
 @keyframes tPulse { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.35); opacity: 0; } }
-#tour .t-ring.rect::after { animation-name: tPulseR; }
-@keyframes tPulseR { from { inset: -2px; opacity: 0.9; } to { inset: -12px; opacity: 0; } }
+#tour .t-ring.rect::after { inset: -8px; animation-name: tPulseR; }
+@keyframes tPulseR { from { opacity: 0.8; } to { opacity: 0; } }
+/* the heart turning: no ring over it until it is still (the dimming is costly to draw over it, and hides it) */
+#tour.turning .t-ring:not(.rect) { visibility: hidden; transition: none; }
 #tour .t-card { position: absolute; left: 12px; right: 12px; margin: 0 auto; max-width: 460px; box-sizing: border-box; pointer-events: auto;
   background: var(--surface, #121d27); color: var(--fg, #e3eaf0); border: 1px solid #33434f; border-radius: 12px; padding: 12px 14px 12px;
   box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
@@ -275,8 +277,17 @@
       r.tick();
     };
     r.next = () => r.go(r.i + 1);
+    // (the simulator: is the heart turning, moving or being cut? ver: counts the views it came to rest in)
+    r.ver = 0; r.turning = false; let key = null;
+    const still = () => {
+      const app = window.ECGStudioApp; if (!app || !app.tour.viewKey) return;
+      const k = app.tour.viewKey(), moved = !!key && k.some((v, i) => Math.abs(v - key[i]) > 1.5);
+      if (moved || !key) { r.ver++; key = k; }
+      r.turning = moved;
+    };
     r.tick = () => {
       if (run !== r) return;
+      still();
       const s = r.steps[r.i]; if (!s) return;
       const v = s.view();
       if (run !== r || r.steps[r.i] !== s) return;   // (the step moved on)
@@ -285,6 +296,7 @@
       if (v.text !== r.text) { r.text = v.text; r.t0 = performance.now(); }   // (each new instruction gets its own few seconds)
       if (v.next && performance.now() - r.t0 > NEXT_MS) v.buttons = v.buttons.concat([{ label: 'Next', next: true, fn: v.next }]);
       show(v);
+      if (root) root.classList.toggle('turning', r.turning);
     };
     r.stop = () => { clearInterval(r.timer); if (run === r) run = null; unmount(); };
     r.skip = () => { r.stop(); finish(false); };
@@ -301,10 +313,9 @@
     // (moves on by itself, once, after a moment to see the result)
     const later = (step, ms) => { if (!step.moving) { step.moving = true; setTimeout(() => { step.moving = false; if (run && run.steps[run.i] === step) run.next(); }, ms); } };
     const ring = (sel, noDim) => { const r = T.rectOf(sel); return r && { rect: r, pad: 3, noDim }; };   // (noDim: the heart stays bright, to watch it change)
-    const near = (a, b) => a.dot(b) > 0.9985;   // (the camera has not moved: about 3°)
-    // (a spot is looked for again when the view turns, every 1.5 s, and on every tick while none is found: the heart may
-    // still be coasting after a drag)
-    const dirSpot = (fn) => { let at = 0, dir = null, spot = null; return () => { const d = T.camDir(); if (!dir || !spot || !near(d, dir) || performance.now() - at > 1500) { dir = d; at = performance.now(); spot = fn(); } return spot; }; };
+    // a spot on the heart is looked for once the view is still, and again only after the view has changed (a search costs many
+    // rays: while the heart turns the ring is hidden instead, run.turning)
+    const dirSpot = (fn) => { let ver = -1, spot = null; return () => { if (!run.turning && ver !== run.ver) { ver = run.ver; spot = fn(); } return spot; }; };
     const steps = [
       { id: 'welcome', view: () => (web
         ? { modal: true, title: TEXT.welcomeTitle, text: TEXT.welcomeWeb, noSkip: true,
@@ -509,7 +520,7 @@
           return [{ enter() { if (T.cut < 100) T.setCut(100); }, view() {
             if (sim().blocks.LBB) { if (!seenEcg) { seenEcg = true; T.closeAll(); T.group(3); } return { target: { rect: ecg() }, text: TEXT.lbbb, buttons: GOT('Next') }; }
             if (gone()) { run.skip(); return {}; }
-            let s = lbb(); if (!s && !faced) { faced = true; T.cut4(); s = lbb(); }
+            let s = lbb(); if (!s && !faced && !run.turning) { faced = true; T.cut4(); s = lbb(); }
             return { target: s && { x: s.x, y: s.y, r: 24 }, where: s ? undefined : 'top', text: W('tipBlocks'), next: () => T.block('LBB') };
           } }, close];
         },
@@ -527,7 +538,7 @@
           const lad = dirSpot(() => T.arterySpot()); let faced = false;
           return [st({ enter() { if (T.cut) T.setCut(0); }, view() {
             if (sim().insults.length) { run.next(); return {}; }
-            let s = lad(); if (!s && !faced) { faced = true; T.ladView(); s = lad(); }
+            let s = lad(); if (!s && !faced && !run.turning) { faced = true; T.ladView(); s = lad(); }
             return { target: s && { x: s.x, y: s.y, r: 24 }, where: s ? undefined : 'top', text: W('tipIschemia'), next: () => { if (s) T.occlude(s.node); else run.next(); } };
           } }), { enter() { T.closeAll(); if (sim().insults.some((v) => v.branch === 'LAD')) T.group(2); }, view: () => ({ target: ring(T.phone ? '#mScrub' : '#ischTime', true), where: 'top', text: W('tipTime'), buttons: GOT() }) }];
         },

@@ -6685,3 +6685,8 @@ the rhythm has to be named first; the 4-chamber view as the default, its button 
   - Training: 6 steps at first opening (`trainTour()`, steps marked `short`), the full 15 from its Help.
   - The full simulator tutorial (12 steps) stays in Help → Tutorial.
   - Played through by touch or mouse: iPhone 13, iPad Mini (both ways), desktop 1440×900. Not on a real phone.
+- **The ring slowed the heart** (the author): the search for the ringed spot tested the heart's mesh with hundreds of rays
+  (0.3–0.9 s of blocked page) and ran again at every small turn, and every 1.5 s when still. While turning, on the test
+  machine (iPhone 13 screen): 35 frames/s without a ring, 6 with one. Now the places are chosen from the arteries' screen
+  positions and confirmed with a few rays (~20–70 ms), once per view at rest (`viewKey()`, `run.ver`); while the heart turns
+  the ring and its dimming are hidden (`run.turning`). Frame rate with and without the ring: equal (closed 32–34, cut 17–18).
