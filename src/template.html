@@ -263,6 +263,13 @@ body.m #controls .rlist button { padding: 12px 10px; font-size: 14.5px; }
 .viewbar button, .viewbar .tog { padding: 5px 8px; font-size: 12px; background: rgba(255,255,255,0.06); border: 1px solid var(--panel-line); color: var(--viewport-fg); border-radius: 6px; }
 .viewbar button:hover { border-color: var(--panel-muted); }
 .viewbar .tog { padding: 5px 8px; }
+@media (max-width: 1420px) {   /* (laptops: the whole bar fits, Legend included; the slider gives way first) */
+  .viewbar { gap: 8px; }
+  .viewbar .vcut { min-width: 130px; gap: 4px; }
+  .viewbar button, .viewbar .tog { padding: 5px 7px; }
+  .viewbar .cutend { padding: 2px 5px; }
+  .viewbar .tog span::before { margin-right: 4px; }
+}
 
 /* legend + clock on the viewport */
 .vinfo { position: absolute; z-index: 2; left: 10px; bottom: calc(var(--vb) + 8px); max-width: calc(100% - 200px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
@@ -290,6 +297,7 @@ body.m .vsum { display: none; }
 /* ECG side */
 #interp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 2px 12px 10px; border-bottom: 1px solid var(--line); }
 #rhythm { font: 600 18px/1.15 var(--font-display); text-wrap: balance; }
+#rhythm.acq::after { content: ""; display: inline-block; width: 84px; height: 4px; margin-left: 10px; border-radius: 2px; vertical-align: middle; background: linear-gradient(var(--accent), var(--accent)) 0 0 / var(--acq, 0%) 100% no-repeat var(--line); transition: background-size 0.3s linear; }   /* (how much of the strip is acquired) */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: 500 12px/1 var(--font-data); font-variant-numeric: tabular-nums; padding: 5px 7px; border-radius: 5px; background: var(--bg); border: 1px solid var(--line); white-space: nowrap; }
 .chip em { font-style: normal; color: var(--muted); margin-right: 4px; font-family: var(--font-ui); }

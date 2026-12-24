@@ -2629,9 +2629,15 @@
   // A change restarts acquisition: "Acquiring…" for a full strip (ACQ_MS of
   // simulated time), then the reading. Outside that window a reading that
   // cannot be made (too few beats) keeps the last one instead of flickering.
-  function showAcquiring() { $('rhythm').textContent = 'Acquiring…'; $('chips').innerHTML = ''; $('findings').innerHTML = ''; }
+  function showAcquiring() { $('rhythm').textContent = 'Acquiring…'; $('chips').innerHTML = ''; $('findings').innerHTML = ''; syncAcq(); }
+  // the bar beside "Acquiring…" fills over the strip's ten seconds (simulated time: slower at a slow speed, still when paused)
+  function syncAcq() {
+    const r = $('rhythm'), on = r.textContent === 'Acquiring…'; r.classList.toggle('acq', on);
+    if (on) r.style.setProperty('--acq', (100 * Math.max(0, Math.min(1, 1 - (ui.acqUntil - (S ? S.t : 0)) / ACQ_MS))).toFixed(1) + '%');
+  }
   function markChange() { if (!S) return; ui.acqUntil = S.t + ACQ_MS; showAcquiring(); }
-  function interpret() {
+  function interpret() { readEcg(); syncAcq(); }
+  function readEcg() {
     syncEscapeCtl();
     const arr = S.arrhythmia ? S.arrhythmia.type : null;
     if (arr === 'vf') {

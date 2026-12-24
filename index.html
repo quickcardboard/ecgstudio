@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-24 (0044c94)">
+<meta name="version" content="2026-12-24 (50ea87a)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -482,6 +482,13 @@ body.m #controls .rlist button { padding: 12px 10px; font-size: 14.5px; }
 .viewbar button, .viewbar .tog { padding: 5px 8px; font-size: 12px; background: rgba(255,255,255,0.06); border: 1px solid var(--panel-line); color: var(--viewport-fg); border-radius: 6px; }
 .viewbar button:hover { border-color: var(--panel-muted); }
 .viewbar .tog { padding: 5px 8px; }
+@media (max-width: 1420px) {   /* (laptops: the whole bar fits, Legend included; the slider gives way first) */
+  .viewbar { gap: 8px; }
+  .viewbar .vcut { min-width: 130px; gap: 4px; }
+  .viewbar button, .viewbar .tog { padding: 5px 7px; }
+  .viewbar .cutend { padding: 2px 5px; }
+  .viewbar .tog span::before { margin-right: 4px; }
+}
 
 /* legend + clock on the viewport */
 .vinfo { position: absolute; z-index: 2; left: 10px; bottom: calc(var(--vb) + 8px); max-width: calc(100% - 200px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
@@ -509,6 +516,7 @@ body.m .vsum { display: none; }
 /* ECG side */
 #interp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 2px 12px 10px; border-bottom: 1px solid var(--line); }
 #rhythm { font: 600 18px/1.15 var(--font-display); text-wrap: balance; }
+#rhythm.acq::after { content: ""; display: inline-block; width: 84px; height: 4px; margin-left: 10px; border-radius: 2px; vertical-align: middle; background: linear-gradient(var(--accent), var(--accent)) 0 0 / var(--acq, 0%) 100% no-repeat var(--line); transition: background-size 0.3s linear; }   /* (how much of the strip is acquired) */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: 500 12px/1 var(--font-data); font-variant-numeric: tabular-nums; padding: 5px 7px; border-radius: 5px; background: var(--bg); border: 1px solid var(--line); white-space: nowrap; }
 .chip em { font-style: normal; color: var(--muted); margin-right: 4px; font-family: var(--font-ui); }
@@ -1143,7 +1151,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (0044c94).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (50ea87a).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1253,7 +1261,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (0044c94).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (50ea87a).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -11160,9 +11168,15 @@ THE SOFTWARE.
   // A change restarts acquisition: "Acquiring…" for a full strip (ACQ_MS of
   // simulated time), then the reading. Outside that window a reading that
   // cannot be made (too few beats) keeps the last one instead of flickering.
-  function showAcquiring() { $('rhythm').textContent = 'Acquiring…'; $('chips').innerHTML = ''; $('findings').innerHTML = ''; }
+  function showAcquiring() { $('rhythm').textContent = 'Acquiring…'; $('chips').innerHTML = ''; $('findings').innerHTML = ''; syncAcq(); }
+  // the bar beside "Acquiring…" fills over the strip's ten seconds (simulated time: slower at a slow speed, still when paused)
+  function syncAcq() {
+    const r = $('rhythm'), on = r.textContent === 'Acquiring…'; r.classList.toggle('acq', on);
+    if (on) r.style.setProperty('--acq', (100 * Math.max(0, Math.min(1, 1 - (ui.acqUntil - (S ? S.t : 0)) / ACQ_MS))).toFixed(1) + '%');
+  }
   function markChange() { if (!S) return; ui.acqUntil = S.t + ACQ_MS; showAcquiring(); }
-  function interpret() {
+  function interpret() { readEcg(); syncAcq(); }
+  function readEcg() {
     syncEscapeCtl();
     const arr = S.arrhythmia ? S.arrhythmia.type : null;
     if (arr === 'vf') {
@@ -14315,7 +14329,7 @@ body.only .chips { margin-top: 0; }
   if (pending()) {
     const t0 = Date.now(), wait = setInterval(() => {
       if (Date.now() - t0 > 120000) { clearInterval(wait); return; }
-      if (!window.ECGStudioApp || !visible || !(INAPP ? upright() : webDesktop())) return;
+      if (!window.ECGStudioApp || !visible || !(upright() || webDesktop())) return;   // (the website offers it on phones and tablets too)
       clearInterval(wait); setTimeout(() => startSim('quick'), 600);
     }, 300);
   }

@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-24 (0044c94)">
+<meta name="version" content="2026-12-24 (50ea87a)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -9236,7 +9236,7 @@ self.onmessage = (e) => {
   if (pending()) {
     const t0 = Date.now(), wait = setInterval(() => {
       if (Date.now() - t0 > 120000) { clearInterval(wait); return; }
-      if (!window.ECGStudioApp || !visible || !(INAPP ? upright() : webDesktop())) return;
+      if (!window.ECGStudioApp || !visible || !(upright() || webDesktop())) return;   // (the website offers it on phones and tablets too)
       clearInterval(wait); setTimeout(() => startSim('quick'), 600);
     }, 300);
   }

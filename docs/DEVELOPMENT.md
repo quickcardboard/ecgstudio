@@ -6728,3 +6728,16 @@ from the app and keep it on the desktop; "Cut" and "Close" as pictures (line hea
   step of the full tutorial and "Show me" in Help (`tip:speed`, `speed`). The full tutorial starts and ends at 1×.
 - **Test tools kept** (docs and tools only): `tools/tourplay.js`, `tools/phonecheck.js`, `tools/parsecheck.js`; HANDOFF has a
   "Now, and next" section for a new session.
+
+## claude/peaceful-bohr-yoxzgr round 1: first visits on phones, the laptop view bar, a bar beside "Acquiring…" (2026-12-24)
+
+From a usability check of the website (first visits at 1440×900, 1280×720, iPhone 13, iPad Mini). The author approved these three.
+
+- **The short first tour on phones and tablets:** the website offered it only with a mouse; now a first visit to the plain
+  simulator on a touch screen gets the app's (`startSim('quick')`). Not on a scenario link (the ECG library's) or a later visit.
+- **The view bar on laptops:** Legend was cut off at 1366 px and nearly hidden at 1280 px. Under 1420 px wide the buttons, gaps
+  and cut slider are tighter and the whole bar fits (slider 55 px at 1280, 98 at 1366; 103 at 1440 as before).
+- **"Acquiring…" has a bar** that fills over the strip's ten seconds (`syncAcq()`; simulated time, so it stops when paused).
+- **Set aside by the author:** links to and pictures or search in the ECG library (it is mostly for SEO).
+- Checked in Chromium: the tour played by touch on iPhone 13 and iPad Mini, `phonecheck.js` a and b, no page errors. The engine
+  is unchanged. Not on a real phone.

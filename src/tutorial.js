@@ -741,7 +741,7 @@
   if (pending()) {
     const t0 = Date.now(), wait = setInterval(() => {
       if (Date.now() - t0 > 120000) { clearInterval(wait); return; }
-      if (!window.ECGStudioApp || !visible || !(INAPP ? upright() : webDesktop())) return;
+      if (!window.ECGStudioApp || !visible || !(upright() || webDesktop())) return;   // (the website offers it on phones and tablets too)
       clearInterval(wait); setTimeout(() => startSim('quick'), 600);
     }, 300);
   }
