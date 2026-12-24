@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-24 (ab20c95)">
+<meta name="version" content="2026-12-24 (3202ccf)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -8589,8 +8589,13 @@ self.onmessage = (e) => {
     inferiorNo: (name) => `That was the ${name}. Try another artery.`,
     inferiorDone: 'You did it. The ST rises in II, III and aVF: an inferior STEMI.',
     normal: 'Last one: get the heart back to normal.',
-    normalHint: 'Press and hold the pause button. It resets the heart.',
-    normalHintWeb: 'Click Reset.',
+    unblock: 'Now open the artery again: tap the yellow marker.',
+    unblockWeb: 'Now open the artery again: click the yellow marker.',
+    unblocked: 'The artery is open, and the ECG returns to normal.',
+    normalHint: 'Tap the yellow marker to open the artery. Or press and hold the pause button, which resets everything.',
+    normalHintWeb: 'Click the yellow marker to open the artery. Or click Reset, which resets everything.',
+    normalHintAway: 'Press and hold the pause button. It resets everything.',
+    normalHintAwayWeb: 'Click Reset. It resets everything.',
     quickTitle: 'You’ve got it',
     quickEnd: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in ••• → Help.',
     quickEndTraining: ' To practice reading ECGs, open Training with the cap icon at the top.',
@@ -8657,12 +8662,13 @@ self.onmessage = (e) => {
   const CSS = `
 #tour { position: fixed; inset: 0; z-index: 40; pointer-events: none; font: 15px/1.4 var(--font-ui, system-ui, sans-serif); }
 #tour .t-dim { position: absolute; inset: 0; background: rgba(5,10,15,0.6); pointer-events: auto; }
-#tour .t-ring { position: absolute; box-sizing: border-box; border: 2px solid var(--accent, #ef5b7a); border-radius: 50%;
-  box-shadow: 0 0 0 200vmax rgba(5,10,15,0.5); transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s, border-radius 0.25s; }
+#tour .t-ring { position: absolute; box-sizing: border-box; border: 2px solid var(--accent, #ef5b7a); border-radius: 50%; }
+/* the dimming around the ring: one layer the size of the screen with a hole in it (a box-shadow of 200vmax made a layer of
+   27 phone screens, redrawn over the beating heart) */
+#tour .t-shade { position: absolute; inset: 0; pointer-events: none; background-repeat: no-repeat; }
 #tour .t-ring.rect { border-radius: 12px; }
 #tour .t-ring.bare { border-color: transparent; }
 #tour .t-ring.bare::after { display: none; }
-#tour .t-ring.nodim { box-shadow: none; }
 #tour .t-card.compact { padding: 8px 12px 10px; font-size: 14px; }
 #tour .t-card.compact .t-head { margin-bottom: 2px; }
 #tour .t-hbtns { display: flex; gap: 6px; margin-left: auto; }
@@ -8671,8 +8677,8 @@ self.onmessage = (e) => {
 @keyframes tPulse { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.35); opacity: 0; } }
 #tour .t-ring.rect::after { inset: -8px; animation-name: tPulseR; }
 @keyframes tPulseR { from { opacity: 0.8; } to { opacity: 0; } }
-/* the heart turning: no ring over it until it is still (the dimming is costly to draw over it, and hides it) */
-#tour.turning .t-ring:not(.rect) { visibility: hidden; transition: none; }
+/* the heart turning: no ring over it until it is still */
+#tour.turning .t-ring:not(.rect), #tour.turning .t-shade { visibility: hidden; }
 #tour .t-card { position: absolute; left: 12px; right: 12px; margin: 0 auto; max-width: 460px; box-sizing: border-box; pointer-events: auto;
   background: var(--surface, #121d27); color: var(--fg, #e3eaf0); border: 1px solid #33434f; border-radius: 12px; padding: 12px 14px 12px;
   box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
@@ -8689,28 +8695,34 @@ self.onmessage = (e) => {
 #tour button.t-skip { background: none; border: 0; padding: 6px 2px 6px 10px; color: var(--muted, #93a3b1); }
 #tour .t-next { animation: tIn 0.25s ease-out; }
 @keyframes tIn { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #tour .t-ring, #tour .t-ring::after, #tour .t-next { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { #tour .t-ring::after, #tour .t-next { animation: none; } }
 `;
   let root = null, els = null;
   function mount() {
     if (root) return;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     root = document.createElement('div'); root.id = 'tour';
-    root.innerHTML = '<div class="t-dim" hidden></div><div class="t-ring" hidden></div><div class="t-card" role="dialog" aria-live="polite"><div class="t-head"><span class="t-n"></span><span class="t-hbtns"></span><button type="button" class="t-skip">Skip</button></div><h2 hidden></h2><p></p><div class="t-btns"></div></div>';
+    root.innerHTML = '<div class="t-dim" hidden></div><div class="t-shade" hidden></div><div class="t-ring" hidden></div><div class="t-card" role="dialog" aria-live="polite"><div class="t-head"><span class="t-n"></span><span class="t-hbtns"></span><button type="button" class="t-skip">Skip</button></div><h2 hidden></h2><p></p><div class="t-btns"></div></div>';
     document.body.appendChild(root);
-    els = { dim: root.querySelector('.t-dim'), ring: root.querySelector('.t-ring'), card: root.querySelector('.t-card'), n: root.querySelector('.t-n'),
+    els = { dim: root.querySelector('.t-dim'), shade: root.querySelector('.t-shade'), ring: root.querySelector('.t-ring'), card: root.querySelector('.t-card'), n: root.querySelector('.t-n'),
       skip: root.querySelector('.t-skip'), hbtns: root.querySelector('.t-hbtns'), title: root.querySelector('h2'), text: root.querySelector('p'), btns: root.querySelector('.t-btns') };
     els.skip.addEventListener('click', () => run && run.skip());
   }
   function unmount() { if (root) { root.remove(); root = null; els = null; } }
 
+  const SHADE = 'rgba(5,10,15,0.5)';
+  // (the hole: a circle, or the four bands around a rectangle; set only when it changes)
+  function shade(pos, size, image) {
+    const e = els.shade, key = image || pos + '|' + size; if (e.dataset.key === key) return; e.dataset.key = key;
+    e.style.backgroundImage = image || Array(4).fill(`linear-gradient(${SHADE},${SHADE})`).join(); e.style.backgroundPosition = pos ? pos.join() : ''; e.style.backgroundSize = size ? size.join() : '';
+  }
   // a target: { x, y, r } (a point, ringed as a circle) or { rect } (ringed with rounded corners)
   function place(view) {
     const t = view.target, ring = els.ring, H = innerHeight;
     els.dim.hidden = !view.modal;
     ring.hidden = !t;
     ring.classList.toggle('bare', !!(t && t.bare));
-    ring.classList.toggle('nodim', !!(t && t.noDim));   // (the rest stays bright and usable, e.g. the ECG to swipe)   // (a hole only: the shell rings its own tab)
+    els.shade.hidden = !t || !!t.noDim;   // (noDim: the rest stays bright and usable, e.g. the ECG to swipe)   // (a hole only: the shell rings its own tab)
     let ty = null;
     if (t && t.rect) {
       // (kept on the screen: a full-width panel at the bottom, as Training's keyboard and result, has its ring inside the edges)
@@ -8718,10 +8730,12 @@ self.onmessage = (e) => {
       const L = Math.max(m, r.left - p), T = Math.max(m, r.top - p), Rt = Math.min(innerWidth - m, r.left + r.width + p), B = Math.min(H - m, r.top + r.height + p);
       Object.assign(ring.style, { left: `${L}px`, top: `${T}px`, width: `${Math.max(0, Rt - L)}px`, height: `${Math.max(0, B - T)}px` });
       ring.classList.add('rect'); ty = r.top + r.height / 2;
+      if (!els.shade.hidden) shade(['0 0', `0 ${B}px`, `0 ${T}px`, `${Rt}px ${T}px`], [`100% ${T}px`, `100% ${Math.max(0, H - B)}px`, `${L}px ${B - T}px`, `${Math.max(0, innerWidth - Rt)}px ${B - T}px`]);
     } else if (t) {
       const r = t.r || 26;
       Object.assign(ring.style, { left: `${t.x - r}px`, top: `${t.y - r}px`, width: `${2 * r}px`, height: `${2 * r}px` });
       ring.classList.remove('rect'); ty = t.y;
+      if (!els.shade.hidden) shade(null, null, `radial-gradient(circle at ${t.x.toFixed(1)}px ${t.y.toFixed(1)}px, transparent ${r - 1}px, ${SHADE} ${r}px)`);
     }
     // the card on the side away from the target (top: below the app's header bar); on a wide screen (a tablet held
     // sideways: the heart and the ECG, or the ECG and the panel, side by side) in the half away from the target
@@ -8800,7 +8814,7 @@ self.onmessage = (e) => {
   }
 
   // ------------------------------------------------------------------ simulator
-  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'block'], reset: ['reset'], ecg: ['ecg'] };   // (Help's "Show me")
+  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'unblock', 'block'], reset: ['reset'], ecg: ['ecg'] };   // (Help's "Show me")
   function simTour(topic) {
     const app = window.ECGStudioApp, T = app.tour, sim = () => app.sim, web = webDesktop();
     const W = (k) => (web && TEXT[k + 'Web'] !== undefined ? TEXT[k + 'Web'] : TEXT[k]);   // (the mouse wording on the website)
@@ -8886,6 +8900,16 @@ self.onmessage = (e) => {
               text: slip && !narrow ? W('otherArtery')(slip) : narrow ? W('narrowed') : s ? W('tapLad') : W('tapLadNoRing'),
               next: () => T.occlude(s ? s.node : lad[Math.round(lad.length * 0.3)]) };
           } };
+      })(),
+      // the blockage removed by the user (a tap on its marker)
+      (() => {
+        const step = { id: 'unblock', enter() { step.moving = false; T.closeAll(); },
+          view() {
+            if (!sim().insults.length) { later(step, 2200); return { target: { rect: ecg(), noDim: true }, text: TEXT.unblocked }; }
+            const m = T.markerSpot(); if (!m && !run.turning) T.ladView();
+            return { target: m && { x: m.x, y: m.y, r: 24 }, where: m ? undefined : 'top', text: W('unblock'), next: () => T.clearIschemia() };
+          } };
+        return step;
       })(),
       (() => {
         let shown = false, faced = false; const spot = dirSpot(() => T.conductionSpot('LBB'));
@@ -8992,9 +9016,11 @@ self.onmessage = (e) => {
         view() {
           if (!sim().insults.length) { later(norm, 1500); return { ...free(), text: TEXT.resetDone }; }
           if (!norm.on()) return { ...free(), text: TEXT.normal, buttons: HINT(norm) };
-          return { target: ring(T.phone ? '#mPlay' : '#btnReset'), text: W('normalHint'), next: () => T.reset() };
+          const m = T.markerSpot();
+          return m ? { target: { x: m.x, y: m.y, r: 24 }, text: W('normalHint'), next: () => T.clearIschemia() }
+            : { target: ring(T.phone ? '#mPlay' : '#btnReset'), text: W('normalHintAway'), next: () => T.reset() };
         } });
-      const own = [by('welcome'), by('rotate'), by('artery'), inf, norm];
+      const own = [by('welcome'), by('rotate'), by('artery'), by('unblock'), inf, norm];
       own.forEach((x, i) => { x.n = `${i + 1} / ${own.length}`; });
       own.push({ view: () => ({ modal: true, title: TEXT.quickTitle, text: web ? TEXT.quickEndWeb : TEXT.quickEnd + (INAPP ? TEXT.quickEndTraining : ''), noSkip: true, buttons: GOT('Done') }) });
       return own;

@@ -3724,6 +3724,11 @@ body.only .chips { margin-top: 0; }
         }
         return null;
       },
+      // the marker of a blocked or narrowed artery (a tap on it removes it), where it is in sight
+      markerSpot() {
+        for (const m of g3.clots.children) { const w = m.position.clone().applyMatrix4(g3.inner.matrixWorld), q = page(w.clone().project(g3.camera)); if (onCanvas(q, 10) && (m.userData.seeThrough || inSight(w))) return q; }
+        return null;
+      },
       // the artery segment a tap at page point (x, y) picks (tests)
       arteryName(x, y) { const r = cv(), n = arteryAt(rayAt(x - r.left, y - r.top), x - r.left, y - r.top); return n >= 0 ? segmentName(n) : ''; },
       // a node of an artery's segment (the mid LAD) in sight (a double tap there occludes it), away from the other arteries: near the first
