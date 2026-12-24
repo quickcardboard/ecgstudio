@@ -48,6 +48,7 @@
     fullEcg: 'Double tap the ECG to see all 12 leads.',
     endTitle: 'That’s the tour',
     end: 'Replay it any time: ••• → Help → Tutorial. To practice reading ECGs, open Training with the cap icon at the top. Have fun and explore!',
+    otherArtery: (name) => `That was the ${name}. Double tap the ringed LAD.`,
     otherBlock: (name) => `That blocked the ${name}. Tap the ringed left bundle branch.`,
     endSim: 'Replay it any time: Help → Tutorial.',   // (without the app's Training step; not used yet)
     // the website with a mouse (the desktop tour): the same steps, clicks instead of taps, and a pacemaker step
@@ -65,6 +66,7 @@
     tapLadWeb: 'Double-click the ringed LAD to occlude it.',
     tapLadNoRingWeb: 'Turn the heart to its front, then double-click the LAD to occlude it.',
     tapLbbWeb: 'The heart is cut open to show the conduction system. Click the ringed left bundle branch to block it.',
+    otherArteryWeb: (name) => `That was the ${name}. Double-click the ringed LAD.`,
     otherBlockWeb: (name) => `That blocked the ${name}. Click the ringed left bundle branch.`,
     pacWeb: 'The early beat on the ECG is a PAC because the atrium was clicked.',
     pvcWeb: 'The early, wide beat on the ECG is a PVC because the ventricle was clicked.',
@@ -92,13 +94,13 @@
     tapSinus: 'Tap Sinus rhythm.',
     typeSte: 'The rhythm is in. Now type each abnormality you see. Here the ST is raised in the chest leads: type S, T.',
     tapSte: 'Tap ST elevation.',
-    where: 'Where is it? Tap Anterior in the list. You can also tap the leads on the ECG.',
+    where: 'Where is it? Tap Anterior, here or on the ECG.',
     regionDone: 'Then tap Done.',
     chips: 'This is your answer. Tap an item to remove it. On other ECGs, keep adding until you have named everything you see.',
     submit: 'Tap Submit.',
     score: 'Your score. The rhythm counts for 40%, the findings for the rest. Naming something that is not there costs points.',
     tapRow: 'Tap a finding to see its leads and an explanation.',
-    rowOpen: 'Its leads are marked on the ECG, with the explanation here.',
+    rowOpen: 'Its leads are marked, with the explanation below.',
     model: 'Model opens the simulator on this same heart, to see what caused the ECG.',
     course: 'This is Training home. New to ECGs? The course teaches them step by step.',
     train: 'Train gives you ECGs at your level and rates you. The Daily ECG is the same for everyone. Tap the card for your rating, reviews and practice by skill.',
@@ -178,11 +180,15 @@
     // the card on the side away from the target (top: below the app's header bar); on a wide screen (a tablet held
     // sideways: the heart and the ECG, or the ECG and the panel, side by side) in the half away from the target
     const c = els.card, wide = innerWidth >= 900 && innerWidth > innerHeight, tx = t ? (t.rect ? t.rect.left + t.rect.width / 2 : t.x) : null;
-    let where = view.modal || ty === null ? (view.where || 'center') : view.where || (ty > H * 0.45 ? 'top' : 'bottom');
+    // (never along the bottom edge, the author 2026-12-24: at the top, or just under what it speaks of: under the heart's
+    // pane for a target on the heart, which stays in view. 'head': over Training's header, clear of the ECG below it)
+    const pane = $('pane3d') && $('pane3d').getBoundingClientRect(), under = view.under || (t && pane && ty > pane.top && ty < pane.bottom ? pane : t && t.rect);
+    const low = under ? under.top + under.height + 12 : t ? ty + (t.r || 26) + 12 : 0;
+    let where = view.modal || ty === null ? (view.where || 'center') : view.where || (view.under || under === pane || ty <= H * 0.45 ? 'below' : 'top');
     if (wide && tx !== null && where !== 'center') where = 'top';
+    if (where === 'below' && low + c.offsetHeight > H * 0.86) where = 'top';
     c.classList.toggle('center', where === 'center');
-    c.style.top = where === 'top' ? 'calc(var(--sa-t, env(safe-area-inset-top, 0px)) + 58px)' : '';
-    c.style.bottom = where === 'bottom' ? 'calc(var(--sa-b, env(safe-area-inset-bottom, 0px)) + 12px)' : '';
+    c.style.top = where === 'below' ? `${low}px` : where === 'center' ? '' : `calc(var(--sa-t, env(safe-area-inset-top, 0px)) + ${where === 'head' ? 4 : 58}px)`;
     const side = wide && tx !== null && where !== 'center' ? (tx < innerWidth / 2 ? 'right' : 'left') : '';
     c.style.left = side === 'right' ? '52%' : ''; c.style.right = side === 'left' ? '52%' : '';
   }
@@ -308,9 +314,12 @@
         return step;
       })(),
       (() => {
-        let shown = false; const spot = dirSpot(() => T.arterySpot());
-        return { id: 'artery', enter() { shown = false; T.closeAll(); if (T.ladView) T.ladView(); else T.outside(); T.group(0); },
+        let shown = false, slip = ''; const spot = dirSpot(() => T.arterySpot());
+        return { id: 'artery', enter() { shown = false; slip = ''; T.closeAll(); if (T.ladView) T.ladView(); else T.outside(); T.group(0); },
           view() {
+            // (a branch beside the LAD hit instead: undone, and named)
+            const wrong = sim().insults.find((v) => v.branch !== 'LAD');
+            if (wrong) { slip = T.branchName(wrong.branch); T.clearIschemia(); }
             const ins = sim().insults, occ = ins.some((v) => v.kind === 'occlusion'), narrow = ins.some((v) => v.stenosis);
             if (occ) {
               if (!shown) { shown = true; T.group(2); }
@@ -319,7 +328,7 @@
             }
             const s = spot(), lad = app.model.coronary.branches.LAD;
             return { target: s && { x: s.x, y: s.y, r: 24 },
-              text: narrow ? W('narrowed') : s ? W('tapLad') : W('tapLadNoRing'),
+              text: slip && !narrow ? W('otherArtery')(slip) : narrow ? W('narrowed') : s ? W('tapLad') : W('tapLadNoRing'),
               next: () => T.occlude(s ? s.node : lad[Math.round(lad.length * 0.3)]) };
           } };
       })(),
@@ -440,14 +449,14 @@
         if (!st.item) return { text: TTEXT.preparing };
         if (tab()) return { target: R($('ecgView'), 0), text: TTEXT.look, buttons: NEXT() };
         if (st.page === 1) { run.next(); return {}; }
-        return { target: R($('ecgView'), 0), where: 'bottom', text: TTEXT.swipe, next: () => TR.setPage(1) };
+        return { target: R($('ecgView'), 0), text: TTEXT.swipe, next: () => TR.setPage(1) };
       } }),
       step({ skip: tab, enter() { fsSeen = false; }, view() {
-        if (st.fs) { fsSeen = true; return { where: 'bottom', text: TTEXT.fullOpen, next: () => TR.setFs(false) }; }
+        if (st.fs) { fsSeen = true; return { where: 'top', text: TTEXT.fullOpen, next: () => TR.setFs(false) }; }
         if (fsSeen) { run.next(); return {}; }
-        return { target: R($('ecgView'), 0), where: 'bottom', text: TTEXT.full, next: () => TR.setFs(true) };
+        return { target: R($('ecgView'), 0), text: TTEXT.full, next: () => TR.setFs(true) };
       } }),
-      step({ view: () => ({ target: R($('meas'), 0), text: TTEXT.meas, buttons: NEXT() }) }),
+      step({ view: () => ({ target: R($('meas'), 0), under: $('ecgView').getBoundingClientRect(), text: TTEXT.meas, buttons: NEXT() }) }),
       step({ view() {
         if (rhythm()) { run.next(); return {}; }
         return type('sinus', TTEXT.tapSinus, TTEXT.typeRhythm);
@@ -458,9 +467,9 @@
       } }),
       step({ view() {
         if (st.phase !== 'region') { run.next(); return {}; }
-        // (the card at the bottom, below the list, and no dim: the ECG stays clear to swipe and tap)
-        if (!st.region.regions.includes('anterior')) return { target: R(q('#regionGrid button[data-r="anterior"]'), 3, bright), where: 'bottom', compact: true, text: TTEXT.where, next: () => TR.toggleRegion('anterior') };
-        return { target: R($('regionDone'), 3, bright), where: 'bottom', compact: true, text: TTEXT.regionDone, next: () => TR.endRegion(true) };
+        // (a one-line card over the header, and no dim: the ECG and the list stay clear to swipe and tap)
+        if (!st.region.regions.includes('anterior')) return { target: R(q('#regionGrid button[data-r="anterior"]'), 3, bright), where: 'head', compact: true, text: TTEXT.where, next: () => TR.toggleRegion('anterior') };
+        return { target: R($('regionDone'), 3, bright), where: 'head', compact: true, text: TTEXT.regionDone, next: () => TR.endRegion(true) };
       } }),
       step({ view: () => (st.phase === 'result' ? (run.next(), {}) : { target: R($('picked'), 0), text: TTEXT.chips, buttons: NEXT() }) }),
       step({ view() {
@@ -470,7 +479,7 @@
       } }),
       step({ view: () => ({ target: R(q('#result .scorebar'), 4), text: TTEXT.score, buttons: NEXT() }) }),
       step({ view() {
-        if (st.selRow && !st.selRow.rhythm) return { target: R($('rline'), 4, bright), where: 'bottom', text: TTEXT.rowOpen, buttons: NEXT() };
+        if (st.selRow && !st.selRow.rhythm) return { target: R($('rline'), 4, bright), where: 'head', compact: true, text: TTEXT.rowOpen, buttons: NEXT() };
         const i = st.score.rows.findIndex((r) => r.id === 'ste'), b = q(`#rchips [data-i="${i}"]`);
         return { target: R(b), text: TTEXT.tapRow, next: () => b && b.click() };
       } }),

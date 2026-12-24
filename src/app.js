@@ -3713,18 +3713,21 @@ body.only .chips { margin-top: 0; }
         }
         return null;
       },
-      // a node of the mid LAD in sight (a double tap there occludes it)
+      // the artery segment a tap at page point (x, y) picks (tests)
+      arteryName(x, y) { const r = cv(), n = arteryAt(rayAt(x - r.left, y - r.top), x - r.left, y - r.top); return n >= 0 ? segmentName(n) : ''; },
+      // a node of the mid LAD in sight (a double tap there occludes it), away from the other arteries: near the first
+      // diagonal's origin half of the taps inside the ring landed on a branch
       arterySpot() {
         const lad = M.coronary.branches.LAD, mw = g3.inner.matrixWorld, r = cv();
-        const order = []; for (let k = 0; k < lad.length; k++) order.push(k);
-        order.sort((a, b) => Math.abs(a / lad.length - 0.3) - Math.abs(b / lad.length - 0.3));
-        for (const k of order) {
-          const i = lad[k], w = g3.corPos[i].clone().applyMatrix4(mw), q = page(w.clone().project(g3.camera));
-          if (!onCanvas(q) || !inSight(w)) continue;
-          const at = arteryAt(rayAt(q.x - r.left, q.y - r.top), q.x - r.left, q.y - r.top);
-          if (at >= 0 && /LAD/.test(segmentName(at)) && !/proximal|distal/i.test(segmentName(at))) return Object.assign(q, { node: i });
+        const at = (x, y) => { const n = arteryAt(rayAt(x - r.left, y - r.top), x - r.left, y - r.top); return n < 0 ? '' : segmentName(n); };
+        let best = null, score = -1e9;
+        for (const i of lad) {
+          const w = g3.corPos[i].clone().applyMatrix4(mw), q = page(w.clone().project(g3.camera));
+          if (!onCanvas(q) || !inSight(w) || at(q.x, q.y) !== 'mid LAD') continue;
+          let n = 0; for (const d of [8, 16, 24]) for (let k = 0; k < 8; k++) { const a = at(q.x + d * Math.cos(k * Math.PI / 4), q.y + d * Math.sin(k * Math.PI / 4)); n += a === 'mid LAD' ? 1 : a && !/LAD/.test(a) ? -3 : 0; }
+          if (n > score) { score = n; best = Object.assign(q, { node: i }); }
         }
-        return null;
+        return best;
       },
       // a point of the conduction system that a tap would pick for this site (cut view), the one with the most room around
       // it: near the end of the left bundle a click a few pixels off falls on its anterior fascicle
@@ -3756,6 +3759,7 @@ body.only .chips { margin-top: 0; }
       openDevices() { setTab('devices'); },
       addDevice(t) { setTab('devices'); setDevice({ type: t }); interpret(true); },
       siteName: (s) => SITE_NAME[s] || s,
+      branchName: (b) => BRANCH_NAME[b] || (b === 'LM' ? 'left main' : b),
       segmentName: (n) => segmentName(n),
     };
   }

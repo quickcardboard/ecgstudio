@@ -6669,3 +6669,7 @@ the rhythm has to be named first; the 4-chamber view as the default, its button 
   gives a beat (1 of 8 gave none before, 0 of 8 after).
 - Checked in Chromium, by doing the steps and by pressing Next: iPhone 13, iPad Mini, desktop 1440×900 and 1280×720; the
   tutorials end at Reset, uncut; the rating and history stay untouched; LBB, LAF, LPF and RBB each block and unblock by mouse.
+- **After the author tried it:** the LAD ring sat at the first diagonal's origin, where half of the taps inside it hit a
+  branch; `arterySpot` now takes the mid-LAD point with the most LAD around it (within 8 px every tap gives the LAD), and a
+  branch hit instead is undone and named ("That was the first diagonal…"; before, any blocked artery was called an anterior
+  STEMI). No text box along the bottom edge: at the top, or just under what it speaks of (`place`).
