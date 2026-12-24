@@ -94,8 +94,13 @@
     inferiorNo: (name) => `That was the ${name}. Try another artery.`,
     inferiorDone: 'You did it. The ST rises in II, III and aVF: an inferior STEMI.',
     normal: 'Last one: get the heart back to normal.',
-    normalHint: 'Press and hold the pause button. It resets the heart.',
-    normalHintWeb: 'Click Reset.',
+    unblock: 'Now open the artery again: tap the yellow marker.',
+    unblockWeb: 'Now open the artery again: click the yellow marker.',
+    unblocked: 'The artery is open, and the ECG returns to normal.',
+    normalHint: 'Tap the yellow marker to open the artery. Or press and hold the pause button, which resets everything.',
+    normalHintWeb: 'Click the yellow marker to open the artery. Or click Reset, which resets everything.',
+    normalHintAway: 'Press and hold the pause button. It resets everything.',
+    normalHintAwayWeb: 'Click Reset. It resets everything.',
     quickTitle: 'You’ve got it',
     quickEnd: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in ••• → Help.',
     quickEndTraining: ' To practice reading ECGs, open Training with the cap icon at the top.',
@@ -314,7 +319,7 @@
   }
 
   // ------------------------------------------------------------------ simulator
-  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'block'], reset: ['reset'], ecg: ['ecg'] };   // (Help's "Show me")
+  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'unblock', 'block'], reset: ['reset'], ecg: ['ecg'] };   // (Help's "Show me")
   function simTour(topic) {
     const app = window.ECGStudioApp, T = app.tour, sim = () => app.sim, web = webDesktop();
     const W = (k) => (web && TEXT[k + 'Web'] !== undefined ? TEXT[k + 'Web'] : TEXT[k]);   // (the mouse wording on the website)
@@ -400,6 +405,16 @@
               text: slip && !narrow ? W('otherArtery')(slip) : narrow ? W('narrowed') : s ? W('tapLad') : W('tapLadNoRing'),
               next: () => T.occlude(s ? s.node : lad[Math.round(lad.length * 0.3)]) };
           } };
+      })(),
+      // the blockage removed by the user (a tap on its marker)
+      (() => {
+        const step = { id: 'unblock', enter() { step.moving = false; T.closeAll(); },
+          view() {
+            if (!sim().insults.length) { later(step, 2200); return { target: { rect: ecg(), noDim: true }, text: TEXT.unblocked }; }
+            const m = T.markerSpot(); if (!m && !run.turning) T.ladView();
+            return { target: m && { x: m.x, y: m.y, r: 24 }, where: m ? undefined : 'top', text: W('unblock'), next: () => T.clearIschemia() };
+          } };
+        return step;
       })(),
       (() => {
         let shown = false, faced = false; const spot = dirSpot(() => T.conductionSpot('LBB'));
@@ -506,9 +521,11 @@
         view() {
           if (!sim().insults.length) { later(norm, 1500); return { ...free(), text: TEXT.resetDone }; }
           if (!norm.on()) return { ...free(), text: TEXT.normal, buttons: HINT(norm) };
-          return { target: ring(T.phone ? '#mPlay' : '#btnReset'), text: W('normalHint'), next: () => T.reset() };
+          const m = T.markerSpot();
+          return m ? { target: { x: m.x, y: m.y, r: 24 }, text: W('normalHint'), next: () => T.clearIschemia() }
+            : { target: ring(T.phone ? '#mPlay' : '#btnReset'), text: W('normalHintAway'), next: () => T.reset() };
         } });
-      const own = [by('welcome'), by('rotate'), by('artery'), inf, norm];
+      const own = [by('welcome'), by('rotate'), by('artery'), by('unblock'), inf, norm];
       own.forEach((x, i) => { x.n = `${i + 1} / ${own.length}`; });
       own.push({ view: () => ({ modal: true, title: TEXT.quickTitle, text: web ? TEXT.quickEndWeb : TEXT.quickEnd + (INAPP ? TEXT.quickEndTraining : ''), noSkip: true, buttons: GOT('Done') }) });
       return own;

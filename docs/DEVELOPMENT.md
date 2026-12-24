@@ -6676,14 +6676,14 @@ the rhythm has to be named first; the 4-chamber view as the default, its button 
 - **Control panel (Help on phones) and Control tabs (Help on the website):** rewritten from what each tab offers now, with
   the pacemakers and ICDs and the programmer (the author: outdated, and both were missing).
 - **Shorter first tutorials, the rest at first use** (the author, for completion and recall):
-  - First open (`startSim('quick')`, 5 steps): turn the heart, block the LAD, then two challenges with no ring: cause an
+  - First open (`startSim('quick')`, 6 steps): turn the heart, block the LAD, open it again (a tap on its marker), then two challenges with no ring: cause an
     inferior infarct (a wrong artery is named and undone) and get back to normal. Hint, or 20 s, brings the ring.
   - A section's first tap (Rhythm, Blocks, View, Ischemia, Conditions, Devices; `emit('tab')` in `app.js`) opens its own
     lesson of 1–3 cards (`startSim('tip:…')`; shown ones in `ecgstudio.tips`); Help → Control panel replays each (Show me).
     The first panel opened also asks the user to close it (once; `close` in the same key).
   - Rhythm: three quick taps start VT, Shock stops it; in the lesson, the full tutorial and Help.
   - Training: 6 steps at first opening (`trainTour()`, steps marked `short`), the full 15 from its Help.
-  - The full simulator tutorial (12 steps) stays in Help → Tutorial.
+  - The full simulator tutorial (13 steps) stays in Help → Tutorial.
   - Played through by touch or mouse: iPhone 13, iPad Mini (both ways), desktop 1440×900. Not on a real phone.
 - **The ring slowed the heart** (the author): the search for the ringed spot tested the heart's mesh with hundreds of rays
   (0.3–0.9 s of blocked page) and ran again at every small turn, and every 1.5 s when still. While turning, on the test

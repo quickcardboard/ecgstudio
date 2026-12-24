@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-24 (ba859c7)">
+<meta name="version" content="2026-12-24 (3202ccf)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1096,7 +1096,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (ba859c7).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (3202ccf).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1197,7 +1197,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (ba859c7).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (3202ccf).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -12199,6 +12199,11 @@ body.only .chips { margin-top: 0; }
         }
         return null;
       },
+      // the marker of a blocked or narrowed artery (a tap on it removes it), where it is in sight
+      markerSpot() {
+        for (const m of g3.clots.children) { const w = m.position.clone().applyMatrix4(g3.inner.matrixWorld), q = page(w.clone().project(g3.camera)); if (onCanvas(q, 10) && (m.userData.seeThrough || inSight(w))) return q; }
+        return null;
+      },
       // the artery segment a tap at page point (x, y) picks (tests)
       arteryName(x, y) { const r = cv(), n = arteryAt(rayAt(x - r.left, y - r.top), x - r.left, y - r.top); return n >= 0 ? segmentName(n) : ''; },
       // a node of an artery's segment (the mid LAD) in sight (a double tap there occludes it), away from the other arteries: near the first
@@ -13554,8 +13559,13 @@ body.only .chips { margin-top: 0; }
     inferiorNo: (name) => `That was the ${name}. Try another artery.`,
     inferiorDone: 'You did it. The ST rises in II, III and aVF: an inferior STEMI.',
     normal: 'Last one: get the heart back to normal.',
-    normalHint: 'Press and hold the pause button. It resets the heart.',
-    normalHintWeb: 'Click Reset.',
+    unblock: 'Now open the artery again: tap the yellow marker.',
+    unblockWeb: 'Now open the artery again: click the yellow marker.',
+    unblocked: 'The artery is open, and the ECG returns to normal.',
+    normalHint: 'Tap the yellow marker to open the artery. Or press and hold the pause button, which resets everything.',
+    normalHintWeb: 'Click the yellow marker to open the artery. Or click Reset, which resets everything.',
+    normalHintAway: 'Press and hold the pause button. It resets everything.',
+    normalHintAwayWeb: 'Click Reset. It resets everything.',
     quickTitle: 'You’ve got it',
     quickEnd: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in ••• → Help.',
     quickEndTraining: ' To practice reading ECGs, open Training with the cap icon at the top.',
@@ -13774,7 +13784,7 @@ body.only .chips { margin-top: 0; }
   }
 
   // ------------------------------------------------------------------ simulator
-  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'block'], reset: ['reset'], ecg: ['ecg'] };   // (Help's "Show me")
+  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'unblock', 'block'], reset: ['reset'], ecg: ['ecg'] };   // (Help's "Show me")
   function simTour(topic) {
     const app = window.ECGStudioApp, T = app.tour, sim = () => app.sim, web = webDesktop();
     const W = (k) => (web && TEXT[k + 'Web'] !== undefined ? TEXT[k + 'Web'] : TEXT[k]);   // (the mouse wording on the website)
@@ -13860,6 +13870,16 @@ body.only .chips { margin-top: 0; }
               text: slip && !narrow ? W('otherArtery')(slip) : narrow ? W('narrowed') : s ? W('tapLad') : W('tapLadNoRing'),
               next: () => T.occlude(s ? s.node : lad[Math.round(lad.length * 0.3)]) };
           } };
+      })(),
+      // the blockage removed by the user (a tap on its marker)
+      (() => {
+        const step = { id: 'unblock', enter() { step.moving = false; T.closeAll(); },
+          view() {
+            if (!sim().insults.length) { later(step, 2200); return { target: { rect: ecg(), noDim: true }, text: TEXT.unblocked }; }
+            const m = T.markerSpot(); if (!m && !run.turning) T.ladView();
+            return { target: m && { x: m.x, y: m.y, r: 24 }, where: m ? undefined : 'top', text: W('unblock'), next: () => T.clearIschemia() };
+          } };
+        return step;
       })(),
       (() => {
         let shown = false, faced = false; const spot = dirSpot(() => T.conductionSpot('LBB'));
@@ -13966,9 +13986,11 @@ body.only .chips { margin-top: 0; }
         view() {
           if (!sim().insults.length) { later(norm, 1500); return { ...free(), text: TEXT.resetDone }; }
           if (!norm.on()) return { ...free(), text: TEXT.normal, buttons: HINT(norm) };
-          return { target: ring(T.phone ? '#mPlay' : '#btnReset'), text: W('normalHint'), next: () => T.reset() };
+          const m = T.markerSpot();
+          return m ? { target: { x: m.x, y: m.y, r: 24 }, text: W('normalHint'), next: () => T.clearIschemia() }
+            : { target: ring(T.phone ? '#mPlay' : '#btnReset'), text: W('normalHintAway'), next: () => T.reset() };
         } });
-      const own = [by('welcome'), by('rotate'), by('artery'), inf, norm];
+      const own = [by('welcome'), by('rotate'), by('artery'), by('unblock'), inf, norm];
       own.forEach((x, i) => { x.n = `${i + 1} / ${own.length}`; });
       own.push({ view: () => ({ modal: true, title: TEXT.quickTitle, text: web ? TEXT.quickEndWeb : TEXT.quickEnd + (INAPP ? TEXT.quickEndTraining : ''), noSkip: true, buttons: GOT('Done') }) });
       return own;
