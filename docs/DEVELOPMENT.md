@@ -6693,3 +6693,7 @@ the rhythm has to be named first; the 4-chamber view as the default, its button 
 - **Help → Full tutorial** (the author did not find it): the button was hidden on the website on phones and tablets (it
   dated from the app-only tutorial). Now on every device, outlined in the accent color and named "Full tutorial", also in
   Training's Help.
+- **The ring's dimming** (the author: still slow on the device): its 200vmax box-shadow made one layer of 2705×2705 css px
+  (27 iPhone screens; 32 screens of layers in all), blended over the beating heart at every frame; a software-rendered test
+  browser does not show that cost. Now one screen-sized layer with a hole (`.t-shade`): 4.8 screens in all, 2.5 without a
+  ring. The ring no longer slides between places. Without a tutorial the page costs the same as before Round 80.
