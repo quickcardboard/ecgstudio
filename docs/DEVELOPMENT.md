@@ -6726,3 +6726,5 @@ from the app and keep it on the desktop; "Cut" and "Close" as pictures (line hea
 - **A lesson for the speed** (the author): the first tap on the speed (desktop: the first use of the slider) opens three cards:
   down to 1/5×, what blue and green show, and back to 1× (the button wraps round after 1/20×, which nothing said). Also a
   step of the full tutorial and "Show me" in Help (`tip:speed`, `speed`). The full tutorial starts and ends at 1×.
+- **Test tools kept** (docs and tools only): `tools/tourplay.js`, `tools/phonecheck.js`, `tools/parsecheck.js`; HANDOFF has a
+  "Now, and next" section for a new session.

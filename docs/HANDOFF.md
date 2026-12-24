@@ -1,4 +1,4 @@
-# Handoff: state on 2026-11-28
+# Handoff: state on 2026-12-24
 
 For a new session. `CLAUDE.md` (loaded automatically) has the build, the code map, validation and how to work with the
 author; this file is the current state. Other documents, only when the task needs them:
@@ -12,6 +12,19 @@ author; this file is the current state. Other documents, only when the task need
 | `docs/DEVELOPMENT.md` | the full history, per round (search it, do not read it through) |
 | `tools/README.md` | what each tool is for |
 | `docs/archive/` | finished plans (app, premium, tutorial, Play listing, generator exclusions) and old images |
+
+## Now, and next
+
+- Everything built is **live** (last: Round 81, [pull request 83](https://github.com/quickcardboard/ecgstudio/pull/83)); nothing is
+  half done. The author sees each change on a preview link first, and is asked before it goes live.
+- **Next idea, not approved yet:** challenges in the Learn tab ("Cause complete heart block": the app checks the heart and says
+  when it is done). Mock it up and ask first. Also raised, not decided: a link from Learn to the course.
+- **The author's own steps:** try Round 81 on a real phone (only simulated taps so far); new store builds (1.2.0, `docs/APP.md`),
+  which bring the Rhythm Devices Module, the reminders and the new layout; the `devices` product in App Store Connect; a
+  capture test on a phone of the faster engine.
+- **The author's rules for the main screen (2026-12-24):** nothing on it that is not part of the model; no text boxes at the
+  bottom of a tutorial; pictures over words for the cut and whole heart; no subtitles under Tutorial and Help.
+- **Set aside by the author:** a V4R lead. Not to be reopened: the tall R in III of the left posterior fascicular block.
 
 ## Where things are
 
@@ -75,8 +88,8 @@ author; this file is the current state. Other documents, only when the task need
   (a focus slower than the sinus node first waits 1.5 × its cycle, `escapeSuppression`): single dropped beats (Mobitz I/II,
   2:1) bring none out; a fast escape takes over ("High-grade AV block with accelerated idioventricular rhythm"). Training
   keeps escapes for complete block only; its complete AV block escape is 40–60/min junctional, 25–40 ventricular (was 48, 32).
-- **Tutorials, Help and About** (Round 80, 2026-12-24): a 6-step first tutorial with two challenges, a short lesson at the first tap on each section, a 6-step Training tutorial; the full ones (13 and 15 steps) in Help; "Show me" buttons in Help, "1 Rhythm / 2 Findings" on the answer box, 4-chamber as the first view button.
-- **View controls on the heart, Learn tab** (Round 81, 2026-12-24): phones and tablets have a whole/cut heart switch, View (angles) and Reset with Undo on the heart, no cut slider; Learn is the middle tab; Labels, Leads and Legend in •••. Idea still open: challenges ("cause it yourself") in Learn.
+- **Tutorials, Help and About** (Round 80, 2026-12-24): a 6-step first tutorial with two challenges, a short lesson at the first tap on each section, a 6-step Training tutorial; the full ones in Help (the simulator's 13 steps on phones, 14 on the desktop; Training's); "Show me" buttons in Help, "1 Rhythm / 2 Findings" on the answer box, 4-chamber as the first view button.
+- **View controls on the heart, Learn tab** (Round 81, 2026-12-24): phones and tablets have a whole/cut heart switch, View (angles) and Reset with Undo on the heart, no cut slider; a three-card lesson at the first use of the speed; no Shock on the heart in WAP, MAT or an ectopic atrial rhythm; Learn is the middle tab; Labels, Leads and Legend in •••. Idea still open: challenges ("cause it yourself") in Learn.
 - **Desktop tutorial** (2026-12-22, branch `claude/gracious-knuth-iadqwl` round 3): the website offers the interactive tour to first-time desktop visitors, with a pacemaker step; merged (PR #75).
 - **App page** (2026-12-22, branch `claude/gracious-knuth-iadqwl` round 4): `/training` covers the course, Training and the Rhythm Devices Module with new screenshots ("In the next update" until 1.2.0: `DEVICES_IN_STORES`); merged (PR #75).
 - **Reminders** (2026-12-23, branch `claude/gracious-knuth-iadqwl` round 7): the app's local notifications (`@capacitor/local-notifications`): the daily ECG, and the course every other day, at a time the user picks; offered once after a daily ECG and once under the course's card; ⋯ → Reminders. Goes out with the next store builds (not on the website). Not yet tried on a real phone.

@@ -29,7 +29,7 @@ first); the full history is `docs/DEVELOPMENT.md` (search it, do not read it thr
 - `src/engine.js`: anatomy, model, simulation, lead fields; browser (`window.ECGStudio`) and Node
   (`require('./src/engine.js')`). Parameters in `DEFAULTS`.
 - `src/app.js`: the simulator page: Three.js view, ECG paper, interpretation (`interpret()`), controls, layouts (desktop;
-  touch: `body.m`, phones held sideways `ml`, tablets `t`, tablets held sideways `t tl`), share links, PNG export, the
+  touch, with the view controls on the heart and Learn as the middle tab: `body.m`, phones held sideways `ml`, tablets `t`, tablets held sideways `t tl`), share links, PNG export, the
   tutorial's hooks (`tourApi`). `window.ECGStudioApp` is a handle for tests (`sim`, `model`, `screenOf`, `coronaryScreen`,
   `touchTarget`, `tour`).
 - `src/simworker.js`: the engine steps in a worker; `app.js` keeps a replica Sim that never steps (commands named
@@ -76,7 +76,9 @@ Two traps:
 Browser checks: the preinstalled Playwright Chromium, launched with `--use-gl=angle --use-angle=swiftshader
 --enable-unsafe-swiftshader`, loading `index.html` (or `app/index.html` for the app) from `file://`. Desktop 1440×900 and
 1280×720, a phone (iPhone 13 or Pixel 7, both orientations), a tablet (iPad Mini, both orientations). Before every push,
-parse-check the built scripts of `index.html`, `app/training.html` and `app/index.html` (`new Function`).
+parse-check the built scripts of `index.html`, `app/training.html` and `app/index.html` (`node tools/parsecheck.js`). After a
+layout or tutorial change: `node tools/phonecheck.js "iPhone 13" x a` (and `b`), `node tools/tourplay.js "iPhone 13" x full`
+(also `quick`, `tips:speed,cut`, and `1440x900` for the desktop); all with real taps, about a minute each, up to four at once.
 
 ## Accuracy goals and known limitations
 
