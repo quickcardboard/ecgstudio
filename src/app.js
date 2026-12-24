@@ -3691,6 +3691,11 @@ body.only .chips { margin-top: 0; }
       // a sheet on phones and tablets (its tab on the tab bar), opened as a tap on its tab does
       get sheet() { return isM() && sheetOpen() ? ui.tab : ''; },
       openSheet(t) { if (isM()) openSheet(t); },
+      openTab(t) { if (isM()) openSheet(t); else setTab(t); },
+      get arrhythmia() { return S.arrhythmia ? S.arrhythmia.type : ''; },
+      arrName: (t) => ARR_NAME[t] || t,
+      startVT() { startRhythm('vt'); syncRate(); interpret(); updateFloat(); },
+      shock() { $('btnShock').click(); updateFloat(); syncRhythmUI(); },
       // where a control is, or null while it is hidden (the View buttons are in the View sheet on phones, always there on the desktop)
       rectOf(sel) {
         const b = document.querySelector(sel); if (!b || !b.offsetParent) return null;
@@ -3715,16 +3720,16 @@ body.only .chips { margin-top: 0; }
       },
       // the artery segment a tap at page point (x, y) picks (tests)
       arteryName(x, y) { const r = cv(), n = arteryAt(rayAt(x - r.left, y - r.top), x - r.left, y - r.top); return n >= 0 ? segmentName(n) : ''; },
-      // a node of the mid LAD in sight (a double tap there occludes it), away from the other arteries: near the first
+      // a node of an artery's segment (the mid LAD) in sight (a double tap there occludes it), away from the other arteries: near the first
       // diagonal's origin half of the taps inside the ring landed on a branch
-      arterySpot() {
-        const lad = M.coronary.branches.LAD, mw = g3.inner.matrixWorld, r = cv();
+      arterySpot(branch = 'LAD', seg = 'mid LAD') {
+        const lad = M.coronary.branches[branch], mw = g3.inner.matrixWorld, r = cv();
         const at = (x, y) => { const n = arteryAt(rayAt(x - r.left, y - r.top), x - r.left, y - r.top); return n < 0 ? '' : segmentName(n); };
         let best = null, score = -1e9;
         for (const i of lad) {
           const w = g3.corPos[i].clone().applyMatrix4(mw), q = page(w.clone().project(g3.camera));
-          if (!onCanvas(q) || !inSight(w) || at(q.x, q.y) !== 'mid LAD') continue;
-          let n = 0; for (const d of [8, 16, 24]) for (let k = 0; k < 8; k++) { const a = at(q.x + d * Math.cos(k * Math.PI / 4), q.y + d * Math.sin(k * Math.PI / 4)); n += a === 'mid LAD' ? 1 : a && !/LAD/.test(a) ? -3 : 0; }
+          if (!onCanvas(q) || !inSight(w) || at(q.x, q.y) !== seg) continue;
+          let n = 0; for (const d of [8, 16, 24]) for (let k = 0; k < 8; k++) { const a = at(q.x + d * Math.cos(k * Math.PI / 4), q.y + d * Math.sin(k * Math.PI / 4)); n += a === seg ? 1 : a && !a.includes(branch) ? -3 : 0; }
           if (n > score) { score = n; best = Object.assign(q, { node: i }); }
         }
         return best;
@@ -4718,7 +4723,7 @@ body.only .chips { margin-top: 0; }
     head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
     $('sclose').addEventListener('click', () => closeLayer('sheet'));
     for (const b of $('mTabs').querySelectorAll('button')) b.addEventListener('click', () => {
-      if (sheetOpen() && ui.tab === b.dataset.tab) closeLayer('sheet'); else openSheet(b.dataset.tab);
+      if (sheetOpen() && ui.tab === b.dataset.tab) closeLayer('sheet'); else { openSheet(b.dataset.tab); emit('tab', b.dataset.tab); }
     });
   }
 
@@ -4768,7 +4773,7 @@ body.only .chips { margin-top: 0; }
     // heart: view options, floating actions, live lead
     $('mLearnItem').addEventListener('click', () => { closeLayer('menu'); openSheet('learn'); });   // (Learn: in the ••• menu, the author 2026-12-14)
     // the pacemaker button (beside •••): the Devices sheet; its icon shows the device (outline: none; filled, with the mode)
-    $('mDev').addEventListener('click', () => { if (sheetOpen() && ui.tab === 'devices') closeLayer('sheet'); else openSheet('devices'); });
+    $('mDev').addEventListener('click', () => { if (sheetOpen() && ui.tab === 'devices') closeLayer('sheet'); else { openSheet('devices'); emit('tab', 'devices'); } });
     $('mScrubR').addEventListener('input', (e) => {
       if (+e.target.value === +$('ischTime').value) return;
       $('ischTime').value = e.target.value; $('ischTime').dispatchEvent(new Event('input')); buzz(8);
@@ -4874,7 +4879,7 @@ body.only .chips { margin-top: 0; }
     $('btnAdeno').addEventListener('click', () => { S.giveAdenosine(); ui.adenoFrom = S.t; });
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
     initConditions();
-    for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab, true));
+    for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => { setTab(b.dataset.tab, true); if (sheetOpen()) emit('tab', b.dataset.tab); });   // ('tab': the section's first-use lesson, src/tutorial.js)
     // (the website: a device at nominal settings and its lead positions only, the author 2026-12-19; the programmer and the
     // Device clinic are the app's. ?prog and ?clinic open them on the branch previews, a local file, and on the website only
     // with the Devices preview on this browser, ?key=: the author's testing and demonstrations; src/clinic.js)

@@ -1138,7 +1138,7 @@
     });
     // help (a dialog; tap outside or Close)
     for (const b of document.querySelectorAll('#help .toc button')) b.addEventListener('click', () => helpPage(b.dataset.page));
-    $('helpTour').addEventListener('click', () => { if (window.ECGTour) window.ECGTour.startTraining(); });
+    $('helpTour').addEventListener('click', () => { if (window.ECGTour) window.ECGTour.startTraining('full'); });
     $('helpClose').addEventListener('click', () => { $('help').hidden = true; });
     $('help').addEventListener('click', (e) => { if (e.target.id === 'help') $('help').hidden = true; });
     addEventListener('keydown', (e) => { if (e.key === 'Escape') $('help').hidden = true; });
