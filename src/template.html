@@ -310,10 +310,7 @@ body.m .vsum { display: none; }
 .sheet ul { padding-left: 18px; margin: 6px 0; }
 .sheet .src { font-size: 12px; color: var(--muted); }
 .sheet .close { float: right; font-size: 14px; padding: 8px 12px; border-radius: 8px; background: var(--raised); }   /* (the Help close button matches Training's) */
-.sheet .tourbtn { margin-right: 8px; display: none; }   /* (the interactive tutorial: the app's phone layout only) */
-html.inapp body.m .sheet .tourbtn { display: block; }
-@media (pointer: coarse) and (min-width: 900px) { html.inapp .sheet .tourbtn { display: block; } }   /* (tablets held sideways too) */
-@media (pointer: fine) { html:not(.inapp) body:not(.m) .sheet .tourbtn { display: block; } }   /* (the website with a mouse: the desktop tour) */
+.sheet .tourbtn { margin-right: 8px; color: var(--accent, #ef5b7a); border-color: var(--accent, #ef5b7a); }   /* (the full interactive tutorial: on every device) */
 html.inapp body.m #guide .toc { clear: both; padding-top: 6px; }   /* (room below the Tutorial and Close buttons) */
 .toc { display: flex; flex-wrap: nowrap; gap: 6px; margin: 10px 0 4px; overflow-x: auto; scrollbar-width: none; }
 .toc::-webkit-scrollbar { display: none; }
@@ -810,7 +807,7 @@ body.upr .upright-sim { display: flex; }
 <div class="overlay" id="guide" hidden>
   <div class="sheet" role="dialog" aria-labelledby="guideTitle">
     <button class="close" id="guideClose" type="button">Close</button>
-    <button class="close tourbtn" id="guideTour" type="button">Tutorial</button>
+    <button class="close tourbtn" id="guideTour" type="button">Full tutorial</button>
     <h2 id="guideTitle">Help</h2>
     <nav class="toc" role="tablist" aria-label="Help pages">
       <button type="button" role="tab" class="dk" data-page="start" aria-selected="true">Getting started</button><button type="button" role="tab" class="dk" data-page="view" aria-selected="false">View controls</button><button type="button" role="tab" class="dk" data-page="tabs" aria-selected="false">Control tabs</button><button type="button" role="tab" class="dk" data-page="about" aria-selected="false">About</button><button type="button" role="tab" class="mo" data-page="mstart" aria-selected="false">Getting started</button><button type="button" role="tab" class="mo" data-page="mpanel" aria-selected="false">Control panel</button><button type="button" role="tab" class="mo" data-page="mabout" aria-selected="false">About</button>

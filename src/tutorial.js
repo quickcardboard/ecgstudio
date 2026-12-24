@@ -3,13 +3,13 @@
 // full ECG), however the user got there. Next appears after a few seconds if the user is stuck, and does the step for
 // them; Skip is always there.
 // Runs in the app (src/inapp.js; also ecgstudio.app/app/) on phones held upright: on the first open of the simulator,
-// and from Help → Tutorial. On the website with a mouse (the desktop layout) it is offered on the first visit too, with
+// and from Help → Full tutorial. On the website with a mouse (the desktop layout) it is offered on the first visit too, with
 // mouse wording, a Devices step and its own ending (the library and the app); no Training there. At the end, or on Skip, the
 // simulator is back at the Reset state. Training has its own, the first time it is opened (and from Training's Help):
 // it answers one fixed ECG (not rated), then shows Training home.
 // First open: a short version (start('quick'): turn the heart, block the LAD, then two challenges without a ring). The first
 // tap on each section (Rhythm, Blocks, View, Ischemia, Conditions, Devices) opens its own two- or three-card lesson
-// (start('tip:blocks')). Help → Tutorial runs the full one. Training likewise: short at first, full from its Help.
+// (start('tip:blocks')). Help → Full tutorial runs the full one. Training likewise: short at first, full from its Help.
 // Help's "Show me" buttons run one part alone (TOPICS: start('views'), ..., or a section's lesson).
 (function () {
   'use strict';
@@ -51,10 +51,10 @@
     fullEcgOpen: 'All 12 leads are shown. Double tap again to go back.',
     fullEcg: 'Double tap the ECG to see all 12 leads.',
     endTitle: 'That’s the tour',
-    end: 'Replay it any time: ••• → Help → Tutorial. To practice reading ECGs, open Training with the cap icon at the top. Have fun and explore!',
+    end: 'Replay it any time: ••• → Help → Full tutorial. To practice reading ECGs, open Training with the cap icon at the top. Have fun and explore!',
     otherArtery: (name) => `That was the ${name}. Double tap the ringed LAD.`,
     otherBlock: (name) => `That blocked the ${name}. Tap the ringed left bundle branch.`,
-    endSim: 'Replay it any time: Help → Tutorial.',   // (without the app's Training step; not used yet)
+    endSim: 'Replay it any time: Help → Full tutorial.',   // (the website on a touch screen, from Help)
     // the website with a mouse (the desktop tour): the same steps, clicks instead of taps, and a pacemaker step
     welcomeWeb: 'A 3D heart that computes its own 12-lead ECG. A one-minute tour?',
     rotateWeb: 'Drag the heart to turn it. Scroll to zoom.',
@@ -79,7 +79,7 @@
     devPaced: 'Leads in the right atrium and right ventricle: the pacemaker senses each P wave and paces the ventricle, a spike before each wide QRS. Drag a lead tip on the heart to move it.',
     fullEcgWeb: 'Double-click the ECG to see it full screen.',
     fullEcgOpenWeb: 'Double-click again to go back.',
-    endWeb: 'Replay it any time: Help → Tutorial. The ECG library explains each pattern; the app adds Training, the ECG course and the pacemaker programmer.',
+    endWeb: 'Replay it any time: Help → Full tutorial. The ECG library explains each pattern; the app adds Training, the ECG course and the pacemaker programmer.',
     // tablets show the whole 12-lead sheet: these replace the sentences about swiping and expanding there
     fullEcgTablet: 'Double tap the ECG to see it full screen.',
   };
@@ -154,7 +154,7 @@
     welcomeShort: 'Let’s read one ECG together. It is not rated.',
     typeSteShort: 'Now type each abnormality you see. Here the ST is raised in the chest leads: type S, T.',
     endTitle: 'You’re ready',
-    end: 'Replay it any time: ••• → Help → Tutorial.',
+    end: 'Replay it any time: ••• → Help → Full tutorial.',
     endShort: 'Your turn: tap Train or Daily ECG and read one on your own. The full tutorial is in ••• → Help.',
   };
 

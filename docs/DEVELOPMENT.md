@@ -6690,3 +6690,6 @@ the rhythm has to be named first; the 4-chamber view as the default, its button 
   machine (iPhone 13 screen): 35 frames/s without a ring, 6 with one. Now the places are chosen from the arteries' screen
   positions and confirmed with a few rays (~20–70 ms), once per view at rest (`viewKey()`, `run.ver`); while the heart turns
   the ring and its dimming are hidden (`run.turning`). Frame rate with and without the ring: equal (closed 32–34, cut 17–18).
+- **Help → Full tutorial** (the author did not find it): the button was hidden on the website on phones and tablets (it
+  dated from the app-only tutorial). Now on every device, outlined in the accent color and named "Full tutorial", also in
+  Training's Help.
