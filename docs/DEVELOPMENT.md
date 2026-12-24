@@ -6721,3 +6721,5 @@ from the app and keep it on the desktop; "Cut" and "Close" as pictures (line hea
 - Checked with real taps in Chromium: iPhone 13, 320×568, iPad Mini both ways, desktop 1440×900; quick and full tutorials, the
   lessons; Undo of a paced heart with an LAD occlusion and AV block, of AF with LVH and RBBB, and of VT with pericarditis. The
   engine is unchanged. Not on a real phone.
+- **After the author tried it:** no Shock button on the heart in WAP or MAT (a shock does not treat them; it stays for AF,
+  flutter, VT, torsades, VF and the ectopic atrial rhythm); no subtitles under Tutorial and Help in Learn.

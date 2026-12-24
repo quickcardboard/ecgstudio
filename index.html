@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-24 (3b339a2)">
+<meta name="version" content="2026-12-24 (bdec788)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -681,7 +681,7 @@ body.m .mtabs { display: flex; flex: none; background: var(--surface); border-to
 
 /* the Learn panel on phones: what there is to learn, then the explanation of this ECG */
 body.m .lhome { display: flex; flex-direction: column; gap: 6px; }
-#controls .lhome button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 6px 13px; border-radius: 10px; font: 600 15px/1.25 var(--font-ui); }
+#controls .lhome button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; text-align: left; padding: 6px 13px; border-radius: 10px; font: 600 15px/1.25 var(--font-ui); }
 .lhome span { flex: 1; min-width: 0; }
 .lhome small { display: block; margin-top: 1px; font: 400 12.5px/1.3 var(--font-ui); color: var(--panel-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lhome i { font-style: normal; font-size: 19px; color: var(--panel-muted); }
@@ -977,8 +977,8 @@ body.upr .upright-sim { display: flex; }
           <section class="tabpanel" data-panel="learn" hidden>
             <div class="lhome">
               <button type="button" id="lExplain"><span>Explain this ECG<small id="lNow">Key features and pitfalls</small></span><i>›</i></button>
-              <button type="button" id="lTour"><span>Tutorial<small>The controls, step by step</small></span><i>›</i></button>
-              <button type="button" id="lHelp"><span>Help<small>Every control, and about the model</small></span><i>›</i></button>
+              <button type="button" id="lTour"><span>Tutorial</span><i>›</i></button>
+              <button type="button" id="lHelp"><span>Help</span><i>›</i></button>
             </div>
             <button type="button" class="lback" id="lBack">‹ Back</button>
             <div class="learn" id="learn"><p class="note">Reading the ECG…</p></div>
@@ -1143,7 +1143,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (3b339a2).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (bdec788).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1249,7 +1249,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (3b339a2).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (bdec788).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -12876,7 +12876,7 @@ body.only .chips { margin-top: 0; }
     if (!isM()) return;
     const arr = S.arrhythmia && S.arrhythmia.type, s = ui.snap || {};
     const cur = currentRhythm();
-    $('mShock').hidden = !['af', 'flutter', 'vt', 'tdp', 'vf', 'ectopic', 'mat'].includes(arr);
+    $('mShock').hidden = !['af', 'flutter', 'vt', 'tdp', 'vf', 'ectopic'].includes(arr);   // (not WAP or MAT: a shock does not treat them, the author 2026-12-24)
     $('mAdeno').hidden = !(s.avnrt || s.avrt || s.anti || ['avnrt', 'avrt', 'antidromic'].includes(cur));
   }
 
