@@ -1344,24 +1344,6 @@
     const pL = pW.clone().applyMatrix4(inv), nL = dir.clone().transformDirection(inv);
     layCap(nL, pL);
     placeCutLabels(nL, pL, cam.position.clone().applyMatrix4(inv));
-    $('viewName').textContent = `cutaway · ${cutViewName(dir, nL)}`;
-  }
-
-  // Name the current cut from the viewing direction (world = torso frame:
-  // X patient left, Y superior, Z anterior): short axis when looking along the
-  // LV long axis, the four-chamber cut near the anterior preset, otherwise the
-  // side the heart is seen from.
-  function cutViewName(dir, nL) {
-    const ax = Math.abs(nL.dot(g3.lax));
-    if (ax > 0.85) return nL.dot(g3.lax) > 0 ? 'short axis (from the apex)' : 'short axis (from the base)';
-    if (nL.dot(g3.cutPresets.anterior.n) > 0.93) return 'four-chamber';
-    const parts = [[dir.z, 'anterior', 'posterior'], [dir.x, 'left lateral', 'right lateral'], [dir.y, 'superior', 'inferior']]
-      .map(([v, pos, neg]) => ({ w: Math.abs(v), name: v > 0 ? pos : neg })).sort((a, b) => b.w - a.w);
-    if (parts[1].w > 0.45 * parts[0].w + 0.15) {
-      const n0 = parts[0].name, n1 = parts[1].name.replace(' lateral', '');
-      return `${n0.replace(' lateral', '')}–${n1}${/lateral/.test(n0 + parts[1].name) ? '' : ''} oblique`;
-    }
-    return parts[0].name;
   }
 
   const LEADS_DIST = 480;   // camera distance with the lead vectors shown (they reach past the heart)
@@ -1714,7 +1696,7 @@
     $('legendBlock').hidden = !cut || !Object.keys(S.blocks).length;
     updateActionNote(); hideBlockMenu();
     $('hint').textContent = cut ? 'Drag to rotate · the cut always faces you' : DRAG_HINT;
-    if (cut) g3.planeDirty = true; else $('viewName').textContent = 'external view';
+    if (cut) g3.planeDirty = true;
   }
   // the coronary arteries hide in the full cut (the author: as the conduction system hides in the outside view); hidden,
   // they take no taps

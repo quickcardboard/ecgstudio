@@ -18,7 +18,7 @@ author; this file is the current state. Other documents, only when the task need
 - Everything built is **live** (last: Round 81, [pull request 83](https://github.com/quickcardboard/ecgstudio/pull/83)); nothing is
   half done. The author sees each change on a preview link first, and is asked before it goes live.
 - **Waiting for the author's preview** (2026-12-24, branch `claude/peaceful-bohr-yoxzgr`): the first tour on the website's phones and
-  tablets, the view bar fitting on laptops, a bar beside "Acquiring…"; on the desktop, speed, pause and Reset on the heart, no clock, the views in a pop-up when the pane is narrow. The ECG library is mostly for SEO: no work on its links,
+  tablets, the view bar fitting on laptops, a bar beside "Acquiring…"; on the desktop, speed, pause and Reset on the heart, no clock or view label, the views in a pop-up and smaller tabs when the pane is narrow. The ECG library is mostly for SEO: no work on its links,
   pictures or search for now (the author).
 - **Next idea, not approved yet:** challenges in the Learn tab ("Cause complete heart block": the app checks the heart and says
   when it is done). Mock it up and ask first. Also raised, not decided: a link from Learn to the course.

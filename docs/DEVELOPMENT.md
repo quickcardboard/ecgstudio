@@ -6755,4 +6755,12 @@ when they do not fit.
   sideways scroll with a fade. The tutorial rings View first there.
 - Checked in Chromium: 1280×720 and 1440×900, the full desktop tutorial, the speed lesson, the course and the clinic (both
   still hide these controls), phone and tablet (`phonecheck.js`). Phones and tablets are unchanged.
-- Seen, not changed: in a narrow heart pane the tab row wraps and Conditions, Devices and Learn are hidden.
+
+## claude/peaceful-bohr-yoxzgr round 3: no view label; all the tabs in a narrow heart pane (2026-12-24)
+
+- The label "Heart · external view" (or "cutaway · …") is gone from the desktop, as from phones in Round 81 (the author: not sure
+  it is needed; it sat on a third row when the ECG was expanded). The whole and cut heart pictures say the same.
+- **Tabs in a narrow heart pane:** the row wrapped and Conditions, Devices and Learn were hidden behind the panel. Now one row of
+  smaller tabs, the counts on their corners; the heart's Expand and the drag hint are hidden there (the ECG's Expand or the
+  divider gives the room back). Narrower still (the divider), the row scrolls sideways.
+- Checked in Chromium at 1280×720, 1366×768 and 1440×900 with the ECG expanded, a block and an occlusion; iPhone 13.
