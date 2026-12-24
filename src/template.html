@@ -251,7 +251,6 @@ body.m #controls .rlist button { padding: 12px 10px; font-size: 14.5px; }
 #pane3d { --vb: 44px; }
 .viewbar { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--vb); box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 10px;
   background: var(--panel); border-top: 1px solid var(--panel-line); color: var(--viewport-fg); backdrop-filter: blur(6px); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-.viewbar.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }   /* (more to scroll: a fade at the right edge) */
 .viewbar .vcut { display: flex; align-items: center; gap: 6px; flex: 1 1 240px; min-width: 190px; max-width: 340px; }
 .hearts { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }   /* (the whole and the cut heart: line drawings) */
 .viewbar .cutend .hearts { width: 25px; height: 25px; }
@@ -271,9 +270,29 @@ body.m #controls .rlist button { padding: 12px 10px; font-size: 14.5px; }
   .viewbar .tog span::before { margin-right: 4px; }
 }
 
-/* legend + clock on the viewport */
-.vinfo { position: absolute; z-index: 2; left: 10px; bottom: calc(var(--vb) + 8px); max-width: calc(100% - 200px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+/* legend on the viewport */
+.vinfo { position: absolute; z-index: 2; left: 10px; bottom: calc(var(--vb) + 8px); max-width: calc(100% - 326px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
 .vinfo > * { pointer-events: auto; }
+/* desktop: speed, pause and Reset at the lower right of the heart, as on phones (in the header while the ECG has the full width) */
+.simctl button { display: grid; place-items: center; padding: 5px 9px; }
+.simctl button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.simctl .mplay svg { fill: currentColor; stroke: none; }
+.simctl .mplay .ir, .simctl .mplay.paused .ip { display: none; } .simctl .mplay.paused .ir { display: inline; }
+#pane3d > .simctl { position: absolute; z-index: 2; right: 10px; bottom: calc(var(--vb) + 8px); gap: 6px; padding: 4px 4px 4px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--panel-line); }
+#pane3d > .simctl .tsrow { color: var(--panel-muted); }
+#pane3d > .simctl .val { color: var(--viewport-fg); }
+#pane3d > .simctl input { width: 96px; }
+#pane3d > .simctl button { background: rgba(255,255,255,0.06); border-color: var(--panel-line); color: var(--viewport-fg); }
+#pane3d > .simctl button:hover { border-color: var(--panel-muted); }
+/* a narrow heart pane: the angles and Labels, Leads, Legend go into a pop-up behind View */
+#btnViews { display: none; }
+.vmore { display: contents; }
+#pane3d.narrow .viewbar { overflow: visible; }
+#pane3d.narrow #btnViews { display: block; margin-left: auto; white-space: nowrap; }
+#pane3d.narrow .vmore { display: none; }
+#pane3d.narrow .vmore.open { display: flex; flex-direction: column; gap: 8px; position: absolute; right: 8px; bottom: calc(100% + 6px); padding: 10px; border-radius: 10px; background: var(--viewport); border: 1px solid var(--panel-line); box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+#pane3d.narrow .vmore .vgroup > * { flex: 1 1 auto; }
+#pane3d.narrow .vinfo { bottom: calc(var(--vb) + 54px); max-width: calc(100% - 20px); }
 /* desktop: the active conditions (most do not show on the model), under the view name; a click opens Conditions */
 .vsum { font: 500 12.5px/1.3 var(--font-ui); color: var(--panel-fg, #e3eaf0); background: var(--panel); border: 1px solid var(--panel-line); border-radius: 6px; padding: 5px 9px; max-width: 100%; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vsum b { font: 600 11px/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--panel-muted); margin-right: 6px; }
@@ -287,7 +306,6 @@ body.m .vsum { display: none; }
 .legend .leadset { margin-left: 10px; font: inherit; font-size: 11px; color: var(--viewport-fg); background: transparent; border: 1px solid var(--panel-line); border-radius: 999px; padding: 1px 8px; cursor: pointer; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .legend[hidden] { display: none; }
-.clock { position: absolute; z-index: 2; right: 10px; bottom: calc(var(--vb) + 8px); font: 500 12px/1 var(--font-data); color: var(--panel-muted); background: var(--panel); padding: 7px 10px; border-radius: 8px; border: 1px solid var(--panel-line); font-variant-numeric: tabular-nums; }
 .rebuild { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--panel); border: 1px solid var(--panel-line); color: var(--viewport-fg); padding: 10px 14px; border-radius: 8px; font-size: 13px; }
 .strips { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
 .strips button { padding: 3px 6px; font: 500 11.5px/1 var(--font-data); }
@@ -388,7 +406,7 @@ body.m .mmenu { display: flex; flex-direction: column; position: fixed; z-index:
 body.m #split { flex-direction: column; gap: 6px; padding: 0 8px 6px; }
 body.m #pane3d { flex: 0 0 60%; --vb: 0px; }
 body.m #paneEcg { flex: 1 1 0; }
-body.m #divider, body.m .pane-head, body.m .hint, body.m .clock, body.m .strips, body.m .calnote, body.m #cecg { display: none; }
+body.m #divider, body.m .pane-head, body.m .hint, body.m .strips, body.m .calnote, body.m #cecg { display: none; }
 /* the row of buttons along the bottom of the heart: the whole or the cut heart and View on the left; speed, pause and Reset
    on the right. --hb: its distance from the bottom (above the ischemia time, or the live lead). The legend goes above it.
    View swaps the row for the four angles (body.cams) */
@@ -624,13 +642,6 @@ body.upr .upright-sim { display: flex; }
   <header class="top">
     <div class="brand">{{LOGO_SVG}}<div class="brandtext"><h1>ECG <b>Studio</b></h1><span>Interactive 3D heart and 12-lead ECG simulator</span></div></div>
     <div class="spacer"></div>
-    <div class="simctl" role="group" aria-label="Simulation">
-      <label class="tsrow" for="timescale"><span class="lab">Speed</span>
-        <input id="timescale" type="range" min="0" max="5" step="1" value="5" aria-label="Time scale">
-        <span class="val" id="tsVal">1×</span></label>
-      <button id="btnPause" type="button">Pause</button>
-      <button id="btnReset" type="button">Reset</button>
-    </div>
     <button id="btnShare" type="button" title="Copy a link that reopens this exact scenario">Share</button>
     <button id="btnAlpha" type="button" class="balpha" title="The ECG Studio app for iPhone and Android, with the course and Training"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</button>
     <button id="btnHelp" type="button">Help</button>
@@ -794,13 +805,21 @@ body.upr .upright-sim { display: flex; }
         <span id="legendLeads" hidden><i style="background:var(--limb)"></i>Limb leads <i style="background:var(--chest); margin-left:8px"></i>Chest leads <i style="background:#ffffff; margin-left:8px"></i>Heart vector <button type="button" id="leadSetBtn" class="leadset" title="Switch between the textbook lead axes and the lead vectors this model computes with">Textbook axes</button></span>
       </div>
       </div>
-      <div class="clock" id="clock">t 0.000 s</div>
+      <div class="simctl" id="simctl" role="group" aria-label="Simulation">
+        <label class="tsrow" for="timescale"><span class="lab">Speed</span>
+          <input id="timescale" type="range" min="0" max="5" step="1" value="5" aria-label="Time scale">
+          <span class="val" id="tsVal">1×</span></label>
+        <button id="btnPause" type="button" class="mplay" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ir" d="M8 5l11 7-11 7z"/></svg></button>
+        <button id="btnReset" type="button" title="Reset to a normal heart" aria-label="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5A8 8 0 1 1 4 13M4 4.500v5h5"/></svg></button>
+      </div>
       <div class="viewbar" role="group" aria-label="View">
         <div class="vcut" role="group" aria-label="Cut away">
           <button type="button" class="cutend" id="cutExt" title="The whole heart" aria-label="The whole heart"><svg class="hearts" viewBox="0 0 32 32" aria-hidden="true"><use href="#ihWhole"/></svg></button>
           <input id="cutDepth" type="range" min="0" max="100" step="1" value="0" aria-label="How much of the heart to cut away, up to halfway">
           <button type="button" class="cutend" id="cutFull" title="Cut open: the inside" aria-label="Cut open: the inside"><svg class="hearts" viewBox="0 0 32 32" aria-hidden="true"><use href="#ihCut"/></svg></button>
         </div>
+        <button type="button" id="btnViews" aria-expanded="false" aria-controls="vMore">View ▴</button>
+        <div class="vmore" id="vMore">
         <div class="vgroup" id="presets" role="group" aria-label="Look from">
           <button type="button" data-cam="front" title="Along the four-chamber plane">4&#8209;chamber</button><button type="button" data-cam="chest" title="From the front of the chest">Anterior</button><button type="button" data-cam="left">Lateral</button><button type="button" data-cam="short">Apex</button>
         </div>
@@ -808,6 +827,7 @@ body.upr .upright-sim { display: flex; }
           <label class="tog" for="ovLabels"><input type="checkbox" id="ovLabels"><span>Labels</span></label>
           <label class="tog" for="ovLeads"><input type="checkbox" id="ovLeads"><span>Leads</span></label>
           <label class="tog" for="ovLegend"><input type="checkbox" id="ovLegend"><span>Legend</span></label>
+        </div>
         </div>
       </div>
       <div class="rebuild" id="rebuildNote" hidden>Building the heart…</div>

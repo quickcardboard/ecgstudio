@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-24 (50ea87a)">
+<meta name="version" content="2026-12-24 (9a5b1be)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -8850,7 +8850,7 @@ self.onmessage = (e) => {
           view() {
             const b = ring(FRONT, true);
             if (done) { later(step, 900); return { target: b, text: W('straight') }; }
-            if (!b) return { target: ring('#mView', true), text: TEXT.openView, next: () => T.openCams() };
+            if (!b) return { target: ring(T.phone ? '#mView' : '#btnViews', true), text: T.phone ? TEXT.openView : TEXT.openView.replace('tap', 'click'), next: () => T.openCams() };
             return { target: b, text: W('straight'), next: () => T.home() };
           } };
         T.on('cam', (c) => { if (run && run.steps[run.i] === step && c === 'front') done = true; });
@@ -9060,7 +9060,7 @@ self.onmessage = (e) => {
           if (T.cut === 0) later(c, 900);
           return { target: ring(SHUT, true), text: W('external'), next: () => T.setCut(0) };
         } }; return [c]; },
-        view: () => [st({ view: () => ({ target: ring(FRONT, true), text: TEXT.tipHome, buttons: GOT() }) })],
+        view: () => [st({ view: () => ({ target: ring(FRONT, true) || ring('#btnViews', true), text: TEXT.tipHome, buttons: GOT() }) })],
         ischemia: () => {
           const lad = dirSpot(() => T.arterySpot()); let faced = false;
           return [st({ enter() { if (T.cut) T.setCut(0); }, view() {

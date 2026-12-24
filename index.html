@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-24 (50ea87a)">
+<meta name="version" content="2026-12-24 (9a5b1be)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -470,7 +470,6 @@ body.m #controls .rlist button { padding: 12px 10px; font-size: 14.5px; }
 #pane3d { --vb: 44px; }
 .viewbar { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--vb); box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 10px;
   background: var(--panel); border-top: 1px solid var(--panel-line); color: var(--viewport-fg); backdrop-filter: blur(6px); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-.viewbar.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }   /* (more to scroll: a fade at the right edge) */
 .viewbar .vcut { display: flex; align-items: center; gap: 6px; flex: 1 1 240px; min-width: 190px; max-width: 340px; }
 .hearts { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }   /* (the whole and the cut heart: line drawings) */
 .viewbar .cutend .hearts { width: 25px; height: 25px; }
@@ -490,9 +489,29 @@ body.m #controls .rlist button { padding: 12px 10px; font-size: 14.5px; }
   .viewbar .tog span::before { margin-right: 4px; }
 }
 
-/* legend + clock on the viewport */
-.vinfo { position: absolute; z-index: 2; left: 10px; bottom: calc(var(--vb) + 8px); max-width: calc(100% - 200px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+/* legend on the viewport */
+.vinfo { position: absolute; z-index: 2; left: 10px; bottom: calc(var(--vb) + 8px); max-width: calc(100% - 326px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
 .vinfo > * { pointer-events: auto; }
+/* desktop: speed, pause and Reset at the lower right of the heart, as on phones (in the header while the ECG has the full width) */
+.simctl button { display: grid; place-items: center; padding: 5px 9px; }
+.simctl button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.simctl .mplay svg { fill: currentColor; stroke: none; }
+.simctl .mplay .ir, .simctl .mplay.paused .ip { display: none; } .simctl .mplay.paused .ir { display: inline; }
+#pane3d > .simctl { position: absolute; z-index: 2; right: 10px; bottom: calc(var(--vb) + 8px); gap: 6px; padding: 4px 4px 4px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--panel-line); }
+#pane3d > .simctl .tsrow { color: var(--panel-muted); }
+#pane3d > .simctl .val { color: var(--viewport-fg); }
+#pane3d > .simctl input { width: 96px; }
+#pane3d > .simctl button { background: rgba(255,255,255,0.06); border-color: var(--panel-line); color: var(--viewport-fg); }
+#pane3d > .simctl button:hover { border-color: var(--panel-muted); }
+/* a narrow heart pane: the angles and Labels, Leads, Legend go into a pop-up behind View */
+#btnViews { display: none; }
+.vmore { display: contents; }
+#pane3d.narrow .viewbar { overflow: visible; }
+#pane3d.narrow #btnViews { display: block; margin-left: auto; white-space: nowrap; }
+#pane3d.narrow .vmore { display: none; }
+#pane3d.narrow .vmore.open { display: flex; flex-direction: column; gap: 8px; position: absolute; right: 8px; bottom: calc(100% + 6px); padding: 10px; border-radius: 10px; background: var(--viewport); border: 1px solid var(--panel-line); box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+#pane3d.narrow .vmore .vgroup > * { flex: 1 1 auto; }
+#pane3d.narrow .vinfo { bottom: calc(var(--vb) + 54px); max-width: calc(100% - 20px); }
 /* desktop: the active conditions (most do not show on the model), under the view name; a click opens Conditions */
 .vsum { font: 500 12.5px/1.3 var(--font-ui); color: var(--panel-fg, #e3eaf0); background: var(--panel); border: 1px solid var(--panel-line); border-radius: 6px; padding: 5px 9px; max-width: 100%; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vsum b { font: 600 11px/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--panel-muted); margin-right: 6px; }
@@ -506,7 +525,6 @@ body.m .vsum { display: none; }
 .legend .leadset { margin-left: 10px; font: inherit; font-size: 11px; color: var(--viewport-fg); background: transparent; border: 1px solid var(--panel-line); border-radius: 999px; padding: 1px 8px; cursor: pointer; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .legend[hidden] { display: none; }
-.clock { position: absolute; z-index: 2; right: 10px; bottom: calc(var(--vb) + 8px); font: 500 12px/1 var(--font-data); color: var(--panel-muted); background: var(--panel); padding: 7px 10px; border-radius: 8px; border: 1px solid var(--panel-line); font-variant-numeric: tabular-nums; }
 .rebuild { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--panel); border: 1px solid var(--panel-line); color: var(--viewport-fg); padding: 10px 14px; border-radius: 8px; font-size: 13px; }
 .strips { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
 .strips button { padding: 3px 6px; font: 500 11.5px/1 var(--font-data); }
@@ -607,7 +625,7 @@ body.m .mmenu { display: flex; flex-direction: column; position: fixed; z-index:
 body.m #split { flex-direction: column; gap: 6px; padding: 0 8px 6px; }
 body.m #pane3d { flex: 0 0 60%; --vb: 0px; }
 body.m #paneEcg { flex: 1 1 0; }
-body.m #divider, body.m .pane-head, body.m .hint, body.m .clock, body.m .strips, body.m .calnote, body.m #cecg { display: none; }
+body.m #divider, body.m .pane-head, body.m .hint, body.m .strips, body.m .calnote, body.m #cecg { display: none; }
 /* the row of buttons along the bottom of the heart: the whole or the cut heart and View on the left; speed, pause and Reset
    on the right. --hb: its distance from the bottom (above the ischemia time, or the live lead). The legend goes above it.
    View swaps the row for the four angles (body.cams) */
@@ -845,13 +863,6 @@ body.upr .upright-sim { display: flex; }
   <polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="236.3,437.8 275.7,460.5 275.7,506.0 236.3,483.3" fill="#a66f81"/><polygon points="315.0,437.8 275.7,460.5 275.7,506.0 315.0,483.3" fill="#f4a3bd"/><polygon points="354.4,369.6 315.0,392.4 315.0,437.8 354.4,415.1" fill="#f4a3bd"/><polygon points="393.8,301.5 354.4,324.2 354.4,369.6 393.8,346.9" fill="#f4a3bd"/><polygon points="433.1,233.3 393.8,256.0 393.8,301.5 433.1,278.7" fill="#f4a3bd"/><polygon points="472.5,165.1 433.1,187.8 433.1,233.3 472.5,210.5" fill="#f4a3bd"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#a66f81"/><polygon points="315.0,392.4 275.7,415.1 275.7,460.5 315.0,437.8" fill="#f4a3bd"/><polygon points="354.4,324.2 315.0,346.9 315.0,392.4 354.4,369.6" fill="#f4a3bd"/><polygon points="393.8,256.0 354.4,278.7 354.4,324.2 393.8,301.5" fill="#f4a3bd"/><polygon points="433.1,187.8 393.8,210.5 393.8,256.0 433.1,233.3" fill="#f4a3bd"/><polygon points="472.5,119.6 433.1,142.4 433.1,187.8 472.5,165.1" fill="#f4a3bd"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#a66f81"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#f4a3bd"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#f4a3bd"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#f4a3bd"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#f4a3bd"/><polygon points="433.1,142.4 393.8,165.1 393.8,210.5 433.1,187.8" fill="#f4a3bd"/><polygon points="433.1,51.5 472.5,74.2 433.1,96.9 393.8,74.2" fill="#f8c0d2"/><polygon points="472.5,74.2 433.1,96.9 433.1,142.4 472.5,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#2049ad"/><polygon points="275.7,369.6 236.3,392.4 236.3,437.8 275.7,415.1" fill="#f4a3bd"/><polygon points="315.0,301.5 275.7,324.2 275.7,369.6 315.0,346.9" fill="#f4a3bd"/><polygon points="354.4,233.3 315.0,256.0 315.0,301.5 354.4,278.7" fill="#f4a3bd"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#f4a3bd"/><polygon points="433.1,96.9 393.8,119.6 393.8,165.1 433.1,142.4" fill="#f4a3bd"/><polygon points="354.4,6.0 393.8,28.7 354.4,51.5 315.0,28.7" fill="#f8c0d2"/><polygon points="157.6,392.4 197.0,415.1 197.0,460.5 157.6,437.8" fill="#2049ad"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#a5c0ff"/><polygon points="275.7,96.9 315.0,119.6 275.7,142.4 236.3,119.6" fill="#729aff"/><polygon points="236.3,119.6 275.7,142.4 275.7,187.8 236.3,165.1" fill="#2049ad"/><polygon points="393.8,119.6 354.4,142.4 354.4,187.8 393.8,165.1" fill="#f4a3bd"/><polygon points="315.0,28.7 354.4,51.5 315.0,74.2 275.7,51.5" fill="#f8c0d2"/><polygon points="275.7,51.5 315.0,74.2 315.0,119.6 275.7,96.9" fill="#a66f81"/><polygon points="393.8,28.7 433.1,51.5 393.8,74.2 354.4,51.5" fill="#f8c0d2"/><polygon points="433.1,51.5 393.8,74.2 393.8,119.6 433.1,96.9" fill="#f4a3bd"/><polygon points="236.3,392.4 275.7,415.1 236.3,437.8 197.0,415.1" fill="#729aff"/><polygon points="197.0,415.1 236.3,437.8 236.3,483.3 197.0,460.5" fill="#2049ad"/><polygon points="275.7,415.1 236.3,437.8 236.3,483.3 275.7,460.5" fill="#2f6bff"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#536ead"/><polygon points="236.3,346.9 197.0,369.6 197.0,415.1 236.3,392.4" fill="#7aa2ff"/><polygon points="275.7,324.2 315.0,346.9 275.7,369.6 236.3,346.9" fill="#729aff"/><polygon points="236.3,346.9 275.7,369.6 275.7,415.1 236.3,392.4" fill="#2049ad"/><polygon points="315.0,346.9 275.7,369.6 275.7,415.1 315.0,392.4" fill="#2f6bff"/><polygon points="275.7,278.7 236.3,301.5 236.3,346.9 275.7,324.2" fill="#7aa2ff"/><polygon points="315.0,256.0 354.4,278.7 315.0,301.5 275.7,278.7" fill="#729aff"/><polygon points="275.7,278.7 315.0,301.5 315.0,346.9 275.7,324.2" fill="#2049ad"/><polygon points="354.4,278.7 315.0,301.5 315.0,346.9 354.4,324.2" fill="#2f6bff"/><polygon points="275.7,187.8 315.0,210.5 275.7,233.3 236.3,210.5" fill="#a5c0ff"/><polygon points="315.0,210.5 275.7,233.3 275.7,278.7 315.0,256.0" fill="#7aa2ff"/><polygon points="315.0,210.5 354.4,233.3 354.4,278.7 315.0,256.0" fill="#2049ad"/><polygon points="393.8,210.5 354.4,233.3 354.4,278.7 393.8,256.0" fill="#2f6bff"/><polygon points="315.0,119.6 354.4,142.4 315.0,165.1 275.7,142.4" fill="#729aff"/><polygon points="275.7,142.4 315.0,165.1 315.0,210.5 275.7,187.8" fill="#2049ad"/><polygon points="354.4,51.5 393.8,74.2 354.4,96.9 315.0,74.2" fill="#f8c0d2"/><polygon points="315.0,74.2 354.4,96.9 354.4,142.4 315.0,119.6" fill="#a66f81"/><polygon points="393.8,74.2 354.4,96.9 354.4,142.4 393.8,119.6" fill="#f4a3bd"/><polygon points="118.2,369.6 157.6,392.4 157.6,437.8 118.2,415.1" fill="#536ead"/><polygon points="197.0,369.6 157.6,392.4 157.6,437.8 197.0,415.1" fill="#7aa2ff"/><polygon points="236.3,301.5 197.0,324.2 197.0,369.6 236.3,346.9" fill="#7aa2ff"/><polygon points="275.7,233.3 236.3,256.0 236.3,301.5 275.7,278.7" fill="#7aa2ff"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#8bcfd8"/><polygon points="354.4,142.4 393.8,165.1 354.4,187.8 315.0,165.1" fill="#729aff"/><polygon points="315.0,165.1 354.4,187.8 354.4,233.3 315.0,210.5" fill="#2049ad"/><polygon points="393.8,165.1 354.4,187.8 354.4,233.3 393.8,210.5" fill="#2f6bff"/><polygon points="39.5,324.2 78.9,346.9 78.9,392.4 39.5,369.6" fill="#3a7e86"/><polygon points="197.0,324.2 157.6,346.9 157.6,392.4 197.0,369.6" fill="#55b9c5"/><polygon points="236.3,256.0 197.0,278.7 197.0,324.2 236.3,301.5" fill="#55b9c5"/><polygon points="236.3,165.1 275.7,187.8 236.3,210.5 197.0,187.8" fill="#8bcfd8"/><polygon points="275.7,187.8 236.3,210.5 236.3,256.0 275.7,233.3" fill="#55b9c5"/><polygon points="78.9,346.9 118.2,369.6 118.2,415.1 78.9,392.4" fill="#3a7e86"/><polygon points="157.6,346.9 118.2,369.6 118.2,415.1 157.6,392.4" fill="#55b9c5"/><polygon points="39.5,278.7 78.9,301.5 78.9,346.9 39.5,324.2" fill="#208d5e"/><polygon points="197.0,278.7 157.6,301.5 157.6,346.9 197.0,324.2" fill="#2fcf8a"/><polygon points="236.3,210.5 197.0,233.3 197.0,278.7 236.3,256.0" fill="#2fcf8a"/><polygon points="157.6,119.6 197.0,142.4 157.6,165.1 118.2,142.4" fill="#72deaf"/><polygon points="78.9,301.5 118.2,324.2 118.2,369.6 78.9,346.9" fill="#208d5e"/><polygon points="157.6,301.5 118.2,324.2 118.2,369.6 157.6,346.9" fill="#2fcf8a"/><polygon points="78.9,210.5 118.2,233.3 78.9,256.0 39.5,233.3" fill="#72deaf"/><polygon points="39.5,233.3 78.9,256.0 78.9,301.5 39.5,278.7" fill="#208d5e"/><polygon points="197.0,233.3 157.6,256.0 157.6,301.5 197.0,278.7" fill="#2fcf8a"/><polygon points="118.2,142.4 157.6,165.1 118.2,187.8 78.9,165.1" fill="#72deaf"/><polygon points="78.9,165.1 118.2,187.8 118.2,233.3 78.9,210.5" fill="#208d5e"/><polygon points="197.0,142.4 236.3,165.1 197.0,187.8 157.6,165.1" fill="#72deaf"/><polygon points="236.3,165.1 197.0,187.8 197.0,233.3 236.3,210.5" fill="#2fcf8a"/><polygon points="118.2,233.3 157.6,256.0 118.2,278.7 78.9,256.0" fill="#72deaf"/><polygon points="78.9,256.0 118.2,278.7 118.2,324.2 78.9,301.5" fill="#208d5e"/><polygon points="157.6,256.0 118.2,278.7 118.2,324.2 157.6,301.5" fill="#2fcf8a"/><polygon points="157.6,165.1 197.0,187.8 157.6,210.5 118.2,187.8" fill="#72deaf"/><polygon points="118.2,187.8 157.6,210.5 157.6,256.0 118.2,233.3" fill="#208d5e"/><polygon points="197.0,187.8 157.6,210.5 157.6,256.0 197.0,233.3" fill="#2fcf8a"/>
 </svg><div class="brandtext"><h1>ECG <b>Studio</b></h1><span>Interactive 3D heart and 12-lead ECG simulator</span></div></div>
     <div class="spacer"></div>
-    <div class="simctl" role="group" aria-label="Simulation">
-      <label class="tsrow" for="timescale"><span class="lab">Speed</span>
-        <input id="timescale" type="range" min="0" max="5" step="1" value="5" aria-label="Time scale">
-        <span class="val" id="tsVal">1×</span></label>
-      <button id="btnPause" type="button">Pause</button>
-      <button id="btnReset" type="button">Reset</button>
-    </div>
     <button id="btnShare" type="button" title="Copy a link that reopens this exact scenario">Share</button>
     <button id="btnAlpha" type="button" class="balpha" title="The ECG Studio app for iPhone and Android, with the course and Training"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</button>
     <button id="btnHelp" type="button">Help</button>
@@ -1015,13 +1026,21 @@ body.upr .upright-sim { display: flex; }
         <span id="legendLeads" hidden><i style="background:var(--limb)"></i>Limb leads <i style="background:var(--chest); margin-left:8px"></i>Chest leads <i style="background:#ffffff; margin-left:8px"></i>Heart vector <button type="button" id="leadSetBtn" class="leadset" title="Switch between the textbook lead axes and the lead vectors this model computes with">Textbook axes</button></span>
       </div>
       </div>
-      <div class="clock" id="clock">t 0.000 s</div>
+      <div class="simctl" id="simctl" role="group" aria-label="Simulation">
+        <label class="tsrow" for="timescale"><span class="lab">Speed</span>
+          <input id="timescale" type="range" min="0" max="5" step="1" value="5" aria-label="Time scale">
+          <span class="val" id="tsVal">1×</span></label>
+        <button id="btnPause" type="button" class="mplay" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ir" d="M8 5l11 7-11 7z"/></svg></button>
+        <button id="btnReset" type="button" title="Reset to a normal heart" aria-label="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5A8 8 0 1 1 4 13M4 4.500v5h5"/></svg></button>
+      </div>
       <div class="viewbar" role="group" aria-label="View">
         <div class="vcut" role="group" aria-label="Cut away">
           <button type="button" class="cutend" id="cutExt" title="The whole heart" aria-label="The whole heart"><svg class="hearts" viewBox="0 0 32 32" aria-hidden="true"><use href="#ihWhole"/></svg></button>
           <input id="cutDepth" type="range" min="0" max="100" step="1" value="0" aria-label="How much of the heart to cut away, up to halfway">
           <button type="button" class="cutend" id="cutFull" title="Cut open: the inside" aria-label="Cut open: the inside"><svg class="hearts" viewBox="0 0 32 32" aria-hidden="true"><use href="#ihCut"/></svg></button>
         </div>
+        <button type="button" id="btnViews" aria-expanded="false" aria-controls="vMore">View ▴</button>
+        <div class="vmore" id="vMore">
         <div class="vgroup" id="presets" role="group" aria-label="Look from">
           <button type="button" data-cam="front" title="Along the four-chamber plane">4&#8209;chamber</button><button type="button" data-cam="chest" title="From the front of the chest">Anterior</button><button type="button" data-cam="left">Lateral</button><button type="button" data-cam="short">Apex</button>
         </div>
@@ -1029,6 +1048,7 @@ body.upr .upright-sim { display: flex; }
           <label class="tog" for="ovLabels"><input type="checkbox" id="ovLabels"><span>Labels</span></label>
           <label class="tog" for="ovLeads"><input type="checkbox" id="ovLeads"><span>Leads</span></label>
           <label class="tog" for="ovLegend"><input type="checkbox" id="ovLegend"><span>Legend</span></label>
+        </div>
         </div>
       </div>
       <div class="rebuild" id="rebuildNote" hidden>Building the heart…</div>
@@ -1151,7 +1171,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (50ea87a).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (9a5b1be).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1261,7 +1281,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (50ea87a).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (9a5b1be).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -8878,7 +8898,6 @@ THE SOFTWARE.
     const fullNow = ecg.full; drawECG(); popFrame(fullNow); drawPhone();
     perf.t3d += t2 - t1; perf.tEcg += performance.now() - t2; perf.frames++;
     if ((interpTimer += dt) > 300) { interpTimer = 0; syncRate(); interpret(); updateFloat(); syncRhythmUI(); }
-    $('clock').textContent = `t ${(S.t / 1000).toFixed(3)} s · ${SCALE_LABEL[ui.scaleIdx]}${ui.paused ? ' · paused' : ''}`;
     requestAnimationFrame(loop);
   }
 
@@ -12233,7 +12252,7 @@ body.only .chips { margin-top: 0; }
       get speed() { return SCALES[ui.scaleIdx]; },
       setSpeed(v) { setSpeed(SCALES.indexOf(v)); },
       get cams() { return document.body.classList.contains('cams'); },   // (phones: the View row)
-      openCams() { if (isM()) openCams(); },
+      openCams() { if (isM()) openCams(); else showViews(true); },
       outside() { setCut(0); cameraPreset('front'); },
       ladView() { setCut(0); cutPreset('lad'); },
       cut4() { setCut(100); cameraPreset('front'); },
@@ -12878,8 +12897,9 @@ body.only .chips { margin-top: 0; }
     if (hasLayer('cams')) swapLayer('cams', 'sheet', shut); else if (!was) openLayer('sheet', shut);
   }
 
+  function showViews(on) { $('vMore').classList.toggle('open', on); $('btnViews').setAttribute('aria-expanded', on); }
   function setPaused(p) {
-    ui.paused = p; $('btnPause').textContent = p ? 'Resume' : 'Pause';
+    ui.paused = p; $('btnPause').classList.toggle('paused', p); $('btnPause').title = p ? 'Resume' : 'Pause'; $('btnPause').setAttribute('aria-label', p ? 'Resume' : 'Pause');
     $('mPlay').classList.toggle('paused', p); $('mPlay').setAttribute('aria-label', p ? 'Resume' : 'Pause');
   }
   function setSpeed(i) {
@@ -12992,8 +13012,8 @@ body.only .chips { margin-top: 0; }
   // the desktop layout (tablets held sideways): the ECG alone, the heart hidden (double tap on the ECG, or back)
   function setEcgMax(on) {
     if (on && !document.body.classList.contains('ecgmax')) {
-      document.body.classList.add('ecgmax'); resize3D(); buzz();
-      openLayer('ecgmax', () => { document.body.classList.remove('ecgmax'); resize3D(); });
+      document.body.classList.add('ecgmax'); $('btnShare').before($('simctl')); resize3D(); buzz();   // (speed, pause and Reset stay in reach: in the header while the heart is hidden)
+      openLayer('ecgmax', () => { document.body.classList.remove('ecgmax'); $('pane3d').querySelector('.viewbar').before($('simctl')); resize3D(); });
     } else if (!on) closeLayer('ecgmax');
   }
   function toggleFsHeart() {
@@ -13519,9 +13539,13 @@ body.only .chips { margin-top: 0; }
     { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
     for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => { cameraPreset(b.dataset.cam); emit('cam', b.dataset.cam); });
     $('cutDepth').addEventListener('input', (e) => setCut(+e.target.value));
-    { // the view bar scrolls sideways when the pane is narrow: a fade at the right edge says there is more
-      const vb = document.querySelector('.viewbar'), more = () => vb.classList.toggle('more', !isM() && vb.scrollLeft + vb.clientWidth < vb.scrollWidth - 2);
-      vb.addEventListener('scroll', more, { passive: true }); new ResizeObserver(more).observe(vb); more();
+    { // a pane too narrow for the whole view bar: the angles and Labels, Leads, Legend go into a pop-up behind View
+      const vb = document.querySelector('.viewbar'), pane = $('pane3d');
+      const fit = () => { if (isM()) { pane.classList.remove('narrow'); return; } const was = pane.classList.contains('narrow'); pane.classList.remove('narrow'); const n = vb.scrollWidth > vb.clientWidth + 1; pane.classList.toggle('narrow', n); if (was && !n) showViews(false); };
+      new ResizeObserver(fit).observe(vb); fit(); if (document.fonts) document.fonts.ready.then(fit);
+      $('btnViews').addEventListener('click', () => showViews(!$('vMore').classList.contains('open')));
+      document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#vMore, #btnViews, #tour')) showViews(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showViews(false); });
     }
     $('cutExt').addEventListener('click', () => setCut(0));
     $('cutFull').addEventListener('click', () => setCut(100));
@@ -13943,7 +13967,7 @@ body.only .chips { margin-top: 0; }
           view() {
             const b = ring(FRONT, true);
             if (done) { later(step, 900); return { target: b, text: W('straight') }; }
-            if (!b) return { target: ring('#mView', true), text: TEXT.openView, next: () => T.openCams() };
+            if (!b) return { target: ring(T.phone ? '#mView' : '#btnViews', true), text: T.phone ? TEXT.openView : TEXT.openView.replace('tap', 'click'), next: () => T.openCams() };
             return { target: b, text: W('straight'), next: () => T.home() };
           } };
         T.on('cam', (c) => { if (run && run.steps[run.i] === step && c === 'front') done = true; });
@@ -14153,7 +14177,7 @@ body.only .chips { margin-top: 0; }
           if (T.cut === 0) later(c, 900);
           return { target: ring(SHUT, true), text: W('external'), next: () => T.setCut(0) };
         } }; return [c]; },
-        view: () => [st({ view: () => ({ target: ring(FRONT, true), text: TEXT.tipHome, buttons: GOT() }) })],
+        view: () => [st({ view: () => ({ target: ring(FRONT, true) || ring('#btnViews', true), text: TEXT.tipHome, buttons: GOT() }) })],
         ischemia: () => {
           const lad = dirSpot(() => T.arterySpot()); let faced = false;
           return [st({ enter() { if (T.cut) T.setCut(0); }, view() {
@@ -18036,7 +18060,7 @@ body.m #clinicBar{padding-top:0;min-height:52px}
 #clinic{top:var(--cbar,52px)}
 body.clinic-visit .pg:not(.inpane){top:var(--cbar,52px)}
 body.clinic header.top,
-body.clinic-visit header.top, body.clinic-visit #controls, body.clinic-visit #mTabs, body.clinic-visit #mMenu, body.clinic-visit .genPop, body.clinic-visit .mreset{display:none !important}
+body.clinic-visit header.top, body.clinic-visit .simctl, body.clinic-visit #controls, body.clinic-visit #mTabs, body.clinic-visit #mMenu, body.clinic-visit .genPop, body.clinic-visit .mreset{display:none !important}
 .pg .mbox .ptc{margin:0 16px 6px}
 .pg .mbox .ptc h3{margin:0}
 .pg .mbox .ptc dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0 0}

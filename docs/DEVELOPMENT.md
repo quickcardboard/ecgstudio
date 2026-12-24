@@ -6741,3 +6741,18 @@ From a usability check of the website (first visits at 1440×900, 1280×720, iPh
 - **Set aside by the author:** links to and pictures or search in the ECG library (it is mostly for SEO).
 - Checked in Chromium: the tour played by touch on iPhone 13 and iPad Mini, `phonecheck.js` a and b, no page errors. The engine
   is unchanged. Not on a real phone.
+
+## claude/peaceful-bohr-yoxzgr round 2: speed, pause and Reset on the heart on the desktop (2026-12-24)
+
+The author: move speed and pause to the bottom of the model, above the view controls; remove the clock; the views in a pop-up
+when they do not fit.
+
+- `#simctl` (speed, pause, Reset; the phone's icons) floats at the lower right of the heart instead of the header. While the ECG
+  has the full width (`ecgmax`, the heart hidden) it moves back into the header.
+- The clock ("t 5.651 s · 1×") is gone.
+- **A narrow heart pane** (`#pane3d.narrow`, set when the view bar would overflow: Expand on the ECG, the divider): the angles and
+  Labels, Leads, Legend are in a pop-up behind View (`#btnViews`, `#vMore`); a click outside or Esc closes it. It replaces the
+  sideways scroll with a fade. The tutorial rings View first there.
+- Checked in Chromium: 1280×720 and 1440×900, the full desktop tutorial, the speed lesson, the course and the clinic (both
+  still hide these controls), phone and tablet (`phonecheck.js`). Phones and tablets are unchanged.
+- Seen, not changed: in a narrow heart pane the tab row wraps and Conditions, Devices and Learn are hidden.

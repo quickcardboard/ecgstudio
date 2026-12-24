@@ -355,7 +355,7 @@
           view() {
             const b = ring(FRONT, true);
             if (done) { later(step, 900); return { target: b, text: W('straight') }; }
-            if (!b) return { target: ring('#mView', true), text: TEXT.openView, next: () => T.openCams() };
+            if (!b) return { target: ring(T.phone ? '#mView' : '#btnViews', true), text: T.phone ? TEXT.openView : TEXT.openView.replace('tap', 'click'), next: () => T.openCams() };
             return { target: b, text: W('straight'), next: () => T.home() };
           } };
         T.on('cam', (c) => { if (run && run.steps[run.i] === step && c === 'front') done = true; });
@@ -565,7 +565,7 @@
           if (T.cut === 0) later(c, 900);
           return { target: ring(SHUT, true), text: W('external'), next: () => T.setCut(0) };
         } }; return [c]; },
-        view: () => [st({ view: () => ({ target: ring(FRONT, true), text: TEXT.tipHome, buttons: GOT() }) })],
+        view: () => [st({ view: () => ({ target: ring(FRONT, true) || ring('#btnViews', true), text: TEXT.tipHome, buttons: GOT() }) })],
         ischemia: () => {
           const lad = dirSpot(() => T.arterySpot()); let faced = false;
           return [st({ enter() { if (T.cut) T.setCut(0); }, view() {

@@ -339,7 +339,6 @@
     const fullNow = ecg.full; drawECG(); popFrame(fullNow); drawPhone();
     perf.t3d += t2 - t1; perf.tEcg += performance.now() - t2; perf.frames++;
     if ((interpTimer += dt) > 300) { interpTimer = 0; syncRate(); interpret(); updateFloat(); syncRhythmUI(); }
-    $('clock').textContent = `t ${(S.t / 1000).toFixed(3)} s · ${SCALE_LABEL[ui.scaleIdx]}${ui.paused ? ' · paused' : ''}`;
     requestAnimationFrame(loop);
   }
 
@@ -3694,7 +3693,7 @@ body.only .chips { margin-top: 0; }
       get speed() { return SCALES[ui.scaleIdx]; },
       setSpeed(v) { setSpeed(SCALES.indexOf(v)); },
       get cams() { return document.body.classList.contains('cams'); },   // (phones: the View row)
-      openCams() { if (isM()) openCams(); },
+      openCams() { if (isM()) openCams(); else showViews(true); },
       outside() { setCut(0); cameraPreset('front'); },
       ladView() { setCut(0); cutPreset('lad'); },
       cut4() { setCut(100); cameraPreset('front'); },
@@ -4339,8 +4338,9 @@ body.only .chips { margin-top: 0; }
     if (hasLayer('cams')) swapLayer('cams', 'sheet', shut); else if (!was) openLayer('sheet', shut);
   }
 
+  function showViews(on) { $('vMore').classList.toggle('open', on); $('btnViews').setAttribute('aria-expanded', on); }
   function setPaused(p) {
-    ui.paused = p; $('btnPause').textContent = p ? 'Resume' : 'Pause';
+    ui.paused = p; $('btnPause').classList.toggle('paused', p); $('btnPause').title = p ? 'Resume' : 'Pause'; $('btnPause').setAttribute('aria-label', p ? 'Resume' : 'Pause');
     $('mPlay').classList.toggle('paused', p); $('mPlay').setAttribute('aria-label', p ? 'Resume' : 'Pause');
   }
   function setSpeed(i) {
@@ -4453,8 +4453,8 @@ body.only .chips { margin-top: 0; }
   // the desktop layout (tablets held sideways): the ECG alone, the heart hidden (double tap on the ECG, or back)
   function setEcgMax(on) {
     if (on && !document.body.classList.contains('ecgmax')) {
-      document.body.classList.add('ecgmax'); resize3D(); buzz();
-      openLayer('ecgmax', () => { document.body.classList.remove('ecgmax'); resize3D(); });
+      document.body.classList.add('ecgmax'); $('btnShare').before($('simctl')); resize3D(); buzz();   // (speed, pause and Reset stay in reach: in the header while the heart is hidden)
+      openLayer('ecgmax', () => { document.body.classList.remove('ecgmax'); $('pane3d').querySelector('.viewbar').before($('simctl')); resize3D(); });
     } else if (!on) closeLayer('ecgmax');
   }
   function toggleFsHeart() {
@@ -4980,9 +4980,13 @@ body.only .chips { margin-top: 0; }
     { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
     for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => { cameraPreset(b.dataset.cam); emit('cam', b.dataset.cam); });
     $('cutDepth').addEventListener('input', (e) => setCut(+e.target.value));
-    { // the view bar scrolls sideways when the pane is narrow: a fade at the right edge says there is more
-      const vb = document.querySelector('.viewbar'), more = () => vb.classList.toggle('more', !isM() && vb.scrollLeft + vb.clientWidth < vb.scrollWidth - 2);
-      vb.addEventListener('scroll', more, { passive: true }); new ResizeObserver(more).observe(vb); more();
+    { // a pane too narrow for the whole view bar: the angles and Labels, Leads, Legend go into a pop-up behind View
+      const vb = document.querySelector('.viewbar'), pane = $('pane3d');
+      const fit = () => { if (isM()) { pane.classList.remove('narrow'); return; } const was = pane.classList.contains('narrow'); pane.classList.remove('narrow'); const n = vb.scrollWidth > vb.clientWidth + 1; pane.classList.toggle('narrow', n); if (was && !n) showViews(false); };
+      new ResizeObserver(fit).observe(vb); fit(); if (document.fonts) document.fonts.ready.then(fit);
+      $('btnViews').addEventListener('click', () => showViews(!$('vMore').classList.contains('open')));
+      document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#vMore, #btnViews, #tour')) showViews(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showViews(false); });
     }
     $('cutExt').addEventListener('click', () => setCut(0));
     $('cutFull').addEventListener('click', () => setCut(100));
