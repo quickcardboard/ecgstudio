@@ -6697,3 +6697,27 @@ the rhythm has to be named first; the 4-chamber view as the default, its button 
   (27 iPhone screens; 32 screens of layers in all), blended over the beating heart at every frame; a software-rendered test
   browser does not show that cost. Now one screen-sized layer with a hole (`.t-shade`): 4.8 screens in all, 2.5 without a
   ring. The ring no longer slides between places. Without a tutorial the page costs the same as before Round 80.
+
+## Round 81: the view controls on the heart, a Learn tab (2026-12-24)
+
+The author: move the view controls to the main screen and put a Learn area in the middle of the tab bar; drop the cut slider
+from the app and keep it on the desktop; "Cut" and "Close" as pictures (line hearts), as the words were confusing.
+
+- **On the heart (phones and tablets, `.mview`):** a two-picture switch, the whole and the cut heart (`#mExt`, `#mCut`; symbols
+  `ihWhole`, `ihCut`), and View. View swaps the row of buttons for the four angles (`.mcams`, `body.cams`, layer `cams`); ✕, a
+  tap on the heart, opening a tab or back closes it. The View tab, its sheet and the slider are gone there; the "Heart ·
+  external view" label too. `--hb` places the row above the ischemia time and the live lead.
+- **Desktop:** the slider stays; the same two pictures replace the words External and Cut at its ends.
+- **Labels, Leads, Color legend:** switches in the ••• menu (they press the desktop's own check boxes).
+- **Learn** is the middle tab: Explain this ECG (`renderLearn`), Tutorial, Help. Learn and Help left the ••• menu.
+- **Reset** (`#mReset`) beside pause, one tap, with Undo for 7 s (`phoneReset`, `undoReset`: the share link's scenario and the
+  device are put back; the beat restarts). Holding pause no longer resets. Hidden during a Device clinic visit.
+- **The closed reading above the ECG** names the main finding before the rhythm (`#mFind`: "Acute anterior STEMI  Normal sinus
+  rhythm"); it said only the rhythm during a STEMI.
+- **Tutorials and Help** follow: the full tutorial has 12 steps on phones (13 on the desktop); first-tap lessons for the cut
+  heart and View; the panel-closing card stays with the first panel opened.
+- **Fixed on the way:** the invisible box around the buttons at the lower right took taps meant for the heart (and for
+  Lateral); only its buttons take them now.
+- Checked with real taps in Chromium: iPhone 13, 320×568, iPad Mini both ways, desktop 1440×900; quick and full tutorials, the
+  lessons; Undo of a paced heart with an LAD occlusion and AV block, of AF with LVH and RBBB, and of VT with pericarditis. The
+  engine is unchanged. Not on a real phone.

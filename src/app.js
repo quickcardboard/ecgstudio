@@ -1368,6 +1368,7 @@
   const LEADS_DIST = 480;   // camera distance with the lead vectors shown (they reach past the heart)
   function rollView() { if (g3.viewRoll) { g3.camera.rotateZ(g3.viewRoll); g3.camera.updateMatrixWorld(); } }
   function cutPreset(name) {
+    markCam('');
     const pr = g3.cutPresets[name], cam = g3.camera, ctl = g3.controls;
     g3.world.position.set(0, 0, 0); g3.world.quaternion.identity();   // (a preset undoes any twist and pan)
     g3.scene.updateMatrixWorld(true);
@@ -1723,14 +1724,17 @@
   function setCut(f) {
     ui.cutFrac = f; ui.cutDepth = (1 - f / 100) * CUT_R;
     $('cutDepth').value = f; $('cutExt').setAttribute('aria-pressed', String(f === 0)); $('cutFull').setAttribute('aria-pressed', String(f === 100));
+    $('mExt').setAttribute('aria-pressed', String(f === 0)); $('mCut').setAttribute('aria-pressed', String(f > 0));   // (phones: the same two pictures, no slider)
     const v = f > 0 ? 'cutaway' : 'external';
     if (v !== ui.view) setView(v);
     corVisible();
     g3.planeDirty = true;
   }
+  // (phones: the angle the heart is seen from, marked in the View row until the heart is turned)
+  function markCam(name) { for (const b of $('mCams').querySelectorAll('[data-cam]')) b.setAttribute('aria-pressed', String(b.dataset.cam === name)); }
   // camera presets: 4-chamber (the default, as at the start), Anterior (from the chest), Lateral, Apex (short axis)
   function cameraPreset(name) {
-    cutPreset(name === 'short' ? 'short' : name === 'left' ? 'lateral' : name === 'chest' ? 'chest' : 'anterior');
+    cutPreset(name === 'short' ? 'short' : name === 'left' ? 'lateral' : name === 'chest' ? 'chest' : 'anterior'); markCam(name);
   }
 
   // colour of a cell from its action-potential phase
@@ -2249,7 +2253,7 @@
       if (t === 'blocks' && ui.cutFrac < 100) setCut(100);
       if (t === 'ischemia' && ui.cutFrac > 0) setCut(0);
     }
-    if (t === 'learn') renderLearn();
+    if (t === 'learn') { learnPage(false); renderLearn(); }
     updateActionNote(); hideBlockMenu();
   }
 
@@ -2932,6 +2936,7 @@
       + items.map((it) => sec(`Key features: ${it.t}`, it.f)).join('')
       + sec('Pitfalls', items.flatMap((it) => it.p));
   }
+  function learnPage(explain) { document.querySelector('[data-panel="learn"]').classList.toggle('explain', explain); $('controls').scrollTop = 0; }   // (phones)
   function renderLearn() {
     const html = learnHTML(ui.snap);
     if (html !== ui.learnHTML) { ui.learnHTML = html; $('learn').innerHTML = html; }
@@ -3370,9 +3375,9 @@
   }
   // Parse (and validate: links come from anywhere) the scenario in the address,
   // applying what has to be known before the heart is built.
-  function readScenario() {
-    if (location.hash.length < 3) return null;
-    const q = new URLSearchParams(location.hash.slice(1)), ints = (k) => (q.get(k) || '').split(',').filter((x) => /^\d+$/.test(x)).map(Number);
+  function readScenario(hash = location.hash.slice(1)) {
+    if (hash.length < 2) return null;
+    const q = new URLSearchParams(hash), ints = (k) => (q.get(k) || '').split(',').filter((x) => /^\d+$/.test(x)).map(Number);
     const r = +q.get('r');
     if (r >= 30 && r <= 180) { ui.rate = Math.round(r); $('rate').value = ui.rate; $('rateVal').textContent = `${ui.rate} bpm`; }
     for (const k of (q.get('s') || '').split(',')) if (STRUCT_KEYS.includes(k)) ui.struct[k] = true;
@@ -3597,13 +3602,10 @@ body.only .chips { margin-top: 0; }
     const ctl = $('controls');
     if (m && ctl.parentNode !== $('app')) $('app').insertBefore(ctl, $('mTabs'));
     if (!m && ctl.parentNode !== $('pane3d')) $('pane3d').insertBefore(ctl, $('blockMenu'));
-    const vb = document.querySelector('.viewbar');
-    if (m && vb.parentNode !== $('viewSlot')) $('viewSlot').appendChild(vb);
-    if (!m && vb.parentNode !== $('pane3d')) $('pane3d').insertBefore(vb, $('rebuildNote'));
     if (m && !was) { ui.strips = ['II']; if (g3.renderer) toggleControls(false); }
     if (!m && was) {
       layers.length = 0; ph.fsEcg = ph.fsHeart = false;
-      for (const k of ['interp-open', 'sheet-full']) b.classList.remove(k);
+      for (const k of ['interp-open', 'sheet-full', 'cams']) b.classList.remove(k);
       $('mMenu').hidden = true;
     }
     fsClass(); updateActionNote(); if (S) syncScrub();
@@ -3683,6 +3685,8 @@ body.only .chips { margin-top: 0; }
         g3.viewRoll = saved.roll; g3.controls.target.copy(saved.tgt); g3.camera.position.copy(saved.pos); g3.camera.up.copy(saved.up); g3.camera.lookAt(saved.tgt); g3.controls.update(); rollView();
         g3.planeDirty = true;
       },
+      get cams() { return document.body.classList.contains('cams'); },   // (phones: the View row)
+      openCams() { if (isM()) openCams(); },
       outside() { setCut(0); cameraPreset('front'); },
       ladView() { setCut(0); cutPreset('lad'); },
       cut4() { setCut(100); cameraPreset('front'); },
@@ -4312,16 +4316,24 @@ body.only .chips { margin-top: 0; }
     const top = b.contains('fs-heart') ? (() => { const r = $('pane3d').getBoundingClientRect(); return r.top + 0.55 * r.height; })() : $('paneEcg').getBoundingClientRect().top;
     document.body.style.setProperty('--sheetmax', `${Math.max(160, Math.round(tabs - top))}px`);
   }
+  // View (phones): the four angles in place of the row of buttons on the heart; ✕, a tap on the heart or back closes it
+  function openCams() {
+    if (hasLayer('cams')) return;
+    const close = () => { document.body.classList.remove('cams'); $('mView').setAttribute('aria-expanded', 'false'); };
+    document.body.classList.add('cams'); $('mView').setAttribute('aria-expanded', 'true');
+    openLayer('cams', close);
+  }
   function openSheet(tab) {
     const was = sheetOpen();
     setTab(tab);
     syncAvVisible();
-    if (!was) openLayer('sheet', () => { toggleControls(false); setSheetFull(false); ui.avShown = false; syncAvVisible(); });
+    const shut = () => { toggleControls(false); setSheetFull(false); ui.avShown = false; syncAvVisible(); };
+    if (hasLayer('cams')) swapLayer('cams', 'sheet', shut); else if (!was) openLayer('sheet', shut);
   }
 
   function setPaused(p) {
     ui.paused = p; $('btnPause').textContent = p ? 'Resume' : 'Pause';
-    $('mPlay').classList.toggle('paused', p); $('mPlay').setAttribute('aria-label', `${p ? 'Resume' : 'Pause'}. Hold to reset`);
+    $('mPlay').classList.toggle('paused', p); $('mPlay').setAttribute('aria-label', p ? 'Resume' : 'Pause');
   }
   function setSpeed(i) {
     ui.scaleIdx = i; $('timescale').value = i; $('tsVal').textContent = SCALE_LABEL[i];
@@ -4764,18 +4776,25 @@ body.only .chips { margin-top: 0; }
     new ResizeObserver(sizeSheet).observe($('split')); sizeSheet();
     // header: speed, pause (hold to reset), more
     $('mSpeed').addEventListener('click', () => setSpeed(ui.scaleIdx > 0 ? ui.scaleIdx - 1 : SCALES.length - 1));
-    const play = $('mPlay');
-    let hold = 0, held = false;
-    play.addEventListener('pointerdown', () => {
-      held = false; play.classList.add('holding');
-      hold = setTimeout(() => { held = true; play.classList.remove('holding'); buzz(30); $('btnReset').click(); setPaused(false); toast('Reset: sinus rhythm at 72 bpm'); }, 700);
-    });
-    const release = (e) => {
-      clearTimeout(hold); play.classList.remove('holding');
-      if (e.type === 'pointerup' && !held) { setPaused(!ui.paused); }
+    $('mPlay').addEventListener('click', () => setPaused(!ui.paused));
+    $('mReset').addEventListener('click', phoneReset);
+    // the heart, whole or cut open, and the angles ('tab': their first-use lessons, src/tutorial.js)
+    $('mExt').addEventListener('click', () => setCut(0));
+    $('mCut').addEventListener('click', () => { setCut(100); emit('tab', 'cut'); });
+    $('mView').addEventListener('click', () => { openCams(); emit('tab', 'view'); });
+    $('mCamsX').addEventListener('click', () => closeLayer('cams'));
+    for (const b of $('mCams').querySelectorAll('[data-cam]')) b.addEventListener('click', () => { cameraPreset(b.dataset.cam); emit('cam', b.dataset.cam); });
+    { let at = null;
+      $('c3d').addEventListener('pointerdown', (e) => { at = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; }, true);
+      $('c3d').addEventListener('pointermove', (e) => { if (at && e.buttons && Math.hypot(e.clientX - at.x, e.clientY - at.y) > 8) { at = null; markCam(''); } }, true);
+      $('c3d').addEventListener('pointerup', () => { if (at && hasLayer('cams')) closeLayer('cams'); at = null; }, true); }
+    // the closed reading above the ECG names the main finding too, and Learn what it will explain
+    const head = () => {
+      const li = $('findings').querySelector('li.head') || $('findings').querySelector('li');
+      const t = li && !/^(Updating|No diagnostic|Sgarbossa negative)/.test(li.textContent) ? li.textContent.split(':')[0] : '';
+      $('mFind').textContent = t; $('mFind').hidden = !t; $('lNow').textContent = t ? `${t} · ${$('rhythm').textContent}` : $('rhythm').textContent;
     };
-    play.addEventListener('pointerup', release); play.addEventListener('pointercancel', release); play.addEventListener('pointerleave', release);
-    play.addEventListener('click', (e) => { if (e.detail === 0) setPaused(!ui.paused); });          // keyboard
+    const mo = new MutationObserver(head); for (const id of ['rhythm', 'findings']) mo.observe($(id), { childList: true }); head();
     const menu = $('mMenu'), more = $('mMore');
     const showMenu = (on) => { menu.hidden = !on; more.setAttribute('aria-expanded', String(on)); };
     more.addEventListener('click', () => { if (menu.hidden) { showMenu(true); openLayer('menu', () => showMenu(false)); } else closeLayer('menu'); });
@@ -4788,9 +4807,17 @@ body.only .chips { margin-top: 0; }
     });
     $('mPng').addEventListener('click', () => { closeLayer('menu'); saveEcgPng(); });
     $('mContact').addEventListener('click', () => { if (hasLayer('menu')) closeLayer('menu'); });   // (the link opens the contact page)
-    $('mHelp').addEventListener('click', () => { showGuide(); swapLayer('menu', 'help', () => { $('guide').hidden = true; }); });
     // heart: view options, floating actions, live lead
-    $('mLearnItem').addEventListener('click', () => { closeLayer('menu'); openSheet('learn'); });   // (Learn: in the ••• menu, the author 2026-12-14)
+    // Learn (phones: the middle tab, the author 2026-12-24): explain this ECG, the tutorial, Help
+    $('lExplain').addEventListener('click', () => { learnPage(true); renderLearn(); });
+    $('lBack').addEventListener('click', () => learnPage(false));
+    $('lTour').addEventListener('click', () => { closeLayer('sheet'); setTimeout(() => window.ECGTour && window.ECGTour.start(), 350); });
+    $('lHelp').addEventListener('click', () => { showGuide(); swapLayer('sheet', 'help', () => { $('guide').hidden = true; }); });
+    // Labels, Leads, Legend: the page's own switches, in the ••• menu
+    for (const b of menu.querySelectorAll('.msw')) {
+      const c = $(b.dataset.for), sync = () => b.setAttribute('aria-checked', String(c.checked));
+      b.addEventListener('click', () => c.click()); c.addEventListener('change', sync); sync();
+    }
     // the pacemaker button (beside •••): the Devices sheet; its icon shows the device (outline: none; filled, with the mode)
     $('mDev').addEventListener('click', () => { if (sheetOpen() && ui.tab === 'devices') closeLayer('sheet'); else { openSheet('devices'); emit('tab', 'devices'); } });
     $('mScrubR').addEventListener('input', (e) => {
@@ -4837,6 +4864,42 @@ body.only .chips { margin-top: 0; }
     $('fsInterp').addEventListener('click', () => { const off = document.body.classList.toggle('fs-nointerp'); $('fsInterp').setAttribute('aria-pressed', String(!off)); });
   }
 
+  // Reset: normal sinus rhythm at 72 bpm with no abnormalities (the view stays)
+  async function resetAll() {
+    ui.avnrt = null; ui.pendingRhythm = null; ui.preAtrRate = null; ui.vRate = null; ui.fVar = null; ui.rateHeld = false; ui.vtExit = 'auto'; $('vtExit').value = 'auto';
+    S.setSinusArrhythmia(null);
+    ui.rate = 72; $('rate').value = 72;
+    ui.esc = { ...ESC_DEF }; applyEscape();
+    const prev = heartKey(), rebuild = !!ui.preset || CONDITIONS.some((c) => c.rebuild && ui.struct[c.id]);
+    for (const c of CONDITIONS) ui.struct[c.id] = c.options ? '' : false;
+    ui.preset = null;
+    if (ui.device) { ui.device = null; buildDevice3D(); renderDevices(); }   // (Reset: no device)
+    placeAPMarker(); showCatalog(false); renderConditions();
+    if (rebuild) await rebuildHeart(prev); else newSim();
+    renderBlockList(); hideBlockMenu(); setIschTime(0); renderIschList(); ui.rateMode = ''; syncRate();
+    emit('reset');
+  }
+  // phones: Reset is one tap, so it can be undone: the scenario it cleared (as a share link holds it) and the device, put back
+  async function phoneReset() {
+    if (ui.rebuilding) return;
+    const was = { hash: scenarioLink().split('#')[1], device: ui.device && JSON.parse(JSON.stringify(ui.device)) };
+    const same = was.hash === 'r=72' && !was.device;
+    buzz(30); ui.rebuilding = true;
+    try { await resetAll(); } finally { ui.rebuilding = false; }
+    renderConditions(); setPaused(false);
+    if (same || (window.ECGTour && window.ECGTour.running)) { toast('Reset: sinus rhythm at 72 bpm'); return; }
+    toast('Heart reset <button type="button">Undo</button>', 7000);
+    $('toast').querySelector('button').addEventListener('click', () => { $('toast').hidden = true; undoReset(was); });
+  }
+  async function undoReset(was) {
+    if (ui.rebuilding) return;
+    const prev = heartKey(), sc = readScenario(was.hash);
+    ui.device = was.device; ui.rebuilding = true;
+    try { if (heartKey() !== prev) await rebuildHeart(prev); else newSim(); } finally { ui.rebuilding = false; }
+    buildDevice3D(); renderDevices(); placeAPMarker(); renderConditions(); ui.rateMode = ''; syncRate();
+    applyScenario(sc); updateBadges();
+  }
+
   function initUI() {
     const rate = $('rate');
     rate.addEventListener('input', () => {
@@ -4864,20 +4927,7 @@ body.only .chips { margin-top: 0; }
     });
     $('btnPause').addEventListener('click', () => setPaused(!ui.paused));
     // Reset: normal sinus rhythm at 72 bpm with no abnormalities
-    $('btnReset').addEventListener('click', async () => {
-      ui.avnrt = null; ui.pendingRhythm = null; ui.preAtrRate = null; ui.vRate = null; ui.fVar = null; ui.rateHeld = false; ui.vtExit = 'auto'; $('vtExit').value = 'auto';
-      S.setSinusArrhythmia(null);
-      ui.rate = 72; $('rate').value = 72;
-      ui.esc = { ...ESC_DEF }; applyEscape();
-      const prev = heartKey(), rebuild = !!ui.preset || CONDITIONS.some((c) => c.rebuild && ui.struct[c.id]);
-      for (const c of CONDITIONS) ui.struct[c.id] = c.options ? '' : false;
-      ui.preset = null;
-      if (ui.device) { ui.device = null; buildDevice3D(); renderDevices(); }   // (Reset: no device)
-      placeAPMarker(); showCatalog(false); renderConditions();
-      if (rebuild) await rebuildHeart(prev); else newSim();
-      renderBlockList(); hideBlockMenu(); setIschTime(0); renderIschList(); ui.rateMode = ''; syncRate();
-      emit('reset');
-    });
+    $('btnReset').addEventListener('click', resetAll);
     $('ischTime').addEventListener('input', (e) => {
       ui.ischH = ISCH_STOPS[+e.target.value][0]; $('ischVal').textContent = fmtHours(ui.ischH); $('ischStage').textContent = ischStage(ui.ischH);
       ui.ischPending = ui.ischH;                                  // applied once per frame

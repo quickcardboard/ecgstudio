@@ -253,8 +253,10 @@ body.m #controls .rlist button { padding: 12px 10px; font-size: 14.5px; }
   background: var(--panel); border-top: 1px solid var(--panel-line); color: var(--viewport-fg); backdrop-filter: blur(6px); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .viewbar.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }   /* (more to scroll: a fade at the right edge) */
 .viewbar .vcut { display: flex; align-items: center; gap: 6px; flex: 1 1 240px; min-width: 190px; max-width: 340px; }
-.viewbar .cutend { padding: 4px 6px; background: transparent; border-color: transparent; color: var(--panel-muted); }
-.viewbar .cutend[aria-pressed="true"] { color: var(--viewport-fg); border-color: var(--panel-line); background: rgba(255,255,255,0.06); }
+.hearts { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }   /* (the whole and the cut heart: line drawings) */
+.viewbar .cutend .hearts { width: 25px; height: 25px; }
+.viewbar .cutend { padding: 2px 6px; background: transparent; border-color: transparent; color: var(--panel-muted); }
+.viewbar .cutend[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: rgba(239,91,122,0.17); }
 .viewbar .lab { font-size: 12px; color: var(--panel-muted); }
 .viewbar .val { font: 500 12px/1 var(--font-data); font-variant-numeric: tabular-nums; min-width: 4.5em; }
 .vgroup { display: flex; gap: 4px; flex: none; }
@@ -320,6 +322,7 @@ body.m .toc button { font-size: 12px; padding: 5px 8px; }
 body.m .sheet { padding: 16px; }
 body:not(.m) .toc .mo, body.m .toc .dk { display: none; }
 .hicon { width: 14px; height: 14px; fill: currentColor; vertical-align: -2px; }
+.hicon.hearts { display: inline; width: 18px; height: 18px; fill: none; vertical-align: -4px; }
 .linkbtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .toc button[aria-selected="true"] { background: var(--fg); color: var(--surface); border-color: var(--fg); }
 .hpage { min-height: 260px; }
@@ -343,7 +346,7 @@ body:not(.m) .toc .mo, body.m .toc .dk { display: none; }
    shows that view upright. A double-tap beside the heart fills the screen with
    it (body.fs-heart) above one live lead. */
 :root { --tabh: 56px; }
-.mctl, .mtabs, .mmenu, .leadmenu, .mscrub, .mfloat, .gbar, .fsbar, #cgroup, #cgroup2, .shead, .press, .live { display: none; }
+.mctl, .mtabs, .mmenu, .leadmenu, .mscrub, .mfloat, .mview, .mcams, .lhome, .lback, #mFind, .gbar, .fsbar, #cgroup, #cgroup2, .shead, .press, .live { display: none; }
 body.m { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 body.m button { touch-action: manipulation; }
 body.m #c3d, body.m #ecgWrap, body.m .live, body.m #shead { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -364,14 +367,12 @@ body.m .mctl { display: flex; align-items: center; gap: 6px; }
 .mdevmode:empty { display: none; }
 .mctl svg { width: 20px; height: 20px; fill: currentColor; }
 .mspeed { font: 500 13px/1 var(--font-data); }
-.mplay { position: relative; overflow: hidden; }
 .mplay .ir, .mplay.paused .ip { display: none; }
 .mplay.paused .ir { display: inline; }
-.mplay::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent); }
-.mplay.holding::after { width: 100%; transition: width 0.7s linear; }
+.mplayrow .mreset svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 body.m .mmenu { display: flex; flex-direction: column; position: fixed; z-index: 21; right: max(10px, var(--sa-r)); top: calc(var(--sa-t) + 50px); min-width: 220px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
 .mmenu button, .mmenu a { color: inherit; text-decoration: none; font-family: var(--font-ui); }
-.mmenu button, .mmenu a { border: 0; text-align: left; padding: 13px 12px; font-size: 15px; background: none; border-radius: 8px; }
+.mmenu button, .mmenu a { font-weight: 500; border: 0; text-align: left; padding: 13px 12px; font-size: 15px; background: none; border-radius: 8px; }
 .mmenu .malpha { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; color: var(--accent); font-weight: 600; }
 .balpha { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); border-color: var(--accent); }
 .balpha svg, .malpha svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -380,15 +381,27 @@ body.m #split { flex-direction: column; gap: 6px; padding: 0 8px 6px; }
 body.m #pane3d { flex: 0 0 60%; --vb: 0px; }
 body.m #paneEcg { flex: 1 1 0; }
 body.m #divider, body.m .pane-head, body.m .hint, body.m .clock, body.m .strips, body.m .calnote, body.m #cecg { display: none; }
-body.m .vinfo { left: 8px; bottom: 8px; max-width: calc(100% - 140px); }
-body.m .vtitle { font-size: 10.5px; padding: 4px 7px; }
+/* the row of buttons along the bottom of the heart: the whole or the cut heart and View on the left; speed, pause and Reset
+   on the right. --hb: its distance from the bottom (above the ischemia time, or the live lead). The legend goes above it.
+   View swaps the row for the four angles (body.cams) */
+body.m { --hb: 8px; }
+body.m .vinfo { left: 8px; bottom: calc(var(--hb) + 48px); max-width: calc(100% - 140px); }
+body.m .vtitle, body.m #pane3d > .viewbar { display: none; }
+body.m .mview { display: flex; gap: 6px; position: absolute; z-index: 3; left: 8px; bottom: var(--hb); }
+.mheart { display: flex; height: 40px; box-sizing: border-box; padding: 2px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+.mheart button { width: 42px; padding: 0; display: grid; place-items: center; border: 1.5px solid transparent; border-radius: 18px; background: none; color: var(--muted); }
+.mheart button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: rgba(239,91,122,0.17); }
+.mheart .hearts { width: 30px; height: 30px; }
+.mviewbtn { height: 40px; padding: 0 13px; border-radius: 20px; font: 600 14px/1 var(--font-ui); background: var(--surface); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+body.m.cams .mview, body.m.cams .mplayrow { visibility: hidden; }
+body.m.cams .mcams { display: flex; position: absolute; z-index: 3; left: 8px; right: 8px; bottom: var(--hb); max-width: 460px; margin: 0 auto; height: 40px; box-sizing: border-box; padding: 2px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
+.mcams button { flex: 1 1 auto; padding: 0 4px; border: 1.5px solid transparent; border-radius: 18px; background: none; color: var(--fg); font: 600 13.5px/1 var(--font-ui); white-space: nowrap; }
+.mcams button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.mcams .x { flex: 0 0 42px; }
+@media (max-width: 350px) { .mfloat .mplayrow button { min-width: 40px; padding: 0 9px; } .mheart button { width: 38px; } .mviewbtn { padding: 0 9px; } .mfloat .mplayrow { gap: 5px; } }
 body.m .legend { font-size: 11px; gap: 8px; padding: 5px 8px; }
-body.m #controls .viewbar { position: static; display: flex; flex-wrap: wrap; height: auto; padding: 0; gap: 10px; background: none; border: 0; backdrop-filter: none; overflow: visible; }
-body.m #controls .viewbar .vcut { flex: 1 1 100%; max-width: none; }
-body.m #controls .viewbar .vgroup { flex: 1 1 100%; }
-body.m #controls .viewbar .vgroup > * { flex: 1; text-align: center; }
-body.m #controls .viewbar button, body.m #controls .viewbar .tog { padding: 10px 11px; font-size: 13px; }
-body.m .mfloat { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; position: absolute; z-index: 3; right: 8px; bottom: 8px; }
+body.m .mfloat { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; position: absolute; z-index: 3; right: 8px; bottom: var(--hb); pointer-events: none; }   /* (only its buttons take taps, not the box around them) */
+.mfloat button { pointer-events: auto; }
 .mfrow { display: flex; gap: 8px; }
 .mfrow:not(:has(button:not([hidden]))) { display: none; }
 .mfloat button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 96px; padding: 11px 15px; font: 600 14px/1 var(--font-ui); text-align: center; border-radius: 21px; border: 0; box-shadow: 0 4px 14px rgba(0,0,0,0.35); }
@@ -416,6 +429,9 @@ body.m .gbar { display: flex; align-items: center; gap: 6px; position: absolute;
 body.m #interp { order: 0; flex: none; flex-wrap: wrap; gap: 6px; padding: 8px 32px 8px 10px; border-top: 0; border-bottom: 1px solid var(--line); cursor: pointer; position: relative; }
 body.m #interp::after { content: "▾"; position: absolute; right: 12px; top: 8px; color: var(--muted); font-size: 13px; }
 body.m #rhythm { flex: 1 1 100%; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (closed, the reading names its main finding first, then the rhythm; opened, the full list says it) */
+body.m:not(.interp-open):not(.fs-ecg) #mFind:not([hidden]) { display: block; order: -1; flex: 0 1 auto; max-width: 62%; font: 600 15px/1.15 var(--font-display); color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.m:not(.interp-open):not(.fs-ecg) #mFind:not([hidden]) ~ #rhythm { flex: 1 1 30%; min-width: 0; }
 body.m .chips { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: 23px; }
 body.m .chips::-webkit-scrollbar { display: none; }
 body.m .chip { font-size: 11px; padding: 4px 6px; }
@@ -444,6 +460,24 @@ body.m .mtabs { display: flex; flex: none; background: var(--surface); border-to
 .mtabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mtabs button[aria-selected="true"] { color: var(--accent); }
 
+/* the Learn panel on phones: what there is to learn, then the explanation of this ECG */
+body.m .lhome { display: flex; flex-direction: column; gap: 6px; }
+#controls .lhome button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 6px 13px; border-radius: 10px; font: 600 15px/1.25 var(--font-ui); }
+.lhome span { flex: 1; min-width: 0; }
+.lhome small { display: block; margin-top: 1px; font: 400 12.5px/1.3 var(--font-ui); color: var(--panel-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lhome i { font-style: normal; font-size: 19px; color: var(--panel-muted); }
+body.m [data-panel="learn"]:not(.explain) .learn, body.m [data-panel="learn"].explain .lhome { display: none; }
+body.m [data-panel="learn"].explain .lback { display: block; align-self: flex-start; padding: 8px 12px; font-size: 13.5px; }
+body.m .learn { font-size: 14px; }
+/* on and off in the ••• menu (Labels, Leads, Legend) */
+.mmenu .msw { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.msw i { flex: none; position: relative; width: 38px; height: 22px; border-radius: 11px; background: var(--line); }
+.msw i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.msw[aria-checked="true"] i { background: var(--accent); }
+.msw[aria-checked="true"] i::after { transform: translateX(16px); }
+.mmenu hr { width: calc(100% - 20px); margin: 5px 10px; border: 0; border-top: 1px solid var(--line); }
+.toast button { margin: -4px -4px -4px 10px; padding: 7px 12px; font: 600 13px/1 var(--font-ui); color: var(--bg); background: none; border: 1px solid currentColor; border-radius: 6px; }
+
 /* full-screen heart with one live lead */
 body.m.fs-heart #paneEcg { display: none; }
 body.m.fs-heart #pane3d { flex: 1 1 auto; }
@@ -454,7 +488,7 @@ body.m .leadmenu { display: grid; grid-template-columns: repeat(4, 1fr); grid-te
 .leadmenu button { padding: 10px 0; font: 500 14px/1 var(--font-data); color: var(--fg); background: var(--surface); border-color: var(--line); }
 .leadmenu button[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .live canvas { display: block; width: 100%; height: 100%; }
-body.m.fs-heart .vinfo, body.m.fs-heart .mfloat { bottom: 112px; }
+body.m.fs-heart { --hb: 112px; }
 /* ischemia time scrubber along the bottom of the heart (while ischemia is present) */
 body.m .mscrub { display: flex; align-items: center; gap: 10px; position: absolute; z-index: 3; left: 8px; right: 8px; bottom: 8px; height: 40px; padding: 0 14px; box-sizing: border-box; background: var(--panel); border: 1px solid var(--panel-line); border-radius: 20px; color: var(--viewport-fg); }
 .mscrub .sval { font: 600 12.5px/1 var(--font-data); min-width: 4.4em; }
@@ -462,10 +496,9 @@ body.m .mscrub { display: flex; align-items: center; gap: 10px; position: absolu
 .strack input { position: relative; z-index: 1; width: 100%; }
 .sticks { position: absolute; left: 8px; right: 8px; top: calc(50% + 7px); display: flex; justify-content: space-between; pointer-events: none; }
 .sticks i { width: 2px; height: 5px; border-radius: 1px; background: var(--panel-muted); }
-body.m.has-isch .vtitle { display: none; }
-body.m.has-isch .vinfo, body.m.has-isch .mfloat { bottom: 56px; }
+body.m.has-isch { --hb: 56px; }
 body.m.fs-heart .mscrub { bottom: 112px; }
-body.m.fs-heart.has-isch .vinfo, body.m.fs-heart.has-isch .mfloat { bottom: 160px; }
+body.m.fs-heart.has-isch { --hb: 160px; }
 
 /* full 12-lead ECG, turned sideways (or upright when the phone is held sideways) */
 body.m.fs-ecg #paneEcg { position: fixed; z-index: 15; left: 50%; top: 50%; width: 100vh; width: 100dvh; height: 100vw; box-sizing: border-box;
@@ -599,11 +632,14 @@ body.upr .upright-sim { display: flex; }
       <button type="button" id="mMore" class="mmore" aria-label="More" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     </div>
   </header>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ihWhole" viewBox="0 0 32 32"><path d="M9.300 10.200C5.800 11.300 3.600 14.700 4.200 19c.9 5.700 7 10 14.700 10.500 3.200.2 5.300-1.300 6.800-4.400 2-4.100 2.900-8.700 1.400-12.100-.8-1.800-2.200-2.900-4.100-3.200C23 5.500 21.300 3 18 3c-3 0-5 2-5 5.200V3.800H9.300z"/><path d="M16.500 9.500c-1 6 1.200 12.300 5.300 16.700M16.700 15.700c2.600.2 4.600 1.700 5.700 4.300" stroke-width="1.700"/></symbol><symbol id="ihCut" viewBox="0 0 32 32"><path d="M9.300 10.200C5.800 11.300 3.600 14.700 4.200 19c.9 5.700 7 10 14.700 10.500 3.200.2 5.300-1.300 6.800-4.400 2-4.100 2.900-8.700 1.400-12.100-.8-1.800-2.200-2.900-4.100-3.200C23 5.500 21.300 3 18 3c-3 0-5 2-5 5.200V3.800H9.300z"/><path d="M10.200 12.700c-1.700.4-2.900 1.700-3.200 3.400-.1.700.4 1.200 1.100 1l5-.9c.7-.1 1.100-.7.900-1.300l-.4-1.600c-.1-.6-.6-.9-1.200-.9-.8 0-1.500.1-2.200.3zM17 12c-.6.1-1 .6-.9 1.200l.3 1.400c.1.6.6 1 1.200.9l6.200-1.100c.7-.1 1-.7.7-1.300-.7-1.200-1.800-1.800-3.300-1.700zM8.100 19c-.8.100-1.200.7-1 1.500 1.100 3.200 4.700 5.600 9 6.400.8.100 1.300-.5 1.100-1.200l-1.700-6.900c-.2-.7-.7-1.100-1.400-1zM18.200 17.300c-.7.100-1 .7-.9 1.300l1.900 7.300c.2.800 1 1 1.600.4 2.100-2 3.600-5.600 4-8.900.1-.8-.5-1.300-1.200-1.200z" fill="currentColor" stroke="none"/></symbol></svg>
   <div class="mmenu" id="mMenu" role="menu" hidden>
-    <button type="button" role="menuitem" id="mLearnItem">Learn: read this ECG</button>
+    <button type="button" role="menuitemcheckbox" class="msw" data-for="ovLabels" aria-checked="false">Labels<i></i></button>
+    <button type="button" role="menuitemcheckbox" class="msw" data-for="ovLeads" aria-checked="false">Leads<i></i></button>
+    <button type="button" role="menuitemcheckbox" class="msw" data-for="ovLegend" aria-checked="false">Color legend<i></i></button>
+    <hr>
     <button type="button" role="menuitem" id="mShare">Share this scenario</button>
     <button type="button" role="menuitem" id="mPng">Save ECG image</button>
-    <button type="button" role="menuitem" id="mHelp">Help</button>
     <a role="menuitem" id="mContact" href="https://ecgstudio.app/contact/" target="_blank" rel="noopener"{{CONTACT_HIDDEN}}>Contact</a>
     <button type="button" role="menuitem" id="mAlpha" class="malpha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</button>
   </div>
@@ -717,9 +753,13 @@ body.upr .upright-sim { display: flex; }
             <div class="note devapp" id="devApp" hidden><b>Programmer in the app.</b> Interrogate, test and program the device in ECG Studio for Android and iOS.</div>
           </section>
 
-          <section class="tabpanel" data-panel="view" hidden><div id="viewSlot"></div></section>
-
           <section class="tabpanel" data-panel="learn" hidden>
+            <div class="lhome">
+              <button type="button" id="lExplain"><span>Explain this ECG<small id="lNow">Key features and pitfalls</small></span><i>›</i></button>
+              <button type="button" id="lTour"><span>Tutorial<small>The controls, step by step</small></span><i>›</i></button>
+              <button type="button" id="lHelp"><span>Help<small>Every control, and about the model</small></span><i>›</i></button>
+            </div>
+            <button type="button" class="lback" id="lBack">‹ Back</button>
             <div class="learn" id="learn"><p class="note">Reading the ECG…</p></div>
           </section>
         </div>
@@ -749,9 +789,9 @@ body.upr .upright-sim { display: flex; }
       <div class="clock" id="clock">t 0.000 s</div>
       <div class="viewbar" role="group" aria-label="View">
         <div class="vcut" role="group" aria-label="Cut away">
-          <button type="button" class="cutend" id="cutExt" title="Whole heart">External</button>
+          <button type="button" class="cutend" id="cutExt" title="The whole heart" aria-label="The whole heart"><svg class="hearts" viewBox="0 0 32 32" aria-hidden="true"><use href="#ihWhole"/></svg></button>
           <input id="cutDepth" type="range" min="0" max="100" step="1" value="0" aria-label="How much of the heart to cut away, up to halfway">
-          <button type="button" class="cutend" id="cutFull" title="Cut halfway through">Cut</button>
+          <button type="button" class="cutend" id="cutFull" title="Cut open: the inside" aria-label="Cut open: the inside"><svg class="hearts" viewBox="0 0 32 32" aria-hidden="true"><use href="#ihCut"/></svg></button>
         </div>
         <div class="vgroup" id="presets" role="group" aria-label="Look from">
           <button type="button" data-cam="front" title="Along the four-chamber plane">4&#8209;chamber</button><button type="button" data-cam="chest" title="From the front of the chest">Anterior</button><button type="button" data-cam="left">Lateral</button><button type="button" data-cam="short">Apex</button>
@@ -763,12 +803,18 @@ body.upr .upright-sim { display: flex; }
         </div>
       </div>
       <div class="rebuild" id="rebuildNote" hidden>Building the heart…</div>
+      <div class="mview" id="mViewCtl">
+        <div class="mheart" role="group" aria-label="Whole or cut heart"><button type="button" id="mExt" aria-label="The whole heart" aria-pressed="true"><svg class="hearts" viewBox="0 0 32 32" aria-hidden="true"><use href="#ihWhole"/></svg></button><button type="button" id="mCut" aria-label="Cut open: the inside" aria-pressed="false"><svg class="hearts" viewBox="0 0 32 32" aria-hidden="true"><use href="#ihCut"/></svg></button></div>
+        <button type="button" id="mView" class="mviewbtn" aria-expanded="false">View</button>
+      </div>
+      <div class="mcams" id="mCams" role="group" aria-label="Look from"><button type="button" data-cam="front">4&#8209;chamber</button><button type="button" data-cam="chest">Anterior</button><button type="button" data-cam="left">Lateral</button><button type="button" data-cam="short">Apex</button><button type="button" class="x" id="mCamsX" aria-label="Close">✕</button></div>
       <div class="mfloat" id="mFloat">
         <div class="mfrow"><button type="button" id="mShock" class="shock" hidden>Shock</button>
         <button type="button" id="mAdeno" class="adeno" hidden>Adenosine</button></div>
         <div class="mfrow mplayrow" role="group" aria-label="Simulation">
           <button type="button" id="mSpeed" class="mspeed" aria-label="Simulation speed: 1×. Tap to change">1×</button>
-          <button type="button" id="mPlay" class="mplay" aria-label="Pause. Hold to reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ir" d="M8 5l11 7-11 7z"/></svg></button>
+          <button type="button" id="mPlay" class="mplay" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="ir" d="M8 5l11 7-11 7z"/></svg></button>
+          <button type="button" id="mReset" class="mreset" aria-label="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5A8 8 0 1 1 4 13M4 4.500v5h5"/></svg></button>
         </div>
       </div>
       <div class="mscrub" id="mScrub" hidden>
@@ -790,6 +836,7 @@ body.upr .upright-sim { display: flex; }
         <button id="focusEcg" type="button" title="Give the ECG more room">Expand</button>
       </div>
       <div id="interp">
+        <div id="mFind" hidden></div>
         <div id="rhythm">Acquiring…</div>
         <div class="chips" id="chips"></div>
         <ul class="findings" id="findings"></ul>
@@ -801,7 +848,7 @@ body.upr .upright-sim { display: flex; }
       </div>
     </section>
   </main>
-  <nav class="mtabs" id="mTabs" role="tablist" aria-label="Controls"><button type="button" role="tab" data-tab="rhythm" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-6 4 12 3-9 2 3h5"/></svg><span>Rhythm</span></button><button type="button" role="tab" data-tab="blocks" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6M12 15v6M6 21l6-6 6 6"/><path d="M8 9h8M8 15h8"/></svg><span>Blocks</span></button><button type="button" role="tab" data-tab="view" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View</span></button><button type="button" role="tab" data-tab="ischemia" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4.5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6.5 6-11z"/></svg><span>Ischemia</span></button><button type="button" role="tab" data-tab="conditions" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Conditions</span></button></nav>
+  <nav class="mtabs" id="mTabs" role="tablist" aria-label="Controls"><button type="button" role="tab" data-tab="rhythm" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-6 4 12 3-9 2 3h5"/></svg><span>Rhythm</span></button><button type="button" role="tab" data-tab="blocks" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6M12 15v6M6 21l6-6 6 6"/><path d="M8 9h8M8 15h8"/></svg><span>Blocks</span></button><button type="button" role="tab" data-tab="learn" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/></svg><span>Learn</span></button><button type="button" role="tab" data-tab="ischemia" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4.5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6.5 6-11z"/></svg><span>Ischemia</span></button><button type="button" role="tab" data-tab="conditions" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Conditions</span></button></nav>
 </div>
 
 <div class="overlay" id="guide" hidden>
@@ -833,9 +880,9 @@ body.upr .upright-sim { display: flex; }
     <section class="hpage" data-page="view" hidden>
       <h3>View controls</h3>
       <ul>
-        <li><b>External ↔ Cut:</b> click either word to jump, or drag the slider between them. A cut plane facing you slides from outside the heart to its middle.</li>
+        <li><b>Whole and cut heart:</b> click either picture to jump, or drag the slider between them. A cut plane facing you slides from outside the heart to its middle.</li>
         <li><b>4-chamber, Anterior, Lateral, Apex</b> turn the camera to the predetermined view. They do not open or close the cut.</li>
-        <li><b>Lost?</b> Click <b>External</b>, then <b>4-chamber</b>: the whole heart, as it was at the start. <button type="button" class="showme" data-tour="views">Show me</button></li>
+        <li><b>Lost?</b> Click the whole heart, then <b>4-chamber</b>: the whole heart, as it was at the start. <button type="button" class="showme" data-tour="views">Show me</button></li>
         <li><b>Labels:</b> toggles structural labels on and off.</li>
         <li><b>Leads:</b> toggles lead direction references on and off.</li>
         <li><b>Legend:</b> toggles the colour legend panel.</li>
@@ -846,7 +893,7 @@ body.upr .upright-sim { display: flex; }
       <p>Clicking a tab toggles its panel. A click on the heart acts on what is drawn where it lands, whichever tab is open: the conduction system (shown in the cut view) or the sinus node, a coronary artery, or else the muscle.</p>
       <ul>
         <li><b>Rhythm:</b> choose a rhythm, adjust the heart rate, and give adenosine or a shock. Click on the heart to stimulate an ectopic beat; three quick clicks start flutter or VT, four start AF or VF. <b>Shock</b> stops it. <button type="button" class="showme" data-tour="tip:rhythm">Show me</button></li>
-        <li><b>Blocks:</b> opens the cut view, where the conduction system shows. Click a bundle branch or fascicle to block it, and again to clear it; the SA node, AV node and His bundle open sliders. <b>External</b> closes the heart again.</li>
+        <li><b>Blocks:</b> opens the cut view, where the conduction system shows. Click a bundle branch or fascicle to block it, and again to clear it; the SA node, AV node and His bundle open sliders. The <b>whole heart</b> picture under the heart closes it again.</li>
         <li><b>Ischemia:</b> click a coronary artery to narrow it there (partial flow: subendocardial ischemia, ST depression and T changes that resolve), or double-click to occlude it (STEMI, then infarction). Use the time slider to see progression of the injury.</li>
         <li><b>Conditions:</b> add conditions such as chamber enlargement, WPW, pericarditis, electrolyte disturbances, hypothermia or Wellens' pattern from the searchable list; remove them from the active list.</li>
         <li><b>Devices:</b> implant a single chamber, dual chamber or CRT pacemaker, or an ICD, at standard settings. Drag a lead tip on the heart to move it, or choose its site. The programmer is in the app, with the Rhythm Devices Module: live electrograms, lead tests, diagnostics and settings.</li>
@@ -885,8 +932,8 @@ body.upr .upright-sim { display: flex; }
       <h4>Moving the heart</h4>
       <ul>
         <li>Drag to turn it. Use two fingers to zoom, move or twist it.</li>
-        <li><b>Outside or inside:</b> in the <b>View</b> tab, <b>Cut</b> opens the heart and <b>External</b> closes it. The slider stops anywhere in between.</li>
-        <li><b>Lost?</b> In the <b>View</b> tab, tap <b>External</b>, then <b>4-chamber</b>: the whole heart, as it was at the start.</li>
+        <li><b>Outside or inside:</b> tap <svg class="hicon hearts" viewBox="0 0 32 32" aria-label="cut heart"><use href="#ihCut"/></svg> to look inside the heart, and <svg class="hicon hearts" viewBox="0 0 32 32" aria-label="whole heart"><use href="#ihWhole"/></svg> to close it again.</li>
+        <li><b>Lost?</b> Tap <svg class="hicon hearts" viewBox="0 0 32 32" aria-label="whole heart"><use href="#ihWhole"/></svg>, then <b>View</b> and <b>4-chamber</b>: the whole heart, as it was at the start.</li>
       </ul>
       <button type="button" class="showme" data-tour="views">Show me</button>
       <h4>Changing the heart</h4>
@@ -898,7 +945,7 @@ body.upr .upright-sim { display: flex; }
       <button type="button" class="showme" data-tour="heart">Show me</button>
       <h4>Starting over</h4>
       <ul>
-        <li><b>Press and hold</b> <svg class="hicon" viewBox="0 0 24 24" aria-label="pause"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg> to reset to sinus rhythm at 72 bpm. A quick tap only pauses.</li>
+        <li>Tap <svg class="hicon hearts" viewBox="0 0 24 24" aria-label="reset"><path d="M4.5 9.5A8 8 0 1 1 4 13M4 4.5v5h5"/></svg> to reset to sinus rhythm at 72 bpm, with no abnormalities. <b>Undo</b> brings your heart back.</li>
         <li>Reset keeps your view: if the heart was cut open, it stays open.</li>
         <li><b>1×</b> slows the heart, down to 1/20 of real time.</li>
       </ul>
@@ -909,7 +956,7 @@ body.upr .upright-sim { display: flex; }
         <li>Tap <b>5 s</b> to change how many seconds are shown.</li>
         <li>Tap the interpretation bar to expand it.</li>
         <li>Double-tap beside the heart to expand it with one live lead; tap the lead name to change it.</li>
-        <li><b>Learn</b>, in the <b>•••</b> menu, explains the key features and pitfalls of the current ECG.</li>
+        <li><b>Learn</b>, at the bottom, explains the key features and pitfalls of the current ECG.</li>
       </ul>
       <button type="button" class="showme" data-tour="ecg">Show me</button>
     </section>
@@ -924,14 +971,19 @@ body.upr .upright-sim { display: flex; }
       </ul>
       <h4>Blocks <button type="button" class="showme" data-tour="tip:blocks">Show me</button></h4>
       <ul>
-        <li>Cuts the heart open to show the conduction system. It stays open until you tap <b>External</b> in the View tab.</li>
+        <li>Cuts the heart open to show the conduction system. It stays open until you tap <svg class="hicon hearts" viewBox="0 0 32 32" aria-label="whole heart"><use href="#ihWhole"/></svg> on the heart.</li>
         <li>Tap a bundle branch or fascicle to block it, and again to clear it.</li>
         <li>Tap the SA node, AV node or His bundle for sliders, from normal to complete block.</li>
       </ul>
-      <h4>View <button type="button" class="showme" data-tour="tip:view">Show me</button></h4>
+      <h4>Learn</h4>
       <ul>
-        <li><b>External</b> and <b>Cut</b> close and open the heart. <b>4-chamber</b>, <b>Anterior</b>, <b>Lateral</b> and <b>Apex</b> turn it, without opening or closing it.</li>
-        <li><b>Labels</b>, <b>Leads</b> and <b>Legend</b> switch those on and off.</li>
+        <li><b>Explain this ECG</b> goes through its key features and pitfalls. The tutorial and Help are here too.</li>
+      </ul>
+      <h4>On the heart <button type="button" class="showme" data-tour="views">Show me</button></h4>
+      <ul>
+        <li><svg class="hicon hearts" viewBox="0 0 32 32" aria-label="whole heart"><use href="#ihWhole"/></svg> and <svg class="hicon hearts" viewBox="0 0 32 32" aria-label="cut heart"><use href="#ihCut"/></svg> show the whole heart and the inside.</li>
+        <li><b>View</b> turns the heart: <b>4-chamber</b>, <b>Anterior</b>, <b>Lateral</b> or <b>Apex</b>. It does not open or close it.</li>
+        <li><b>Labels</b>, <b>Leads</b> and <b>Color legend</b> are in the <b>•••</b> menu.</li>
       </ul>
       <h4>Ischemia <button type="button" class="showme" data-tour="tip:ischemia">Show me</button></h4>
       <ul>
