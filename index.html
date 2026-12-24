@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-24 (720d982)">
+<meta name="version" content="2026-12-24 (f993df7)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -529,10 +529,7 @@ body.m .vsum { display: none; }
 .sheet ul { padding-left: 18px; margin: 6px 0; }
 .sheet .src { font-size: 12px; color: var(--muted); }
 .sheet .close { float: right; font-size: 14px; padding: 8px 12px; border-radius: 8px; background: var(--raised); }   /* (the Help close button matches Training's) */
-.sheet .tourbtn { margin-right: 8px; display: none; }   /* (the interactive tutorial: the app's phone layout only) */
-html.inapp body.m .sheet .tourbtn { display: block; }
-@media (pointer: coarse) and (min-width: 900px) { html.inapp .sheet .tourbtn { display: block; } }   /* (tablets held sideways too) */
-@media (pointer: fine) { html:not(.inapp) body:not(.m) .sheet .tourbtn { display: block; } }   /* (the website with a mouse: the desktop tour) */
+.sheet .tourbtn { margin-right: 8px; color: var(--accent, #ef5b7a); border-color: var(--accent, #ef5b7a); }   /* (the full interactive tutorial: on every device) */
 html.inapp body.m #guide .toc { clear: both; padding-top: 6px; }   /* (room below the Tutorial and Close buttons) */
 .toc { display: flex; flex-wrap: nowrap; gap: 6px; margin: 10px 0 4px; overflow-x: auto; scrollbar-width: none; }
 .toc::-webkit-scrollbar { display: none; }
@@ -1031,7 +1028,7 @@ body.upr .upright-sim { display: flex; }
 <div class="overlay" id="guide" hidden>
   <div class="sheet" role="dialog" aria-labelledby="guideTitle">
     <button class="close" id="guideClose" type="button">Close</button>
-    <button class="close tourbtn" id="guideTour" type="button">Tutorial</button>
+    <button class="close tourbtn" id="guideTour" type="button">Full tutorial</button>
     <h2 id="guideTitle">Help</h2>
     <nav class="toc" role="tablist" aria-label="Help pages">
       <button type="button" role="tab" class="dk" data-page="start" aria-selected="true">Getting started</button><button type="button" role="tab" class="dk" data-page="view" aria-selected="false">View controls</button><button type="button" role="tab" class="dk" data-page="tabs" aria-selected="false">Control tabs</button><button type="button" role="tab" class="dk" data-page="about" aria-selected="false">About</button><button type="button" role="tab" class="mo" data-page="mstart" aria-selected="false">Getting started</button><button type="button" role="tab" class="mo" data-page="mpanel" aria-selected="false">Control panel</button><button type="button" role="tab" class="mo" data-page="mabout" aria-selected="false">About</button>
@@ -1099,7 +1096,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (720d982).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (f993df7).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1200,7 +1197,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (720d982).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (f993df7).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -13466,13 +13463,13 @@ body.only .chips { margin-top: 0; }
 // full ECG), however the user got there. Next appears after a few seconds if the user is stuck, and does the step for
 // them; Skip is always there.
 // Runs in the app (src/inapp.js; also ecgstudio.app/app/) on phones held upright: on the first open of the simulator,
-// and from Help → Tutorial. On the website with a mouse (the desktop layout) it is offered on the first visit too, with
+// and from Help → Full tutorial. On the website with a mouse (the desktop layout) it is offered on the first visit too, with
 // mouse wording, a Devices step and its own ending (the library and the app); no Training there. At the end, or on Skip, the
 // simulator is back at the Reset state. Training has its own, the first time it is opened (and from Training's Help):
 // it answers one fixed ECG (not rated), then shows Training home.
 // First open: a short version (start('quick'): turn the heart, block the LAD, then two challenges without a ring). The first
 // tap on each section (Rhythm, Blocks, View, Ischemia, Conditions, Devices) opens its own two- or three-card lesson
-// (start('tip:blocks')). Help → Tutorial runs the full one. Training likewise: short at first, full from its Help.
+// (start('tip:blocks')). Help → Full tutorial runs the full one. Training likewise: short at first, full from its Help.
 // Help's "Show me" buttons run one part alone (TOPICS: start('views'), ..., or a section's lesson).
 (function () {
   'use strict';
@@ -13514,10 +13511,10 @@ body.only .chips { margin-top: 0; }
     fullEcgOpen: 'All 12 leads are shown. Double tap again to go back.',
     fullEcg: 'Double tap the ECG to see all 12 leads.',
     endTitle: 'That’s the tour',
-    end: 'Replay it any time: ••• → Help → Tutorial. To practice reading ECGs, open Training with the cap icon at the top. Have fun and explore!',
+    end: 'Replay it any time: ••• → Help → Full tutorial. To practice reading ECGs, open Training with the cap icon at the top. Have fun and explore!',
     otherArtery: (name) => `That was the ${name}. Double tap the ringed LAD.`,
     otherBlock: (name) => `That blocked the ${name}. Tap the ringed left bundle branch.`,
-    endSim: 'Replay it any time: Help → Tutorial.',   // (without the app's Training step; not used yet)
+    endSim: 'Replay it any time: Help → Full tutorial.',   // (the website on a touch screen, from Help)
     // the website with a mouse (the desktop tour): the same steps, clicks instead of taps, and a pacemaker step
     welcomeWeb: 'A 3D heart that computes its own 12-lead ECG. A one-minute tour?',
     rotateWeb: 'Drag the heart to turn it. Scroll to zoom.',
@@ -13542,7 +13539,7 @@ body.only .chips { margin-top: 0; }
     devPaced: 'Leads in the right atrium and right ventricle: the pacemaker senses each P wave and paces the ventricle, a spike before each wide QRS. Drag a lead tip on the heart to move it.',
     fullEcgWeb: 'Double-click the ECG to see it full screen.',
     fullEcgOpenWeb: 'Double-click again to go back.',
-    endWeb: 'Replay it any time: Help → Tutorial. The ECG library explains each pattern; the app adds Training, the ECG course and the pacemaker programmer.',
+    endWeb: 'Replay it any time: Help → Full tutorial. The ECG library explains each pattern; the app adds Training, the ECG course and the pacemaker programmer.',
     // tablets show the whole 12-lead sheet: these replace the sentences about swiping and expanding there
     fullEcgTablet: 'Double tap the ECG to see it full screen.',
   };
@@ -13617,7 +13614,7 @@ body.only .chips { margin-top: 0; }
     welcomeShort: 'Let’s read one ECG together. It is not rated.',
     typeSteShort: 'Now type each abnormality you see. Here the ST is raised in the chest leads: type S, T.',
     endTitle: 'You’re ready',
-    end: 'Replay it any time: ••• → Help → Tutorial.',
+    end: 'Replay it any time: ••• → Help → Full tutorial.',
     endShort: 'Your turn: tap Train or Daily ECG and read one on your own. The full tutorial is in ••• → Help.',
   };
 
