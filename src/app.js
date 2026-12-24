@@ -3685,6 +3685,8 @@ body.only .chips { margin-top: 0; }
         g3.viewRoll = saved.roll; g3.controls.target.copy(saved.tgt); g3.camera.position.copy(saved.pos); g3.camera.up.copy(saved.up); g3.camera.lookAt(saved.tgt); g3.controls.update(); rollView();
         g3.planeDirty = true;
       },
+      get speed() { return SCALES[ui.scaleIdx]; },
+      setSpeed(v) { setSpeed(SCALES.indexOf(v)); },
       get cams() { return document.body.classList.contains('cams'); },   // (phones: the View row)
       openCams() { if (isM()) openCams(); },
       outside() { setCut(0); cameraPreset('front'); },
@@ -4775,7 +4777,7 @@ body.only .chips { margin-top: 0; }
     initTouch(); initEcgTouch(); initSheet(); initAlpha();
     new ResizeObserver(sizeSheet).observe($('split')); sizeSheet();
     // header: speed, pause (hold to reset), more
-    $('mSpeed').addEventListener('click', () => setSpeed(ui.scaleIdx > 0 ? ui.scaleIdx - 1 : SCALES.length - 1));
+    $('mSpeed').addEventListener('click', () => { setSpeed(ui.scaleIdx > 0 ? ui.scaleIdx - 1 : SCALES.length - 1); emit('tab', 'speed'); });
     $('mPlay').addEventListener('click', () => setPaused(!ui.paused));
     $('mReset').addEventListener('click', phoneReset);
     // the heart, whole or cut open, and the angles ('tab': their first-use lessons, src/tutorial.js)
@@ -4911,6 +4913,7 @@ body.only .chips { margin-top: 0; }
       S.setRate(ui.rate);
     });
     const ts = $('timescale');
+    ts.addEventListener('change', () => emit('tab', 'speed'));   // (its first-use lesson, src/tutorial.js)
     ts.addEventListener('input', () => { ui.scaleIdx = +ts.value; $('tsVal').textContent = SCALE_LABEL[ui.scaleIdx]; });
     $('ovLabels').addEventListener('change', (e) => { ui.labels = e.target.checked; });
     $('ovLegend').checked = false;   // (the author: the legend is off until asked for) $('legend').hidden = !$('ovLegend').checked;

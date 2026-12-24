@@ -870,7 +870,7 @@ body.upr .upright-sim { display: flex; }
         <li><b>ECG:</b> double-click it for full width, and again to go back.</li>
         <li><b>Simulation controls:</b>
           <ul>
-            <li><b>Speed</b> slows the whole simulation down to 1/20 of real time.</li>
+            <li><b>Speed</b> slows the whole simulation down to 1/20 of real time. <button type="button" class="showme" data-tour="speed">Show me</button></li>
             <li><b>Pause</b> freezes the animation.</li>
             <li><b>Reset</b> returns to normal sinus rhythm at 72 bpm with no abnormalities. It does not change your view of the heart. <button type="button" class="showme" data-tour="reset">Show me</button></li>
           </ul>
@@ -947,9 +947,13 @@ body.upr .upright-sim { display: flex; }
       <ul>
         <li>Tap <svg class="hicon hearts" viewBox="0 0 24 24" aria-label="reset"><path d="M4.5 9.5A8 8 0 1 1 4 13M4 4.5v5h5"/></svg> to reset to sinus rhythm at 72 bpm, with no abnormalities. <b>Undo</b> brings your heart back.</li>
         <li>Reset keeps your view: if the heart was cut open, it stays open.</li>
-        <li><b>1×</b> slows the heart, down to 1/20 of real time.</li>
       </ul>
       <button type="button" class="showme" data-tour="reset">Show me</button>
+      <h4>Slowing it down</h4>
+      <ul>
+        <li>Tap <b>1×</b> to slow the heart. Each tap goes slower, down to 1/20 of real time, then back to 1×.</li>
+      </ul>
+      <button type="button" class="showme" data-tour="speed">Show me</button>
       <h4>Reading the ECG</h4>
       <ul>
         <li>Swipe the ECG to see other leads. Double-tap it for all 12 leads, and again to go back.</li>

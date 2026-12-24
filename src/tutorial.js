@@ -8,7 +8,7 @@
 // simulator is back at the Reset state. Training has its own, the first time it is opened (and from Training's Help):
 // it answers one fixed ECG (not rated), then shows Training home.
 // First open: a short version (start('quick'): turn the heart, block the LAD, then two challenges without a ring). The first
-// tap on each section (Rhythm, Blocks, Ischemia, Conditions, Devices; on phones the cut heart and View) opens its own short lesson
+// tap on each section (Rhythm, Blocks, Ischemia, Conditions, Devices; the speed; on phones the cut heart and View) opens its own short lesson
 // (start('tip:blocks')). Help → Full tutorial runs the full one. Training likewise: short at first, full from its Help.
 // Help's "Show me" buttons run one part alone (TOPICS: start('views'), ..., or a section's lesson).
 (function () {
@@ -119,6 +119,9 @@
     tipShut: 'To close the panel, tap ✕, or its tab again.',
     tipShutDevices: 'To close the panel, tap ✕, or the pacemaker button again.',
     tipShutTab: 'To close the panel, tap its tab again.', tipShutTabWeb: 'To close the panel, click its tab again.',
+    speedSlow: 'Too fast to follow? Tap the speed until it says 1/5×.', speedSlowWeb: 'Too fast to follow? Drag the speed down to 1/5×.',
+    speedWatch: 'Watch the beat spread. Blue muscle is activating, green is recovering.',
+    speedBack: 'Keep tapping: after 1/20× it returns to 1×, normal speed.', speedBackWeb: 'Drag it back to 1×, normal speed.',
     tipHome: 'Lost? 4‑chamber turns the heart back to where it started.',
     tipCond: 'Tap Add condition.', tipCondWeb: 'Click Add condition.',
     tipCondList: 'Pick one, and the ECG changes with it. You can combine several.',
@@ -317,7 +320,7 @@
   }
 
   // ------------------------------------------------------------------ simulator
-  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'unblock', 'block'], reset: ['reset'], ecg: ['ecg'] };   // (Help's "Show me")
+  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'unblock', 'block'], reset: ['reset'], speed: ['speed'], ecg: ['ecg'] };   // (Help's "Show me")
   function simTour(topic) {
     const app = window.ECGStudioApp, T = app.tour, sim = () => app.sim, web = webDesktop();
     const W = (k) => (web && TEXT[k + 'Web'] !== undefined ? TEXT[k + 'Web'] : TEXT[k]);   // (the mouse wording on the website)
@@ -485,6 +488,17 @@
         return { target: ring(T.phone ? '#mShock' : '#btnShock', true) || { rect: ecg(), noDim: true }, text: t ? W('tipShock')(t, T.arrName(t).toLowerCase()) : TEXT.shockDone, next: t ? () => T.shock() : undefined };
       } };
     steps.splice(steps.findIndex((x) => x.id === 'artery'), 0, vt, shock);
+    // ---- the speed: slower, what it shows, and back to 1x
+    const SPEED = T.phone ? '#mSpeed' : '.tsrow';
+    const speeds = [{ id: 'speed', enter() { T.closeAll(); if (!topic && T.cut) T.outside(); }, view() {
+      if (T.speed <= 0.2) { run.next(); return {}; }
+      return { target: ring(SPEED, true), text: W('speedSlow'), next: () => T.setSpeed(0.2) };
+    } }, { id: 'speed', view: () => ({ where: 'below', under: heart(), text: TEXT.speedWatch, buttons: GOT('Next') }) },
+    (() => { const back = { id: 'speed', enter() { back.moving = false; }, view() {
+      if (T.speed === 1) later(back, 700);
+      return { target: ring(SPEED, true), text: W('speedBack'), next: () => T.setSpeed(1) };
+    } }; return back; })()];
+    steps.splice(steps.findIndex((x) => x.id === 'cut') + 1, 0, ...speeds);
     // the first panel ever opened: how to close it (closed by the user, not by the tutorial)
     const shut = { id: 'shut', enter() { tipSeen('close'); },
       view() {
@@ -545,6 +559,7 @@
             return { target: s && { x: s.x, y: s.y, r: 24 }, where: s ? undefined : 'top', text: W('tipBlocks'), next: () => T.block('LBB') };
           } }, close];
         },
+        speed: () => speeds,
         // (phones: the first tap on the cut heart, and on View)
         cut: () => { const c = { enter() { c.moving = false; if (T.cut < 50) T.setCut(100); }, view() {
           if (T.cut === 0) later(c, 900);
@@ -573,12 +588,13 @@
         },
       }[t]();
       // (phones: while its panel is still open, before the lesson goes on without it; else last)
-      if (!['cut', 'view'].includes(t) && !(tips() || []).includes('close')) list.splice(T.phone && (t === 'ischemia' || t === 'devices') ? 1 : list.length, 0, shut);
+      if (!['cut', 'view', 'speed'].includes(t) && !(tips() || []).includes('close')) list.splice(T.phone && (t === 'ischemia' || t === 'devices') ? 1 : list.length, 0, shut);
       list.forEach((x, i) => { x.n = list.length > 1 ? `${i + 1} / ${list.length}` : ''; });
       return list;
     }
     if (topic) { const own = steps.filter((x) => TOPICS[topic].includes(x.id)); own.forEach((x, i) => { x.n = own.length > 1 ? `${i + 1} / ${own.length}` : ''; }); return own; }
-    steps.forEach((x, i) => { x.n = `${i + 1} / ${steps.length}`; });
+    const nth = steps.filter((x) => x.id !== 'speed' || x === speeds[0]);   // (the speed's three cards count as one step)
+    let at = 0; for (const x of steps) { if (nth.includes(x)) at++; x.n = `${at} / ${nth.length}`; }
     steps.push({ view: () => ({ modal: true, title: TEXT.endTitle, text: INAPP ? TEXT.end : web ? TEXT.endWeb : TEXT.endSim, noSkip: true,
       buttons: (web ? [{ label: 'ECG library', fn: () => { run.next(); window.open('ecg/', '_blank', 'noopener'); } }] : []).concat([{ label: 'Done', primary: true, fn: () => run.next() }]) }) });
     return steps;
@@ -589,16 +605,16 @@
   function initTips() {
     if (!$('pane3d') || /(^|[?&])(learn|clinic)\b/.test(location.search.slice(1))) return;
     window.ECGStudioApp.tour.on('tab', (t) => {
-      const a = tips(); if (run || !a || a.includes(t) || !['rhythm', 'blocks', 'cut', 'view', 'ischemia', 'conditions', 'devices'].includes(t)) return;
+      const a = tips(); if (run || !a || a.includes(t) || !['rhythm', 'blocks', 'cut', 'view', 'speed', 'ischemia', 'conditions', 'devices'].includes(t)) return;
       const T = window.ECGStudioApp.tour;
-      setTimeout(() => { if (!run && (t === 'cut' ? T.cut > 0 : t === 'view' ? T.cams : T.phone ? T.sheet === t : document.querySelector(`#tabs [data-tab="${t}"]`).getAttribute('aria-selected') === 'true')) startSim(`tip:${t}`); }, 400);
+      setTimeout(() => { if (!run && (t === 'speed' ? T.speed < 1 : t === 'cut' ? T.cut > 0 : t === 'view' ? T.cams : T.phone ? T.sheet === t : document.querySelector(`#tabs [data-tab="${t}"]`).getAttribute('aria-selected') === 'true')) startSim(`tip:${t}`); }, 400);
     });
   }
   function startSim(topic) {
     const app = window.ECGStudioApp; if (!app || run) return;
     const T = app.tour;
     if (/^tip:/.test(topic || '')) {
-      const t = topic.slice(4); tipSeen(t); if (t === 'view') T.openCams(); else if (t !== 'cut') T.openTab(t);
+      const t = topic.slice(4); tipSeen(t); if (t === 'view') T.openCams(); else if (t !== 'cut' && t !== 'speed') T.openTab(t);
       runner(simTour(topic), () => {}).go(0);
       return;
     }
@@ -609,10 +625,10 @@
       return;
     }
     markSeen();
-    T.saveView(); T.closeAll(); T.reset();
-    if (topic !== 'quick') for (const t of ['rhythm', 'cut', 'view', 'blocks']) tipSeen(t);   // (the full one covers them)
+    T.saveView(); T.closeAll(); T.reset(); T.setSpeed(1);
+    if (topic !== 'quick') for (const t of ['rhythm', 'cut', 'view', 'speed', 'blocks']) tipSeen(t);   // (the full one covers them)
     const r = runner(simTour(topic), () => {
-      T.closeAll(); T.reset(); T.restoreView();
+      T.closeAll(); T.reset(); T.setSpeed(1); T.restoreView();
     });
     r.go(0);
   }
