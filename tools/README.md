@@ -36,6 +36,12 @@ Run from the repository root. Each file's first lines say how to run it. The val
 | `export_heart_torso.js`, `torso_v2.py`, `torso_leadfield.py` | the solved torso fields (`src/torso_limb.json`; the old cylinder field is `data/torso_leadfield.json`) |
 | `parse_vtk.py`, `build_anatomy.py` | the anatomy from the Rodero et al. mesh (`src/anatomy.json`) |
 
+## The pages (Playwright)
+
+- `parsecheck.js`: the built pages' scripts parse; before every push.
+- `phonecheck.js`: the phone and tablet controls with real taps (heart switch, View, Learn, Reset and Undo).
+- `tourplay.js`: plays the tutorials and the first-use lessons with real taps, on phones, tablets and the desktop.
+
 ## Marketing videos
 
 `promo_clips.js`, `promo_edit.js`, `promo_store.js`, `promo_vf.js`, `promo_logo.js`, `promo_purple.py`, `music_loop.py`:
