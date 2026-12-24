@@ -6640,3 +6640,32 @@ ECG reminder, and if they have opened the course, an option to remind them to co
   Remind me → 7 reminders from tomorrow at 7 pm; the course offer once the course has a card → course and daily alternate;
   the time changed to 08:30 → all moved; a tapped reminder opens the daily ECG or the course; the website's Training shows
   no reminder controls; no page errors. Not yet tried on a real phone (the debug APK of `app-1` builds it).
+
+## Round 80: the tutorials, Help and About (2026-12-24)
+
+The author: people get stuck with the cut and external views, resetting, and other basics; Help and About need an update.
+Then: Training's tutorial can just appear when Training is first opened, and be more extensive; many people do not realize
+the rhythm has to be named first; the 4-chamber view as the default, its button on the left.
+
+- **What was wrong** (measured on a phone): opening Blocks cuts the heart open and nothing said how to close it; the view
+  buttons do not close it; Reset is a long press on pause, said only in Help, and keeps the view; the old tutorial cut the
+  heart silently and never named the View tab.
+- **Simulator tutorial** (`src/tutorial.js`, 9 cards in the app, 10 on the website): turn the heart, 4-chamber puts it back,
+  Cut and External, an early beat, the LAD, Blocks opened by the user, hold pause (Reset) and close the cut, swipe and
+  double-tap the ECG. It ends in the simulator; the hand-over to Training through the shell is gone.
+- **Training's own tutorial** (15 cards; 14 on tablets): in the app, the first time Training is opened with no ECG answered
+  yet (`ecgstudio.tour.training`), and from its Help. The chest leads, the 12-lead, the measurements, rhythm first, findings,
+  the lead group, the answer, the score, a finding's explanation, Model, then Training home's cards. Not rated.
+- **Rhythm first** on the answer screen: the box is tagged "1 Rhythm", then "2 Findings"; a finding typed first answers
+  "Name the rhythm first, then Left bundle branch block" instead of "No rhythm starts with…".
+- **4-chamber** is the first view button and the one the tutorial and Help send people back to. The heart already opened at
+  that angle, whole; that is unchanged.
+- **Help:** "Show me" buttons replay one part (`ECGTour.start('views' | 'heart' | 'reset' | 'ecg')`); phone Getting started
+  reorganized; Devices, the mouse buttons and the ECG's double-click added. **About:** outdated facts corrected (the normal
+  axis, the distal circumflex, the limb leads' field, the wall thickness), one list of known limits for both layouts.
+- **Fixes found on the way:** with a mouse, a click on the left bundle's trunk always blocked the anterior fascicle (its tube
+  is hit first; live since the fascicles were drawn): `pickBlock` now takes the part nearest the click, as taps do.
+  `conductionSpot` rings the point with most room. In the tutorial a tap in the refractory period is tried again until it
+  gives a beat (1 of 8 gave none before, 0 of 8 after).
+- Checked in Chromium, by doing the steps and by pressing Next: iPhone 13, iPad Mini, desktop 1440×900 and 1280×720; the
+  tutorials end at Reset, uncut; the rating and history stay untouched; LBB, LAF, LPF and RBB each block and unblock by mouse.

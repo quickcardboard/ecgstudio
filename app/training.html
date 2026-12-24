@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-23 (87cc119)">
+<meta name="version" content="2026-12-24 (ffbcea0)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -404,6 +404,7 @@ header.mbar #menuBtn, #etMenuBtn { width: 42px; height: 34px; padding: 0; border
 .sheet p, .sheet li { line-height: 1.5; color: #c9d3dc; }
 .sheet ul { padding-left: 18px; margin: 6px 0; }
 .sheet .close { float: right; }
+.showme { font: 500 13px/1 var(--font-ui); color: var(--accent); background: none; border: 1px solid currentColor; border-radius: 999px; padding: 6px 11px; margin-left: 8px; vertical-align: 3px; }
 .toc { display: flex; flex-wrap: nowrap; gap: 4px; margin: 10px 0 4px; overflow-x: auto; scrollbar-width: none; }
 .toc::-webkit-scrollbar { display: none; }
 .toc button { flex: none; white-space: nowrap; font-size: 12px; padding: 5px 11px; border-radius: 999px; }
@@ -464,7 +465,10 @@ header.mbar #menuBtn, #etMenuBtn { width: 42px; height: 34px; padding: 0; border
 #field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font-size: 16px; }
 #field .typed { white-space: pre; }
 #field .caret { width: 2px; height: 20px; background: var(--accent); animation: blink 1s steps(1) infinite; margin-left: -6px; }
-#field .ph { color: var(--muted); font-size: 14px; }
+#field .steptag { flex: none; font-size: 12px; font-weight: 600; line-height: 1; padding: 6px 8px; margin-left: -5px; border-radius: 6px; background: var(--accent); color: var(--accent-fg, #160a0d); white-space: nowrap; }
+#field .steptag.done { background: var(--raised, #1b2834); color: var(--fg); }
+#suggest .hint.first { color: var(--fg); font-weight: 500; }
+#field .ph { white-space: nowrap;  color: var(--muted); font-size: 14px; }
 @keyframes blink { 50% { opacity: 0; } }
 #field.shake { animation: shake 0.3s; border-color: var(--accent); }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
@@ -667,7 +671,7 @@ body.fsforced #fsClose { display: none; }
 
   <div id="answer">
     <div id="slot"><div id="picked"></div><div id="suggest" hidden></div></div>
-    <div id="fieldRow"><div id="field"><span class="typed" id="typed"></span><span class="caret"></span><span class="ph" id="ph">Name the rhythm</span></div><button type="button" class="primary" id="submit">Submit</button></div>
+    <div id="fieldRow"><div id="field"><span class="steptag" id="stepTag">1 Rhythm</span><span class="typed" id="typed"></span><span class="caret"></span><span class="ph" id="ph">Name the rhythm</span></div><button type="button" class="primary" id="submit">Submit</button></div>
   </div>
   <div id="kbd" aria-label="Keyboard"></div>
 
@@ -755,12 +759,12 @@ body.fsforced #fsClose { display: none; }
   <div class="overlay" id="help" hidden>
     <div class="sheet" role="dialog" aria-labelledby="helpTitle">
       <button class="close" id="helpClose" type="button">Close</button>
-      <h2 id="helpTitle">Help</h2>
+      <h2 id="helpTitle">Help <button type="button" class="showme" id="helpTour">Tutorial</button></h2>
       <nav class="toc" role="tablist" aria-label="Help pages">
         <button type="button" role="tab" data-page="train" aria-selected="true">Train</button><button type="button" role="tab" data-page="progress" aria-selected="false">Progress</button><button type="button" role="tab" data-page="about" aria-selected="false">About</button>
       </nav>
       <section class="hpage" data-page="train">
-        <p>Read the ECG and type what you see: the rhythm first, then every abnormality. Press <b>Submit</b> when you are done.</p>
+        <p>Read the ECG and type what you see. <b>Always name the rhythm first</b>, even when it is normal; findings are accepted only after it. Then add every abnormality, and press <b>Submit</b>.</p>
         <h3>The ECG</h3>
         <ul>
           <li><b>Swipe</b> left or right on the ECG to scroll.</li>
@@ -792,7 +796,7 @@ body.fsforced #fsClose { display: none; }
           <li><b>Model</b> opens the simulator on the same heart, so you can see what produced the ECG.</li>
         </ul>
         <h3>About these ECGs</h3>
-        <p>Every ECG is generated on your phone by the ECG Studio heart model. Before it is shown, the rhythm and P waves are checked from the heart’s own timing, and each abnormality is measured against its textbook criteria and must visibly change the tracing; only ECGs that pass are used.</p>
+        <p>Every ECG is generated on your phone by the ECG Studio heart model. The answer is what the finished ECG shows, not what was planned: the rhythm is checked from the heart’s own timing, and each abnormality is measured on the tracing against textbook criteria. A planned change too small to see is not asked.</p>
       </section>
     </div>
   </div>
@@ -7738,7 +7742,7 @@ self.onmessage = (e) => {
     $('home').hidden = true; $('etrain').hidden = true; nextItem(); fill();
   }
   // the interactive tutorial (src/tutorial.js) answers one fixed ECG, not rated: sinus rhythm with an anterior STEMI
-  // (mid LAD, as in the simulator's step), prepared in the background while the simulator's steps run
+  // (mid LAD, as in the simulator's step), prepared behind its welcome card
   const TOUR_RECIPE = { rhythm: 'sinus', rate: 75, seed: 7, abn: [{ k: 'stemi', site: 'mLAD' }] };
   const tour = { item: null, asked: false, wait: null };
   function prepTour(cb) {
@@ -7804,17 +7808,25 @@ self.onmessage = (e) => {
     list.sort((a, b) => (a.tier - b.tier) || (a.t.rank - b.t.rank));   // the best match, then the most common
     return { list, q };
   }
+  // the finding that a text typed as the rhythm names, if any
+  function findingFor(q) {
+    let best = null;
+    for (const t of VOCAB) { if (t.kind !== 'finding') continue; const m = matchTerm(t, q); if (m && (!best || m.tier < best.tier || (m.tier === best.tier && t.rank < best.t.rank))) best = { t, tier: m.tier }; }
+    return best ? best.t.name : '';
+  }
   function renderField() {
     const wantRhythm = !rhythmPick();
     $('typed').textContent = st.typed;
-    $('ph').textContent = st.typed ? '' : wantRhythm ? 'Type the rhythm' : 'Add a finding';
+    $('stepTag').textContent = wantRhythm ? '1 Rhythm' : '2 Findings'; $('stepTag').classList.toggle('done', !wantRhythm);
+    $('ph').textContent = st.typed ? '' : wantRhythm ? 'type it first' : 'add one, or submit';
     const { list, q } = suggestions(), el = $('suggest');
     let html = '';
     // (the suggestions take the chips' place while typing)
     const typing = st.typed.length > 0; el.hidden = !typing; $('picked').hidden = typing;
     if (q.replace(/ /g, '').length < 2) {
       html += `<span class="hint">${q.length ? 'one more letter…' : ''}</span>`;
-    } else if (!list.length) html = `<span class="hint">No ${wantRhythm ? 'rhythm' : 'finding'} starts with “${st.typed}”</span>`;
+    } else if (!list.length && wantRhythm && findingFor(q)) html = `<span class="hint first">Name the rhythm first, then ${findingFor(q)}</span>`;   // (a finding typed before the rhythm)
+    else if (!list.length) html = `<span class="hint">No ${wantRhythm ? 'rhythm' : 'finding'} starts with “${st.typed}”</span>`;
     else html = list.map(({ t, via }) => `<button type="button" data-id="${t.id}">${t.name}${via ? `<small>${via}</small>` : ''}</button>`).join('');
     el.innerHTML = html; el.scrollLeft = 0;
   }
@@ -8396,10 +8408,6 @@ self.onmessage = (e) => {
       else handled = false;
       window.ECGInApp.post('back', { handled });
     });
-    if (INAPP) window.ECGInApp.listen('tour', (d) => {
-      if (d.step === 'prep') prepTour();
-      if (d.step === 'train' && window.ECGTour) window.ECGTour.startTraining();
-    });
     // reminders (the app's local notifications): a reminder tapped opens today's ECG ('cmd' daily)
     if (INAPP) {
       window.ECGInApp.listen('cmd', (d) => { if (d.cmd === 'daily') { for (const pg of document.querySelectorAll('.page')) pg.hidden = true; $('menu').hidden = true; $('help').hidden = true; startMode('daily'); } });
@@ -8467,6 +8475,7 @@ self.onmessage = (e) => {
     });
     // help (a dialog; tap outside or Close)
     for (const b of document.querySelectorAll('#help .toc button')) b.addEventListener('click', () => helpPage(b.dataset.page));
+    $('helpTour').addEventListener('click', () => { if (window.ECGTour) window.ECGTour.startTraining(); });
     $('helpClose').addEventListener('click', () => { $('help').hidden = true; });
     $('help').addEventListener('click', (e) => { if (e.target.id === 'help') $('help').hidden = true; });
     addEventListener('keydown', (e) => { if (e.key === 'Escape') $('help').hidden = true; });
@@ -8490,23 +8499,36 @@ self.onmessage = (e) => {
 // them; Skip is always there.
 // Runs in the app (src/inapp.js; also ecgstudio.app/app/) on phones held upright: on the first open of the simulator,
 // and from Help → Tutorial. On the website with a mouse (the desktop layout) it is offered on the first visit too, with
-// mouse wording, a Devices step and its own ending (the library and the app); no Training there. Steps 1–6 run in the simulator; step 7 rings the shell's Training tab, and Training then
-// walks through answering one fixed ECG (not rated). At the end, or on Skip, the simulator is back at the Reset state.
+// mouse wording, a Devices step and its own ending (the library and the app); no Training there. At the end, or on Skip, the
+// simulator is back at the Reset state. Training has its own, the first time it is opened (and from Training's Help):
+// it answers one fixed ECG (not rated), then shows Training home.
+// Help's "Show me" buttons run one part alone (TOPICS: start('views'), ...).
 (function () {
   'use strict';
   const INAPP = !!(window.ECGInApp && window.ECGInApp.active);
   const KEY = 'ecgstudio.tour';                       // (set once the tutorial has been offered)
   const NEXT_MS = 6000;
-  const TOTAL = 12;                                   // cards counted in the app: 1–6 simulator, 7 the Training tab, 8–12 Training                               // Next appears after this long on a step
+  const TKEY = 'ecgstudio.tour.training';             // (set once Training's own tutorial has been offered)
   const $ = (id) => document.getElementById(id);
-  const seen = () => { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } };
-  const markSeen = () => { try { localStorage.setItem(KEY, '1'); } catch (e) { /* no storage */ } };
+  const seen = (k = KEY) => { try { return !!localStorage.getItem(k); } catch (e) { return true; } };
+  const markSeen = (k = KEY) => { try { localStorage.setItem(k, '1'); } catch (e) { /* no storage */ } };
 
   // ------------------------------------------------------------------ all the text (edit here)
   const TEXT = {
     welcomeTitle: 'Welcome to ECG Studio',
     welcome: 'Your 3D heart simulator and ECG playground',
     rotate: 'Drag the heart to turn it. Two fingers zoom, pan and twist.',
+    openViewCut: 'Open the View tab.',
+    openView: 'To straighten the heart, open the View tab.',
+    straight: 'Tap 4‑chamber. The heart turns back to where it started.',
+    cut: 'Tap Cut to look inside the heart.',
+    external: 'This is the inside, with the conduction system. Tap External to close the heart again.',
+    openBlocks: 'The conduction system is inside the heart. Tap Blocks: it cuts the heart open for you.',
+    reset: 'To start over, press and hold the pause button. (A quick tap only pauses.)',
+    resetOpenView: 'Back to a normal heartbeat. The heart is still cut open: reset keeps your view. Open View to close it.',
+    resetExternal: 'Tap External to close the heart.',
+    resetDone: 'Back to a normal heart.',
+    swipe: 'Swipe the ECG sideways to see other leads.',
     pac: 'The early beat on the ECG is a PAC because the atrium was tapped.',
     pvc: 'The early, wide beat on the ECG is a PVC because the ventricle was tapped.',
     tapMuscle: 'Tap the myocardium here to trigger an ectopic beat.',
@@ -8516,33 +8538,28 @@ self.onmessage = (e) => {
     tapLad: 'Double tap the ringed LAD to occlude it.',
     tapLadNoRing: 'Turn the heart to its front, then double tap the LAD to occlude it.',
     lbbb: 'The left ventricle now activates late, from the right.',
-    tapLbb: 'Inside the heart, the conduction system is in gold. Tap the ringed left bundle branch to block it.',
+    tapLbb: 'Now tap the ringed left bundle branch to block it.',
     fullEcgOpen: 'All 12 leads are shown. Double tap again to go back.',
     fullEcg: 'Double tap the ECG to see all 12 leads.',
-    trainingTab: 'Tap the training icon on the top to enter training mode.',
-    preparing: 'Training mode builds a new ECG each time at your level. Preparing one right now...',
-    anterior: 'Where is the elevation? Tap Anterior in the list, or tap those leads on the ECG (swipe the ECG to show those leads)',
-    regionDone: 'Then tap Done.',
-    tapSinus: 'Tap Sinus rhythm.',
-    typeSinus: 'Read the ECG. You can swipe the ECG to show different leads. Name the rhythm first: type S, I.',
-    tapSte: 'Tap ST elevation.',
-    typeSte: 'Now type each abnormality you see. Type S, T.',
-    submit: 'Submit your answer.',
-    result: 'Your score, finding by finding: tap one to see its leads. Click on a finding to see an explanation. You\'ll be rated on each ECG in training.',
     endTitle: 'That’s the tour',
+    end: 'Replay it any time: ••• → Help → Tutorial. To practice reading ECGs, open Training with the cap icon at the top. Have fun and explore!',
     otherBlock: (name) => `That blocked the ${name}. Tap the ringed left bundle branch.`,
-    end: 'Replay it any time: Simulator → Help → Tutorial. Have fun and explore!',
     endSim: 'Replay it any time: Help → Tutorial.',   // (without the app's Training step; not used yet)
     // the website with a mouse (the desktop tour): the same steps, clicks instead of taps, and a pacemaker step
     welcomeWeb: 'A 3D heart that computes its own 12-lead ECG. A one-minute tour?',
     rotateWeb: 'Drag the heart to turn it. Scroll to zoom.',
+    straightWeb: 'Click 4‑chamber. The heart turns back to where it started.',
+    cutWeb: 'Click Cut to look inside the heart.',
+    externalWeb: 'This is the inside, with the conduction system. Click External to close the heart again.',
+    resetWeb: 'To start over, click Reset.',
+    resetExternalWeb: 'Back to a normal heartbeat. The heart is still cut open: reset keeps your view. Click External to close it.',
     tapMuscleWeb: 'Click the heart muscle here to trigger an ectopic beat.',
     tapMuscleNoRingWeb: 'Click the heart muscle to trigger an ectopic beat.',
     stemiWeb: 'Its territory turns purple, and the ST rises in V1–V4: an acute anterior STEMI. The Ischemia tab moves the time since onset.',
     narrowedWeb: 'A single click narrows it. Double-click quickly to block it.',
     tapLadWeb: 'Double-click the ringed LAD to occlude it.',
     tapLadNoRingWeb: 'Turn the heart to its front, then double-click the LAD to occlude it.',
-    tapLbbWeb: 'Inside the heart, the conduction system is in gold. Click the ringed left bundle branch to block it.',
+    tapLbbWeb: 'The heart is cut open to show the conduction system. Click the ringed left bundle branch to block it.',
     otherBlockWeb: (name) => `That blocked the ${name}. Click the ringed left bundle branch.`,
     pacWeb: 'The early beat on the ECG is a PAC because the atrium was clicked.',
     pvcWeb: 'The early, wide beat on the ECG is a PVC because the ventricle was clicked.',
@@ -8554,8 +8571,35 @@ self.onmessage = (e) => {
     endWeb: 'Replay it any time: Help → Tutorial. The ECG library explains each pattern; the app adds Training, the ECG course and the pacemaker programmer.',
     // tablets show the whole 12-lead sheet: these replace the sentences about swiping and expanding there
     fullEcgTablet: 'Double tap the ECG to see it full screen.',
-    typeSinusTablet: 'Read the ECG. Name the rhythm first: type S, I.',
-    anteriorTablet: 'Where is the elevation? Tap Anterior in the list, or tap those leads on the ECG',
+  };
+
+  // Training's own tutorial (…Tablet: the whole 12-lead sheet, no swiping or expanding)
+  const TTEXT = {
+    welcomeTitle: 'Welcome to Training',
+    welcome: 'Read an ECG, type what you see, and get a score. Let’s do one together. It is not rated.',
+    preparing: 'Training makes a new ECG each time, at your level. Preparing one now…',
+    swipe: 'These are the limb leads. Swipe the ECG to see the chest leads.',
+    full: 'Double tap the ECG to see all 12 leads.',
+    fullOpen: 'Turn your phone sideways to read it. Double tap again to go back.',
+    look: 'Look over the whole ECG before you answer.',
+    meas: 'The rate, PR, QRS, QTc and axis are measured for you.',
+    typeRhythm: 'Always name the rhythm first, even when it is normal. Findings come after. This is sinus rhythm: type S, I.',
+    tapSinus: 'Tap Sinus rhythm.',
+    typeSte: 'The rhythm is in. Now type each abnormality you see. Here the ST is raised in the chest leads: type S, T.',
+    tapSte: 'Tap ST elevation.',
+    where: 'Where is it? Tap Anterior in the list. You can also tap the leads on the ECG.',
+    regionDone: 'Then tap Done.',
+    chips: 'This is your answer. Tap an item to remove it. On other ECGs, keep adding until you have named everything you see.',
+    submit: 'Tap Submit.',
+    score: 'Your score. The rhythm counts for 40%, the findings for the rest. Naming something that is not there costs points.',
+    tapRow: 'Tap a finding to see its leads and an explanation.',
+    rowOpen: 'Its leads are marked on the ECG, with the explanation here.',
+    model: 'Model opens the simulator on this same heart, to see what caused the ECG.',
+    course: 'This is Training home. New to ECGs? The course teaches them step by step.',
+    train: 'Train gives you ECGs at your level and rates you. The Daily ECG is the same for everyone. Tap the card for your rating, reviews and practice by skill.',
+    clinic: 'The Device clinic: check patients with pacemakers and ICDs.',
+    endTitle: 'You’re ready',
+    end: 'Replay it any time: ••• → Help → Tutorial.',
   };
 
   // ------------------------------------------------------------------ overlay: dim with a ringed hole, and a card
@@ -8688,49 +8732,79 @@ self.onmessage = (e) => {
     return r;
   }
 
-  // ------------------------------------------------------------------ simulator (steps 1–7)
-  function simTour() {
-    const app = window.ECGStudioApp, T = app.tour, sim = () => app.sim, web = webDesktop(), total = INAPP ? TOTAL : web ? 7 : 6;
+  // ------------------------------------------------------------------ simulator
+  const TOPICS = { views: ['straighten', 'cut'], heart: ['ectopic', 'artery', 'block'], reset: ['reset'], ecg: ['ecg'] };   // (Help's "Show me")
+  function simTour(topic) {
+    const app = window.ECGStudioApp, T = app.tour, sim = () => app.sim, web = webDesktop();
     const W = (k) => (web && TEXT[k + 'Web'] !== undefined ? TEXT[k + 'Web'] : TEXT[k]);   // (the mouse wording on the website)
-    const n = (k) => `${k} / ${total}`;
     const heart = () => $('pane3d').getBoundingClientRect(), ecg = () => $('paneEcg').getBoundingClientRect();
+    // (moves on by itself, once, after a moment to see the result)
+    const later = (step, ms) => { if (!step.moving) { step.moving = true; setTimeout(() => { step.moving = false; if (run && run.steps[run.i] === step) run.next(); }, ms); } };
+    const ring = (sel, noDim) => { const r = T.rectOf(sel); return r && { rect: r, pad: 3, noDim }; };   // (noDim: the heart stays bright, to watch it change)
     const near = (a, b) => a.dot(b) > 0.9985;   // (the camera has not moved: about 3°)
     // (a spot is looked for again when the view turns, every 1.5 s, and on every tick while none is found: the heart may
     // still be coasting after a drag)
     const dirSpot = (fn) => { let at = 0, dir = null, spot = null; return () => { const d = T.camDir(); if (!dir || !spot || !near(d, dir) || performance.now() - at > 1500) { dir = d; at = performance.now(); spot = fn(); } return spot; }; };
-    let rect = null;   // (the Training tab, from the shell)
-    if (INAPP) window.ECGInApp.listen('tour', (d) => { if (d.step === 'rect') rect = { left: d.x, top: d.y, width: d.w, height: d.h }; });
     const steps = [
-      { n: n(1), view: () => (web
+      { id: 'welcome', view: () => (web
         ? { modal: true, title: TEXT.welcomeTitle, text: TEXT.welcomeWeb, noSkip: true,
           buttons: [{ label: 'Not now', fn: () => run.skip() }, { label: 'Take the tour', primary: true, fn: () => run.next() }] }
         : { modal: true, title: TEXT.welcomeTitle, text: TEXT.welcome,
           buttons: [{ label: 'Start', primary: true, fn: () => run.next() }] }) },
       (() => {
         let d0 = null;
-        return { n: n(2), enter() { d0 = T.camDir(); },
+        return { id: 'rotate', enter() { d0 = T.camDir(); },
           view() {
             if (T.camDir().dot(d0) < Math.cos(0.45)) { setTimeout(() => run && run.steps[run.i] === this && run.next(), 400); }
             const h = heart();
             return { target: { x: h.left + h.width / 2, y: h.top + h.height / 2, r: Math.min(h.width, h.height) * 0.36 }, text: W('rotate'), next: () => run.next() };
           } };
       })(),
+      // lost after turning it: 4-chamber, the angle it opens at (in the View sheet on phones) puts the heart straight
+      (() => {
+        let done = false;
+        const step = { id: 'straighten', enter() { done = step.moving = false; if (T.sheet !== 'view') T.closeAll(); },
+          view() {
+            const b = ring('#presets [data-cam="front"]', true);
+            if (done) { later(step, 900); return { target: b, text: W('straight') }; }
+            if (!b) return { target: ring('#mTabs [data-tab="view"]'), text: TEXT.openView, next: () => T.openSheet('view') };
+            return { target: b, text: W('straight'), next: () => T.home() };
+          } };
+        T.on('cam', (c) => { if (run && run.steps[run.i] === step && c === 'front') done = true; });
+        return step;
+      })(),
+      // into the heart and out again
+      (() => {
+        let inside = false;
+        const step = { id: 'cut', enter() { inside = step.moving = false; if (T.cut) T.setCut(0); },
+          view() {
+            const open = ring('#cutFull', true), shut = ring('#cutExt', true);
+            if (!open) return { target: ring('#mTabs [data-tab="view"]'), text: TEXT.openViewCut, next: () => T.openSheet('view') };
+            if (T.cut >= 50) inside = true;
+            if (!inside) return { target: open, text: W('cut'), next: () => T.setCut(100) };
+            if (T.cut === 0) later(step, 900);
+            return { target: shut, text: W('external'), next: () => T.setCut(0) };
+          } };
+        return step;
+      })(),
       (() => {
         let beat = null; const spot = dirSpot(() => T.muscleSpot());
         const on = (d) => { if (run && run.steps[run.i] === step) beat = d.kind; };
         T.on('ectopic', on);
-        const step = { n: n(3), enter() { beat = null; },
+        const step = { id: 'ectopic', enter() { beat = null; T.closeAll(); if (T.cut) T.outside(); },
           view() {
             if (beat) return { target: { rect: ecg() }, text: beat === 'atrial' ? W('pac') : W('pvc'),
               buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
             const s = spot();
             return { target: s && { x: s.x, y: s.y, r: 24 }, text: s ? W('tapMuscle') : W('tapMuscleNoRing'), next: () => { if (s) T.stimulate(s); else run.next(); } };
           } };
+        // (a tap in the refractory period starts nothing: tried again as soon as the muscle has recovered)
+        T.on('refractory', (d) => { const on = () => run && run.steps[run.i] === step && !beat; if (on()) setTimeout(() => { if (on()) T.again(d); }, 250); });
         return step;
       })(),
       (() => {
         let shown = false; const spot = dirSpot(() => T.arterySpot());
-        return { n: n(4), enter() { shown = false; T.closeAll(); if (T.ladView) T.ladView(); else T.outside(); T.group(0); },
+        return { id: 'artery', enter() { shown = false; T.closeAll(); if (T.ladView) T.ladView(); else T.outside(); T.group(0); },
           view() {
             const ins = sim().insults, occ = ins.some((v) => v.kind === 'occlusion'), narrow = ins.some((v) => v.stenosis);
             if (occ) {
@@ -8745,24 +8819,42 @@ self.onmessage = (e) => {
           } };
       })(),
       (() => {
-        let shown = false; const spot = dirSpot(() => T.conductionSpot('LBB'));
-        return { n: n(5), enter() { shown = false; T.clearIschemia(); T.closeAll(); T.cut4(); T.group(0); },
+        let shown = false, faced = false; const spot = dirSpot(() => T.conductionSpot('LBB'));
+        return { id: 'block', enter() { shown = faced = false; T.clearIschemia(); T.closeAll(); if (T.phone) T.outside(); else T.cut4(); T.group(0); },
           view() {
             const b = sim().blocks;
             if (b.LBB) {
-              if (!shown) { shown = true; T.group(3); }
+              if (!shown) { shown = true; T.closeAll(); T.group(3); }
               return { target: { rect: ecg() }, text: TEXT.lbbb,
                 buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
             }
+            // (phones: the user opens Blocks, which cuts the heart open; the view then faces the left bundle branch)
+            if (T.phone && T.cut < 100) return { target: ring('#mTabs [data-tab="blocks"]'), text: TEXT.openBlocks, next: () => { T.openSheet('blocks'); T.cut4(); } };
+            if (T.phone && !faced) { faced = true; T.cut4(); }
             const other = Object.keys(b)[0], s = spot();
             return { target: s && { x: s.x, y: s.y, r: 22 },
               text: other ? W('otherBlock')(T.siteName(other).toLowerCase()) : W('tapLbb'),
               next: () => T.block('LBB') };
           } };
       })(),
+      // starting over: Reset (phones: hold the pause button). It keeps the view, so a cut heart is closed by hand
+      (() => {
+        let done = false;
+        const step = { id: 'reset', enter() { done = step.moving = false; T.closeAll(); },
+          view() {
+            const btn = ring(T.phone ? '#mPlay' : '#btnReset');
+            if (!done) return { target: btn, text: W('reset'), next: () => { T.reset(); done = true; } };
+            if (T.cut === 0) { later(step, 1200); return { target: ring('#cutExt', true) || btn, text: TEXT.resetDone }; }
+            const shut = ring('#cutExt', true);
+            return shut ? { target: shut, text: W('resetExternal'), next: () => T.setCut(0) }
+              : { target: ring('#mTabs [data-tab="view"]'), text: TEXT.resetOpenView, next: () => T.openSheet('view') };
+          } };
+        T.on('reset', () => { if (run && run.steps[run.i] === step) done = true; });
+        return step;
+      })(),
       // (the website with a mouse: implant a pacemaker from the Devices tab; the phone layout has no Devices tab)
       // (complete heart block first, so the pacemaker has something to do: at the Reset state's sinus rhythm it would be inhibited)
-      ...(web ? [{ n: n(6), enter() { T.closeAll(); T.reset(); T.outside(); T.block('AVN'); },
+      ...(web ? [{ id: 'device', enter() { T.closeAll(); T.reset(); T.outside(); T.block('AVN'); },
         view() {
           if (T.device) return { target: { rect: ecg() }, text: TEXT.devPaced, buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
           if (!T.devicesOpen()) { const r = T.devicesTab(); return { target: r && { rect: r, pad: 3 }, text: TEXT.devTab, next: () => T.openDevices() }; }
@@ -8770,91 +8862,129 @@ self.onmessage = (e) => {
           return { target: r && { rect: r, pad: 3 }, text: TEXT.devCard, next: () => T.addDevice('dual') };
         } }] : []),
       (() => {
-        let opened = false;
-        return { n: n(web ? 7 : 6), enter() { opened = false; T.closeAll(); },
+        let opened = false, swiped = false, g0 = 0;
+        return { id: 'ecg', enter() { opened = swiped = false; T.closeAll(); T.group(0); g0 = T.leadGroup; },
           view() {
+            // (phones show one lead group at a time; tablets and the desktop the whole sheet)
+            if (T.leadGroup !== g0) swiped = true;
+            if (T.phone && !document.body.classList.contains('t') && !swiped && !opened && !T.fsEcg) return { target: { rect: ecg() }, text: TEXT.swipe, next: () => T.group(g0 + 1) };
             if (T.fsEcg) { opened = true; return { where: 'top', text: web ? TEXT.fullEcgOpenWeb : TEXT.fullEcgOpen, next: () => T.setFsEcg(false) }; }
             if (opened) { run.next(); return {}; }
             return { target: { rect: ecg() }, text: web ? TEXT.fullEcgWeb : document.body.classList.contains('t') || T.desktop ? TEXT.fullEcgTablet : TEXT.fullEcg, next: () => T.setFsEcg(true) };
           } };
       })(),
     ];
-    if (INAPP) steps.push({ n: n(7),
-      enter() { rect = null; T.closeAll(); window.ECGInApp.post('tour', { step: 'ring', module: 'training' }); },
-      view: () => ({ target: rect && { rect, pad: 3, bare: true }, where: 'center', text: TEXT.trainingTab,
-        next: () => window.ECGInApp.go('training') }) });
-    else steps.push({ view: () => ({ modal: true, title: TEXT.endTitle, text: web ? TEXT.endWeb : TEXT.endSim, noSkip: true,
+    if (topic) { const own = steps.filter((x) => TOPICS[topic].includes(x.id)); own.forEach((x, i) => { x.n = own.length > 1 ? `${i + 1} / ${own.length}` : ''; }); return own; }
+    steps.forEach((x, i) => { x.n = `${i + 1} / ${steps.length}`; });
+    steps.push({ view: () => ({ modal: true, title: TEXT.endTitle, text: INAPP ? TEXT.end : web ? TEXT.endWeb : TEXT.endSim, noSkip: true,
       buttons: (web ? [{ label: 'ECG library', fn: () => { run.next(); window.open('ecg/', '_blank', 'noopener'); } }] : []).concat([{ label: 'Done', primary: true, fn: () => run.next() }]) }) });
     return steps;
   }
-  function startSim() {
+  function startSim(topic) {
     const app = window.ECGStudioApp; if (!app || run) return;
     const T = app.tour;
+    if (typeof topic === 'string' && TOPICS[topic]) {   // one part alone: the heart as it is (the parts that change it start and end at Reset)
+      const clean = topic === 'heart';
+      T.closeAll(); if (clean) { T.saveView(); T.reset(); }
+      runner(simTour(topic), () => { T.closeAll(); if (clean) { T.reset(); T.restoreView(); } }).go(0);
+      return;
+    }
     markSeen();
     T.saveView(); T.closeAll(); T.reset();
-    if (INAPP) window.ECGInApp.post('tour', { step: 'prep' });
-    const r = runner(simTour(), (completed) => {
-      // back to the Reset state (the hand-off to Training also ends here: the simulator is hidden by then)
+    const r = runner(simTour(), () => {
       T.closeAll(); T.reset(); T.restoreView();
-      if (INAPP && !completed) window.ECGInApp.post('tour', { step: 'end' });
     });
     r.go(0);
   }
-  // in the app: the hand-off. Training showing (the ringed tab tapped) ends the simulator's part.
-  if (INAPP) window.ECGInApp.listen('hide', () => { if (run && window.ECGStudioApp && run.steps.length === run.i + 1) { run.stop(); const T = window.ECGStudioApp.tour; T.closeAll(); T.reset(); T.restoreView(); } });
+  // (another module opened: the tutorial ends)
+  if (INAPP) window.ECGInApp.listen('hide', () => { if (run) run.skip(); });
 
-  // ------------------------------------------------------------------ Training (step 7: answer one ECG)
+  // ------------------------------------------------------------------ Training (answer one ECG)
   function trainTour() {
     const TR = window.ECGTraining, st = TR.st, kind = (p) => TR.BY_ID[p.id].kind;
-    const vis = (el) => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
-    const R = (el, pad) => ({ rect: el.getBoundingClientRect(), pad });
-    let answered = false;
-    const n = (k) => `${k} / ${TOTAL}`, tab = () => document.body.classList.contains('tabp') || document.body.classList.contains('tabl');
-    return [
-      { view() {
-        if (st.mode !== 'tutorial') { run.skip(); return {}; }   // (left for Training home or another mode)
-        const ph = st.phase;
-        if (ph === 'result') { answered = true; run.next(); return {}; }
-        if (!st.item) return { n: n(8), text: TEXT.preparing };
-        if (ph === 'region') {
-          const b = document.querySelector('#regionGrid button[data-r="anterior"]');
-          // (the card at the bottom, below the list, and no dim: the ECG stays clear to swipe and tap)
-          const lone = (el) => vis(el) && Object.assign(R(el, 3), { noDim: true });
-          if (!st.region.regions.includes('anterior')) return { target: lone(b), n: n(10), where: 'bottom', compact: true, text: tab() ? TEXT.anteriorTablet : TEXT.anterior, next: () => TR.toggleRegion('anterior') };
-          return { target: lone($('regionDone')), n: n(10), where: 'bottom', compact: true, text: TEXT.regionDone, next: () => TR.endRegion(true) };
-        }
-        const rhythm = st.picked.find((p) => kind(p) === 'rhythm'), finding = st.picked.find((p) => kind(p) === 'finding');
-        const kbd = $('kbd');
-        if (!rhythm) {
-          const b = document.querySelector('#suggest button[data-id="sinus"]');
-          if (vis(b)) return { target: R(b, 3), n: n(8), text: TEXT.tapSinus, next: () => TR.pick('sinus') };
-          return { target: vis(kbd) && R(kbd, 2), n: n(8), text: tab() ? TEXT.typeSinusTablet : TEXT.typeSinus, next: () => TR.pick('sinus') };
-        }
-        if (!finding) {
-          const b = document.querySelector('#suggest button[data-id="ste"]');
-          if (vis(b)) return { target: R(b, 3), n: n(9), text: TEXT.tapSte, next: () => TR.pick('ste') };
-          return { target: vis(kbd) && R(kbd, 2), n: n(9), text: TEXT.typeSte, next: () => TR.pick('ste') };
-        }
-        return { target: vis($('submit')) && R($('submit'), 3), n: n(11), text: TEXT.submit, next: () => TR.submit() };
-      } },
-      { view() {
-        if (st.mode !== 'tutorial' || st.phase !== 'result') { run.skip(); return {}; }
-        const res = $('result');
-        return { target: vis(res) && R(res, 4), where: 'top', n: n(12), text: TEXT.result,
-          buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
-      } },
-      { view: () => ({ modal: true, title: TEXT.endTitle, text: TEXT.end, noSkip: true, buttons: [{ label: 'Done', primary: true, fn: () => run.next() }] }) },
-    ].map((s) => Object.assign(s, { answered: () => answered }));
+    const vis = (el) => !!el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
+    const R = (el, pad = 3, more) => (vis(el) ? Object.assign({ rect: el.getBoundingClientRect(), pad }, more) : null);
+    const q = (s) => document.querySelector(s);
+    const tab = () => document.body.classList.contains('tabp') || document.body.classList.contains('tabl');
+    const on = () => st.mode === 'tutorial', bright = { noDim: true };
+    const NEXT = () => [{ label: 'Next', primary: true, fn: () => run.next() }];
+    // the answer steps: each shows while its part of the answer is missing. Left for another mode: the tutorial ends;
+    // the result closed early (Done): on to Training home
+    const step = (s) => { const view = s.view; return Object.assign(s, { view() {
+      if (!on()) { if (st.mode) run.skip(); else run.go(run.steps.findIndex((x) => x.home)); return {}; }
+      return view();
+    } }); };
+    const rhythm = () => st.picked.some((p) => kind(p) === 'rhythm'), finding = () => st.picked.some((p) => kind(p) === 'finding');
+    // the answer box and the keyboard, as one
+    const entry = () => { const a = R($('fieldRow')), b = R($('kbd'), 2); if (!a || !b) return b || a; const l = Math.min(a.rect.left, b.rect.left), t = Math.min(a.rect.top, b.rect.top);
+      return { rect: { left: l, top: t, width: Math.max(a.rect.right, b.rect.right) - l, height: Math.max(a.rect.bottom, b.rect.bottom) - t }, pad: 2 }; };
+    const type = (id, tapText, typeText) => {
+      const b = q(`#suggest button[data-id="${id}"]`);
+      return vis(b) ? { target: R(b), text: tapText, next: () => TR.pick(id) } : { target: entry(), text: typeText, next: () => TR.pick(id) };
+    };
+    const home = (sel, text) => ({ home: true, view() {
+      const el = q(sel);
+      if (st.mode || !vis($('home')) || vis($('etrain')) || vis($('paywall'))) { run.skip(); return {}; }   // (a card opened)
+      if (!vis(el)) { run.next(); return {}; }
+      return { target: R(el), text, buttons: NEXT() };
+    } });
+    let fsSeen = false;
+    const steps = [
+      { view: () => ({ modal: true, title: TTEXT.welcomeTitle, text: TTEXT.welcome, buttons: [{ label: 'Start', primary: true, fn: () => { TR.startMode('tutorial'); run.next(); } }] }) },
+      step({ view() {   // look: the chest leads (tablets: the sheet shows them all)
+        if (!st.item) return { text: TTEXT.preparing };
+        if (tab()) return { target: R($('ecgView'), 0), text: TTEXT.look, buttons: NEXT() };
+        if (st.page === 1) { run.next(); return {}; }
+        return { target: R($('ecgView'), 0), where: 'bottom', text: TTEXT.swipe, next: () => TR.setPage(1) };
+      } }),
+      step({ skip: tab, enter() { fsSeen = false; }, view() {
+        if (st.fs) { fsSeen = true; return { where: 'bottom', text: TTEXT.fullOpen, next: () => TR.setFs(false) }; }
+        if (fsSeen) { run.next(); return {}; }
+        return { target: R($('ecgView'), 0), where: 'bottom', text: TTEXT.full, next: () => TR.setFs(true) };
+      } }),
+      step({ view: () => ({ target: R($('meas'), 0), text: TTEXT.meas, buttons: NEXT() }) }),
+      step({ view() {
+        if (rhythm()) { run.next(); return {}; }
+        return type('sinus', TTEXT.tapSinus, TTEXT.typeRhythm);
+      } }),
+      step({ view() {
+        if (finding()) { run.next(); return {}; }
+        return type('ste', TTEXT.tapSte, TTEXT.typeSte);
+      } }),
+      step({ view() {
+        if (st.phase !== 'region') { run.next(); return {}; }
+        // (the card at the bottom, below the list, and no dim: the ECG stays clear to swipe and tap)
+        if (!st.region.regions.includes('anterior')) return { target: R(q('#regionGrid button[data-r="anterior"]'), 3, bright), where: 'bottom', compact: true, text: TTEXT.where, next: () => TR.toggleRegion('anterior') };
+        return { target: R($('regionDone'), 3, bright), where: 'bottom', compact: true, text: TTEXT.regionDone, next: () => TR.endRegion(true) };
+      } }),
+      step({ view: () => (st.phase === 'result' ? (run.next(), {}) : { target: R($('picked'), 0), text: TTEXT.chips, buttons: NEXT() }) }),
+      step({ view() {
+        if (st.phase === 'result') { run.next(); return {}; }
+        if (!rhythm()) return type('sinus', TTEXT.tapSinus, TTEXT.typeRhythm);   // (the rhythm removed)
+        return { target: R($('submit')), text: TTEXT.submit, next: () => TR.submit() };
+      } }),
+      step({ view: () => ({ target: R(q('#result .scorebar'), 4), text: TTEXT.score, buttons: NEXT() }) }),
+      step({ view() {
+        if (st.selRow && !st.selRow.rhythm) return { target: R($('rline'), 4, bright), where: 'bottom', text: TTEXT.rowOpen, buttons: NEXT() };
+        const i = st.score.rows.findIndex((r) => r.id === 'ste'), b = q(`#rchips [data-i="${i}"]`);
+        return { target: R(b), text: TTEXT.tapRow, next: () => b && b.click() };
+      } }),
+      step({ view: () => ({ target: R($('why')), text: TTEXT.model, buttons: [{ label: 'Next', primary: true, fn: () => { TR.goHome(); run.next(); } }] }) }),
+      home('#btnCourse', TTEXT.course),
+      home('#btnETrain', TTEXT.train),
+      home('#btnClinic', TTEXT.clinic),
+    ].filter((s) => !(s.skip && s.skip()));
+    steps.forEach((x, i) => { x.n = `${i + 1} / ${steps.length}`; });
+    steps.push({ view: () => ({ modal: true, title: TTEXT.endTitle, text: TTEXT.end, noSkip: true, buttons: [{ label: 'Done', primary: true, fn: () => run.next() }] }) });
+    return steps;
   }
   function startTraining() {
     const TR = window.ECGTraining; if (!TR) return;
     if (run) run.stop();
+    markSeen(TKEY);
     for (const el of document.querySelectorAll('#menu, #help, .page:not(#home)')) el.hidden = true;
-    TR.setFs(false); TR.startMode('tutorial');
-    runner(trainTour(), () => {
-      if (TR.st.mode === 'tutorial') TR.goHome();
-      if (INAPP) window.ECGInApp.post('tour', { step: 'end' });
-    }).go(0);
+    TR.setFs(false); TR.goHome(); TR.prepTour();   // (its ECG is prepared behind the welcome card)
+    runner(trainTour(), () => { TR.setFs(false); if (TR.st.mode === 'tutorial') TR.goHome(); }).go(0);
   }
 
   // ------------------------------------------------------------------ start
@@ -8864,8 +8994,8 @@ self.onmessage = (e) => {
     || (!document.body.classList.contains('m') && matchMedia('(pointer: coarse)').matches && innerWidth >= 900);
   // the website with a mouse, in the desktop layout (a tablet held sideways has it too, with a finger: not offered there)
   function webDesktop() { const app = window.ECGStudioApp; return !INAPP && !!app && app.tour.desktop && matchMedia('(pointer: fine)').matches; }
-  let visible = true;
-  if (INAPP) { window.ECGInApp.listen('hide', () => { visible = false; }); window.ECGInApp.listen('show', () => { visible = true; }); }
+  let visible = true, shown = false;   // (shown: the shell has opened this module, not only loaded it)
+  if (INAPP) { window.ECGInApp.listen('hide', () => { visible = shown = false; }); window.ECGInApp.listen('show', () => { visible = shown = true; }); }
   // (the website: first visits to the plain simulator only; a scenario link, a lesson or the clinic opens without it)
   const pending = () => (INAPP || !location.search.slice(1)) && !seen() && !location.hash.slice(1) && !!$('pane3d') && !/(^|[?&])learn\b/.test(location.search.slice(1));   // (not in the app's course frame)
   window.ECGTour = { pending, start: startSim, startTraining, get running() { return !!run; } };
@@ -8873,8 +9003,18 @@ self.onmessage = (e) => {
     const t0 = Date.now(), wait = setInterval(() => {
       if (Date.now() - t0 > 120000) { clearInterval(wait); return; }
       if (!window.ECGStudioApp || !visible || !(INAPP ? upright() : webDesktop())) return;
-      clearInterval(wait); setTimeout(startSim, 600);
+      clearInterval(wait); setTimeout(() => startSim(), 600);
     }, 300);
+  }
+  // Training in the app: its first opening, at Training home, for someone who has not answered an ECG yet
+  if (INAPP && !$('pane3d') && !seen(TKEY)) {
+    const wait = setInterval(() => {
+      const TR = window.ECGTraining; if (!TR || seen(TKEY)) { if (TR) clearInterval(wait); return; }
+      if (TR.st.hist.length) { markSeen(TKEY); clearInterval(wait); return; }
+      const wide = innerWidth >= 900 && innerHeight >= 560;
+      if (!shown || run || TR.st.mode || !(wide || innerHeight >= innerWidth) || [...document.querySelectorAll('#menu, #help, .page:not(#home)')].some((x) => !x.hidden)) return;
+      clearInterval(wait); startTraining();
+    }, 400);
   }
 })();
 

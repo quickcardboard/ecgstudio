@@ -326,6 +326,7 @@ body:not(.m) .toc .mo, body.m .toc .dk { display: none; }
 .linkbtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .toc button[aria-selected="true"] { background: var(--fg); color: var(--surface); border-color: var(--fg); }
 .hpage { min-height: 260px; }
+.showme { font: 500 13px/1 var(--font-ui, sans-serif); color: var(--accent); background: none; border: 1px solid currentColor; border-radius: 999px; padding: 6px 11px; margin: 4px 0 2px; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
 .refs h4 { margin: 14px 0 4px; font: 600 12.5px/1.2 var(--font-display); color: var(--fg); }
 .refs li { font-size: 13px; line-height: 1.45; margin-bottom: 5px; }
 .sheet h3 { scroll-margin-top: 12px; }
@@ -755,7 +756,7 @@ body.upr .upright-sim { display: flex; }
           <button type="button" class="cutend" id="cutFull" title="Cut halfway through">Cut</button>
         </div>
         <div class="vgroup" id="presets" role="group" aria-label="Look from">
-          <button type="button" data-cam="chest" title="From the front of the chest">Anterior</button><button type="button" data-cam="front" title="Along the four-chamber plane">4&#8209;chamber</button><button type="button" data-cam="left">Lateral</button><button type="button" data-cam="short">Apex</button>
+          <button type="button" data-cam="front" title="Along the four-chamber plane">4&#8209;chamber</button><button type="button" data-cam="chest" title="From the front of the chest">Anterior</button><button type="button" data-cam="left">Lateral</button><button type="button" data-cam="short">Apex</button>
         </div>
         <div class="vgroup">
           <label class="tog" for="ovLabels"><input type="checkbox" id="ovLabels"><span>Labels</span></label>
@@ -820,12 +821,13 @@ body.upr .upright-sim { display: flex; }
         <li><b>Left:</b> 3D electrophysiologically animated model of the heart.</li>
         <li><b>Right:</b> a standard 12-lead layout with up to three 10-s rhythm strips, written by a sweeping cursor.</li>
         <li>Drag the divider to resize the two sides, or press <b>Expand</b> on either side.</li>
-        <li><b>Mobile</b> (held upright): the heart above, the ECG below; double-tap the ECG for the full 12-lead.</li>
+        <li><b>Heart:</b> drag it to rotate, with the left or right mouse button. Scroll to zoom, and drag with the middle button to move it.</li>
+        <li><b>ECG:</b> double-click it for full width, and again to go back.</li>
         <li><b>Simulation controls:</b>
           <ul>
             <li><b>Speed</b> slows the whole simulation down to 1/20 of real time.</li>
             <li><b>Pause</b> freezes the animation.</li>
-            <li><b>Reset</b> returns to normal sinus rhythm at 72 bpm with no abnormalities.</li>
+            <li><b>Reset</b> returns to normal sinus rhythm at 72 bpm with no abnormalities. It does not change your view of the heart. <button type="button" class="showme" data-tour="reset">Show me</button></li>
           </ul>
         </li>
       </ul>
@@ -834,7 +836,8 @@ body.upr .upright-sim { display: flex; }
       <h3>View controls</h3>
       <ul>
         <li><b>External ↔ Cut:</b> click either word to jump, or drag the slider between them. A cut plane facing you slides from outside the heart to its middle.</li>
-        <li><b>Anterior, 4-chamber, Lateral, Apex</b> turn the camera to the predetermined view.</li>
+        <li><b>4-chamber, Anterior, Lateral, Apex</b> turn the camera to the predetermined view. They do not open or close the cut.</li>
+        <li><b>Lost?</b> Click <b>External</b>, then <b>4-chamber</b>: the whole heart, as it was at the start. <button type="button" class="showme" data-tour="views">Show me</button></li>
         <li><b>Labels:</b> toggles structural labels on and off.</li>
         <li><b>Leads:</b> toggles lead direction references on and off.</li>
         <li><b>Legend:</b> toggles the colour legend panel.</li>
@@ -845,19 +848,31 @@ body.upr .upright-sim { display: flex; }
       <p>Clicking a tab toggles its panel. A click on the heart acts on what is drawn where it lands, whichever tab is open: the conduction system (shown in the cut view) or the sinus node, a coronary artery, or else the muscle.</p>
       <ul>
         <li><b>Rhythm:</b> adjust the heart rate and toggle persistent arrhythmias. Click on the heart to stimulate an ectopic beat.</li>
-        <li><b>Blocks:</b> only useful during a cutaway view. Click on the conduction system to start a block.</li>
+        <li><b>Blocks:</b> opens the cut view, where the conduction system shows. Click on it to start a block. <b>External</b> closes the heart again.</li>
         <li><b>Ischemia:</b> click a coronary artery to narrow it there (partial flow: subendocardial ischemia, ST depression and T changes that resolve), or double-click to occlude it (STEMI, then infarction). Use the time slider to see progression of the injury.</li>
         <li><b>Conditions:</b> add conditions such as chamber enlargement, WPW, pericarditis, electrolyte disturbances, hypothermia or Wellens' pattern from the searchable list; remove them from the active list.</li>
+        <li><b>Devices:</b> implant a pacemaker or ICD at standard settings, and drag a lead tip on the heart to move it. The app adds the programmer.</li>
         <li><b>Learn:</b> a review of the key features of this ECG and common pitfalls.</li>
       </ul>
     </section>
     <section class="hpage" data-page="about" hidden>
       <h3>About</h3>
     <ul>
-      <li><b>Anatomy:</b> the average adult four-chamber heart of Rodero et al. (2021), built from CT scans and voxelized at 2 mm. The left ventricular free wall is thickened by about 6 mm and the heart is placed in the chest with its apex behind the 5th intercostal space.</li>
+      <li><b>Anatomy:</b> the average adult four-chamber heart of Rodero et al. (2021), built from CT scans and voxelized at 2 mm. The left ventricular free wall is thickened slightly, to about 12 mm, and the heart is placed in the chest with its apex behind the 5th intercostal space.</li>
       <li><b>Electrophysiology:</b> an event-driven cellular automaton with fibre-dependent conduction, AV-node decrement, restitution, transmural and apicobasal repolarization gradients, and a conduction system (SA node, AV node (dual pathways optional), His bundle, bundle branches, two left fascicles, Purkinje networks).</li>
-      <li><b>ECG:</b> limb leads blend the lead field of a computed insulated torso with Einthoven's equilateral triangle; chest leads blend the heart-vector projection with the near-field potential at each electrode.</li>
+      <li><b>ECG:</b> the limb leads, and most of the ST segment and T wave in V3–V6, come from the electrical field solved through a model of the torso. The QRS in the chest leads blends the heart vector with the potential near each electrode.</li>
       <li><b>Calibration:</b> parameters were tuned against textbook values for intervals, axes, voltages, bundle and fascicular blocks, hypertrophy criteria and the course of infarction. Some features are simplified or slightly exaggerated for teaching; the model is an aid to understanding, not a substitute for clinical ECGs.</li>
+      <li><b>Known limits:</b>
+          <ul>
+            <li>In a bundle branch block, read the shape of the QRS; the axis is not textbook.</li>
+            <li>Left posterior fascicular block has a taller R in III than usual.</li>
+            <li>An old infarct at the apex also shows Q waves in the inferior leads.</li>
+            <li>There is no right-sided lead (V4R). A right ventricular infarct shows in V1–V2.</li>
+            <li>The T waves of hyperkalemia are peaked, but broader than the classic tent.</li>
+            <li>VT, VF and torsades run slowly on older devices.</li>
+          </ul>
+        </li>
+      <li><b>The app</b> (iPhone, iPad and Android) adds an ECG course, Training with new ECGs at your level, and the Rhythm Devices Module: a pacemaker and ICD programmer with clinic cases.</li>
       <li><b>Not a medical device:</b> ECG Studio is for education only and must not be used for diagnosis or treatment.</li>
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
@@ -868,21 +883,37 @@ body.upr .upright-sim { display: flex; }
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
     <section class="hpage" data-page="mstart" hidden>
       <h3>Getting started</h3>
+      <p>ECG Studio computes the ECG from a beating 3D heart. Change the heart and the ECG follows.</p>
+      <h4>Moving the heart</h4>
       <ul>
-        <li><b>Introduction:</b> ECG Studio computes the ECG from a beating 3D heart.</li>
-        <li><b>Panels:</b> tap a tab at the bottom to open its panel.</li>
-        <li><b>Simulation speed:</b> <b>1×</b> cycles the speed from 1× down to 1/20×. the pause button <svg class="hicon" viewBox="0 0 24 24" aria-label="pause"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg> pauses; press and hold it to reset to sinus rhythm at 72 bpm.</li>
-        <li><b>Gestures:</b>
-          <ul>
-            <li>Swipe the ECG to change lead group, and tap <b>5 s</b> to change paper speed.</li>
-            <li>Double-tap the ECG for the full 12-lead ECG.</li>
-            <li>Double-tap beside the heart to expand the model with one live lead; tap the lead name to change it.</li>
-            <li>Tap the interpretation bar to expand it.</li>
-            <li>Drag to rotate the heart and pinch to zoom.</li>
-          </ul>
-        </li>
-        <li><b>Learn:</b> in the <b>•••</b> menu; explains the key features and pitfalls of the current ECG.</li>
+        <li>Drag to turn it. Use two fingers to zoom, move or twist it.</li>
+        <li><b>Outside or inside:</b> in the <b>View</b> tab, <b>Cut</b> opens the heart and <b>External</b> closes it. The slider stops anywhere in between.</li>
+        <li><b>Lost?</b> In the <b>View</b> tab, tap <b>External</b>, then <b>4-chamber</b>: the whole heart, as it was at the start.</li>
       </ul>
+      <button type="button" class="showme" data-tour="views">Show me</button>
+      <h4>Changing the heart</h4>
+      <ul>
+        <li>Tap the muscle for an early beat, or an artery to narrow it. Double-tap an artery to block it.</li>
+        <li>Open a tab at the bottom for more: rhythms, blocks, ischemia and conditions.</li>
+        <li>The pacemaker button at the top implants a pacemaker or ICD.</li>
+      </ul>
+      <button type="button" class="showme" data-tour="heart">Show me</button>
+      <h4>Starting over</h4>
+      <ul>
+        <li><b>Press and hold</b> <svg class="hicon" viewBox="0 0 24 24" aria-label="pause"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg> to reset to sinus rhythm at 72 bpm. A quick tap only pauses.</li>
+        <li>Reset keeps your view: if the heart was cut open, it stays open.</li>
+        <li><b>1×</b> slows the heart, down to 1/20 of real time.</li>
+      </ul>
+      <button type="button" class="showme" data-tour="reset">Show me</button>
+      <h4>Reading the ECG</h4>
+      <ul>
+        <li>Swipe the ECG to see other leads. Double-tap it for all 12 leads, and again to go back.</li>
+        <li>Tap <b>5 s</b> to change how many seconds are shown.</li>
+        <li>Tap the interpretation bar to expand it.</li>
+        <li>Double-tap beside the heart to expand it with one live lead; tap the lead name to change it.</li>
+        <li><b>Learn</b>, in the <b>•••</b> menu, explains the key features and pitfalls of the current ECG.</li>
+      </ul>
+      <button type="button" class="showme" data-tour="ecg">Show me</button>
     </section>
     <section class="hpage" data-page="mpanel" hidden>
       <h3>Control panel</h3>
@@ -893,8 +924,8 @@ body.upr .upright-sim { display: flex; }
             <li>On the heart: tap an atrium or ventricle for an ectopic beat; three quick taps start flutter (atria) or VT (ventricles), four start AF or VF.</li>
           </ul>
         </li>
-        <li><b>Blocks:</b> opens the cut view. Tap the conduction system to cycle through its blocks; the SA node, AV node and His bundle open the SA node, AV node and His–Purkinje sliders.</li>
-        <li><b>View:</b> External ↔ Cut slider, the Anterior / 4-chamber / Lateral / Apex views, and the Labels, Leads and Legend switches.</li>
+        <li><b>Blocks:</b> cuts the heart open to show the conduction system; it stays open until you tap <b>External</b> in the View tab. Tap the conduction system to cycle through its blocks; the SA node, AV node and His bundle open the SA node, AV node and His–Purkinje sliders.</li>
+        <li><b>View:</b> <b>External</b> and <b>Cut</b> close and open the heart. <b>4-chamber</b>, <b>Anterior</b>, <b>Lateral</b> and <b>Apex</b> turn it, without opening or closing it. <b>Labels</b>, <b>Leads</b> and <b>Legend</b> switch those on and off.</li>
         <li><b>Ischemia:</b> opens the outside view. From any tab, tap a coronary artery to narrow it (partial flow: ST depression and T changes) or double-tap to occlude it; taps elsewhere on the heart still give ectopic beats. Each region (for example proximal, mid or distal LAD) holds one marker, and one tap on it removes it. Use the time scrubber on the heart to follow the injury from onset to one month.</li>
         <li><b>Conditions:</b> add or remove chronic and acute heart conditions.</li>
       </ul>
@@ -902,8 +933,19 @@ body.upr .upright-sim { display: flex; }
     <section class="hpage" data-page="mabout" hidden>
       <h3>About</h3>
       <ul>
-        <li><b>Limitations:</b> normal axis about 0–15°; LBBB/RBBB axes not textbook (read them on QRS shape); LAFB looks like an old anterior MI; distal LCx STEMI at 1 h not visible; there is no right-sided lead (V4R) to confirm a right ventricular infarct; an old apical infarct also shows inferior Q waves; after an infarct the T inversion in V3–V5 can be deeper and last longer than usual; hyperkalemia T waves are peaked but broader-based than the classic tent; VT, VF and torsades slow older phones.</li>
-        <li>This is meant as an educational aid. Not a medical device or diagnostic tool.</li>
+        <li><b>The model:</b> an average adult heart built from CT scans, divided into about 37,000 cells. Activation spreads from cell to cell, and the 12 leads are computed from the field those cells produce.</li>
+        <li><b>Checked against:</b> textbook intervals, axes and voltages, the bundle and fascicular blocks, hypertrophy criteria and the course of an infarct. Some features are simplified or slightly exaggerated for teaching.</li>
+        <li><b>Known limits:</b>
+          <ul>
+            <li>In a bundle branch block, read the shape of the QRS; the axis is not textbook.</li>
+            <li>Left posterior fascicular block has a taller R in III than usual.</li>
+            <li>An old infarct at the apex also shows Q waves in the inferior leads.</li>
+            <li>There is no right-sided lead (V4R). A right ventricular infarct shows in V1–V2.</li>
+            <li>The T waves of hyperkalemia are peaked, but broader than the classic tent.</li>
+            <li>VT, VF and torsades run slowly on older devices.</li>
+          </ul>
+        </li>
+        <li><b>For education only:</b> not a medical device or diagnostic tool.</li>
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>

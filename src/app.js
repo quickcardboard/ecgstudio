@@ -1728,7 +1728,7 @@
     corVisible();
     g3.planeDirty = true;
   }
-  // camera presets: Anterior (from the chest), 4-chamber, Lateral, Apex (short axis)
+  // camera presets: 4-chamber (the default, as at the start), Anterior (from the chest), Lateral, Apex (short axis)
   function cameraPreset(name) {
     cutPreset(name === 'short' ? 'short' : name === 'left' ? 'lateral' : name === 'chest' ? 'chest' : 'anterior');
   }
@@ -1997,7 +1997,9 @@
     const hit = ray.intersectObjects(targets, false)[0];
     if (!hit) { flash(x, y, ui.view === 'cutaway' ? 'Click the conduction system' : 'Use Cutaway for blocks'); return; }
     if (hit.object === g3.sanPick) { showAvSliders(x, y); return; }   // (the SA node slider, above the AV ones)
-    const id = hit.object.userData.map[hit.face.a], site = SEG_SITE[M.seg[id]];
+    // (the part nearest the click, as for a tap: the left bundle's short trunk lies under the start of its fascicles, so the
+    // tube hit first there was always the anterior fascicle's)
+    const id = hit.object.userData.map[hit.face.a], site = conductionAt(ray, x, y) || SEG_SITE[M.seg[id]];
     if (!site) return;
     // a single choice (bundle branches, fascicles) needs no menu
     if (BLOCK_MENU[site].length === 1) {
@@ -2027,7 +2029,7 @@
     // (with the worker the page's replica keeps no refractory state: estimated from the snapshot's activation)
     const refractory = SIMW.on ? S.t < S.tAct[c] + S.apd[c] * S.P.erpFrac + (S.erpExtra[c] || 0) : S.t < S.refEnd[c];
     flash(x, y, refractory ? 'No capture (refractory)' : rec.ronT ? 'R-on-T!' : rec.kind === 'atrial' ? 'PAC' : 'PVC');
-    if (!refractory) emit('ectopic', { kind: rec.kind });
+    if (!refractory) emit('ectopic', { kind: rec.kind }); else emit('refractory', { c, x, y });
   }
   function pickStimulus(ray, x, y) {
     const c = tissueAt(ray);
@@ -3678,10 +3680,23 @@ body.only .chips { margin-top: 0; }
         g3.viewRoll = saved.roll; g3.controls.target.copy(saved.tgt); g3.camera.position.copy(saved.pos); g3.camera.up.copy(saved.up); g3.camera.lookAt(saved.tgt); g3.controls.update(); rollView();
         g3.planeDirty = true;
       },
-      outside() { setCut(0); cameraPreset('chest'); },
+      outside() { setCut(0); cameraPreset('front'); },
       ladView() { setCut(0); cutPreset('lad'); },
       cut4() { setCut(100); cameraPreset('front'); },
       group(i) { if (isM()) { setGroup(i); drawPhone(); } },
+      get leadGroup() { return ph.group; },
+      get cut() { return ui.cutFrac; },
+      setCut(f) { setCut(f); },
+      home() { cameraPreset('front'); emit('cam', 'front'); },   // (4-chamber: the angle the heart opens at)
+      // a sheet on phones and tablets (its tab on the tab bar), opened as a tap on its tab does
+      get sheet() { return isM() && sheetOpen() ? ui.tab : ''; },
+      openSheet(t) { if (isM()) openSheet(t); },
+      // where a control is, or null while it is hidden (the View buttons are in the View sheet on phones, always there on the desktop)
+      rectOf(sel) {
+        const b = document.querySelector(sel); if (!b || !b.offsetParent) return null;
+        const r = b.getBoundingClientRect(), at = r.width && document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return at && at.includes(b) ? r : null;
+      },
       reset() { $('btnReset').click(); setPaused(false); if (isM()) { setGroup(0); drawPhone(); } },
       // a spot on the ventricular muscle, in sight, away from the arteries and the sinus node (a tap there stimulates)
       muscleSpot() {
@@ -3711,21 +3726,27 @@ body.only .chips { margin-top: 0; }
         }
         return null;
       },
-      // a point of the conduction system that a tap would pick for this site (cut view)
+      // a point of the conduction system that a tap would pick for this site (cut view), the one with the most room around
+      // it: near the end of the left bundle a click a few pixels off falls on its anterior fascicle
       conductionSpot(site) {
         if (ui.view !== 'cutaway') return null;
-        const r = cv(), mw = g3.inner.matrixWorld, pts = g3.csPts.filter((q) => q.site === site), ok = [];
+        const r = cv(), mw = g3.inner.matrixWorld, pts = g3.csPts.filter((q) => q.site === site);
+        const at = (x, y) => conductionAt(rayAt(x - r.left, y - r.top), x - r.left, y - r.top) === site;
+        let best = null, room = -1;
         for (const q of pts) {
           const s = page(q.p.clone().applyMatrix4(mw).project(g3.camera));
-          if (onCanvas(s) && conductionAt(rayAt(s.x - r.left, s.y - r.top), s.x - r.left, s.y - r.top) === site) ok.push(s);
+          if (!onCanvas(s) || !at(s.x, s.y)) continue;
+          let n = 0; for (const d of [7, 14]) for (let k = 0; k < 8; k++) if (at(s.x + d * Math.cos(k * Math.PI / 4), s.y + d * Math.sin(k * Math.PI / 4))) n++;
+          if (n > room) { room = n; best = s; }
         }
-        return ok.length ? ok[Math.floor(ok.length * 0.4)] : null;
+        return best;
       },
       // the same actions as the gestures (the tutorial's Next when the user is stuck)
       stimulate(q) { const r = cv(), c = tissueAt(rayAt(q.x - r.left, q.y - r.top)); if (c >= 0) stimulateAt(c, q.x - r.left, q.y - r.top); },
       occlude(node) { captureRef(); S.addOcclusion(node); if (!ui.ischH) setIschTime(1); else S.setIschemiaTime(ui.ischH); recolorIschemia(); renderIschList(); interpret(true); },
       clearIschemia() { S.clearIschemia(); setIschTime(0); recolorIschemia(); renderIschList(); interpret(true); },
       block(site) { setBlockFrom(site, 'complete'); renderBlockList(); interpret(true); },
+      again(d) { stimulateAt(d.c, d.x, d.y); },   // (a tap that fell in the refractory period, once more)
       setFsEcg(on) { if (isM()) setFsEcg(on); else setEcgMax(on); },
       // the Devices tab (the website's desktop tour): its tab, a device card, the device implanted
       get device() { return ui.device; },
@@ -4827,6 +4848,7 @@ body.only .chips { margin-top: 0; }
       placeAPMarker(); showCatalog(false); renderConditions();
       if (rebuild) await rebuildHeart(prev); else newSim();
       renderBlockList(); hideBlockMenu(); setIschTime(0); renderIschList(); ui.rateMode = ''; syncRate();
+      emit('reset');
     });
     $('ischTime').addEventListener('input', (e) => {
       ui.ischH = ISCH_STOPS[+e.target.value][0]; $('ischVal').textContent = fmtHours(ui.ischH); $('ischStage').textContent = ischStage(ui.ischH);
@@ -4869,7 +4891,7 @@ body.only .chips { margin-top: 0; }
     }
     initPicking(); initLeadDrag(); initGenIcon(); renderDevices(); initTrackball(); initTwist(); updateActionNote();
     { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
-    for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => cameraPreset(b.dataset.cam));
+    for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => { cameraPreset(b.dataset.cam); emit('cam', b.dataset.cam); });
     $('cutDepth').addEventListener('input', (e) => setCut(+e.target.value));
     { // the view bar scrolls sideways when the pane is narrow: a fade at the right edge says there is more
       const vb = document.querySelector('.viewbar'), more = () => vb.classList.toggle('more', !isM() && vb.scrollLeft + vb.clientWidth < vb.scrollWidth - 2);
@@ -4902,6 +4924,8 @@ body.only .chips { margin-top: 0; }
     }
     $('guideClose').addEventListener('click', hideGuide);
     $('guideTour').addEventListener('click', () => { hideGuide(); setTimeout(() => window.ECGTour && window.ECGTour.start(), 350); });
+    // (Help's "Show me": one part of the tutorial)
+    for (const b of document.querySelectorAll('#guide [data-tour]')) b.addEventListener('click', () => { hideGuide(); setTimeout(() => window.ECGTour && window.ECGTour.start(b.dataset.tour), 350); });
     for (const b of document.querySelectorAll('#guide .toc button')) b.addEventListener('click', () => guidePage(b.dataset.page));
     for (const b of document.querySelectorAll('#guide [data-goto]')) b.addEventListener('click', () => guidePage(b.dataset.goto));
     $('guide').addEventListener('click', (e) => { if (e.target.id === 'guide') hideGuide(); });
