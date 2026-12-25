@@ -7,7 +7,7 @@
 // The score a heart is compared by is part its own, part its mean over small random errors in the tracing (JIT draws): a read or
 // check that passes by a hair counts as partly lost, so the search moves away from the edges.
 const { fork } = require('child_process'), fs = require('fs'), path = require('path');
-const { RANGES } = require('./longsearch.js'), { score, W } = require('./heartscore.js'), { LH, F, HYP, EXP, infarct } = require('./heartloss.js');
+const { RANGES } = require('./longsearch.js'), { score, W, BASE } = require('./heartscore.js'), { LH, F, HYP, EXP, infarct } = require('./heartloss.js');
 const rd = require('../reader.js'), { SC } = require('../scorecard.js'), LEADS = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'];
 const NAMES = ['normal', 'LAFB', 'LPFB', 'LBBB', 'RBBB', 'LVH', 'RVH', 'WPW', 'pericarditis', 'Brugada'].concat(Object.keys(rd.MI).flatMap((s) => [s + ' 1 h', s + ' 30 d']));
 // ---- a heart's 30 beats as one vector: for each, the times and P/PR values the reader found, and the tracing itself (8 leads,
@@ -61,7 +61,7 @@ function predict(M, q) { const o = Float32Array.from(M.f0); for (const a of SM) 
 const uOf = (M, q) => M.u.map((u, a) => clip(STEPPED.has(KEYS[a]) ? (q.c[a] < 0 ? u : M.lev[a][q.c[a]]) : u + q.z[a] * M.step[a]));
 function optimise(M, tpl, rad, most, seed, ms) { // rad: how far the smooth settings go together (steps); most: how many wiring settings change
   const rnd = rng(seed), g = gauss(rnd), t0 = Date.now(), ns = SM.length; let n = 0;
-  const F2 = (v) => { n++; return robust(v, tpl, 3); };
+  const F2 = (v) => { n++; return robust(v, tpl, 4); };
   let q = { z: new Array(N).fill(0), c: new Array(N).fill(-1) }, base = Float32Array.from(M.f0), f = F2(base), best = { f, q: { z: q.z.slice(), c: q.c.slice() } }; const used = () => q.c.filter((c) => c >= 0).length;
   const mark = () => { if (f < best.f) best = { f, q: { z: q.z.slice(), c: q.c.slice() } }; };
   const lam = 14, mu = 7, w0 = Array.from({ length: mu }, (_, i) => Math.log(mu + 0.5) - Math.log(i + 1)), sw = w0.reduce((a, b) => a + b), w = w0.map((v) => v / sw), mue = 1 / w.reduce((a, v) => a + v * v, 0), cs = (mue + 2) / (ns + mue + 5), chi = Math.sqrt(ns) * (1 - 1 / (4 * ns));
@@ -70,7 +70,7 @@ function optimise(M, tpl, rad, most, seed, ms) { // rad: how far the smooth sett
   while (Date.now() - t0 < ms) {
     // the wiring, one setting at a time: every value of it, and swaps when the allowance is used up
     const T = f * 0.012 * Math.max(0, 1 - (Date.now() - t0) / (0.7 * ms));   // (a little annealing early on)
-    for (const a of ST.slice().sort(() => rnd() - 0.5).slice(0, 12)) { if (Date.now() - t0 > ms) break; const was = q.c[a]; let drop = -1;
+    if (most > 0) for (const a of ST.slice().sort(() => rnd() - 0.5).slice(0, 12)) { if (Date.now() - t0 > ms) break; const was = q.c[a]; let drop = -1;
       if (was < 0 && used() >= most) { const on = ST.filter((x) => q.c[x] >= 0); drop = on[Math.floor(rnd() * on.length)]; }
       const v0 = Float32Array.from(base); addC(v0, M, a, was, -1); if (drop >= 0) addC(v0, M, drop, q.c[drop], -1);
       let bf = Infinity, bc = -1, bv = null; for (let c = -1; c < M.D[a].length; c++) { if (c === was) continue; const v = Float32Array.from(v0); addC(v, M, a, c); const e = F2(v); if (e < bf) { bf = e; bc = c; bv = v; } }
@@ -97,7 +97,7 @@ if (process.argv[2] === 'mworker') {
   });
 } else if (require.main === module) {
   const [, , file, mins, nw = 4] = process.argv, t0 = Date.now(), left = () => +mins * 60000 - (Date.now() - t0);
-  const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'longsearch-state.json'))), B = JSON.parse(fs.readFileSync(path.join(__dirname, 'heartB.json')));
+  const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'longsearch-state.json'))), B = JSON.parse(fs.readFileSync(path.join(__dirname, 'heartB.json'))), CC = JSON.parse(fs.readFileSync(path.join(__dirname, 'heartC.json')));   // C: this search's first result (64/66, every scenario read)
   const st = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : { minutes: 0, n: 0, wins: [], runs: [], cur: null, best: null, log: [] }, spent0 = st.minutes;
   const save = () => { st.minutes = +(spent0 + (Date.now() - t0) / 60000).toFixed(1); fs.writeFileSync(file + '.tmp', JSON.stringify(st)); fs.renameSync(file + '.tmp', file); };
   const say = (s) => { const l = `${(spent0 + (Date.now() - t0) / 60000).toFixed(0)} min  ${s}`; st.log.push(l); console.log(l); };
@@ -111,54 +111,57 @@ if (process.argv[2] === 'mworker') {
     for (let i = 0; i < wk.length; i++) feed(i); });
   const setModel = (M, tpl) => { model = { type: 'model', M, tpl }; for (const w of wk) w.send(model); };
   const line = (r) => `${66 - r.sc}/66, wrong ${r.fail.length}${r.fail.length ? ' (' + r.fail.join(', ') + ')' : ''}, partial ${r.partial.length}, loss ${r.loss}`;
-  const keep = (x, r) => { if (r.stage !== 4 || r.iErr > 1 || r.fail.length || r.partial.length > 2 || r.sc > 4 || (r.sc === 4 && r.partial.length === 2)) return;
+  const keep = (x, r) => { if (r.stage !== 4 || r.iErr > BASE.iErr || r.fail.length || r.partial.length > BASE.partial || r.sc > BASE.sc || (r.sc === BASE.sc && r.partial.length === BASE.partial && !(r.robust < st.f0 - 0.5))) return;   // (gains a check or a read, or is clearly better than the first centre)
     const w = { x, loss: r.loss, robust: r.robust, sc: 66 - r.sc, miss: r.scMiss.map((m) => m[0] + ' = ' + JSON.stringify(m[1])), partial: r.partial, iErr: r.iErr, axErr: r.axErr, axes: r.axes, graded: r.graded, inf: r.inf, n: st.n };
     st.wins.push(w); st.wins.sort((a, b) => (b.sc - b.partial.length) - (a.sc - a.partial.length) || (a.robust ?? a.loss) - (b.robust ?? b.loss)); st.wins.length = Math.min(60, st.wins.length); say(`*** NOTHING LOST: ${line(r)} iErr ${r.iErr} axErr ${r.axErr} ${JSON.stringify(r.axes)} still missing: ${w.miss.join('; ')}; partial ${w.partial.join(', ')}`); };
-  const u0 = KEYS.map((k) => enc(k, old.live[k])), dl = (k) => Math.max(0.5, ...Object.values(old.sens[k] || {}).map((e) => Math.min(20, Math.abs(e.loss - old.base.loss))));
+  const u0 = KEYS.map((k) => enc(k, CC[k])), dl = (k) => Math.max(0.5, ...Object.values(old.sens[k] || {}).map((e) => Math.min(20, Math.abs(e.loss - old.base.loss))));
   const step = KEYS.map((k) => Math.max(0.03, 0.12 * Math.min(1, 6 / dl(k)))), mix = (f) => u0.map((u, i) => (B[KEYS[i]] === undefined ? u : u + f * (enc(KEYS[i], B[KEYS[i]]) - u))), put = (o) => u0.map((u, i) => (o[KEYS[i]] === undefined ? u : enc(KEYS[i], o[KEYS[i]])));
   const bestWin = () => (st.wins[0] ? put(st.wins[0].x) : (st.best ? put(st.best.x) : u0));
-  const START = [['the live heart', () => u0], ['part of the way to heart B (0.4)', () => mix(0.4)], ['live + lbbSplitPhi 0.2', () => put({ lbbSplitPhi: 0.2 })], ['heart B', () => mix(1)], ['the best that loses nothing', bestWin], ['the best score', () => put((st.best || { x: {} }).x)]];
+  const START = [['heart C', () => u0], ['heart C, limb leads × 0.85', () => put({ ...CC, ecgGain: CC.ecgGain * 0.85, precordialGain: CC.precordialGain / 0.85 })], ['part of the way to heart B (0.4)', () => mix(0.4)], ['the best that loses nothing', bestWin], ['the best score', () => put((st.best || { x: {} }).x)]];
   const f32 = (a) => Array.from(a, (v) => +v.toPrecision(5));
   (async () => {
     let C = st.cur && st.cur.u ? st.cur : null, tpl = null, M = null;
     const mf = file + '.model', v8 = require('v8'), saveM = () => { save(); fs.writeFileSync(mf + '.tmp', v8.serialize({ M, tpl, f: C.f })); fs.renameSync(mf + '.tmp', mf); };   // (what was learnt, so that a restart goes on from it)
     let kept = null; if (C && fs.existsSync(mf)) { try { kept = v8.deserialize(fs.readFileSync(mf)); if (kept.f !== C.f || kept.M.J.length !== N) kept = null; } catch (e) { kept = null; } }
     const evalAt = async (us, below = 1e9) => { const out = await runAll(us.map((u) => ({ type: 'score', x: settings(u), below }))); out.forEach((o, i) => { if (o.b) { o.v = pack(o.b); o.r.robust = +robust(o.v, o.b).toFixed(2); o.r.plain2 = judge(unpack(o.v, o.b)).loss; } else o.r.robust = 1e3; keep(settings(us[i]), o.r); if (o.b && (!st.best || o.r.robust < st.best.robust)) st.best = { x: settings(us[i]), robust: o.r.robust, loss: o.r.loss, sc: 66 - o.r.sc, fail: o.r.fail, partial: o.r.partial, miss: o.r.scMiss }; }); return out; };
+    const learnSmooth = async () => { const jobs = []; for (const a of SM) for (const d of [-1, 1]) { const u = C.u.slice(); u[a] = clip(u[a] + d * step[a]); if (Math.abs(u[a] - C.u[a]) > 0.3 * step[a]) jobs.push({ a, u, z: (u[a] - C.u[a]) / step[a] }); }
+      const r = await evalAt(jobs.map((j) => j.u), -1); if (left() < 0) return false;
+      for (const a of SM) { const q = jobs.map((j, i) => ({ ...j, v: r[i].v })).filter((j) => j.a === a && j.v), J = new Float32Array(SIZE), H = new Float32Array(SIZE), f0 = M.f0;
+        if (q.length === 2) { const [p, n] = q; for (let i = 0; i < SIZE; i++) { const d1 = (p.v[i] - f0[i]) / p.z, d2 = (n.v[i] - f0[i]) / n.z; H[i] = 0.8 * (d2 - d1) / (n.z - p.z); J[i] = (p.v[i] - n.v[i]) / (p.z - n.z); } } else if (q.length === 1) for (let i = 0; i < SIZE; i++) J[i] = (q[0].v[i] - f0[i]) / q[0].z;
+        M.J[a] = J; M.H[a] = H; } return true; };
+    const learnWiring = async () => { const jobs = []; for (const a of ST) { let c = 0; for (const d of [-1, 1, -2, 2, 3, -3, 4, -4]) { const v = C.u[a] + d * 0.09; if (v > -0.03 && v < 1.03 && c < 4) { c++; const u = C.u.slice(); u[a] = clip(v); jobs.push({ a, u }); } } }
+      const r = await evalAt(jobs.map((j) => j.u), -1); if (left() < 0) return false; for (const a of ST) { M.lev[a] = []; M.D[a] = []; }
+      jobs.forEach((j, i) => { if (r[i].v) { const d = r[i].v.map((v, k) => v - M.f0[k]); let s = 0; for (const v of d) s += v * v; if (s / SIZE < 1e-7) return; M.lev[j.a].push(j.u[j.a]); M.D[j.a].push(d); } }); return true; };   // (a value that changes nothing, < 1 µV, is not a choice)
+    const stepOnce = async (wiring) => { // the best predicted steps, simulated; the smooth effects corrected by the smooth-only ones
+      setModel(M, tpl); const seeds = Array.from({ length: 8 }, (_, i) => ({ type: 'opt', rad: C.rad * [0.5, 1, 1, 1.8][i % 4], most: wiring ? [1, 2, 3, 4][i % 4] : 0, seed: (st.n * 31 + i * 7919) | 0, ms: +(process.env.OPT_MS || 70000) })), o = (await runAll(seeds)).map((q) => q.r).filter((q) => q.q);
+      if (!o.length) { say('no prediction'); return null; }
+      const half = o.map((p) => ({ z: p.q.z.map((v) => v / 2), c: p.q.c })), qs = o.map((p) => p.q).concat(half), e = await evalAt(qs.map((q) => uOf(M, q))), ord = e.map((_, i) => i).filter((i) => e[i].v).sort((a, b) => e[a].r.robust - e[b].r.robust), b = ord[0];
+      if (b === undefined) return { moved: false, wired: false, gain: 0 };
+      const pf = qs.map((q) => predict(M, q)), pr = pf.map((v) => robust(v, tpl)), err = (i) => { let s = 0, c = 0; for (let k = 0; k < SIZE; k++) if (k % PER >= NM) { s += (e[i].v[k] - pf[i][k]) ** 2; c += (e[i].v[k] - M.f0[k]) ** 2; } return `${(1000 * Math.sqrt(s / SIZE)).toFixed(0)}/${(1000 * Math.sqrt(c / SIZE)).toFixed(0)}`; };   // (the tracing only: a time off by 1 ms would outweigh it)
+      say(`  ${wiring ? 'wiring' : 'smooth'}: predicted→simulated ${ord.slice(0, 5).map((i) => pr[i].toFixed(1) + '→' + e[i].r.robust.toFixed(1)).join('  ')} against ${C.f} (error/size µV ${ord.slice(0, 5).map(err).join(' ')}) | best: ${line(e[b].r)}${b < 8 ? ` rad ${o[b].rad.toFixed(1)}/${o[b].most}` : ' half'} | hearts ${st.n}`);
+      for (const i of ord.slice().reverse()) { const q = qs[i], zz = SM.reduce((s, a) => s + q.z[a] ** 2, 0) + ST.reduce((s, a) => s + (q.c[a] >= 0 ? 1 : 0), 0); if (zz < 0.02) continue; const p = predict(M, q), d = e[i].v.map((v, k) => v - p[k]); for (const a of SM) if (q.z[a]) { const k = 0.8 * q.z[a] / zz, J = M.J[a]; for (let j = 0; j < SIZE; j++) J[j] += k * d[j]; } for (const a of ST) if (q.c[a] >= 0) { const D = M.D[a][q.c[a]]; for (let j = 0; j < SIZE; j++) D[j] += 0.8 * d[j] / zz; } }   // (Broyden: what the prediction got wrong is shared out among the settings that moved, furthest first)
+      if (!(e[b].r.robust < C.f - 0.1)) return { moved: false, wired: false, gain: 0 };
+      const gain = C.f - e[b].r.robust, q = qs[b], u = uOf(M, q);
+      for (const a of SM) if (q.z[a]) { const J = M.J[a], H = M.H[a], x = 2 * Math.max(-2.5, Math.min(2.5, q.z[a])); for (let j = 0; j < SIZE; j++) J[j] += H[j] * x; }
+      for (const a of ST) if (q.c[a] >= 0) { const c = q.c[a], d = Float32Array.from(M.D[a][c]); M.D[a].forEach((D) => { for (let j = 0; j < SIZE; j++) D[j] -= d[j]; }); M.D[a][c] = d.map((v) => -v); M.lev[a][c] = M.u[a]; }   // (the other values count from the new one; the old one takes its place)
+      C.u = u; C.f = e[b].r.robust; tpl = e[b].b; M.f0 = e[b].v; M.u = u; C.moves++; if (b < 8 && o[b].rad > C.rad) C.rad = Math.min(6, C.rad * 1.3); saveM(); return { moved: true, wired: q.c.some((c) => c >= 0), gain };
+    };
     while (left() > 240000) {
       if (!C) { const [name, fn] = START[st.runs.length % START.length]; C = st.cur = { name, u: fn().map(clip), rad: 2.5, stall: 0, moves: 0, first: null }; say(`run ${st.runs.length + 1} from ${name}`); }
       // ---- the centre and its neighbours: how each setting moves each measurement
       if (kept) { ({ M, tpl } = kept); kept = null; say(`going on with ${C.name}, centre ${C.f}`); } else {
       const [c0] = await evalAt([C.u]); if (!c0.b) { say('the centre does not beat: next start'); st.runs.push({ name: C.name, err: true }); C = st.cur = null; continue; }
-      tpl = c0.b; C.f = c0.r.robust; if (C.first === null) C.first = C.f; say(`centre: robust ${C.f} (${line(c0.r)}; check ${c0.r.plain2.toFixed(2)}) | learning ${N} settings`);
-      const jobs = []; for (const a of SM) for (const d of [-1, 1]) { const u = C.u.slice(); u[a] = clip(u[a] + d * step[a]); if (Math.abs(u[a] - C.u[a]) > 0.3 * step[a]) jobs.push({ a, u, z: (u[a] - C.u[a]) / step[a] }); }
-      const lev = KEYS.map(() => []); for (const a of ST) { for (const d of [-1, 1, -2, 2, 3, -3, 4, -4]) { const v = C.u[a] + d * 0.09; if (v > -0.03 && v < 1.03 && lev[a].length < 4) lev[a].push(clip(v)); } for (const v of lev[a]) { const u = C.u.slice(); u[a] = v; jobs.push({ a, u }); } }
-      const r = await evalAt(jobs.map((j) => j.u), -1); if (left() < 0) break;
-      M = { f0: c0.v, u: C.u, step, J: [], H: [], lev: KEYS.map(() => []), D: KEYS.map(() => []) };
-      for (let a = 0; a < N; a++) { const q = jobs.map((j, i) => ({ ...j, v: r[i].v })).filter((j) => j.a === a && j.v); if (STEPPED.has(KEYS[a])) { for (const j of q) { M.lev[a].push(j.u[a]); M.D[a].push(j.v.map((v, i) => v - c0.v[i])); } M.J.push(null); M.H.push(null); continue; }
-        const J = new Float32Array(SIZE), H = new Float32Array(SIZE);
-        if (q.length === 2) { const [p, n] = q; for (let i = 0; i < SIZE; i++) { const d1 = (p.v[i] - c0.v[i]) / p.z, d2 = (n.v[i] - c0.v[i]) / n.z; H[i] = 0.8 * (d2 - d1) / (n.z - p.z); J[i] = (p.v[i] - n.v[i]) / (p.z - n.z); } } else if (q.length === 1) for (let i = 0; i < SIZE; i++) J[i] = (q[0].v[i] - c0.v[i]) / q[0].z;
-        M.J.push(J); M.H.push(H); }
-      saveM(); }
+      tpl = c0.b; C.f = c0.r.robust; if (C.first === null) C.first = C.f; if (st.f0 === undefined) st.f0 = C.f; say(`centre: robust ${C.f} (${line(c0.r)}; check ${c0.r.plain2.toFixed(2)}) | learning ${N} settings`);
+      M = { f0: c0.v, u: C.u, step, J: KEYS.map(() => null), H: KEYS.map(() => null), lev: KEYS.map(() => []), D: KEYS.map(() => []) };
+      if (!(await learnSmooth()) || !(await learnWiring())) break; saveM(); }
+      // ---- steps on the prediction, in turn with and without wiring changes, corrected by every heart simulated, until they stop paying
       let moved = 0, tries = 0;
-      // ---- steps on the prediction, corrected by every heart simulated, until they stop paying
       while (left() > 240000 && tries < 3) {
-        setModel(M, tpl); const seeds = Array.from({ length: 8 }, (_, i) => ({ type: 'opt', rad: C.rad * [0.5, 1, 1, 1.8][i % 4], most: Math.max(1, Math.round(C.rad * [0.5, 1, 2, 3][i % 4])), seed: (st.n * 31 + i * 7919) | 0, ms: +(process.env.OPT_MS || 90000) })), o = (await runAll(seeds)).map((q) => q.r).filter((q) => q.q);
-        if (!o.length) { say('no prediction'); break; }
-        const half = o.slice().sort((a, b) => a.f - b.f).slice(0, 4).map((p) => ({ z: p.q.z.map((v) => v / 2), c: p.q.c })), qs = o.map((p) => p.q).concat(half), e = await evalAt(qs.map((q) => uOf(M, q))), ord = e.map((_, i) => i).filter((i) => e[i].v).sort((a, b) => e[a].r.robust - e[b].r.robust), b = ord[0];
-        if (b === undefined) { C.rad /= 2; tries++; continue; }
-        const pf = qs.map((q) => predict(M, q)), pr = pf.map((v) => robust(v, tpl)), err = (i) => { let s = 0, c = 0; for (let k = 0; k < SIZE; k++) { s += (e[i].v[k] - pf[i][k]) ** 2; c += (e[i].v[k] - M.f0[k]) ** 2; } return Math.sqrt(s / Math.max(1e-9, c)); };
-        say(`  predicted→simulated ${ord.slice(0, 5).map((i) => pr[i].toFixed(1) + '→' + e[i].r.robust.toFixed(1)).join('  ')} against ${C.f} (tracing error ${ord.slice(0, 5).map((i) => Math.round(100 * err(i)) + '%').join(' ')}) | ${o.reduce((s, q) => s + q.n, 0)} hearts predicted | best: ${line(e[b].r)}${b < 8 ? ` rad ${o[b].rad.toFixed(1)}/${o[b].most}` : ' half'} | hearts ${st.n}`);
-        // (Broyden: what the prediction got wrong is shared out among the settings that moved, furthest first)
-        for (const i of ord.slice().reverse()) { const q = qs[i], zz = SM.reduce((s, a) => s + q.z[a] ** 2, 0) + ST.reduce((s, a) => s + (q.c[a] >= 0 ? 1 : 0), 0); if (zz < 0.02) continue; const p = predict(M, q), d = e[i].v.map((v, k) => v - p[k]);
-          for (const a of SM) if (q.z[a]) { const k = 0.8 * q.z[a] / zz, J = M.J[a]; for (let j = 0; j < SIZE; j++) J[j] += k * d[j]; } for (const a of ST) if (q.c[a] >= 0) { const D = M.D[a][q.c[a]]; for (let j = 0; j < SIZE; j++) D[j] += 0.8 * d[j] / zz; } }
-        if (e[b].r.robust < C.f - 0.15) { const gain = C.f - e[b].r.robust, q = qs[b], u = uOf(M, q);
-          for (const a of SM) if (q.z[a]) { const J = M.J[a], H = M.H[a], x = 2 * Math.max(-2.5, Math.min(2.5, q.z[a])); for (let j = 0; j < SIZE; j++) J[j] += H[j] * x; }
-          for (const a of ST) if (q.c[a] >= 0) { const c = q.c[a], d = Float32Array.from(M.D[a][c]); M.D[a].forEach((D) => { for (let j = 0; j < SIZE; j++) D[j] -= d[j]; }); M.D[a][c] = d.map((v) => -v); M.lev[a][c] = M.u[a]; }   // (the other values count from the new one; the old one takes its place)
-          C.u = u; C.f = e[b].r.robust; tpl = e[b].b; M.f0 = e[b].v; M.u = u; moved++; C.moves++; if (b < 8 && o[b].rad >= C.rad) C.rad = Math.min(8, C.rad * 1.3); if (gain < 0.6) tries++; else tries = 0; }
-        else { C.rad = Math.max(0.6, C.rad / 2); tries++; }
-        saveM();
+        let gain = 0; const a = await stepOnce(true); if (a === null) break; gain += a.gain;
+        if (left() > 240000) { const b = await stepOnce(false); if (b) { gain += b.gain; if (b.moved) moved++; } } if (a.moved) moved++;
+        if (gain >= 0.6) tries = 0; else { tries++; if (!gain) C.rad = Math.max(0.6, C.rad / 2); } saveM();
       }
-      if (!moved) C.stall++; else C.stall = 0; C.rad = Math.max(1.5, C.rad);
+      if (!moved && left() > 240000) C.stall++; else C.stall = 0; C.rad = Math.max(1.5, C.rad);
       if (C.stall >= 1) { st.runs.push({ name: C.name, first: C.first, robust: C.f, moves: C.moves, x: settings(C.u) }); say(`run ${st.runs.length} over: robust ${C.first} → ${C.f}`); C = st.cur = null; }
       save();
     }

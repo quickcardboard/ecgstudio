@@ -12,7 +12,7 @@ const JT = fs.readFileSync(path.join(R, 'src/anatomy.json'));
 // in the order of what they cost and how often they decide; the atria and the AV node last (they hardly move), with fullcheck
 const FIRST = ['normal', 'LAFB', 'LPFB', 'LBBB', 'RBBB'], HYPS = ['LVH', 'RVH'], LAST = ['RAE', 'LAE', 'BAE', 'avb1'], REST = ['WPW', 'pericarditis', 'Brugada'].concat(Object.keys(rd.MI).flatMap((s) => [s + ' 1 h', s + ' 30 d']));
 const SHORT = { ms: 3260, back: 1 }, WAVE = 580;   // (the reader runs 3.6 s and reads the last beat but one, which is over by 3.26 s: the same beat, the same reading)
-const W = { sc: 2.5, fail: 7, partial: 3, graded: 0.5, inf: 0.5 }, BASE = { sc: 4, partial: 2, iErr: 1 };   // BASE: round 12's heart
+const W = { sc: 2.5, fail: 7, partial: 3, graded: 0.5, inf: 0.5 }, BASE = { sc: 2, partial: 0, iErr: 1 };   // BASE: heart C (heartC.json; round 12's heart: sc 4, partial 2)
 const anat = {};
 function score(x, { cut = Infinity, checkBelow = Infinity, detail = false } = {}) {
   const p = expand(x), keep = {}; for (const k of Object.keys(p)) keep[k] = D[k];

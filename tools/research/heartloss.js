@@ -32,22 +32,22 @@ const h = (v, lo, hi, sc) => Math.min(4, Math.max(0, lo - v, v - hi) / sc);
 const mm = (x) => x * 10;
 const F = { // each term: [name, weight, distance]
   normal: (r) => { const L = r.L, m = r.m; return [
-    ['qrs', 1, h(m.qrs, 76, 98, 8)], ['pr', 1, h(m.pr, 122, 195, 10)], ['qtc', 1, h(m.qtc, 360, 445, 15)], ['axis', 1.5, h(m.axis, 15, 70, 15)],
+    ['qrs', 1, h(m.qrs, 76, 98, 8)], ['pr', 1, h(m.pr, 122, 195, 10)], ['qtc', 1, h(m.qtc, 360, 445, 15)], ['axis', 1.5, h(m.axis, 32, 70, 10)],
     ['PII', 1, h(mm(m.pAmp.II), 1.2, 2.4, 0.4)], ['RI', 1, h(mm(L.I.R), 3.5, 11, 2)], ['RII', 1, h(mm(L.II.R), 6, 16, 3)], ['RaVL', 1, h(mm(L.aVL.R), 0, 10, 2)],
     ['V1', 1, h(mm(L.V1.R), 0.8, 4.5, 1) + h(mm(L.V1.S), 4, 14, 2)], ['RV3', 1, h(mm(L.V3.R), 3.6, 11.5, 2)], ['RV4', 1, h(mm(L.V4.R) - mm(L.V3.R), 0.3, 99, 2)],
     ['RV5', 1, h(mm(L.V5.R), 7.5, 21, 2)], ['RV6', 1, h(mm(L.V6.R), 6, 19, 2)], ['qV6', 1, h(L.V6.q.dur, 0, 27, 4) + h(-mm(L.V6.q.amp), 0, 1.8, 1)],
     ['qInf', 1.5, h(L.II.q.dur, 0, 27, 4) + h(L.aVF.q.dur, 0, 27, 4)], ['qLat', 1.5, h(L.I.q.dur, 0, 27, 4) + h(L.aVL.q.dur, 0, 27, 4)],
     ['T', 1.5, ['I', 'II', 'V3', 'V4', 'V5', 'V6'].reduce((s, n) => s + h(mm(L[n].T), n === 'V5' ? 1.7 : 1.1, 9, 1), 0) + h(mm(L.aVL.T), 0.05, 4, 1)]]; },
   LAFB: (r) => { const L = r.L, m = r.m, q = (n, d) => h(L[n].q.dur, 0, d, 4); return [
-    ['axis', 2, h(m.axis, -80, -48, 10)], ['qrs', 1, h(m.qrs, 0, 116, 8)], ['qaVL', 1, L.aVL.q.dur > 0 ? 0 : 1], ['rS', 1, ['II', 'III', 'aVF'].reduce((s, n) => s + h(mm(L[n].S - L[n].R), 0.5, 99, 2), 0)],
+    ['axis', 2, h(m.axis, -80, -52, 10)], ['qrs', 1, h(m.qrs, 0, 116, 8)], ['qaVL', 1, L.aVL.q.dur > 0 ? 0 : 1], ['rS', 1, ['II', 'III', 'aVF'].reduce((s, n) => s + h(mm(L[n].S - L[n].R), 0.5, 99, 2), 0)],
     ['SIII', 1, h(mm(L.III.S), 10, 24, 4)], ['RaVL', 1, h(mm(L.aVL.R), 5, 13.5, 3)], ['r13', 1, ['V1', 'V2', 'V3'].reduce((s, n) => s + h(mm(L[n].R), 1.3, 99, 1), 0)],
     ['Q', 1.5, q('I', 27) + q('aVL', 27) + q('V4', 27) + q('V5', 28) + q('V6', 28) + q('V2', 16) + q('V3', 16)]]; },
   LPFB: (r) => { const L = r.L, m = r.m; return [
-    ['axis', 2, h(m.axis, 94, 150, 8)], ['qrs', 1, h(m.qrs, 78, 116, 8)], ['rS', 1.5, ['I', 'aVL'].reduce((s, n) => s + h(mm(L[n].S - L[n].R), 1, 99, 2), 0)],
+    ['axis', 2, h(m.axis, 100, 150, 8)], ['qrs', 1, h(m.qrs, 78, 116, 8)], ['rS', 1.5, ['I', 'aVL'].reduce((s, n) => s + h(mm(L[n].S - L[n].R), 1, 99, 2), 0)],
     ['qR', 1, ['III', 'aVF'].reduce((s, n) => s + (L[n].q.dur > 0 ? 0 : 1) + h(mm(L[n].R - L[n].S), 1, 99, 2), 0)], ['q', 1.5, h(L.II.q.dur, 0, 27, 4) + h(L.aVF.q.dur, 0, 27, 4)],
     ['RIII', 2, h(mm(L.III.R), 9, 19.5, 5)], ['RII', 1.5, h(mm(L.II.R), 0, 19.5, 5) + h(mm(L.aVF.R), 0, 19.5, 5)], ['RV5', 1, h(mm(L.V5.R), 4, 25, 2) + h(mm(L.V6.R), 3, 25, 2)]]; },
   LBBB: (r) => { const L = r.L, m = r.m; return [
-    ['qrs', 1.5, h(m.qrs, 122, 175, 8)], ['axis', 1.5, h(m.axis, -28, 86, 12)], ['V1', 1.5, L.V1.qs ? 0 : h(mm(L.V1.neg - L.V1.R), 1, 99, 3)],
+    ['qrs', 1.5, h(m.qrs, 122, 175, 8)], ['axis', 1.5, h(m.axis, -28, 60, 12)], ['V1', 1.5, L.V1.qs ? 0 : h(mm(L.V1.neg - L.V1.R), 1, 99, 3)],
     ['noq', 1.5, ['I', 'V6'].reduce((s, n) => s + (L[n].q.dur > 0 ? 0.5 + L[n].q.dur / 30 : 0) + h(mm(L[n].R), 4, 99, 2), 0)], ['rpt', 1, h(Math.max(L.V5.rpt, L.V6.rpt), 64, 200, 10)]]; },
   RBBB: (r) => { const L = r.L, m = r.m, q = (n) => h(L[n].q.dur, 0, 27, 4) + (L[n].qs ? 1.5 : 0); return [
     ['qrs', 1.5, h(m.qrs, 122, 165, 8)], ['axis', 2, h(m.axis, -26, 85, 12)], ['V1', 1.5, L.V1.rPrime > 0 ? h(mm(L.V1.rPrime - L.V1.rFirst), 0.5, 99, 1.5) : (L.V1.R > L.V1.S && L.V1.rpt > 50 ? 0 : 2)],
@@ -59,7 +59,7 @@ const SITES = { pLAD: (b) => b.LAD[0], mLAD: (b) => at(b.LAD, 0.22), dLAD: (b) =
 const INF = ['II', 'III', 'aVF'], EXP = {
   pLAD: [['V1', 'V2', 'V3', 'V4', 'I', 'aVL'], INF, ['V1', 'V2', 'V3', 'V4'], INF], mLAD: [['V2', 'V3', 'V4'], ['I', 'aVL', ...INF], ['V2', 'V3', 'V4'], ['I', 'aVL', ...INF]],
   dLAD: [['V3', 'V4'], ['I', 'aVL', ...INF], ['V2', 'V3', 'V4'], ['I', 'aVL', ...INF]], pLCx: [['I', 'aVL', 'V5', 'V6'], ['V1', 'V2', 'V3', ...INF], ['I', 'aVL', 'V6'], ['V1', 'V2', 'V3', ...INF]],
-  dLCx: [['V6'], ['V1', 'V2', 'V3'], ['V6'], ['V1', 'V2', 'V3']], pRCA: [INF, ['I', 'aVL', 'V4', 'V5', 'V6'], INF, ['I', 'aVL', 'V2', 'V3', 'V4', 'V5', 'V6']],
+  dLCx: [['V6', 'III', 'aVF'], ['V1', 'V2', 'V3'], ['V6'], ['V1', 'V2', 'V3']], pRCA: [INF, ['I', 'aVL', 'V4', 'V5', 'V6'], INF, ['I', 'aVL', 'V2', 'V3', 'V4', 'V5', 'V6']],
   PDA: [INF, ['I', 'aVL', 'V1', 'V2', 'V3', 'V4'], INF, ['I', 'aVL', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6']], mRCA: [INF, ['I', 'aVL', 'V3', 'V4', 'V5', 'V6'], INF, ['I', 'aVL', 'V2', 'V3', 'V4', 'V5', 'V6']], OM1: [[], ['V2', 'V3', 'V4', ...INF], [], ['V1', 'V2', 'V3', ...INF]] };
 const NEXT = { II: ['III', 'aVF'], III: ['II', 'aVF'], aVF: ['II', 'III'], I: ['aVL'], aVL: ['I'], V1: ['V2'], V2: ['V1', 'V3'], V3: ['V2', 'V4'], V4: ['V3', 'V5'], V5: ['V4', 'V6'], V6: ['V5'] };
 const stTh = (n) => (n === 'V2' || n === 'V3' ? 0.2 : 0.1);

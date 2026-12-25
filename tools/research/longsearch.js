@@ -14,9 +14,9 @@ const RANGES = {   // [low, high], each within a physiological range
   band1Phi: [0, 1.4], band1W: [0, 0.6], band2Phi: [-2.8, -1], band2W: [0, 0.6], purkCrossApexZ: [0, 0.4], apexPurkMul: [0.6, 2], apexPurkZ: [0.1, 0.5],
   rbbSeptalFrac: [0, 0.7], rbbSeptalDelay: [0, 40], pmjAntero: [1, 6], pmjRetro: [8, 40], pmjRetroRV: [8, 60], purkZmaxLV: [0.7, 0.97], purkZmaxRV: [0.7, 0.96], purkLinkR: [2.4, 4.5],
   sigmaRatio: [4, 14], brody: [0, 2.5], brodyFade: [0.1, 0.6], rvSourceGain: [0.6, 1.3], ecgGain: [0.008, 0.017],
-  precordialGain: [0.7, 1.5], precordialDipoleW: [0.2, 0.7], precordialDipoleGain: [1.5, 3], leadDistExp: [1, 2], dowerChest: [0, 1], v12Y: [14, 30],
+  precordialGain: [0.7, 2], precordialDipoleW: [0.2, 0.7], precordialDipoleGain: [1.5, 3], leadDistExp: [1, 2], dowerChest: [0, 1], v12Y: [14, 30],
   apdVentEndoExtra: [20, 80], apdVentApexExtra: [-40, 20], electrotonicK: [0.5, 1.5], chestTorsoTGain: [1, 1.9],
-  'occlusionInj.LAD': [0.7, 1.3], 'occlusionInj.LCx': [0.8, 2.6], 'occlusionInj.RCA': [0.4, 1.1], occlusionInjRV: [0.4, 1.2], 'occlusionLate.LAD': [0.5, 1.3], 'occlusionLate.LCx': [0.4, 1.3], 'occlusionLate.RCA': [0, 0.4],
+  'occlusionInj.LAD': [0.7, 1.6], 'occlusionInj.LCx': [0.8, 2.6], 'occlusionInj.RCA': [0.4, 1.1], occlusionInjRV: [0.4, 1.2], 'occlusionLate.LAD': [0.5, 1.3], 'occlusionLate.LCx': [0.4, 1.3], 'occlusionLate.RCA': [0, 0.4],
   ischBorderMm: [5, 14], 'occlusionBorderMm.LAD': [9, 24], 'occlusionMarginMm.RCA': [0, 5], ischHaloMm: [5, 16], ischHaloLate: [0.2, 0.8], ischApdLate: [0.6, 1.1], ischAmpDrop: [0.35, 0.75], ischCvSlow: [0, 0.5], ischFrontMax: [0.85, 1.1],
   cavityWindow: [0.4, 1.2], scarWindow: [0.4, 1], 'occlusionScarWindow.RCA': [0, 1], 'occlusionScarWindow.LCx': [0.4, 1],
 };
