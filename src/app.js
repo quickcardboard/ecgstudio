@@ -2925,6 +2925,9 @@
     lae: { t: 'Left atrial enlargement', f: ['Broad P ≥ 120 ms, notched in II with the humps ≥ 40 ms apart ("P mitrale").', 'Deep, broad negative terminal P in V1 (≥ 1 mm × 1 mm).'], p: [] },
     wpw: { t: 'Wolff–Parkinson–White pattern', f: ['Short PR (< 120 ms), delta wave (slurred QRS upstroke), QRS > 110 ms.', 'Secondary ST/T changes opposite to the delta wave.', 'Delta-wave polarity localises the pathway (e.g. negative delta in I/aVL: left lateral).'], p: ['Delta waves can mimic Q waves (pseudo-infarction) and hide in some leads: look in all twelve.'] },
     nsstt: { t: 'Non-specific ST-T changes', f: ['Flat T waves (between −1 and +1 mm) or minimal T inversion, with at most slight ST sagging, in leads where T is normally upright.', 'They follow no coronary territory, and there is no ST depression of 1 mm or more and no Q waves.'], p: ['Common and usually benign: electrolytes (low potassium or magnesium), drugs (digoxin, antiarrhythmics), fast heart rate, hyperventilation, posture, or a meal. Report them as non-specific and compare with an earlier ECG; they are not a diagnosis of ischemia.', 'Here: the gradient that makes the T wave upright (endocardium repolarising after epicardium) is reduced in patches across the ventricles.'] },
+    erepol: { t: 'Early repolarization', f: ['J-point elevation of 1 mm or more with a notched or slurred end to the QRS, largest in V2–V5 and modest in the limb leads.', 'Concave ST elevation that falls away from the J point into a tall, asymmetric T wave; only aVR is depressed.', 'ST elevation divided by T height in V6 stays under 0.25 (here 0.09), and the PR segment is not depressed.'], p: ['A normal variant, common in young and athletic hearts, and stable over time: an infarct evolves within hours.', 'Pericarditis: the ST stays up across the limb leads too, with PR depression and a V6 ratio above 0.25. The Osborn wave of hypothermia is a hump that is over before the ST segment.'] },
+    digoxin: { t: 'Digoxin effect', f: ['Scooped ("sagging") ST depression running out of the QRS, deepest where the R wave is tall: I, II, V5–V6.', 'Short QT (here 265 ms at 72/min, against 307 normal); the T flattens and merges into the ST.', 'Mirror-image ST elevation in aVR and in the leads with deep S waves.'], p: ['The ST-T shape appears at ordinary doses and is not by itself a sign of toxicity: toxicity shows as rhythm disturbance.'] },
+    effusion: { t: 'Pericardial effusion', f: ['Low voltage: the QRS under 5 mm in every limb lead (and under 10 mm in the chest leads), because the fluid conducts the signal away.', 'Electrical alternans: the QRS height alternates from beat to beat as the heart swings inside the fluid.', 'A large effusion under pressure usually also brings sinus tachycardia.'], p: ['Low voltage alone has other causes (a thick chest wall, emphysema, infiltration); it is low voltage together with alternans that points to a large effusion.'] },
     peri: { t: 'Acute pericarditis', f: ['Diffuse concave ST elevation across many territories (I, II, aVL, aVF, V2–V6), with ST depression in aVR (and often V1).', 'PR-segment depression (PR elevation in aVR) from the inflamed atria.', 'No Q waves, no reciprocal depression outside aVR/V1; ST elevation often larger in II than in III. Sinus tachycardia is common.'], p: ['STEMI has territorial ST elevation with reciprocal depression and often convex ST: compare the distribution.', 'Early repolarisation can look similar; the ST/T ratio in V6 > 0.25 favours pericarditis.'] },
     sgarbossa: { t: 'STEMI in LBBB: Sgarbossa criteria', f: ['LBBB normally has discordant ST-T: ST elevation where the QRS is negative (V1–V3) and depression where it is positive (I, aVL, V5–V6).', 'Smith-modified Sgarbossa, any one positive: concordant ST elevation ≥ 1 mm in a lead with a positive QRS; concordant ST depression ≥ 1 mm in V1–V3; discordant ST elevation ≥ 1 mm and ≥ 25% of the depth of the preceding S wave.', 'Here: the injury current adds to the block\'s secondary ST-T, so it shows where the two point the same way, or where the elevation is out of proportion to the QRS.'], p: ['A new or presumed-new LBBB alone is no longer treated as a STEMI equivalent: use the criteria and the clinical picture.', 'Q waves and T inversion cannot be read for infarction in LBBB.'] },
     wellens: { t: 'Wellens syndrome', f: ['T-wave changes in V2–V3 (often V1–V4) in a patient whose chest pain has settled: type A biphasic T (up, then down), type B deep symmetric T inversion.', 'No Q waves, R waves preserved, ST at or near baseline (under 1 mm), normal or slightly raised troponin.', 'Here: the anterior wall reperfused before it died; its action potentials stay long, most in the outer wall, so the T reverses over it.'], p: ['It marks a critical proximal LAD stenosis about to occlude: angiography, not a stress test.', 'Type A evolves into type B; both can be missed because the patient is pain-free when the ECG is taken.'] },
@@ -2965,6 +2968,7 @@
     if (s.nPAC || s.nBlockedPAC) keys.push('pac'); if (s.nPVC) keys.push('pvc');
     if (S.adenosine) keys.push('adenosine');
     const st = ui.struct || {};
+    if (st.erepol) keys.push('erepol'); if (st.digoxin) keys.push('digoxin'); if (st.effusion) keys.push('effusion');
     if (S.ap) keys.push('wpw'); if (st.peri) keys.push('peri'); if (st.nsstt) keys.push('nsstt'); if (st.brugada) keys.push('brugada'); if (st.lvh) keys.push('lvh'); if (st.rvh) keys.push('rvh'); if (st.rvs) keys.push('rvs'); if (st.rae) keys.push('rae'); if (st.lae) keys.push('lae'); for (const k of ['hyperK', 'hypoK', 'hypoCa', 'hyperCa', 'hypothermia', 'wellens']) if (st[k]) keys.push(k); if (S.blocks.LBB && S.insults.length) keys.push('sgarbossa');
     if (S.insults.length) {
       const sub = S.insults.every((x) => x.kind === 'subendo'), h = ui.ischH;
@@ -3073,6 +3077,10 @@
     if (st.hypoK) out.push('Hypokalemia pattern');
     if (st.hypoCa) out.push('Hypocalcemia pattern');
     if (st.hyperCa) out.push('Hypercalcemia pattern');
+    if (st.erepol) out.push('Early repolarization');
+    if (st.digoxin) out.push('Digoxin effect');
+    // fluid around the heart: small complexes in every limb lead (under 5 mm), alternating beat to beat as the heart swings
+    if (['I', 'II', 'III', 'aVR', 'aVL', 'aVF'].every((n) => m[n].rMax + m[n].s < 0.5)) out.push(`Low voltage in the limb leads${st.effusion ? ' with electrical alternans' : ''}`);
     if (st.hypothermia) out.push('Hypothermia pattern (Osborn waves)');
     // STEMI in LBBB: Smith-modified Sgarbossa criteria (Round 52)
     if (S.blocks.LBB && S.insults.some((x) => x.kind === 'occlusion')) {
@@ -3254,6 +3262,10 @@
     { id: 'nsstt', cat: 'Repolarization', label: 'Non-specific ST-T', name: 'Non-specific ST-T changes', also: 'flat T waves nonspecific T wave flattening electrolytes drugs repolarisation',
       apply: (v) => S.setNonspecificSTT(!!v) },
     { id: 'peri', cat: 'Pericardium', label: 'Pericarditis', name: 'Acute pericarditis', also: 'ST elevation PR depression', apply: (v) => S.setPericarditis(!!v) },
+    // fluid around the heart (the engine's setEffusion): every lead smaller, and the swinging heart makes the size alternate
+    // beat to beat (low voltage with electrical alternans; limb leads under 5 mm, V2 under 10)
+    { id: 'effusion', cat: 'Pericardium', label: 'Pericardial effusion', name: 'Pericardial effusion', also: 'tamponade cardiac tamponade low voltage small complexes electrical alternans fluid around the heart',
+      apply: (v) => S.setEffusion(!!v) },
     { id: 'brugada', cat: 'Channelopathies', label: 'Brugada', name: 'Brugada syndrome, type 1', also: 'sodium channel coved ST elevation', apply: (v) => S.setBrugada(!!v) },
     // Wellens (Sim.setWellens; Round 52): a reperfused critical proximal LAD lesion
     { id: 'wellens', cat: 'Ischemia patterns', label: 'Wellens', name: 'Wellens syndrome', also: 'critical proximal LAD stenosis reperfused biphasic T deep T inversion V2 V3 pain free',
@@ -3267,6 +3279,14 @@
     // long QT (the engine's elecLongQT: every ventricular action potential longer and wider; drugs, inherited): QTc ~570 ms at 72/min
     { id: 'longqt', cat: 'Repolarization', label: 'Long QT', name: 'Long QT', also: 'LQTS long QT syndrome drugs torsades prolonged QT interval',
       apply: (v) => S.setElectrolyte('longQT', v ? 1 : 0) },
+    // early repolarisation (the engine's setEarlyRepol): a notched J point with concave ST elevation, largest in V2-V5
+    // (J up 2.5 mm V3, 2.4 V4, under 1 mm in the limb leads), falling away into a tall T; only aVR down, the PR segment
+    // unchanged and V6 ST/T 0.09: not pericarditis
+    { id: 'erepol', cat: 'Repolarization', label: 'Early repolarization', name: 'Early repolarization', also: 'benign early repolarization BER J point elevation J wave notched slurred athlete young normal variant',
+      apply: (v) => S.setEarlyRepol(!!v) },
+    // digoxin effect (the engine's elecDig…): a scooped, sagging ST in the leads with tall R waves, with a short QT
+    { id: 'digoxin', cat: 'Repolarization', label: 'Digoxin effect', name: 'Digoxin effect', also: 'digitalis dig scooped ST sagging ST reverse tick short QT drug',
+      apply: (v) => S.setElectrolyte('digoxin', v ? 1 : 0) },
     // respiratory sinus arrhythmia (the engine's setSinusArrhythmia): the sinus rate rises and falls with breathing (RR ~700–980 ms at 72/min)
     { id: 'sinarr', cat: 'Other', label: 'Sinus arrhythmia', name: 'Sinus arrhythmia (respiratory)', also: 'respiratory variation irregular sinus normal variant breathing',
       apply: (v) => S.setSinusArrhythmia(v ? { amp: 0.18, period: 5000 } : null) },

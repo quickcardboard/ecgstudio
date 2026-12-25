@@ -314,15 +314,17 @@
     elecHypoCaApd: 1.45, elecHyperCaApd: 0.75,
     elecLongQTApd: 1.6, elecLongQTRepW: 1.2,   // long QT (Sim.setElectrolyte('longQT'), the course only: drugs, inherited): every ventricular cell's APD longer and its repolarisation wider (a long, broad T), unlike low calcium's long ST
     // drug effect (Sim.setElectrolyte('digoxin')): a shorter, sagging plateau (short QT, scooped ST)
-    elecDigApd: 0.8, elecDigSag: 0.13, elecDigRepW: 0.9,
-    // J-point pattern (Sim.setEarlyRepol): a notch at the end of the upstroke in the outer layer of the lower and side
-    // walls of the LV, with a little resting shift: a notched or slurred J point with mild concave ST elevation in II, III,
-    // aVF and V4-V6, nothing in V1-V3 and no PR change
-    erNotch: 0.2, erMs: 110, erMinMs: 20, erDv: 4, erPhi: [-3.3, -0.9], erZ: 0.85,
+    elecDigApd: 0.8, elecDigSag: -0.40, elecDigRepW: 0.9, elecDigPhi0: -2.85, elecDigFloor: 0.23, elecDigRV: 0.3,
+    // early repolarisation pattern (Sim.setEarlyRepol; claude/redesign-1 round 8): in the outer layer of the LV's front and
+    // side walls and apex (erPhi, erApexZ, erZ), erInf of that in the lower wall and erRV in the RV's outer layer, a notch
+    // after the upstroke (erNotch, recovering over erMs) and a slightly lower plateau (erAmpDrop). Measured at 72/min: the
+    // J point up 2.5 mm V3, 2.4 V4, 1.3 V2, 1.1 V5, 0.9 I, 0.8 II, aVR −0.9, III and V6 flat; from there the ST falls away
+    // (V4: 2.4 → 0.9 mm by J+80) into a tall T (5.2 mm), the PR segment unchanged (−0.19 mm vs TP), V6 ST/T 0.09.
+    // Pericarditis beside it: the ST stays up (V4 3.5 → 3.6), PR depression −0.90 mm, V6 ST/T 0.47; the Osborn wave of
+    // hypothermia is a hump that is gone by J+40 (V4 1.7 → −0.7).
+    erNotch: 0.12, erMs: 220, erMinMs: 20, erAmpDrop: 0.06, erRV: 0.4, erPhi: [[0.6, 2.3]], erInfPhi: [[-2.5, -1.5]], erInf: 0.35, erApexZ: 0.4, erZ: 0.85,
     // fluid around the heart (Sim.setEffusion): the leads are attenuated, and the heart swings, so the size alternates beat to beat
-    effusionGain: 0.45, effusionAlt: 0.12,
-    // thickened septum (Sim.setSeptalThickening): stronger, slightly slower sources in the septal wall (deep narrow q in I, aVL, V5-V6)
-    septThickGain: 2.2, septThickCv: 1.15,
+    effusionGain: 0.36, effusionAlt: 0.12,
     elecHypothermiaApd: 1.3, elecHypothermiaCv: 1.25, elecOsbornNotch: 0.25, elecOsbornMinMs: 25, elecOsbornMs: 90,   // (Osborn: the outer wall's notch depth, the ms to its deepest point, and to the dome)
     wellensA: 0.65, wellensB: 1.2, wellensEndo: 0.1, wellensAt: 0.22,   // Wellens (Sim.setWellens): APD prolongation of type A / B, inner-wall share, LAD node (fraction along it)
     stenosisGlobal: 0.3,   // narrowing: share of its severity in the rest of the LV inner wall
@@ -2405,16 +2407,10 @@
     //          late (U wave, best seen in V2–V3)
     //   hypoCa: a longer plateau (long ST segment, normal T: long QTc); hyperCa: a shorter one (short ST, short QT)
     //   hypothermia: an epicardial notch with a delayed dome (Ito; the J (Osborn) wave), longer APD, slower conduction
-    // J-point pattern of the lower and side walls (benign, common in young athletes)
+    // early repolarisation pattern (benign, common in young athletes): J point and ST up where the T is tall
     setEarlyRepol(on) { this.earlyRepol = !!on; this._applyMyocardialDisease(); }
     // fluid around the heart: every lead smaller, the size alternating beat to beat
     setEffusion(on) { this.effusion = !!on; }
-    // a thickened septum: its cells carry stronger, slightly slower sources
-    setSeptalThickening(on) { this.septThick = !!on; this._applyMyocardialDisease(); }
-    _septalCell(c) {
-      const A = this.M.A, P = this.P, [lo, hi] = P.hfSeptalPhi;
-      return A.label[c] === LAB.LV && A.phi[c] > lo && A.phi[c] < hi && A.rho[c] > 0.45;
-    }
     setElectrolyte(key, level) { this.elec = { ...(this.elec || {}), [key]: level ? (level === true ? 1 : +level) : 0 }; this._applyMyocardialDisease(); }
     _applyMyocardialDisease() {
       const M = this.M, A = M.A, P = this.P;
@@ -2461,17 +2457,24 @@
           if (E.hypoCa) apd *= P.elecHypoCaApd;
           if (E.hyperCa) apd *= P.elecHyperCaApd;
           if (E.longQT) { apd *= P.elecLongQTApd; repWE *= P.elecLongQTRepW; }
-          if (E.digoxin) { apd *= P.elecDigApd; repWE *= P.elecDigRepW; declE += P.elecDigSag; }
-          if (this.septThick && this._septalCell(c)) { amp *= P.septThickGain; cvE *= P.septThickCv; }
+          if (E.digoxin) { apd *= P.elecDigApd; repWE *= P.elecDigRepW;
+            const dw = A.label[c] === LAB.LV ? P.elecDigFloor + Math.max(0, Math.cos(A.phi[c] - P.elecDigPhi0)) : A.label[c] === LAB.RV ? P.elecDigRV : 0;
+            if (dw > 0) declE += P.elecDigSag * outer * dw; }
           let notch = 0, nMin = P.elecOsbornMinMs, nMs = P.elecOsbornMs;
           // (pericarditis's curved plateau, when pericardNotch is set: on top of the lowered, climbing plateau, the inflamed layer
           // dips by pericardNotch × outer within pericardNotchMin after the upstroke and recovers by pericardNotchMs: a fast
           // early recovery and a slow late one, so the ST elevation falls quickly after the J point and then levels off into the
           // T (a concave, saddle-shaped ST) instead of a straight line)
           if (peri && P.pericardNotch) { notch = P.pericardNotch * outer; nMin = P.pericardNotchMin; nMs = P.pericardNotchMs; }
-          if (this.earlyRepol && A.label[c] === LAB.LV && A.phi[c] > P.erPhi[0] && A.phi[c] < P.erPhi[1] && A.zuvc[c] < P.erZ) {
-            const w = Math.max(0, Math.min(1, (tmE - 0.6) / 0.3));
-            if (w > 0) { notch = Math.max(notch, P.erNotch * w); nMs = P.erMs; nMin = P.erMinMs; dv += P.erDv * w; }
+          if (this.earlyRepol && (A.label[c] === LAB.LV || (A.label[c] === LAB.RV && A.epi[c] && P.erRV))) {
+            const ph = A.phi[c], z = A.zuvc[c];
+            const arcs = (a) => a.some(([lo, hi]) => (lo < hi ? ph > lo && ph < hi : ph > lo || ph < hi));   // (arcs of the rotational coordinate; lo > hi wraps through ±π)
+            // the front and side walls and the apex carry it; the lower wall only erInf of it (all of it there lifts the
+            // limb leads like pericarditis), the RV outer layer erRV
+            const reg = A.label[c] === LAB.RV ? P.erRV
+              : z < P.erZ ? Math.max(arcs(P.erPhi) || z < P.erApexZ ? 1 : 0, arcs(P.erInfPhi) ? P.erInf : 0) : 0;
+            const w = reg * (A.label[c] === LAB.RV ? 1 : Math.max(0, Math.min(1, (tmE - 0.6) / 0.3)));
+            if (w > 0) { notch = Math.max(notch, P.erNotch * w); nMs = P.erMs; nMin = P.erMinMs; amp *= 1 - P.erAmpDrop * w; }
           }
           if (E.hypothermia) { apd *= P.elecHypothermiaApd; cvE *= P.elecHypothermiaCv; const epi = A.label[c] === LAB.RV ? (A.epi[c] ? 1 : 0) : Math.max(0, Math.min(1, (tmE - 0.6) / 0.3)); notch = Math.max(notch, P.elecOsbornNotch * epi); }
           // (the J (Osborn) wave: the outer wall's action potential dips right after the upstroke and its dome recovers within
@@ -3794,8 +3797,7 @@
   // wall), and its T wave changes from a repolarisation gradient reversed further than RVH's (rvStrain 3) with a shorter RV
   // action potential (−40 ms: the QTc stays normal). Read at 72/min: S in I 7 mm, Q in III 4 mm / 45 ms, T in III −3.5 mm,
   // T inversion in V1–V3, axis +25° → +54°, QRS unchanged. RVH takes precedence (one right ventricle).
-  function hypertrophyOptions({ lvh = false, rvh = false, rvs = false, septth = false } = {}) {
-    if (septth) lvh = true;   // (a thickened septum is built on the thick-walled LV; the septal sources are set by Sim.setSeptalThickening)
+  function hypertrophyOptions({ lvh = false, rvh = false, rvs = false } = {}) {
     if (rvs && !rvh) return {
       anatomy: { lvWallLayers: lvh ? 6 : 2, rvWallLayers: 4, rvThickPhiC: 0.6, rvThickPhiW: 0.8 },
       params: { lvStrain: lvh ? 1 : 0, lvSourceGain: lvh ? 1.5 : 1, rvStrain: 3, rvSourceGain: 0.7, rvCvMul: DEFAULTS.rvCvMul, apdRVoffset: DEFAULTS.apdRVoffset - 40 },

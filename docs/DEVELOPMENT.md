@@ -6907,3 +6907,55 @@ Asked for by the author after round 6 ("what else are we missing"), all six item
 
 To finish each: a `CONDITIONS` entry in `src/app.js` (as `longqt` and `sinarr`), a `LIST` entry in `src/quickparse.js` with the
 `SEE` entry removed, a line in `tools/quickcheck.js`, and the browser check.
+
+## claude/redesign-1 round 8: the J point pattern, the drug effect and fluid around the heart (2026-12-26)
+
+Round 7 left four engine settings in the engine, one finished and three to tune. Three are now tuned, wired to the page and
+checked; the fourth cannot be built from the sources and is taken out again.
+
+**Early repolarization** (`setEarlyRepol`, condition `erepol`). The first attempt lifted the J point in nearly every lead and
+the author read it as pericarditis or an Osborn wave. Measured against both and corrected: the front and side walls and the
+apex carry the notch, the lower wall only `erInf` 0.35 of it (`erPhi`, `erInfPhi`, `erApexZ`, `erZ`; `erRV` 0.4 of the RV's
+outer layer), and the notch is shallower and recovers more slowly (`erNotch` 0.12, `erMs` 220) so it slurs into the ST
+instead of standing out as a hump. At 72/min the J point is up 2.5 mm in V3, 2.4 V4, 1.3 V2, 1.1 V5, 0.9 I, 0.8 II, aVR
+−0.9, III and V6 flat; from there the ST falls away (V4 2.4 → 0.9 mm by J+80) into a tall T (5.2 mm), the PR segment is
+unchanged (−0.19 mm against TP) and V6 ST/T is 0.09. Beside it, pericarditis keeps the ST up (V4 3.5 → 3.6 mm), depresses
+the PR by 0.90 mm and gives a V6 ST/T of 0.47; hypothermia's Osborn wave is over by J+40 (V4 1.7 → −0.7). The simulator's
+pericarditis reading does not fire on it (checked in the page).
+
+**Digoxin effect** (`setElectrolyte('digoxin')`, condition `digoxin`). Round 7's uniform sag raised the ST in V2–V4. Three
+weightings measured: a uniform sag cancels out (nothing in the limb leads); the whole outer layer depressed V3 by 3.1 mm and
+V4 by 2.5, which digoxin does not do; so the sag follows a cosine lobe over the postero-lateral wall (`elecDigPhi0` −2.85,
+`elecDigFloor` 0.23, `elecDigRV` 0.3) with the sign that depresses the leads with tall R waves (`elecDigSag` −0.40 × outer).
+At 72/min: a scoop to −1.7 mm at J+60 in I, −1.6 II, −1.1 V5 and V6, aVR +1.4, V1–V3 flat to slightly up, QT 265 ms against
+307 normal, QRS and PR unchanged.
+
+**Pericardial effusion** (`setEffusion`, condition `effusion`). `effusionGain` 0.45 → 0.36, so the ECG meets both textbook
+criteria: every limb lead under 5 mm peak to peak (1.9–4.9) and V2 under 10 (8.6 then 6.7), with the beat-to-beat
+alternation (`effusionAlt` 0.12) about 1 mm in II.
+
+**The thickened septum is taken out** (`setSeptalThickening`, `hypertrophyOptions({ septth })` and the `septThick…`
+parameters). It cannot be built from the sources. The deep narrow q of a thick septum did not move for anything tried: the
+septal source gain from 1 to 2.2 (q in I stayed −0.9 mm, aVL −0.1, V5 −1.5, V6 −1.9, while R grew from 30 to 40 mm and the
+axis turned 23° → 43°), conduction slowed by 15–100% (QRS 91 → 105 ms for 0.1 mm of q), the boost confined to the left or
+the right half of the septum, and the two halves driven to extremes (gain 2.5 on one side, 90% off the other: q in I still
+−0.9). The initial q is set by the geometry, and `lvThickenWeight` is zero for |phi| < 0.5, so LVH deliberately spares the
+septum: a thick septum needs a septum-centred thickening map and a rebuilt heart, a round of its own with the full
+revalidation. Put to the author.
+
+**On the page** (the website's desktop layout and the app, all three): a Conditions entry; a line in the reading ("Early
+repolarization", "Digoxin effect", and for the effusion the measured "Low voltage in the limb leads with electrical
+alternans" — every limb lead under 0.5 mV, so small complexes from another cause read the same); a Learn entry with the
+criteria and the pitfalls against pericarditis, the Osborn wave and toxicity; and text-bar entries. The findings behind them
+now offer their causes instead of being refused as not in the simulator: "low voltage" and "electrical alternans" → the
+effusion, "j wave" and "j point elevation" → early repolarization and hypothermia, "scooped ST" and "sagging ST" → the drug
+effect, and "short QT" and "ST depression" gain it.
+
+**Not in Training** (the author, 2026-12-26): the three are too subtle to be asked for, so they stay in the simulator only
+(Conditions tab, text bar, Learn). No `ABN` entry in `src/training_gen.js`, no answer-key term and no vocabulary word for
+any of them; do not add them to the generator without asking.
+
+Checks: `tools/quickcheck.js` 130/130 (18 new) and 1232/1236 typos corrected, none taken for another; `tools/parsecheck.js`
+clean; each of the three typed into the bar in Chromium at 1440×900, reaching the strip and the reading, with pericarditis
+still reading as pericarditis and no page errors; the engine unchanged where it should be — `tools/scorecard.js` 61/66 and
+`tools/reader.js` 55/57 (2 partial, 0 wrong), both the baseline.
