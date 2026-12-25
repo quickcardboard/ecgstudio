@@ -41,6 +41,7 @@ let V = {
 if (VARIANT === 'afibfun') Object.assign(V, { title: 'An irregularly irregular Christmas', small: 'Season’s greetings', titleTop: 56, crop: [966, 1600], fun: true, rule: ['Diagnosis: Holiday Heart', -1e6, 1e6],
   say: [['Atria:', 'had the mulled wine'], ['AV node:', 'the only one on call'], ['Ventricles:', 'just trying to keep up'], ['Plan:', 'rate control in January']], stills: '1.5,5,8,12' });
 if (!V) throw new Error('no variant ' + VARIANT);
+const LINES = (process.argv.find((a, i) => process.argv[i - 1] === '--title') || '').split('|').filter(Boolean).length ? process.argv[process.argv.indexOf('--title') + 1].split('|') : null;   // (--title "Line one|Line two": another title, not kept in the code)
 const SPEED = V.slow || 0.1, CROP = V.crop ? `,crop=${V.crop[0]}:${V.crop[1]}:0:0` : '';   // (crop: the space kept for TikTok's buttons and caption cut away)
 V.leadName = process.argv.find((a, i) => process.argv[i - 1] === '--lead') || 'II'; V.leadNo = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF'].indexOf(V.leadName); if (V.leadNo < 0 || V.leadNo !== 1 && VARIANT !== 'flutter') throw new Error('--lead: a limb lead, flutter only');
 
@@ -193,7 +194,7 @@ html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; 
 .cap b { display: inline-block; padding: 18px 40px 22px; border-radius: 26px; background: rgba(9,15,22,0.9); font: 700 60px/1.1 'IBM Plex Sans Condensed', sans-serif; border-bottom: 8px solid #ef5b7a; box-shadow: 0 10px 40px rgba(0,0,0,0.45); }
 .cap b small { display: block; font: 600 30px/1.2 'IBM Plex Sans', sans-serif; color: #ff8fa5; margin-bottom: 6px; }
 ${V.xmas ? '.cap b { border-bottom: 0; position: relative; overflow: hidden; } .cap b::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: linear-gradient(90deg, #e0313f 50%, #1fa855 50%); } .cap b small { color: #ffb3b8; }' : ''}
-${V.crop ? `.cap { left: ${V.crop[0] / 2}px; } .cap b { font-size: 55px; }` : ''}
+${V.crop ? `.cap { left: ${V.crop[0] / 2}px; } .cap b { font-size: 58px; padding: 14px 48px 24px; } .cap b i { display: block; font: 700 44px/1.15 'IBM Plex Sans Condensed', sans-serif; color: #ffd9dc; }` : ''}
 .z { position: absolute; background: rgba(255,40,40,0.28); }`;
 (async () => {
   fs.mkdirSync(out, { recursive: true }); const f = (n) => path.join(out, n), take = f(`${VARIANT}-take.mp4`);
@@ -209,7 +210,7 @@ ${V.crop ? `.cap { left: ${V.crop[0] / 2}px; } .cap b { font-size: 55px; }` : ''
     fs.writeFileSync(tmp, s); try { if (V.xmas) V.own = await recordTake(browser, 'file://' + tmp, null, true); await recordTake(browser, 'file://' + tmp, take); } finally { fs.rmSync(tmp, { force: true }); }
   }
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } }), zones = process.env.SLOW_SAFE ? `<div class="z" style="left:0;top:0;width:1080px;height:${SAFE.top}px"></div><div class="z" style="right:0;top:${SAFE.rightFrom}px;width:${SAFE.right}px;bottom:${SAFE.bottom}px"></div><div class="z" style="left:0;bottom:0;width:1080px;height:${SAFE.bottom}px"></div>` : '';
-  await page.setContent(`<!doctype html><meta charset="utf-8"><style>${CSS}</style><div class="cap"><b><small>${V.small || 'From ECG Studio'}</small>${V.title}</b></div>${zones}`); await page.evaluate(() => document.fonts.ready);
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>${CSS}</style><div class="cap"><b>${LINES ? LINES[0] + (LINES[1] ? `<i>${LINES[1]}</i>` : '') : `<small>${V.small || 'From ECG Studio'}</small>${V.title}`}</b></div>${zones}`); await page.evaluate(() => document.fonts.ready);
   const cap = f(`.title-${VARIANT}.png`); await page.screenshot({ path: cap, omitBackground: true }); await browser.close();
   if (PREVIEW) { for (const x of fs.readdirSync(out).filter((x) => /^raw-.*png$/.test(x)).sort()) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', f(x), '-i', cap, '-filter_complex', '[0]scale=1080:1920:flags=lanczos,' + BAND + '[a];[a][1]overlay' + CROP, '-frames:v', '1', f(x.replace('raw-', `${VARIANT}-`))]); for (const x of fs.readdirSync(out)) if (/^raw-/.test(x)) fs.rmSync(f(x)); fs.rmSync(cap); console.log('stills in', out); return; }
   if (V.fade) {   // (the FADE seconds taken past the end, faded out over the start: the end then runs on into the start)
