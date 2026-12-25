@@ -2824,6 +2824,44 @@
       return rec;
     }
 
+    // ---- Repeating premature beats (the text bar's PVCs, bigeminy, trigeminy; PACs the same) ---------------------
+    // o: { chamber: 'v' | 'a', every: n (one after every n-th beat of the rhythm; 0: now and then), cell } or null. Fired at a
+    // (a PVC from the anterior wall of the RV: left bundle branch block shape, upright and about 17 mm in II and III; of 40 sites
+    // measured the RV outflow gave 32 mm)
+    // fixed coupling, after the T wave (a PAC so that its QRS is), and only if no beat of the rhythm came first
+    setEctopy(o) {
+      if (!o) { this.ectopy = null; return; }
+      const v = o.chamber !== 'a', cell = o.cell !== undefined ? o.cell : v ? this.vtExitCell({ lab: LAB.RV, z: 0.6, phi: 0.8 }) : this.lowAtrialCell();
+      this.ectopy = { chamber: v ? 'v' : 'a', every: o.every || 0, cell, handled: this.t, n: 0, next: o.every || 3, at: 0, last: -1e9, coup: 0 };
+    }
+    _runEctopy(t) {
+      const e = this.ectopy, v = e.chamber === 'v', a = this.arrhythmia && this.arrhythmia.type;
+      if (a && a !== 'ectopic' && (!v || !(a === 'af' || a === 'flutter' || a === 'mat'))) { e.at = 0; return; }
+      const lg = v ? this.log.vent : this.log.atrial, b = lg[lg.length - 1];
+      if (!b) return;
+      if (e.at && b.on > e.handled) e.at = 0;
+      if (e.at) { if (t >= e.at) { this.stimulate(e.cell, t); e.last = t; e.at = 0; } return; }
+      if (b.on <= e.handled) return;
+      if (v ? Math.abs(b.on - e.last) < 80 : b.on > e.last - 10 && b.on < e.last + 120) { e.handled = b.on; return; }
+      if (t < b.on + (v ? 210 : 60)) return;   // (its T end is known by then: qtEnd)
+      e.handled = b.on;
+      if (++e.n < e.next) return;
+      e.n = 0; e.next = e.every || 3 + Math.floor(4 * this.rand());
+      const sinus = this.pacemakers.find((pm) => pm.name === 'sinus'), qt = this.qtEnd(), min = qt + (v ? 40 : 10), want = v ? qt + 60 : Math.max(380, 0.6 * (sinus ? sinus.cl : 800));
+      if (e.coup < min || e.coup > want + 60) e.coup = want;   // (kept from beat to beat, unless the rate has changed)
+      e.at = b.on + e.coup;
+    }
+    // the low right-atrial focus of the ectopic atrial rhythm: the nearest right-atrial cell to the AV node at least ectopicDist mm away
+    lowAtrialCell() {
+      const M = this.M, a0 = M.avn[0]; let c = -1, best = Infinity;
+      for (let q = 0; q < M.nVox; q++) {
+        if (M.kind[q] !== KIND.ATRIAL || M.seg[q] || M.A.label[q] !== LAB.RA) continue;
+        const d = Math.hypot(M.x[q] - M.x[a0], M.y[q] - M.y[a0], M.z[q] - M.z[a0]);
+        if (d >= this.P.ectopicDist && d < best) { best = d; c = q; }
+      }
+      return c;
+    }
+
     // ---- Arrhythmias ---------------------------------------------------------
     // Sustained arrhythmias are produced by drivers placed in the tissue: the
     // activation they launch spreads, collides, meets refractory tissue and
@@ -2943,7 +2981,7 @@
     scarExitCell(u) { const b = this.scarBorderCells(); return b.length ? b[Math.min(b.length - 1, Math.floor((u === undefined ? this.rand() : u) * b.length))] : -1; }
     // the cell of a named VT exit site (VT_EXITS)
     vtExitCell(key) {
-      const x = VT_EXITS[key], M = this.M, A = M.A; if (!x) return -1;
+      const x = typeof key === 'object' ? key : VT_EXITS[key], M = this.M, A = M.A; if (!x) return -1;
       let best = -1, bd = Infinity;
       for (let c = 0; c < M.nVox; c++) {
         if (M.kind[c] !== KIND.VENT || A.label[c] !== x.lab || !A.endo[c]) continue;
@@ -3482,6 +3520,7 @@
         this.drivers.push({ kind: 'tdp', cells: pr.cells, i: Math.floor(r() * pr.cells.length), next: t, cl: () => P.tdpCl * (0.92 + 0.16 * r()), end: t + P.tdpRunMin + (P.tdpRunMax - P.tdpRunMin) * r(), runs: true });
         this._ventArr = true; this._applyAvn(); this.rhythmChangedAt = t;
       }
+      if (this.ectopy) this._runEctopy(t);
       if (this.timedStims && this.timedStims.length) {
         for (const q of this.timedStims) if (q.time <= t) this.stimulate(q.c, t);
         this.timedStims = this.timedStims.filter((q) => q.time > t);

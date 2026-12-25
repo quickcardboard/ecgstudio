@@ -166,6 +166,7 @@
     if (!ui.esc) ui.esc = { ...ESC_DEF };
     if (ui.esc.j !== ESC_DEF.j || ui.esc.v !== ESC_DEF.v) S.setEscapeRates({ junctional: ui.esc.j, ventricular: ui.esc.v });
     for (const c of CONDITIONS) if (c.apply && ui.struct[c.id]) c.apply(ui.struct[c.id]);
+    if (ui.ect) applyEctopy();
     if (ui.device) { S.setDevice(devCfg(ui.device)); ui.devRev = (ui.devRev || 0) + 1; }
     if (!keepEcg) for (const b of ecg.buf) b.fill(NaN);
     ecg.full = true;
@@ -1827,6 +1828,11 @@
   // sinus arrest or complete block can show no escape at all; faster: accelerated junctional / idioventricular rhythm
   const ESC_DEF = { j: LH.DEFAULTS.junctionalRate, v: LH.DEFAULTS.ventEscapeRate }, ESC_OFF = { j: 18, v: 14 };
   function escRate(kind, sliderVal) { return sliderVal <= ESC_OFF[kind] ? 0 : sliderVal; }
+  // repeating premature beats (engine setEctopy): 'v' a PVC or 'a' a PAC, then one after every n-th beat (0: now and then)
+  const ECT = { v0: ['PVCs', 'PVCs'], v1: ['PVC bigeminy', 'ventricular bigeminy'], v2: ['PVC trigeminy', 'ventricular trigeminy'], v3: ['PVC quadrigeminy', 'ventricular quadrigeminy'], a0: ['PACs', 'PACs'], a1: ['PAC bigeminy', 'atrial bigeminy'], a2: ['PAC trigeminy', 'atrial trigeminy'], a3: ['PAC quadrigeminy', 'atrial quadrigeminy'] };
+  const ectFits = (k, rh) => rh === 'sinus' || rh === 'ectopic' || rh === 'at' || (k[0] === 'v' && ['af', 'flutter', 'mat'].includes(rh));
+  function applyEctopy() { S.setEctopy(ui.ect ? { chamber: ui.ect[0], every: +ui.ect[1] } : null); }
+  function setEct(k) { ui.ect = k || null; applyEctopy(); markChange(); }
   function applyEscape() {
     S.setEscapeRates({ junctional: ui.esc.j, ventricular: ui.esc.v });
     $('junRate').value = ui.esc.j || ESC_OFF.j; $('venRate').value = ui.esc.v || ESC_OFF.v;
@@ -2335,11 +2341,11 @@
   // applies to sinus and the atrial rhythms only.
   const RHYTHMS = [
     ['sinus', 'Sinus rhythm', ''],
-    ['af', 'Atrial fibrillation', 'Atrial'], ['flutter', 'Atrial flutter', 'Atrial'], ['ectopic', 'Ectopic atrial rhythm', 'Atrial'], ['mat', 'WAP/MAT', 'Atrial'],
+    ['af', 'Atrial fibrillation', 'Atrial'], ['flutter', 'Atrial flutter', 'Atrial'], ['ectopic', 'Ectopic atrial rhythm', 'Atrial'], ['at', 'Atrial tachycardia', 'Atrial'], ['mat', 'WAP/MAT', 'Atrial'],
     ['avnrt', 'AVNRT', 'Re-entry through the AV node'], ['avrt', 'Orthodromic AVRT', 'Re-entry through the AV node'], ['antidromic', 'Antidromic AVRT', 'Re-entry through the AV node'],
     ['vt', 'Ventricular tachycardia', 'Ventricular'], ['tdp', 'Torsades de pointes', 'Ventricular'], ['vf', 'Ventricular fibrillation', 'Ventricular'],
   ];
-  const RATE_RHYTHMS = ['sinus', 'af', 'flutter', 'ectopic', 'mat'];
+  const RATE_RHYTHMS = ['sinus', 'af', 'flutter', 'ectopic', 'at', 'mat'];   // ('at', atrial tachycardia: the ectopic atrial focus above 100/min, one slider for both; the author, 2026-12-26)
   // antidromic AVRT (the author, 2026-12-01; simulator only, not in Training): a pathway that conducts antegradely only, a little
   // slower (40 ms) and recovering at 240 ms, carries every beat down; the impulse returns up the His bundle and AV node.
   // Started by a right-ventricular extrastimulus with the sinus drive held at 60/min (measured on the app's heart: 300–420 ms
@@ -2371,7 +2377,7 @@
   }
   function currentRhythm() {
     const arr = S.arrhythmia && S.arrhythmia.type;
-    if (arr) return arr;
+    if (arr) return arr === 'ectopic' && ui.rate > 100 ? 'at' : arr;
     if (ui.avnrt) return ui.avnrt.kind || 'avnrt';                 // induction under way
     if (ui.pendingRhythm && S.t < ui.pendingRhythm.until) return ui.pendingRhythm.type;
     const from = Math.max(S.t - 3000, ui.rhythmFrom || 0);          // (beats before a return to sinus or a shock do not count)
@@ -2448,6 +2454,7 @@
     const cur = currentRhythm();
     if (['avnrt', 'avrt', 'antidromic'].includes(cur) && type !== cur) { S.shock(); ui.rhythmFrom = S.t; }
     if (type !== 'antidromic') setAntidromicPath(false);
+    if (ui.ect && !ectFits(ui.ect, type)) setEct(null);
     ui.avnrt = null; ui.pendingRhythm = null; markChange();
     if (ui.rateHeld) { S.setRate(ui.rate); ui.rateHeld = false; }   // (a sinus rate held during AVNRT/AVRT applies again)
     if (type === 'avnrt') {
@@ -2483,6 +2490,11 @@
     }
     if (type === 'af' && !ui.struct.fib) setCondition('fib', true);
     if (type === 'vt') { const x = vtExitPick(); S.startArrhythmia('vt', { cell: x.cell, circuit: true, exit: x.key }); ui.rhythmShown = null; syncRhythmUI(); return; }   // (a reentrant circuit: pacing can reset or end it, engine vtcErpOMin)
+    if (type === 'at' || type === 'ectopic') {
+      ui.preAtrRate = ui.preAtrRate || ui.rate; ui.rateMode = '';
+      if (type === 'at') { if (ui.rate <= 100) ui.rate = 150; } else if (ui.rate > 100) ui.rate = 75;
+      S.setRate(ui.rate); type = 'ectopic';
+    }
     if (type === 'mat') { ui.preAtrRate = ui.preAtrRate || ui.rate; ui.rateMode = ''; }   // WAP/MAT starts at the current rate (below 100: wandering atrial pacemaker); the slider sets it
     S.startArrhythmia(type, type === 'tdp' ? { runs: true } : {});   // (torsades in self-ending runs that recur)
     syncRate();
@@ -2650,7 +2662,10 @@
       ui.snap = { rhythm: $('rhythm').textContent, arr: null, B: S.blocks, findings: [] }; if (ui.tab === 'learn') renderLearn(); return;
     }
     if (V.length < 2) return;
-    const vb = V[V.length - 1];
+    // (with repeating PVCs or PACs the measurements are of the rhythm's own beats)
+    const early = S.ectopy ? S.stimLog.filter((x) => x.captured && !x.paced) : [], own = (v) => !early.some((x) => (x.kind === 'atrial' ? x.t < v.on - 40 && x.t > v.on - 400 : Math.abs(x.t - v.on) < 60));
+    let vi = V.length - 1; if (S.ectopy) { while (vi > 0 && !own(V[vi])) vi--; if (!own(V[vi]) || vi < 1) vi = V.length - 1; }
+    const vb = V[vi];
     // orthodromic AVRT: every beat returns to the atria through the pathway
     const apWin = (S.apLog || []).filter((x) => x.t > S.t - 3000);
     const avrt = S.ap && apWin.filter((x) => x.dir === 'retrograde').length >= 4 && !apWin.some((x) => x.dir === 'antegrade');
@@ -2670,11 +2685,11 @@
     const aRecent = Aa.filter((a) => a.on > Math.max(since, S.t - (tachy ? 3000 : 10000)));
     const aRate = aRecent.length > 1 ? 60000 * (aRecent.length - 1) / (aRecent[aRecent.length - 1].on - aRecent[0].on) : 0;
     const prOf = (v) => { const a = Aa.filter((x) => x.on < v.on - 40 && x.on > v.on - 480).pop(); return a ? v.on - a.on : null; };
-    const PRs = recent.map(prOf).filter((x) => x !== null);
+    const PRs = recent.filter((v) => !S.ectopy || own(v)).map(prOf).filter((x) => x !== null);
     const PR = prOf(vb);
     const prVar = PRs.length > 1 && Math.max(...PRs) - Math.min(...PRs) > 25;
     const E = S.beatEnds(vb), QRS = E.last - vb.on + 4;
-    const lastRR = vb.on - V[V.length - 2].on;
+    const lastRR = S.ectopy && !arr ? 60000 / ui.rate : vb.on - V[Math.max(0, vi - 1)].on;
     // QT by the tangent method, as read off paper: the steepest downslope of the
     // T wave extended to the baseline, in II and V5 (the later end counts);
     // falls back to the end of repolarisation when the T wave is flat
@@ -2739,7 +2754,7 @@
     } else if (arr === 'flutter') {
       const ar = flutterCl ? 60000 / flutterCl : 0, ratio = ar ? ar / rate : 0, fixed = rrSd < 25 && Math.abs(ratio - Math.round(ratio)) < 0.2;
       rhythm = `Atrial flutter with ${fixed ? Math.round(ratio) + ':1' : 'variable'} AV conduction`;
-    } else if (arr === 'ectopic') rhythm = `Ectopic atrial ${vr > 100 ? 'tachycardia' : 'rhythm'}`;
+    } else if (arr === 'ectopic') rhythm = ui.rate > 100 ? 'Atrial tachycardia' : 'Ectopic atrial rhythm';
     else if (arr === 'mat') rhythm = vr > 100 ? 'Multifocal atrial tachycardia' : 'Wandering atrial pacemaker';
     else if (arr === 'vt') rhythm = 'Monomorphic ventricular tachycardia';
     else if (arr === 'tdp') rhythm = 'Torsades de pointes';
@@ -2762,7 +2777,7 @@
     else if (sevPattern) rhythm = sevPattern;
     else if (fired('junctional')) rhythm = escName('junctional').replace(/^./, (c) => c.toUpperCase());
     else if (fired('ventricular') || fired('idioventricular')) rhythm = escName('ventricular').replace(/^./, (c) => c.toUpperCase());
-    else rhythm = sinusLabel(aRate || rate);
+    else rhythm = sinusLabel(S.ectopy ? ui.rate : aRate || rate);
     // (a partial AV node or His block with escape beats (armed in the simulator, 2026-12-12): named with the block as complete
     // block names its escape; fewer than half the beats from the escape: "… and <kind> escape beats", as the sinus pauses name
     // theirs)
@@ -2819,7 +2834,8 @@
     if (nBlockedPAC) ect.push(`${nBlockedPAC} non-conducted PAC${nBlockedPAC > 1 ? 's' : ''}`);
     if (nPVC) ect.push(`${nPVC} PVC${nPVC > 1 ? 's' : ''}`);
     if (S.adenosine && S.t >= S.adenosine.start) rhythm += '; transient AV block (adenosine)';
-    if (ect.length && !tachy) rhythm += ` with ${ect.join(' and ')}`;
+    if (S.ectopy && ui.ect && (nPVC || nPAC || nBlockedPAC)) rhythm += `${/ with /.test(rhythm) ? ' and' : ' with'} ${ECT[ui.ect][1]}`;
+    else if (ect.length && !tachy) rhythm += ` with ${ect.join(' and ')}`;
 
     const axisTxt = axis < -30 ? 'left axis deviation' : axis > 90 ? 'right axis deviation' : 'normal axis';
     $('rhythm').textContent = rhythm;
@@ -2853,6 +2869,7 @@
     flutter: { t: 'Atrial flutter', f: ['Sawtooth flutter (F) waves, about 300/min, best seen in II, III, aVF (negative in typical counterclockwise flutter) and V1.', 'Fixed AV conduction gives a regular rhythm: 2:1 (≈150 bpm), 3:1, 4:1; variable conduction gives an irregular one.'], p: ['2:1 flutter at 150 bpm hides every other F wave in the QRS or T: suspect it whenever a regular narrow tachycardia runs at ~150.', 'Adenosine slows the ventricular response and unmasks the F waves; it does not stop flutter.'] },
     ectopic: { t: 'Ectopic atrial rhythm', f: ['A P wave before each QRS but with an abnormal axis: here inverted in II, III and aVF (low right-atrial focus).', 'PR often short (the focus lies close to the AV node); P shape constant, unlike MAT.'], p: ['Inverted inferior P waves with a short PR can also be junctional rhythm with retrograde P: in junctional rhythm the PR is usually < 120 ms or the P falls after the QRS.'] },
     mat: { t: 'Wandering atrial pacemaker / multifocal atrial tachycardia', f: ['At least three different P-wave shapes in one lead, each followed by a QRS.', 'Varying PR and RR intervals: irregular. Rate below 100: wandering atrial pacemaker (WAP); above 100: multifocal atrial tachycardia (MAT). Set the rate with the slider.'], p: ['Easily mistaken for AF: look for a distinct P before every QRS. Classically seen in severe lung disease.'] },
+    at: { t: 'Atrial tachycardia', f: ['Regular, over 100 bpm, with one P wave before each QRS and a flat baseline between the P waves.', 'The P wave has an abnormal axis: here inverted in II, III and aVF (low right-atrial focus). At faster rates it sits on the T wave before it.'], p: ['Sinus tachycardia has upright P waves in II and speeds up gradually; atrial flutter has continuous sawtooth waves.', 'Adenosine blocks the AV node and shows the P waves, often without ending the tachycardia.'] },
     avnrt: { t: 'AVNRT', f: ['Regular narrow-complex tachycardia, typically 140–180 bpm, starting abruptly (often after a PAC with a long PR).', 'No visible P before the QRS: the retrograde P is buried in the QRS or seen as a pseudo-r′ in V1 / pseudo-S in II.'], p: ['Adenosine (or vagal manoeuvres) terminates it, unlike atrial flutter or atrial tachycardia.'] },
     antidromic: { t: 'Antidromic AVRT', f: ['Regular wide-complex tachycardia, often 150–250 bpm, with a fully pre-excited QRS: the ventricles are activated down the accessory pathway and the impulse returns to the atria up the AV node.', 'The QRS looks like a maximally pre-excited sinus beat; P waves are hidden or follow the QRS.'], p: ['On a single ECG it cannot be told from VT: treat a regular wide-complex tachycardia as VT until proven otherwise.', 'Here: a pathway that conducts only from atrium to ventricle, the circuit started by a ventricular premature beat.'] },
     avrt: { t: 'Orthodromic AVRT', f: ['Regular narrow-complex tachycardia, typically faster than AVNRT (often above 200 bpm); retrograde P after the QRS with RP > 70 ms (the impulse returns up the accessory pathway).', 'In sinus rhythm the same patient may show pre-excitation (short PR, delta wave).'], p: ['A rate above 200 bpm and RP > 70 ms favour AVRT over typical AVNRT (140–180 bpm, the P hidden in the QRS).'] },
@@ -2903,7 +2920,7 @@
   function learnHTML(snap) {
     const s = snap || {}, B = s.B || {}, keys = [], ischK = [];
     const arr = s.arr;
-    if (arr && TEACH[arr]) keys.push(arr);
+    if (arr && TEACH[arr]) keys.push(arr === 'ectopic' && ui.rate > 100 ? 'at' : arr);
     else if (s.avnrt) keys.push('avnrt'); else if (s.avrt) keys.push('avrt'); else if (s.anti) keys.push('antidromic');
     else if (s.avComplete) keys.push('complete', 'escape');
     else if ((B.AVN && B.AVN.type === 'wenckebach') || /Mobitz I \(/.test(s.rhythm || '')) keys.push('sinus', 'wenckebach');
@@ -3394,7 +3411,7 @@
       if (now !== type) { ui.act = 0; setDevice({ type }); }
       const set = { ...(x.mode ? { mode: x.mode } : {}), ...(x.lower ? { lowerRate: x.lower } : {}) }; if (Object.keys(set).length) programDevice(set);
     }
-    const rh = of('rhythm').pop(), rate = of('rate').pop();
+    const rh = of('rhythm').pop(), rate = of('rate').pop(), ec = of('ect').pop();
     if (rh) {
       if (rh.off) chooseRhythm('sinus');
       else {
@@ -3404,6 +3421,7 @@
       }
     }
     if (rate) { syncRate(); nudge('rate', rate.v, 'input'); }
+    if (ec) { if (!ec.off && !ectFits(ec.v, currentRhythm())) chooseRhythm('sinus'); setEct(ec.off ? null : ec.v); }
     for (const x of of('act')) { if (x.v === 'shock') $('btnShock').click(); if (x.v === 'adenosine') $('btnAdeno').click(); }
     interpret(true); syncRhythmUI(); syncEscapeCtl(); drawQuick(true); emit('quick', items);
   }
@@ -3429,11 +3447,12 @@
     return { kind, gone, low: gone ? low : kind === 'v', own: sa, set: gone && !(low && !isComplete(B.HIS)) };   // (set: its source can be chosen; not with both bundle branches blocked)
   }
   // short names for the strip (the author: the pills were too long); the ECG's title and the item's tooltip have the full name
-  const SHORT = { af: 'AF', flutter: 'Flutter', ectopic: 'Ectopic atrial', vt: 'VT', tdp: 'Torsades', vf: 'VF', AVN: 'AV node', HIS: 'His bundle', LBB: 'LBBB', RBB: 'RBBB', LAF: 'LAFB', LPF: 'LPFB', dual: 'Pacemaker', single: 'Pacemaker', icdDual: 'ICD' };
+  const SHORT = { af: 'AF', flutter: 'Flutter', at: 'Atrial tach.', ectopic: 'Ectopic atrial', vt: 'VT', tdp: 'Torsades', vf: 'VF', AVN: 'AV node', HIS: 'His bundle', LBB: 'LBBB', RBB: 'RBBB', LAF: 'LAFB', LPF: 'LPFB', dual: 'Pacemaker', single: 'Pacemaker', icdDual: 'ICD' };
   const shorten = (x) => x.replace(/^(2nd-degree(, | AV block, )?)?(high-grade)( AV block)?.*$/i, 'High-grade AV block').replace(/^.*Mobitz II\b.*$/, 'Mobitz II').replace(/^.*(Mobitz I|Wenckebach)\b.*$/, 'Mobitz I').replace(/^.*\b2:1\b.*$/, '2:1 AV block').replace(/^1st-degree.*$/, '1st-degree AV block').replace(/^.*block in the His bundle$/, 'Complete His block').replace(/^3rd-degree.*$/, 'Complete AV block').replace(/^2nd-degree SA/, 'SA').replace(/^Recurrent sinus/, 'Sinus').replace(/ escape rhythm$/, ' escape').replace(/^Accelerated junctional rhythm$/, 'Accel. junctional').replace(/^Accelerated idioventricular rhythm$/, 'AIVR');
   function quickItems() {
     const out = [], cur = currentRhythm(), name = RHYTHMS.find((r) => r[0] === cur)[1];
     if (!(sanLevel() === 4 && cur === 'sinus')) out.push({ key: 'R', full: name, text: `${SHORT[cur] || name}${RATE_RHYTHMS.includes(cur) ? ` · ${$('rate').value}` : ''}`, x: cur !== 'sinus' });
+    if (ui.ect) out.push({ key: 'X', text: ECT[ui.ect][0], full: cap(ECT[ui.ect][1]), x: true });
     const e = quickEscape();
     if (e) out.push({ key: 'E', full: e.kind ? cap(escName(e.kind === 'j' ? 'junctional' : 'ventricular')) : '', text: !e.kind ? 'No escape' : `${e.gone ? shorten(cap(escName(e.kind === 'j' ? 'junctional' : 'ventricular'))) : `${e.kind === 'j' ? 'Junctional' : 'Ventricular'} escape beats`} · ${ui.esc[e.kind]}`, x: e.own });
     for (const k of ['SAN', 'AVN', 'HIS', 'RBB', 'LBB', 'LAF', 'LPF']) {
@@ -3451,6 +3470,7 @@
     const [t, id] = [key[0], key.slice(2)];
     if (t === 'R') chooseRhythm('sinus');
     if (t === 'E') endArrest();
+    if (t === 'X') setEct(null);
     if (t === 'B') clearBlock(id);
     if (t === 'I') { const v = insAt(id); if (v) removeIschemia(v.id); }
     if (t === 'S') removeIschemia(+id);
@@ -3485,6 +3505,7 @@
       const s = { SAN: ['sanSev', 'SA node', 'sanVal'], AVN: ['avnSev', 'AV node', 'avnVal'], HIS: ['hisSev', 'His–Purkinje', 'hisVal'] }[id];
       return (s ? mirror(...s) : '') + (S.blocks[id] ? rm() : '');
     }
+    if (key === 'X') { const [c, n] = ui.ect || 'v0', two = (name, opts, cur) => segs(name, opts, cur); return (ectFits('a0', currentRhythm()) ? two('ect', [['v', 'PVC'], ['a', 'PAC']], c) : '') + two('every', [['0', 'Single'], ['1', 'Bigeminy'], ['2', 'Trigeminy']], n) + rm(); }
     if (key === 'E') { const e = quickEscape() || {}, two = (lab, name, opts, cur) => `<div><div class="row"><span class="lab">${lab}</span></div>${segs(name, opts, cur)}</div>`;
       return (e.set ? two('Comes from', 'from', [['j', 'Junction'], ['v', 'Ventricle']], e.low ? 'v' : 'j') + (currentRhythm() === 'sinus' ? two('Sinus node', 'sinus', [['off', 'Stopped'], ['on', 'Working']], e.own ? 'off' : 'on') : '') : '') + (e.low ? mirror('venRate', 'Rate', 'venVal') : mirror('junRate', 'Rate', 'junVal')) + (e.own ? rm() : ''); }
     if (key[0] === 'I') { const v = insAt(id); return segs('isch', [['narrow', 'Narrowed'], ['occlude', 'Occluded']], v && v.stenosis ? 'narrow' : 'occlude') + mirror('ischTime', S.insults.length > 1 ? 'Time since onset (all arteries)' : 'Time since onset', 'ischVal') + rm(); }
@@ -3512,6 +3533,7 @@
     const r = c.getBoundingClientRect(); $('qPop').style.left = `${Math.max(8, Math.min(p.width - 258, r.left - p.left))}px`; $('qPop').style.top = `${r.bottom - p.top + 7}px`;
   }
   function syncQuickPop() {
+    const rs = qb.key === 'R' && $('qPop').querySelector('[data-rhythm]'); if (rs && qb.rs !== currentRhythm()) { qb.rs = currentRhythm(); rs.value = qb.rs; }   // (atrial tachycardia ↔ ectopic atrial rhythm by the slider)
     const p = $('qPop'), sh = popShape(qb.key);
     if (sh !== qb.shape) { const f = p.contains(document.activeElement); qb.shape = sh; p.innerHTML = popHtml(qb.key); p.hidden = false; placeQuickPop(); if (f) { const el = p.querySelector('input,select,button'); if (el) el.focus({ preventScroll: true }); } }
     for (const v of p.querySelectorAll('[data-val]')) if (v.textContent !== $(v.dataset.val).textContent) v.textContent = $(v.dataset.val).textContent;
@@ -3601,6 +3623,7 @@
       else if (d.do) { $(d.do).click(); closeQuickPop(); }
       else if (d.isch) { const v = insAt(id); if (v && !!v.stenosis !== (d.isch === 'narrow')) putIschemia(v.node, d.isch === 'narrow', ui.ischH); }
       else if (d.opt) setCondition(id, d.opt);
+      else if (d.ect || d.every) setEct((d.ect || ui.ect[0]) + (d.every || ui.ect[1]));
       else if (d.from || d.sinus) { const e = quickEscape(); if (e) setEscape(d.from ? d.from === 'v' : e.low, d.sinus ? d.sinus === 'on' : !e.own); }
       drawQuick();
     });
@@ -3647,6 +3670,7 @@
     if (ui.esc.j !== ESC_DEF.j) q.set('je', ui.esc.j);
     if (ui.esc.v !== ESC_DEF.v) q.set('ve', ui.esc.v);
     if (blocks.length) q.set('b', blocks.join(','));
+    if (ui.ect) q.set('ec', ui.ect);   // (repeating PVCs or PACs)
     const occ = S.insults.filter((x) => x.kind === 'occlusion').map((x) => x.node), sub = S.insults.filter((x) => x.kind === 'subendo' && !x.stenosis).map((x) => x.cell), nar = S.insults.filter((x) => x.stenosis).map((x) => x.node);
     if (occ.length) q.set('o', occ.join(','));
     if (nar.length) q.set('n', nar.join(','));
@@ -3673,7 +3697,7 @@
     if (LH.BLOCK_PRESETS && Object.prototype.hasOwnProperty.call(LH.BLOCK_PRESETS, q.get('lp'))) ui.preset = q.get('lp');                                // links made when WPW had a site option (ap=left-lateral)
     const a = q.get('a'), v = +q.get('v'), h = +q.get('h');
     return {
-      arr: ARR_TYPES.includes(a) ? a : null, vx: q.get('vx') === 'scar' || Object.prototype.hasOwnProperty.call(LH.VT_EXITS, q.get('vx')) ? q.get('vx') : null, vRate: v >= 30 && v <= 180 ? Math.round(v) : null, fVar: (q.get('fv') || '').split('-').map(Number).filter((x) => x >= 2 && x <= 6), sar: (q.get('sar') || '').split('-').map(Number),
+      arr: ARR_TYPES.includes(a) ? a : null, ect: Object.prototype.hasOwnProperty.call(ECT, q.get('ec')) ? q.get('ec') : null, vx: q.get('vx') === 'scar' || Object.prototype.hasOwnProperty.call(LH.VT_EXITS, q.get('vx')) ? q.get('vx') : null, vRate: v >= 30 && v <= 180 ? Math.round(v) : null, fVar: (q.get('fv') || '').split('-').map(Number).filter((x) => x >= 2 && x <= 6), sar: (q.get('sar') || '').split('-').map(Number),
       blocks: (q.get('b') || '').split(',').map((x) => x.split('.')).filter(([site, type]) => BLOCK_MENU[site] && (BLOCK_MENU[site].some((m) => m[0] === type) || ((site === 'AVN' || site === 'HIS') && /^s\d{1,3}$/.test(type)))),
       esc: ['je', 've'].map((k) => (q.has(k) && isFinite(+q.get(k)) ? Math.max(0, Math.min(140, Math.round(+q.get(k)))) : null)),
       occ: ints('o'), nar: ints('n'), nsev: +q.get('ns') || 1, legacyCor: q.get('c') !== CORONARY_VERSION, sub: ints('se'), pm: (/^([A-Za-z]+)\.(\d{2,3})$/.exec(q.get('pm') || '') || []).slice(1), h: isFinite(h) && h > 0 ? ISCH_STOPS[stopOf(h)][0] : 1,
@@ -3706,10 +3730,12 @@
       ui.fVar = sc.arr === 'flutter' && sc.fVar.length ? sc.fVar : null;
       const r = ui.rate;
       if (sc.arr === 'vt') { ui.vtExit = sc.vx || 'auto'; }
-      startRhythm(sc.arr);
+      if (sc.arr === 'ectopic' && r > 100) ui.preAtrRate = 72;   // (atrial tachycardia: its rate is not the sinus rate to go back to)
+      startRhythm(sc.arr === 'ectopic' && r > 100 ? 'at' : sc.arr);
       if (sc.arr === 'mat' || sc.arr === 'ectopic') { ui.rate = r; S.setRate(r); }
       syncRate();
     }
+    if (sc.ect && ectFits(sc.ect, currentRhythm())) setEct(sc.ect);
     placeAPMarker(); interpret(true);
   }
   function toast(html, ms = 2600) {
@@ -3987,7 +4013,7 @@ body.only .chips { margin-top: 0; }
       get sheet() { return isM() && sheetOpen() ? ui.tab : ''; },
       openSheet(t) { if (isM()) openSheet(t); },
       openTab(t) { if (isM()) openSheet(t); else setTab(t); },
-      get arrhythmia() { return S.arrhythmia ? S.arrhythmia.type : ''; },
+      get arrhythmia() { return S.arrhythmia && !['ectopic', 'mat'].includes(S.arrhythmia.type) ? S.arrhythmia.type : ''; },   // (not those a shock does not treat: the tutorial said "Tap Shock")
       arrName: (t) => ARR_NAME[t] || t,
       startVT() { startRhythm('vt'); syncRate(); interpret(); updateFloat(); },
       shock() { $('btnShock').click(); updateFloat(); syncRhythmUI(); },
@@ -5161,7 +5187,7 @@ body.only .chips { margin-top: 0; }
     ui.esc = { ...ESC_DEF }; applyEscape();
     const prev = heartKey(), rebuild = !!ui.preset || CONDITIONS.some((c) => c.rebuild && ui.struct[c.id]);
     for (const c of CONDITIONS) ui.struct[c.id] = c.options ? '' : false;
-    ui.preset = null; if (ui.act) ui.act = 0;
+    ui.preset = null; ui.ect = null; if (ui.act) ui.act = 0;
     if (ui.device) { ui.device = null; buildDevice3D(); renderDevices(); }   // (Reset: no device)
     placeAPMarker(); showCatalog(false); renderConditions();
     if (rebuild) await rebuildHeart(prev); else newSim();

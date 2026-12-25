@@ -6855,3 +6855,15 @@ sinus tachycardia, "right ventricular infarct" a CRT-P, "LAD 100%" a rate of 100
 - new entries: slow AF, junctional tachycardia, high-grade AV block, trifascicular block, both bundles, complete His bundle block;
   "flutter 4:1" is a rate of 75; "90% LAD" a narrowing; ages, seconds and "show me" are passed over.
 `tools/quickcheck.js` keeps it: 97 checks, and one slip in each word of every name (1028 of 1032 corrected, none taken for another).
+
+## claude/redesign-1 round 6: atrial tachycardia in the simulator, PVCs and PACs typed (2026-12-26)
+
+- **Atrial tachycardia** is in the Rhythm list (website and app). It is the ectopic atrial focus above 100/min: one Atrial rate slider
+  for both, the name changing at 100 (`currentRhythm`: 'at'; it starts at 150). The ECG's title said "Ectopic atrial tachycardia". The
+  sinus rate set before comes back afterwards. Training had it already (`atrialTach`, 112–150/min, 7 of 7 items built); its
+  simulator link now opens under the same name.
+- **PVCs, PACs, bigeminy, trigeminy** (quadrigeminy too) from the text bar: engine `setEctopy({ chamber, every })`, off by default (the
+  normal ECG's numbers are identical). One early beat after every n-th beat, a fixed coupling after the T wave, dropped if a beat
+  of the rhythm comes first; PVCs also in AF, flutter and MAT. One item in the strip; its panel: PVC or PAC, Single, Bigeminy, Trigeminy.
+  The rate, PR, QRS, QT and axis are those of the rhythm's own beats. Share links: `ec=v1`.
+- The tutorial no longer says to shock an ectopic atrial rhythm or MAT.
