@@ -6822,3 +6822,14 @@ course or the clinic.
 - Desktop tutorial: steps for the bar and the strip; the pacemaker is typed. Help → Control tabs: two paragraphs on the bar and
   strip, and the sentences on tabs and devices completed.
 - Checks: `node tools/quickcheck.js` (the parser); `tools/tourplay.js` opens Controls for the tab lessons on the desktop.
+
+## claude/redesign-1 round 4: the escape rhythm in the strip (website on a computer; 2026-12-26)
+
+The author: show the escape rhythm by name, and the blocks behind it. The strip lists "Junctional escape rhythm · 48" (named by
+its rate, as the interpretation does; "escape beats" while some beats still conduct; "No escape rhythm" with both off) next to
+"Sinus arrest" or the AV block. A click opens its rate; ✕ only with sinus arrest: the sinus node returns. The
+rates left the blocks' own settings.
+The engine fires the ventricular escape only with conduction lost below the AV node, so typed "ventricular escape" and "AIVR" gave
+a flat line (round 3): they now add a complete His bundle block to the sinus arrest, as Training does. Typed with complete AV block,
+or onto it, an escape rhythm adds no sinus arrest (the P waves go on), and the block sits in the AV node (junctional) or the His
+bundle (ventricular). Each checked in the page to its ECG.

@@ -34,8 +34,9 @@
     ['Rhythm', 'Ventricular fibrillation', 'vf, vfib, v fib', [R('vf')]],
     ['Rhythm', 'Junctional rhythm', 'junctional, junctional escape, nodal rhythm, junctional escape rhythm', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 48, v: 32 }]],
     ['Rhythm', 'Accelerated junctional rhythm', 'ajr, accelerated junctional', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 80, v: 32 }]],
-    ['Rhythm', 'Ventricular escape rhythm', 'idioventricular rhythm, idioventricular, ivr, ventricular escape', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 0, v: 32 }]],
-    ['Rhythm', 'Accelerated idioventricular rhythm', 'aivr, accelerated idioventricular, slow vt', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 0, v: 80 }]],
+    // (the ventricular escape fires only with conduction lost below the AV node: with the His bundle blocked, as in Training)
+    ['Rhythm', 'Ventricular escape rhythm', 'idioventricular rhythm, idioventricular, ivr, ventricular escape', [R('sinus'), B('SAN', 'arrest'), B('HIS', 'complete'), { k: 'esc', v: 32 }]],
+    ['Rhythm', 'Accelerated idioventricular rhythm', 'aivr, accelerated idioventricular, slow vt', [R('sinus'), B('SAN', 'arrest'), B('HIS', 'complete'), { k: 'esc', v: 80 }]],
     ['Rhythm', 'Asystole', 'flatline, flat line', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 0, v: 0 }]],
     ['Blocks', 'Left bundle branch block', 'lbbb, left bundle block, left bundle, left bbb', [B('LBB', 'complete')]],
     ['Blocks', 'Right bundle branch block', 'rbbb, right bundle block, right bundle, right bbb', [B('RBB', 'complete')]],

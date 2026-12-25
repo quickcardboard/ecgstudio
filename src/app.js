@@ -3357,6 +3357,16 @@
   }
   // put the items on the heart: the slow ones (a rebuilt heart) first, the rhythm and its rate last
   async function qApply(items) {
+    // an escape rhythm typed: from sinus arrest (the ventricular one with the His bundle blocked too: the engine fires it only
+    // with conduction lost below the AV node). Typed with complete AV block, or onto it, the block is the cause and the sinus
+    // node goes on: in the AV node for a junctional escape, in the His bundle for a ventricular one
+    const esc = items.find((x) => x.k === 'esc' && /^(Junctional|Accelerated|Ventricular escape)/.test(x.name || ''));
+    if (esc) {
+      const low = /entricular/.test(esc.name), ab = (x) => x.k === 'block' && (x.site === 'AVN' || x.site === 'HIS'), mine = (x) => x.name === esc.name && x !== esc;
+      const typed = items.some((x) => ab(x) && !mine(x) && x.type === 'complete' && !x.off), cause = typed || (sanLevel() !== 4 && ['AVN', 'HIS'].some((k) => isComplete(S.blocks[k])));
+      if (cause) items = items.filter((x) => !ab(x) && !mine(x)).concat({ k: 'block', site: low ? 'HIS' : 'AVN', type: 'complete' });
+      else if (!low && isComplete(S.blocks.HIS)) items = items.concat({ k: 'block', site: 'HIS', off: true });
+    }
     const of = (k) => items.filter((x) => x.k === k);
     if (of('act').some((x) => x.v === 'reset')) { await resetAll(); setPaused(false); }
     for (let i = 0; ui.rebuilding && i < 100; i++) await new Promise((r) => setTimeout(r, 100));
@@ -3389,7 +3399,7 @@
       if (rh.off) chooseRhythm('sinus');
       else {
         // (a rhythm from the sinus node or the atria needs the sinus node working: an arrest typed earlier goes, unless typed with it)
-        if (sanLevel() === 4 && !of('block').some((x) => x.site === 'SAN')) clearBlock('SAN');
+        if (sanLevel() === 4 && !of('block').some((x) => x.site === 'SAN')) endArrest();
         if (rh.v !== currentRhythm() || rh.v === 'sinus') chooseRhythm(rh.v);
       }
     }
@@ -3400,9 +3410,22 @@
 
   // ---- the strip: what is on the heart now
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  // back to the sinus node: the arrest goes, and the His block that came with a ventricular escape
+  function endArrest() { if (isComplete(S.blocks.HIS)) S.setBlock('HIS', null); clearBlock('SAN'); }
+  // the escape rhythm that has taken over, listed with the block or sinus arrest behind it (the author, 2026-12-26): null, or
+  // { kind: 'j' | 'v' | '' (off), gone: conduction or the sinus node lost altogether, low: below the AV node, own: with sinus arrest }
+  function quickEscape() {
+    const B = S.blocks, av = isComplete(B.AVN) || isComplete(B.HIS) || !!(B.RBB && (B.LBB || (B.LAF && B.LPF))), sa = sanLevel() === 4, gone = av || sa;
+    const f = S.fireLog.filter((x) => x.t > S.t - (Object.keys(B).length ? 10000 : 2500) && /junctional|ventricular/.test(x.name)).pop();
+    if (!f && !(gone && !ui.device && !S.arrhythmia)) return null;
+    const low = isComplete(B.HIS) || (av && !isComplete(B.AVN)), kind = !gone && f ? (f.name === 'junctional' ? 'j' : 'v') : low ? (ui.esc.v ? 'v' : '') : ui.esc.j ? 'j' : '';
+    return { kind, gone, low: gone ? low : kind === 'v', own: sa };
+  }
   function quickItems() {
     const out = [], cur = currentRhythm(), name = RHYTHMS.find((r) => r[0] === cur)[1];
     if (!(sanLevel() === 4 && cur === 'sinus')) out.push({ key: 'R', text: `${name}${RATE_RHYTHMS.includes(cur) ? ` · ${$('rate').value}` : ''}`, x: cur !== 'sinus' });
+    const e = quickEscape();
+    if (e) out.push({ key: 'E', text: !e.kind ? 'No escape rhythm' : `${e.gone ? cap(escName(e.kind === 'j' ? 'junctional' : 'ventricular')) : `${e.kind === 'j' ? 'Junctional' : 'Ventricular'} escape beats`} · ${ui.esc[e.kind]}`, x: e.own });
     for (const k of ['SAN', 'AVN', 'HIS', 'RBB', 'LBB', 'LAF', 'LPF']) {
       const b = S.blocks[k]; if (!b && qb.key !== `B:${k}`) continue;
       const lone = !(S.blocks.AVN && S.blocks.HIS), sev = b && b.type === 'severity';
@@ -3417,6 +3440,7 @@
   function quickRemove(key) {
     const [t, id] = [key[0], key.slice(2)];
     if (t === 'R') chooseRhythm('sinus');
+    if (t === 'E') endArrest();
     if (t === 'B') clearBlock(id);
     if (t === 'I') { const v = insAt(id); if (v) removeIschemia(v.id); }
     if (t === 'S') removeIschemia(+id);
@@ -3448,9 +3472,10 @@
         + (['af', 'flutter', 'vt', 'tdp', 'vf'].includes(arr) ? '<button type="button" data-do="btnShock">Shock</button>' : '') + (['avnrt', 'avrt', 'antidromic'].includes(cur) ? '<button type="button" data-do="btnAdeno">Adenosine</button>' : '');
     }
     if (key[0] === 'B') {
-      const s = { SAN: ['sanSev', 'SA node', 'sanVal'], AVN: ['avnSev', 'AV node', 'avnVal'], HIS: ['hisSev', 'His–Purkinje', 'hisVal'] }[id], e = escapeKind();
-      return (s ? mirror(...s) : '') + (e === 'j' ? mirror('junRate', 'Junctional escape', 'junVal') : e === 'v' ? mirror('venRate', 'Ventricular escape', 'venVal') : '') + (S.blocks[id] ? rm() : '');
+      const s = { SAN: ['sanSev', 'SA node', 'sanVal'], AVN: ['avnSev', 'AV node', 'avnVal'], HIS: ['hisSev', 'His–Purkinje', 'hisVal'] }[id];
+      return (s ? mirror(...s) : '') + (S.blocks[id] ? rm() : '');
     }
+    if (key === 'E') { const e = quickEscape() || {}; return (e.low ? mirror('venRate', 'Ventricular escape', 'venVal') : mirror('junRate', 'Junctional escape', 'junVal')) + (e.own ? rm() : ''); }
     if (key[0] === 'I') { const v = insAt(id); return segs('isch', [['narrow', 'Narrowed'], ['occlude', 'Occluded']], v && v.stenosis ? 'narrow' : 'occlude') + mirror('ischTime', S.insults.length > 1 ? 'Time since onset (all arteries)' : 'Time since onset', 'ischVal') + rm(); }
     if (key[0] === 'C' && COND[id].options) return segs('opt', COND[id].options.map((o) => [o[0], esc(o[1])]), ui.struct[id]) + rm();
     if (key === 'D') {
