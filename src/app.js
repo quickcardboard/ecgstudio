@@ -1129,6 +1129,36 @@
       q.x += n[bi] * (clear - h); q.y += n[bi + 1] * (clear - h); q.z += n[bi + 2] * (clear - h);
     }
   }
+  // A vessel in a groove, on a thickened heart: the walls on both sides grow over it and close the groove (the LAD in RVH
+  // came out as broken dashes), and skinLift leaves it there, since neither side's normal alone leads out. So it is
+  // stepped out along the two sides' normals together, which point across the groove at each other and cancel, leaving
+  // the way out, until it stands `clear` mm off every chamber's surface. The steps are evened out along the vessel, so
+  // it does not kink where one point needed more than the next.
+  function grooveLift(line, clear = 1.6, most = 12) {
+    const skin = [];
+    for (const L of [1, 2, 3, 4]) { const ms = g3.meshByLabel[L] || []; if (ms.length) skin.push(ms.map((m) => [m.geometry.attributes.position.array, m.geometry.attributes.normal.array])); }
+    const move = line.map((q0) => {
+      const near = skin.map((ms) => { const v = []; for (const [a, n] of ms) for (let i = 0; i < a.length; i += 3) if ((n[i] || n[i + 1] || n[i + 2]) && (a[i] - q0.x) ** 2 + (a[i + 1] - q0.y) ** 2 + (a[i + 2] - q0.z) ** 2 < 400) v.push(a[i], a[i + 1], a[i + 2], n[i], n[i + 1], n[i + 2]); return v; });
+      const q = q0.clone(), dir = new THREE.Vector3();
+      for (let step = 0; step < most * 2; step++) {
+        let under = false; dir.set(0, 0, 0);
+        for (const v of near) {
+          let bd = Infinity, b = -1;
+          for (let i = 0; i < v.length; i += 6) { const d = (v[i] - q.x) ** 2 + (v[i + 1] - q.y) ** 2 + (v[i + 2] - q.z) ** 2; if (d < bd) { bd = d; b = i; } }
+          if (b < 0 || bd > 100) continue;
+          const h = (q.x - v[b]) * v[b + 3] + (q.y - v[b + 1]) * v[b + 4] + (q.z - v[b + 2]) * v[b + 5];
+          if (h < clear) under = true;
+          dir.x += v[b + 3]; dir.y += v[b + 4]; dir.z += v[b + 5];
+        }
+        if (!under) break;
+        const c = nearestTissue(q0.x, q0.y, q0.z, 4); if (c >= 0) { const o = outwardOf(c); dir.x += o[0]; dir.y += o[1]; dir.z += o[2]; }
+        if (dir.length() < 0.2) break;
+        q.addScaledVector(dir.normalize(), 0.5);
+      }
+      return q.sub(q0);
+    });
+    line.forEach((q, i) => { const m = move[i], p = move[i - 1] || m, n = move[i + 1] || m; if (m.length() + p.length() + n.length() > 0) q.add(p.clone().add(n).multiplyScalar(0.5).lerp(m, 0.6)); });
+  }
   // a heart whose walls have been thickened beyond the ones every heart here starts with (LVH, RVH, right heart strain,
   // atrial enlargement): its drawn surface has moved, so its arteries are lifted back onto it
   const BASE_WALL = (() => { const a = (LH.hypertrophyOptions({}) || {}).anatomy || {}; return { lv: a.lvWallLayers !== undefined ? a.lvWallLayers : 2, rv: a.rvWallLayers || 0, ra: a.raWallLayers !== undefined ? a.raWallLayers : 1 }; })();
@@ -1138,7 +1168,10 @@
     g3.corTubes = []; g3.corPick = [];
     const posOf = cor.nodes.map((n) => { const o = outwardOf(n.vox); return new THREE.Vector3(n.x + o[0] * 2.4, n.y + o[1] * 2.4, n.z + o[2] * 2.4); });
     // (a thickened heart only: the septal perforator is meant to run inside the septum, so it stays where it is)
-    if (wallThickened()) skinLift(posOf.filter((q, i) => !SEE_THROUGH.includes(cor.nodes[i].branch)));
+    if (wallThickened()) {
+      skinLift(posOf.filter((q, i) => !SEE_THROUGH.includes(cor.nodes[i].branch)));
+      for (const name of ['LAD', 'PDA']) if (cor.branches[name]) grooveLift(cor.branches[name].map((id) => posOf[id]));
+    }
     g3.corTap = posOf.map((q, i) => [q, i]);   // (points a tap near a vessel is matched to)
     const am = cor.branches.AM, amLine = am && am.length > 1 && cor.nodes[am[0]].parent >= 0 ? acuteMarginalCourse(posOf[cor.nodes[am[0]].parent]) : null;
     if (amLine) {

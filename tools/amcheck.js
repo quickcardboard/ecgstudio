@@ -20,16 +20,22 @@ const { chromium } = require('playwright');
   const out = await p.evaluate(() => {
     const App = window.ECGStudioApp, cor = App.model.coronary, skin = [];
     App.scene.traverse((o) => { if (o.isMesh && o.userData.label >= 1 && o.userData.label <= 4) skin.push([o.geometry.attributes.position.array, o.geometry.attributes.normal.array]); });
-    const standoff = (q) => {   // how far the point stands off the nearest surface, along that surface's normal
-      let bd = Infinity, bi = -1, bs = null;
-      for (const s of skin) { const a = s[0]; for (let i = 0; i < a.length; i += 3) { const d = (a[i] - q[0]) ** 2 + (a[i + 1] - q[1]) ** 2 + (a[i + 2] - q[2]) ** 2; if (d < bd) { bd = d; bi = i; bs = s; } } }
-      if (bi < 0) return null;
-      const a = bs[0], n = bs[1];
-      return (q[0] - a[bi]) * n[bi] + (q[1] - a[bi + 1]) * n[bi + 1] + (q[2] - a[bi + 2]) * n[bi + 2];
+    // how far the point stands off EACH chamber's surface, along that surface's normal: the least of them. (The nearest
+    // surface alone is not enough: in a groove it can be the far side, which hid the LAD lying inside an RVH wall.)
+    const standoff = (q) => {
+      let least = null;
+      for (const [a, n] of skin) {
+        let bd = Infinity, bi = -1;
+        for (let i = 0; i < a.length; i += 3) { if (!n[i] && !n[i + 1] && !n[i + 2]) continue; const d = (a[i] - q[0]) ** 2 + (a[i + 1] - q[1]) ** 2 + (a[i + 2] - q[2]) ** 2; if (d < bd) { bd = d; bi = i; } }
+        if (bi < 0 || bd > 100) continue;
+        const h = (q[0] - a[bi]) * n[bi] + (q[1] - a[bi + 1]) * n[bi + 1] + (q[2] - a[bi + 2]) * n[bi + 2];
+        if (least === null || h < least) least = h;
+      }
+      return least;
     };
     const res = {};
     for (const [name, ids] of Object.entries(cor.branches)) {
-      const ds = ids.map((id) => App.coronaryPoint(id)).filter(Boolean).map(standoff).filter((d) => d !== null);
+      const ds = ids.map((id) => App.coronaryPoint(id)).filter(Boolean).flatMap((q, i, l) => (l[i + 1] ? [q, q.map((x, k) => (x + l[i + 1][k]) / 2)] : [q])).map(standoff).filter((d) => d !== null);
       if (!ds.length) continue;
       res[name] = { n: ds.length, min: +Math.min(...ds).toFixed(2), mean: +(ds.reduce((a, x) => a + x, 0) / ds.length).toFixed(2), under: ds.filter((d) => d < 0.5).length };
     }

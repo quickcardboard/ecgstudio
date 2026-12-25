@@ -7042,7 +7042,8 @@ piece of surface can be the *far* side of the groove, facing back at the vessel,
 (a first attempt made the LVH LAD worse, min −0.09 → −1.55 mm). The lift now only applies where the surface faces the way
 the muscle under the vessel faces (`outwardOf` · normal ≥ 0.5), so a vessel lying in a groove is left where it is. The
 groove vessels read as slightly "under" on this measure even on the normal heart (LAD −0.12 mm), and they are drawn
-plainly visible, so that reading is the measure's limit, not a fault.
+plainly visible, so that reading is the measure's limit, not a fault. (**Wrong for RVH**: the LAD there was
+broken into pieces by the wall; see round 11.)
 
 Stand-off from the drawn surface, min/mean mm, before → after: OM1 on LVH −4.3/−0.4 → 2.4/2.6; OM2 on LVH −4.8/−1.6 →
 2.4/2.4; OM1 and OM2 on RVH 0.6/1.6 and 0.2/1.2 → 2.4/2.5 and 2.4/2.4; the plain heart unchanged throughout. Seen on the
@@ -7050,3 +7051,27 @@ heart, OM1 and OM2 on LVH went from broken dashes half inside the wall to whole 
 
 Checked: `tools/parsecheck.js` clean, `tools/quickcheck.js` 168/168, `tools/amcheck.js` on the plain, LVH, RVH and right
 heart strain hearts, and seven rebuilds in a row in the page (LVH, RVH, both together, with an occlusion) with no errors.
+
+## claude/redesign-1 round 11: the LAD in RVH; what the scorecard's five misses would take (2026-12-25)
+
+**The LAD on an RVH heart.** Round 10 took the LAD's readings in RVH for a limit of the measure. Turned to the left side,
+the heart showed it broken into dashes: both walls grow over the groove and close it. `grooveLift` now steps the LAD and
+the PDA out along the two sides' normals together (they face each other across the groove and cancel, leaving the way out)
+until they stand clear of every chamber's surface, evened out along the vessel. Thickened hearts only; not the RCA or the
+circumflex, which did not need it (tried: it pushed two circumflex points 5 mm into an LVH wall).
+`tools/amcheck.js` measures against each chamber's surface separately, half-way between the points too, and skips surface
+points with no normal. Points under the surface: RVH LAD 36 → 0, PDA 14 → 0; LVH LAD 9 → 3; right heart strain 0 and 0. The
+normal heart's 195 artery points are identical. Rebuild time unchanged (1.5 s). Parsecheck, quickcheck 168/168, seven
+rebuilds without errors.
+
+**Scorecard 61/66, looked into; nothing changed in the engine.** Two misses are LPFB, two RBBB, one the old mid-RCA T in III.
+- *RBBB and LPFB*: Training's `BLOCK_PRESETS` already score 4/5 and 5/6 (live 3/5 and 4/6). Nudged they pass all:
+  `rbbb` with `rvSourceGain` 0.8, `lsfPhi` 1.2, `cvVentTrans` 0.38 → 5/5 (axis 0°, aVF q 29 ms); `lpfb` with `purkCrossSlow`
+  12, `lvSourceGain` 0.58 → 6/6 (axis 101°, R III 18.9 mm). The inferior q is at the limit (30 ms fails). If the simulator
+  used them for those blocks: 65/66. RBBB + LAFB −59° against RBBB alone 0° (live −64° and −51°).
+- Infarcts on top (mid LAD, mid RCA, proximal LCx at 1 h; mid LAD, mid RCA at 30 days) keep their lead groups with `rbbb`.
+  With `lpfb` the 1 h mid LAD and mid RCA do; **a proximal LCx occlusion at 1 h stops conduction after one beat** (also the
+  preset as shipped, also without the LPFB; the live model conducts), so that combination must stay on the live model.
+- Cost: RBBB's S waves in V2–V4 get deeper; a rebuild (~0.8 s for the model) when the block is set.
+- *Old mid-RCA T in III* (−5.3 mm, limit −5): only `ischApdLate` 0.9 → 0.8 moves it, to exactly −5.0, and it changes the T
+  of every infarct. Not worth it.

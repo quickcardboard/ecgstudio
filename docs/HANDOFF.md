@@ -240,6 +240,8 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
 - **Arteries drawn on a thickened wall** (round 9): the wall as drawn is pushed out further than the model's cells
   (`thickenLV`), so a vessel can clear every cell and still be under the skin. `node tools/amcheck.js [condition]` measures
   each branch's stand-off from the drawn surface. Every artery is lifted back onto it when the walls are thickened (LVH,
-  RVH, right heart strain) and only then (round 10); a vessel lying in a groove is left alone, because there the nearest
-  surface can be the far side of the groove — which is also why the LAD and PDA read as slightly "under" on every heart.
+  RVH, right heart strain) and only then (round 10); the LAD and PDA, in the groove between the ventricles, are stepped
+  out of it (`grooveLift`, round 11).
+- **Scorecard, open for the author** (round 11): the simulator using block settings of its own for RBBB and LPFB, as
+  Training does, would score 65/66. LPFB with a proximal LCx occlusion must stay on the live model (conduction stops).
 
