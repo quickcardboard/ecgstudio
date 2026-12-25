@@ -122,7 +122,7 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
       st.laps.forEach((l, i) => { const x = xOf(st.zero + l.from + 0.01), w = (X1 - X0) / 4, on = i === lap; g.globalAlpha = on ? 1 : 0.4; g.fillStyle = l.col; g.fillRect(x, TOP, w, TAB - 3); g.globalAlpha = 1; g.fillStyle = on ? '#fff' : '#3a2a33'; g.fillText('Lap ' + (i + 1), x + w / 2, TOP + 19); }); g.restore();
       const through = lap === 1 && ph >= st.avAt[1] - 4; box(192, ROW0, through ? 'Lap 2' : 'AV node', through ? 'gets through: the ventricles fire' : lap < 2 ? 'blocks lap 1' : 'blocks laps 3 and 4', through ? GREEN_ : '#ff6b6b', 1);
     }
-    if (V.xmas) { const n = V.say.length, u = ((ph + V.lead) / C % 1) * n, i = Math.floor(u), f = u - i, col = ['#ff5a5f', '#2fc36f'][i % 2]; box(192, ROW0, V.say[i][0], V.say[i][1], col, sm(Math.min(f, 1 - f) / 0.08)); }
+    if (V.xmas) { const n = V.say.length, u = Math.min(((((ph + V.lead) / C) % 1) + 1) % 1, 0.99999) * n, i = Math.floor(u), f = u - i, col = ['#ff5a5f', '#2fc36f'][i % 2]; box(192, ROW0, V.say[i][0], V.say[i][1], col, sm(Math.min(f, 1 - f) / 0.08)); }
     if (V.fun) {   // the hat on the left atrium, its tip swinging a little with each beat
       const b = S.log.vent.map((v) => v.on).filter((t) => t <= now).pop() || -1e9, d = now - b, sw = 0.16 * Math.exp(-d / 170) * Math.sin(d / 45); g.save(); g.translate(170, 153); g.rotate(-0.13); g.lineJoin = 'round';
       const tx = 50 + sw * 34, ty = -30 + sw * 46; g.fillStyle = '#d3222f'; g.beginPath(); g.moveTo(-34, -4); g.bezierCurveTo(-28, -40, -6, -60, 14, -55); g.bezierCurveTo(34, -51, 46, -42, tx, ty); g.bezierCurveTo(40, -34, 32, -34, 27, -30); g.bezierCurveTo(31, -20, 33, -12, 34, -4); g.closePath(); g.fill();
