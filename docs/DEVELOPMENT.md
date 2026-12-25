@@ -6771,3 +6771,5 @@ when they do not fit.
   rhythm at 72 bpm", and its Undo (Round 81) is gone (`undoReset` removed). The Help sentence about Undo is gone too. Do not add
   an Undo on the desktop.
 - `tools/phonecheck.js` part b now checks that Reset clears the heart and shows no message.
+- Starting AF no longer shows "Condition: Atrial fibrosis added" (the count on Conditions says it). The author keeps the others: link
+  copied, a rhythm that could not be started, a blocked pop-out window.
