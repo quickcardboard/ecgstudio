@@ -7022,3 +7022,31 @@ Checked: `tools/parsecheck.js` clean, `tools/quickcheck.js` 168/168, `tools/amch
 the full tutorial at 1440×900 and the quick one on an iPhone 13, `tools/phonecheck.js` a and b, and the four behaviours in
 the page (the escape ✕, the narrowing range, the finer slider in the strip's pop-up, the tabs on the bar's line). No engine
 change, so the reader and the scorecard were not re-run.
+
+## claude/redesign-1 round 10: the other arteries on a thickened heart (2026-12-26)
+
+Round 9 fixed the acute marginal and left the rest: OM1 and OM2 sank into the wall of an LVH heart (16 and 17 of their
+points under the drawn surface, mean −0.4 and −1.6 mm), and the author asked for the same treatment, on LVH and RVH only
+— the normal heart to stay exactly as it is.
+
+The lift round 9 wrote for the acute marginal is now a helper, `skinLift`, and every artery goes through it when the heart's
+walls have been thickened beyond the ones every heart here starts with (`wallThickened`: `lvWallLayers` over 2,
+`rvWallLayers` over 0, `raWallLayers` over 1, read from `LH.hypertrophyOptions({})`, so LVH, RVH and right heart strain
+qualify and nothing else does). A point already standing proud of the drawn surface is left alone, which is why a heart
+with its ordinary walls is drawn to the millimetre as before — measured: `tools/amcheck.js` on the plain heart gives the
+same numbers as it did before the change, branch by branch. The septal perforator is skipped (it is meant to run inside
+the septum).
+
+One trap, found by measuring: in a groove — the anterior interventricular one, the atrioventricular one — the nearest
+piece of surface can be the *far* side of the groove, facing back at the vessel, and lifting along that normal buries it
+(a first attempt made the LVH LAD worse, min −0.09 → −1.55 mm). The lift now only applies where the surface faces the way
+the muscle under the vessel faces (`outwardOf` · normal ≥ 0.5), so a vessel lying in a groove is left where it is. The
+groove vessels read as slightly "under" on this measure even on the normal heart (LAD −0.12 mm), and they are drawn
+plainly visible, so that reading is the measure's limit, not a fault.
+
+Stand-off from the drawn surface, min/mean mm, before → after: OM1 on LVH −4.3/−0.4 → 2.4/2.6; OM2 on LVH −4.8/−1.6 →
+2.4/2.4; OM1 and OM2 on RVH 0.6/1.6 and 0.2/1.2 → 2.4/2.5 and 2.4/2.4; the plain heart unchanged throughout. Seen on the
+heart, OM1 and OM2 on LVH went from broken dashes half inside the wall to whole vessels running down the lateral wall.
+
+Checked: `tools/parsecheck.js` clean, `tools/quickcheck.js` 168/168, `tools/amcheck.js` on the plain, LVH, RVH and right
+heart strain hearts, and seven rebuilds in a row in the page (LVH, RVH, both together, with an occlusion) with no errors.

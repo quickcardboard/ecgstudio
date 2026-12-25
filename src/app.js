@@ -1102,23 +1102,43 @@
       const o = outwardOf(c); q.x += o[0] * 0.4; q.y += o[1] * 0.4; q.z += o[2] * 0.4;
     } };
     smooth(2); clear(25); smooth(1); clear(10);
-    // Finally, lift the artery clear of the wall as it is drawn, not only of the model's cells: a thickened right
-    // ventricle's surface is pushed out along its normals (thickenLV) further than the cells grow, and the artery
-    // would be left under the skin the viewer sees — which is how it came to look merged with the wall in RVH.
-    const skin = (g3.meshByLabel[2] || []).map((m) => [m.geometry.attributes.position.array, m.geometry.attributes.normal.array]);
-    for (const q of line) {
-      let bd = Infinity, bi = -1, bs = null;
-      for (const s of skin) { const p = s[0]; for (let i = 0; i < p.length; i += 3) { const d = (p[i] - q.x) ** 2 + (p[i + 1] - q.y) ** 2 + (p[i + 2] - q.z) ** 2; if (d < bd) { bd = d; bi = i; bs = s; } } }
-      if (bi < 0) continue;
-      const p = bs[0], n = bs[1], h = (q.x - p[bi]) * n[bi] + (q.y - p[bi + 1]) * n[bi + 1] + (q.z - p[bi + 2]) * n[bi + 2];
-      if (h < 2.4) { q.x += n[bi] * (2.4 - h); q.y += n[bi + 1] * (2.4 - h); q.z += n[bi + 2] * (2.4 - h); }
-    }
+    skinLift(line, [2]);   // (and clear of the wall as it is drawn, which on a thickened ventricle stands further out than the cells: see skinLift)
     return line;
   }
+  // The wall as it is DRAWN is the source surface pushed out along its normals (thickenLV), by as much as
+  // rvWallLayers/lvWallLayers × h = 12 mm, which is further than the model's cells grow. So an artery placed off the
+  // cells can clear every one of them and still lie under the skin the viewer sees: that is what swallowed the acute
+  // marginal in RVH, and OM1, OM2 in LVH (the author, 2026-12-26). These points are lifted back out along the surface's
+  // own normal until they stand `clear` mm proud of it. A point already proud of the surface is left alone, so a heart
+  // with its ordinary walls is drawn exactly as it was.
+  function skinLift(pts, labels = [1, 2, 4], clear = 2.4, most = 8) {
+    const skin = [];
+    for (const L of labels) for (const m of g3.meshByLabel[L] || []) skin.push([m.geometry.attributes.position.array, m.geometry.attributes.normal.array]);
+    if (!skin.length) return;
+    for (const q of pts) {
+      let bd = Infinity, bi = -1, bs = null;
+      for (const s of skin) { const a = s[0]; for (let i = 0; i < a.length; i += 3) { const d = (a[i] - q.x) ** 2 + (a[i + 1] - q.y) ** 2 + (a[i + 2] - q.z) ** 2; if (d < bd) { bd = d; bi = i; bs = s; } } }
+      if (bi < 0) continue;
+      const a = bs[0], n = bs[1], h = (q.x - a[bi]) * n[bi] + (q.y - a[bi + 1]) * n[bi + 1] + (q.z - a[bi + 2]) * n[bi + 2];
+      if (h >= clear || clear - h > most) continue;   // (already clear, or so deep that the nearest surface is the wrong one: left alone)
+      // In a groove (the LAD's, the atrioventricular one) the nearest piece of surface can be the far side of it, facing
+      // back at the vessel: pushing along that would bury it. Only a surface facing the way the muscle under the vessel
+      // faces is its own, so only then is it lifted.
+      const c = nearestTissue(q.x, q.y, q.z, 4); if (c < 0) continue;
+      const o = outwardOf(c); if (o[0] * n[bi] + o[1] * n[bi + 1] + o[2] * n[bi + 2] < 0.5) continue;
+      q.x += n[bi] * (clear - h); q.y += n[bi + 1] * (clear - h); q.z += n[bi + 2] * (clear - h);
+    }
+  }
+  // a heart whose walls have been thickened beyond the ones every heart here starts with (LVH, RVH, right heart strain,
+  // atrial enlargement): its drawn surface has moved, so its arteries are lifted back onto it
+  const BASE_WALL = (() => { const a = (LH.hypertrophyOptions({}) || {}).anatomy || {}; return { lv: a.lvWallLayers !== undefined ? a.lvWallLayers : 2, rv: a.rvWallLayers || 0, ra: a.raWallLayers !== undefined ? a.raWallLayers : 1 }; })();
+  const wallThickened = () => (A.lvWallLayers || 0) > BASE_WALL.lv || (A.rvWallLayers || 0) > BASE_WALL.rv || (A.raWallLayers || 0) > BASE_WALL.ra;
   function buildCoronaries() {
     const cor = M.coronary, grp = g3.cor = new THREE.Group(); g3.inner.add(grp);
     g3.corTubes = []; g3.corPick = [];
     const posOf = cor.nodes.map((n) => { const o = outwardOf(n.vox); return new THREE.Vector3(n.x + o[0] * 2.4, n.y + o[1] * 2.4, n.z + o[2] * 2.4); });
+    // (a thickened heart only: the septal perforator is meant to run inside the septum, so it stays where it is)
+    if (wallThickened()) skinLift(posOf.filter((q, i) => !SEE_THROUGH.includes(cor.nodes[i].branch)));
     g3.corTap = posOf.map((q, i) => [q, i]);   // (points a tap near a vessel is matched to)
     const am = cor.branches.AM, amLine = am && am.length > 1 && cor.nodes[am[0]].parent >= 0 ? acuteMarginalCourse(posOf[cor.nodes[am[0]].parent]) : null;
     if (amLine) {

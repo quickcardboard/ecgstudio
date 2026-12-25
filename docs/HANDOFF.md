@@ -239,6 +239,7 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
   whose sliders keep their five named settings with four finer steps between each.
 - **Arteries drawn on a thickened wall** (round 9): the wall as drawn is pushed out further than the model's cells
   (`thickenLV`), so a vessel can clear every cell and still be under the skin. `node tools/amcheck.js [condition]` measures
-  each branch's stand-off from the drawn surface. The acute marginal is fixed on RVH; OM1/OM2 in LVH and the LAD, RCA and
-  PDA in RVH still dip under it.
+  each branch's stand-off from the drawn surface. Every artery is lifted back onto it when the walls are thickened (LVH,
+  RVH, right heart strain) and only then (round 10); a vessel lying in a groove is left alone, because there the nearest
+  surface can be the far side of the groove — which is also why the LAD and PDA read as slightly "under" on every heart.
 
