@@ -57,6 +57,7 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
   const cross = (p, r, a) => { for (const [c, w] of [['#fff', 7.5], ['#e5202f', 4.6]]) { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x - r, p.y - r); g.lineTo(p.x + r, p.y + r); g.moveTo(p.x + r, p.y - r); g.lineTo(p.x - r, p.y + r); g.stroke(); } g.lineCap = 'butt'; g.globalAlpha = 1; };
   const at = (x, y, z) => { const p = new window.THREE.Vector3(x, y, z).applyMatrix4(window.__g3.inner.matrixWorld).project(window.__g3.camera), r = document.getElementById('c3d').getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; };
   const FLAKES = Array.from({ length: 11 }, (_, i) => ({ x: (i * 0.618 * 432 + 24) % 432, y: i * 256 / 11, r: 1.3 + (i * 7 % 5) * 0.45, a: 0.35 + (i % 3) * 0.15, p: i * 0.37 }));
+  window.__buf = () => buf;
   let scale = null, ring = null;
   // flutter's path as seen: along the right atrium's cut wall, up the septum, over the roof, down the side wall and back
   // along the floor (the isthmus). When the wave is where was measured on the cells within 8 mm of the cut (PATH: the angle
@@ -85,12 +86,12 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
     const lit = (from) => ph < from ? 0.32 + 0.68 * (1 - sm(ph + V.lead > 0 ? (ph + V.lead) / Math.max(40, Math.min(110, from + V.lead)) : 0)) : 0.32 + 0.68 * sm(Math.min(1, (ph - from) / 22) + (1 - sm((ph + V.lead) / Math.max(40, Math.min(110, from + V.lead)))));
     for (const w of sect) { g.fillStyle = w.col; g.globalAlpha = V.laps ? 0.14 + 0.2 * lit(w.from) : 0.06 + 0.13 * lit(w.from); const a = xOf(st.zero + w.from); g.fillRect(a, TOP, (w.to - w.from) * PX, H); g.globalAlpha = 1; }
     // AFib: each gap between two beats its own section, red and green in turn, as wide as it lasted; its length counting up
-    if (V.xmas) { const B = S.log.vent.map((v) => v.on), E = 10 / PX; g.textAlign = 'center'; for (const [lo, hi, off] of [[ws, now, 0], [now - WIN + E, ws, WIN]]) B.forEach((b, i) => {
+    if (V.xmas) { const E = 10 / PX; g.textAlign = 'center'; for (const [lo, hi, off] of [[ws, now, 0], [now - WIN + E, ws, WIN]]) { const B = off ? V.own.B.map((b) => b - WIN) : S.log.vent.map((v) => v.on); B.forEach((b, i) => {
       const e = B[i + 1] || 1e9, a = Math.max(b, lo), z = Math.min(e, hi); if (z <= a) return; const col = i % 2 ? '#d3222f' : '#16934a', x = X0 + (a - ws + off) * PX, w = (z - a) * PX; g.fillStyle = col; g.globalAlpha = 0.17; g.fillRect(x, TOP, w, H); g.globalAlpha = 1; g.fillRect(x, TOP, w, TAB - 3);
-      const sw = off ? ws - WIN : ws; if (b < sw || e < 1e9 && e > sw + WIN || w < 40) return; g.fillStyle = '#fff'; g.font = NAME; g.fillText(((z - b) / 1000).toFixed(1) + ' s', x + w / 2, TOP + 19); }); g.globalAlpha = 1; }
+      const sw = off ? ws - WIN : ws; if (b < sw || e < 1e9 && e > sw + WIN || w < 40) return; g.fillStyle = '#fff'; g.font = NAME; g.fillText(((z - b) / 1000).toFixed(1) + ' s', x + w / 2, TOP + 19); }); } g.globalAlpha = 1; }
     if (GHOST) { g.save(); g.strokeStyle = 'rgba(90,100,115,0.6)'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); GHOST.forEach(([d, v], i) => { const x = X0 + (d + V.lead) * PX; i ? g.lineTo(x, yOf(v)) : g.moveTo(x, yOf(v)); }); g.stroke(); g.setLineDash([]); g.restore(); }
     g.strokeStyle = '#141414'; g.lineWidth = 2.4; g.lineJoin = 'round'; const ERASE = 10 / PX;
-    for (const [lo, hi, off] of [[ws, now, 0], [now - WIN + ERASE, ws - 1, WIN]]) { if (hi <= lo) continue; g.beginPath(); let f = true; for (const [t, v] of buf) { if (t < lo || t > hi) continue; const x = X0 + (t - ws + off) * PX; f ? g.moveTo(x, yOf(v)) : g.lineTo(x, yOf(v)); f = false; } g.stroke(); }
+    for (const [lo, hi, off] of [[ws, now, 0], [now - WIN + ERASE, ws - 1, WIN]]) { if (hi <= lo) continue; g.beginPath(); let f = true; for (const [t0, v] of off && V.own ? V.own.tr : buf) { const t = off && V.own ? t0 - WIN : t0; if (t < lo || t > hi) continue; const x = X0 + (t - ws + off) * PX; f ? g.moveTo(x, yOf(v)) : g.lineTo(x, yOf(v)); f = false; } g.stroke(); }
     g.fillStyle = 'rgba(194,48,79,0.4)'; g.fillRect(xOf(now) - 1, TOP, 3, H); g.restore();
     g.fillStyle = '#5b2430'; g.font = NAME; g.textAlign = 'left'; g.fillText(V.leadName, X0 + 9, LOW ? TOP + H - 8 : TOP + 21);
     if (GHOST) { g.font = "600 12.5px 'IBM Plex Sans'"; g.fillStyle = '#5a6473'; g.textAlign = 'right'; g.fillText('- - normal beat', X1 - 9, TOP + H - 9); }
@@ -127,7 +128,7 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
 // the plain beat behind LBBB's trace: lead II on the same heart at the same rate
 function ghost() { const M = new LH.Model(new LH.Anatomy(json, ho.anatomy), ho.params), S = new LH.Sim(M), tr = []; S.setRate(RATE); S.onSample((t, v) => tr.push([t, v[1]])); while (S.t < 4000) S.step(); const f = S.nextSinus(); while (S.t < f + V.cycle) S.step(); return tr.filter(([t]) => t >= f - V.lead && t <= f + V.cycle - V.lead).map(([t, v]) => [Math.round(t - f), +v.toFixed(4)]); }
 
-async function recordTake(browser, url, file) {
+async function recordTake(browser, url, file, probe) {   // (probe: AF's own trace over the loop, drawn ahead of the pen, so the strip loops exactly)
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: DSF, isMobile: true, hasTouch: true, colorScheme: 'dark' }), pg = await ctx.newPage(); pg.on('pageerror', (e) => console.error('page error:', e.message));
   await pg.goto(url + '?learn&app&noworker'); await pg.waitForFunction(() => window.ECGLearn && window.ECGStudioApp && window.__g3, null, { timeout: 180000 });
   await pg.evaluate(() => Promise.all(["700 18px 'IBM Plex Sans Condensed'", "600 14px 'IBM Plex Sans'"].map((f) => document.fonts.load(f))));
@@ -146,7 +147,8 @@ async function recordTake(browser, url, file) {
   }, [VARIANT === 'pvc', PVC_SITE, PVC_AT]);
   await pg.evaluate(() => window.__step(16)); await pg.evaluate(() => { window.__nodraw = true; });   // (nothing drawn while it settles, nor in stills' unseen frames)
   const step = (dt) => pg.evaluate((dt) => window.__step(dt), dt), simT = () => pg.evaluate(() => window.ECGStudioApp.sim.t);
-  for (const end = V.xmas ? V.at - 200 : V.laps ? 9500 : V.cycle ? 7000 : 8500; await simT() < end;) await pg.evaluate(() => { for (let i = 0; i < 16; i++) window.__step(1000 / 32); });
+  for (const end = V.xmas ? (probe ? V.at + V.cycle + 60 : V.at - 700) : V.laps ? 9500 : V.cycle ? 7000 : 8500; await simT() < end;) await pg.evaluate(() => { for (let i = 0; i < 16; i++) window.__step(1000 / 32); });
+  if (probe) { const own = await pg.evaluate(([a, z]) => ({ tr: window.__buf().filter(([t]) => t >= a - 2 && t <= z + 2), B: window.ECGStudioApp.sim.log.vent.map((v) => v.on) }), [V.at, V.at + V.cycle]); await ctx.close(); return own; }
   const m = await pg.evaluate(() => { const S = window.ECGStudioApp.sim; return { t: S.t, fires: window.__fires.slice(-6), av: window.__av.slice(-16), v: S.log.vent.slice(-6).map((v) => [v.on, v.last]) }; });
   const st = { rule: V.rule };
   let cycle = V.cycle, zero;
@@ -161,8 +163,9 @@ async function recordTake(browser, url, file) {
   console.log(`  ${VARIANT}: loop ${Math.round(cycle)} ms, QRS ${m.v.slice(-2).map((v) => Math.round(v[1] - v[0])).join(' ')} ms; sinus`, m.fires.slice(1).map((f, i) => Math.round(f - m.fires[i])).join(' '));
   await pg.evaluate((s) => window.ECGStudioApp.learn.speed(s), SPEED);
   while (zero - V.lead < (V.xmas ? 0 : m.t + 40)) zero += cycle;
+  if (!PREVIEW && V.xmas) await pg.evaluate(() => { window.__nodraw = false; });
   // (drawn again from 130 ms before the start, so the heart vector's arrow has settled: else it flashes where the loop meets)
-  const start = zero - V.lead, d = 1000 / FPS * SPEED; for (;;) { const t = await simT(); if (t >= start - d / 2) break; if (!PREVIEW && start - t < 130) await pg.evaluate(() => { window.__nodraw = false; }); await step(Math.min(1000 / 32, Math.max(1, (start - t) / SPEED))); }
+  const start = zero - V.lead, d = 1000 / FPS * SPEED; for (;;) { const t = await simT(); if (t >= start - d / 2) { if (t > start + 5) throw new Error('the start was passed: ' + (t - start) + ' ms late'); break; } if (!PREVIEW && start - t < 130) await pg.evaluate(() => { window.__nodraw = false; }); await step(Math.min(1000 / 32, Math.max(1, (start - t) / SPEED))); }
   Object.assign(st, { zero, cycle });
   const n = Math.round(cycle / d) + (PREVIEW ? 0 : Math.round((V.fade || 0) * FPS)), cdp = await ctx.newCDPSession(pg), clip = { x: 0, y: 0, width: VW, height: VH, scale: PREVIEW ? OUT / DSF * 1 : OUT };
   const ff = PREVIEW ? null : spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-', '-vf', 'scale=1080:1920:flags=lanczos,setsar=1', '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', file], { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -194,7 +197,7 @@ ${V.xmas ? '.cap b { border-bottom: 0; position: relative; overflow: hidden; } .
     rep('const grp = g3.cs = new THREE.Group();', 'const grp = g3.cs = new THREE.Group(); window.__g3 = g3;');
     rep("const DRAW_GAP = matchMedia('(pointer: coarse)').matches ? 30 : 14;", 'const DRAW_GAP = 0;'); rep('!hidden3D && !(PG && PG.open) && (++Q.frame % Q.every === 0 || ui.paused)', '!hidden3D && !window.__nodraw && (++Q.frame, true)');   // (the heart drawn on every frame)
     if (V.xmas) { rep('rest: [0.95, 0.62, 0.71], front: [0.10, 0.30, 1.00], dep: [0.30, 0.47, 0.90],', `rest: [0.97, 0.93, 0.90], front: [0.93, 0.04, 0.08], dep: [0.82, 0.10, 0.13],`); rep('rep: [0.14, 0.72, 0.38]', 'rep: [0.05, 0.62, 0.25]'); }
-    fs.writeFileSync(tmp, s); try { await recordTake(browser, 'file://' + tmp, take); } finally { fs.rmSync(tmp, { force: true }); }
+    fs.writeFileSync(tmp, s); try { if (V.xmas) V.own = await recordTake(browser, 'file://' + tmp, null, true); await recordTake(browser, 'file://' + tmp, take); } finally { fs.rmSync(tmp, { force: true }); }
   }
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } }), zones = process.env.SLOW_SAFE ? `<div class="z" style="left:0;top:0;width:1080px;height:${SAFE.top}px"></div><div class="z" style="right:0;top:${SAFE.rightFrom}px;width:${SAFE.right}px;bottom:${SAFE.bottom}px"></div><div class="z" style="left:0;bottom:0;width:1080px;height:${SAFE.bottom}px"></div>` : '';
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>${CSS}</style><div class="cap"><b><small>${V.small || 'From ECG Studio'}</small>${V.title}</b></div>${zones}`); await page.evaluate(() => document.fonts.ready);
