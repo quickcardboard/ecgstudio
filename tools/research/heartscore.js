@@ -11,7 +11,7 @@ const rd = require(path.join(R, 'tools/reader.js')), { SC } = require(path.join(
 const JT = fs.readFileSync(path.join(R, 'src/anatomy.json'));
 // in the order of what they cost and how often they decide; the atria and the AV node last (they hardly move), with fullcheck
 const FIRST = ['normal', 'LAFB', 'LPFB', 'LBBB', 'RBBB'], HYPS = ['LVH', 'RVH'], LAST = ['RAE', 'LAE', 'BAE', 'avb1'], REST = ['WPW', 'pericarditis', 'Brugada'].concat(Object.keys(rd.MI).flatMap((s) => [s + ' 1 h', s + ' 30 d']));
-const SHORT = { ms: 3260, back: 1 };   // (the reader runs 3.6 s and reads the last beat but one, which is over by 3.26 s: the same beat, the same reading)
+const SHORT = { ms: 3260, back: 1 }, WAVE = 580;   // (the reader runs 3.6 s and reads the last beat but one, which is over by 3.26 s: the same beat, the same reading)
 const W = { sc: 2.5, fail: 7, partial: 3, graded: 0.5, inf: 0.5 }, BASE = { sc: 4, partial: 2, iErr: 1 };   // BASE: round 12's heart
 const anat = {};
 function score(x, { cut = Infinity, checkBelow = Infinity, detail = false } = {}) {
@@ -28,11 +28,11 @@ function score(x, { cut = Infinity, checkBelow = Infinity, detail = false } = {}
     const terms = (n, list, key) => { for (const [t, w, d] of list) { const v = w * (Number.isFinite(d) ? d : 4); if (v > 0) { out[key] += v; out.terms.push([(n + ' ' + t).trim(), +v.toFixed(2)]); } } };
     const total = () => W.sc * out.sc + W.fail * out.fail.length + W.partial * out.partial.length + W.graded * out.graded + W.inf * out.inf;
     for (const [set, stage, rest] of [[FIRST, 1, 20], [HYPS, 2, 15]]) {
-      grade(rd.run(LH, null, {}, set, { make, onBeat, ...SHORT }));
+      grade(rd.run(LH, null, {}, set, { make, onBeat, wave: detail && WAVE, ...SHORT }));
       for (const n of set) terms(n, F[n] ? F[n](beats[n]) : HYP[n][1](beats[n]), 'graded');
       if (total() > cut) return { ...fin(out), stage, loss: +(total() + rest).toFixed(2) };
     }
-    grade(rd.run(LH, null, {}, REST, { make, onBeat, ...SHORT }));
+    grade(rd.run(LH, null, {}, REST, { make, onBeat, wave: detail && WAVE, ...SHORT }));
     for (const s of Object.keys(EXP)) terms('', infarct(s, beats[s + ' 1 h'], beats[s + ' 30 d']), 'inf');
     out.loss = +total().toFixed(2); out.stage = 3;
     if ((out.sc < BASE.sc || out.loss <= checkBelow) && !out.fail.length && out.partial.length <= BASE.partial && out.sc <= BASE.sc) { grade(rd.run(LH, null, {}, LAST, { make, onBeat })); out.loss = +total().toFixed(2); const f = fc.check({}); out.iErr = f.iErr; out.axErr = f.axErr; out.axes = f.axes; out.stage = 4; out.loss = +(out.loss + 3 * Math.max(0, f.iErr - BASE.iErr)).toFixed(2); }

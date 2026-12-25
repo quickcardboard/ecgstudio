@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-25 (cdeb885)">
+<meta name="version" content="2026-12-25 (ad9a1ea)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -5411,6 +5411,20 @@ function read(rec, hint, rr, opts = {}) {
   let tpk = off + 60, tmx = 0; for (let t = off + 40; t < off + 420; t++) if (mag(t) > tmx) { tmx = mag(t); tpk = t; }
   let tend = tpk; while (tend < tpk + 250 && mag(tend) > 0.1 * tmx) tend++;
   const qt = tend - on, qtc = qt / Math.sqrt((rr || 833) / 1000);
+  const L = leads(x, on, off, tend);
+  const qrs = off - on, axis = Math.round(Math.atan2((2 / Math.sqrt(3)) * L.aVF.net, L.I.net) * 180 / Math.PI);
+  // delta wave: slow initial QRS (largest-R lead: time from QRS onset to half its R peak)
+  const big = LEADS.reduce((b, n) => (L[n].R > L[b].R ? n : b), 'I'), kb = K(big); let up = 0; while (up < 120 && x(on + up, kb) < 0.5 * L[big].R) up++;
+  const m = { on, qrs, pr, pdur, qt, qtc: Math.round(qtc), axis, rate: Math.round(60000 / (rr || 833)), pAmp, prSeg, prDeep, ptfV1: +ptfV1.toFixed(3), pNotch, upstroke: up, upLead: big };
+  const out = { m, L, interpret };
+  // (the beat itself, opts.wave = [from (ms, may be fractional), length], baseline-corrected: for the search tools)
+  if (opts.wave) { const [t0, n] = opts.wave, a = Math.floor(t0), fr = t0 - a; out.wave = Array.from({ length: n }, (_, t) => LEADS.map((_n, k) => (1 - fr) * x(a + t, k) + fr * x(a + t + 1, k))); out.t0 = t0; out.tend = tend; }
+  return out;
+  function interpret() { return diagnose(m, L); }
+}
+
+// the leads' measurements from the baseline-corrected signal x(t, lead): QRS from on to off, T wave up to tend
+function leads(x, on, off, tend) {
   // per-lead QRS measurements
   const L = {};
   for (const n of LEADS) {
@@ -5436,12 +5450,7 @@ function read(rec, hint, rr, opts = {}) {
     L[n] = { q: { dur: qDur, amp: +qAmp.toFixed(2) }, R: +maxP.toFixed(2), S: +(-S).toFixed(2), neg: +(-minN).toFixed(2), net: +(maxP + minN).toFixed(2), rpt, qs, rFirst: +rFirst.toFixed(2), rPrime: +rPrime.toFixed(2), posShare: +posShare.toFixed(2), sWide,
       stJ: +x(off, k).toFixed(2), st40: +x(off + 40, k).toFixed(2), st80: +x(off + 80, k).toFixed(2), tTerm: +x(tend - 40, k).toFixed(2), T: +(() => { let b2 = 0; for (let t = off + 40; t < tend; t++) if (Math.abs(x(t, k)) > Math.abs(b2)) b2 = x(t, k); return b2; })().toFixed(2) };
   }
-  const qrs = off - on, axis = Math.round(Math.atan2((2 / Math.sqrt(3)) * L.aVF.net, L.I.net) * 180 / Math.PI);
-  // delta wave: slow initial QRS (largest-R lead: time from QRS onset to half its R peak)
-  const big = LEADS.reduce((b, n) => (L[n].R > L[b].R ? n : b), 'I'), kb = K(big); let up = 0; while (up < 120 && x(on + up, kb) < 0.5 * L[big].R) up++;
-  const m = { on, qrs, pr, pdur, qt, qtc: Math.round(qtc), axis, rate: Math.round(60000 / (rr || 833)), pAmp, prSeg, prDeep, ptfV1: +ptfV1.toFixed(3), pNotch, upstroke: up, upLead: big };
-  return { m, L, interpret };
-  function interpret() { return diagnose(m, L); }
+  return L;
 }
 
 // ---------------------------------------------------------------- criteria
@@ -5564,7 +5573,7 @@ const MI = {
   dRCA: { f: (b) => b.RCA[Math.round(b.RCA.length * 0.8)], ste: { req: ['inferior'], ok: ['posterior', 'lowLateral'] }, q: { req: ['inferior'], ok: ['lowLateral'] } },
 };
 
-// opt.make(hyp): the model to use instead; opt.ms, opt.back: how long each single beat is run and which beat from the end is read (3.6 s, the last but one); opt.onBeat(scenario, r): each single beat's measurements (the search tools)
+// opt.make(hyp): the model to use instead; opt.ms, opt.back: how long each single beat is run and which beat from the end is read (3.6 s, the last but one); opt.onBeat(scenario, r): each single beat's measurements; opt.beats: measurements to grade instead of running the beat; opt.wave: keep that many ms of each beat, from 10 ms before its onset (the search tools)
 function run(LH, JA, params, names, opt = {}) {
   const out = [];
   const make = opt.make || ((hyp) => {
@@ -5576,19 +5585,20 @@ function run(LH, JA, params, names, opt = {}) {
     const S = new LH.Sim(M, { seed: 1 }); if (setup) setup(S);
     const rec = []; S.onSample((t, v) => rec.push(Array.from(v))); S.run(ms);
     const v = S.log.vent, i = v.length - (opt.back || 2), vb = v[i], rr = i > 0 ? vb.on - v[i - 1].on : 833;
-    const r = read(rec, Math.round(vb.on), rr); r.simQRS = Math.round(vb.last - vb.on); return r;
+    const r = read(rec, Math.round(vb.on), rr, opt.wave ? { wave: [vb.on - 10, opt.wave] } : {}); r.simQRS = Math.round(vb.last - vb.on); return r;
   };
+  const given = (n) => opt.beats && opt.beats[n];
   const want = (n) => !names || names.includes(n) || names.includes(n.split(' ')[0]);
   for (const [name, sc] of Object.entries(SCEN)) {
     if (!want(name)) continue;
-    const r = record(sc.hyp ? make(sc.hyp) : M0, sc.set), { dx, f } = r.interpret(), e = sc.expect, has = (d) => dx.some((x) => x.startsWith(d));
+    const r = given(name) || record(sc.hyp ? make(sc.hyp) : M0, sc.set), { dx, f } = r.interpret(), e = sc.expect, has = (d) => dx.some((x) => x.startsWith(d));
     if (opt.onBeat) opt.onBeat(name, r);
     const miss = (e.all || []).filter((d) => !has(d)), extra = (e.none || []).filter(has), axisBad = e.axis && f.axis !== e.axis;
     out.push({ scen: name, pass: !miss.length && !extra.length && !axisBad, grade: !miss.length && !extra.length && !axisBad ? 'pass' : miss.length ? 'fail' : 'partial', dx, axis: r.m.axis, qrs: r.m.qrs, simQRS: r.simQRS, pr: r.m.pr, qtc: r.m.qtc, miss, extra: axisBad ? [...extra, 'axis ' + f.axis] : extra, f });
   }
   for (const [site, mi] of Object.entries(MI)) for (const [h, key, label] of [[1, 'ste', '1 h'], [720, 'q', '30 d']]) {
     if (!want(site + ' ' + label)) continue;
-    const r = record(M0, (S) => { S.addOcclusion(mi.f(M0.coronary.branches)); S.setIschemiaTime(h); }), { dx, f } = r.interpret();
+    const r = given(`${site} ${label}`) || record(M0, (S) => { S.addOcclusion(mi.f(M0.coronary.branches)); S.setIschemiaTime(h); }), { dx, f } = r.interpret();
     if (opt.onBeat) opt.onBeat(`${site} ${label}`, r);
     const got0 = key === 'ste' ? (f.steT || []) : (f.qT || []), ex = mi[key];
     const got = got0.some((t) => t.endsWith('ateral')) ? [...got0, 'lateral'] : got0;   // 'lateral' = either lateral group
@@ -5612,7 +5622,7 @@ function run(LH, JA, params, names, opt = {}) {
   return out;
 }
 
-module.exports = { read, diagnose, run, SCEN, MI };
+module.exports = { read, leads, diagnose, run, SCEN, MI };
 if (require.main === module) {
   const path = require('path'), fs = require('fs');
   const ENG = path.resolve(process.argv[2] || path.join(__dirname, '../src/engine.js')), LH = require(ENG);

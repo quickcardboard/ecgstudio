@@ -20,7 +20,8 @@ const RANGES = {   // [low, high], each within a physiological range
   ischBorderMm: [5, 14], 'occlusionBorderMm.LAD': [9, 24], 'occlusionMarginMm.RCA': [0, 5], ischHaloMm: [5, 16], ischHaloLate: [0.2, 0.8], ischApdLate: [0.6, 1.1], ischAmpDrop: [0.35, 0.75], ischCvSlow: [0, 0.5], ischFrontMax: [0.85, 1.1],
   cavityWindow: [0.4, 1.2], scarWindow: [0.4, 1], 'occlusionScarWindow.RCA': [0, 1], 'occlusionScarWindow.LCx': [0.4, 1],
 };
-if (process.argv[2] === 'worker') {
+if (require.main !== module) module.exports = { RANGES };
+else if (process.argv[2] === 'worker') {
   const { score } = require('./heartscore.js');
   process.on('message', ({ id, x, cut, below }) => process.send({ id, r: score(x, { cut: cut ?? Infinity, checkBelow: below ?? Infinity }) }));
 } else {
