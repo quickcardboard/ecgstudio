@@ -6764,3 +6764,10 @@ when they do not fit.
   smaller tabs, the counts on their corners; the heart's Expand and the drag hint are hidden there (the ECG's Expand or the
   divider gives the room back). Narrower still (the divider), the row scrolls sideways.
 - Checked in Chromium at 1280×720, 1366×768 and 1440×900 with the ECG expanded, a block and an occlusion; iPhone 13.
+
+## claude/peaceful-bohr-yoxzgr round 4: no Undo and no message after Reset (2026-12-24)
+
+- The author does not like the pop-up messages: Reset on phones and tablets no longer shows "Heart reset · Undo" or "Reset: sinus
+  rhythm at 72 bpm", and its Undo (Round 81) is gone (`undoReset` removed). The Help sentence about Undo is gone too. Do not add
+  an Undo on the desktop.
+- `tools/phonecheck.js` part b now checks that Reset clears the heart and shows no message.

@@ -4869,25 +4869,12 @@ body.only .chips { margin-top: 0; }
     renderBlockList(); hideBlockMenu(); setIschTime(0); renderIschList(); ui.rateMode = ''; syncRate();
     emit('reset');
   }
-  // phones: Reset is one tap, so it can be undone: the scenario it cleared (as a share link holds it) and the device, put back
+  // phones: one tap, with no message (the author, 2026-12-24: no Undo and no pop-up)
   async function phoneReset() {
     if (ui.rebuilding) return;
-    const was = { hash: scenarioLink().split('#')[1], device: ui.device && JSON.parse(JSON.stringify(ui.device)) };
-    const same = was.hash === 'r=72' && !was.device;
     buzz(30); ui.rebuilding = true;
     try { await resetAll(); } finally { ui.rebuilding = false; }
     renderConditions(); setPaused(false);
-    if (same || (window.ECGTour && window.ECGTour.running)) { toast('Reset: sinus rhythm at 72 bpm'); return; }
-    toast('Heart reset <button type="button">Undo</button>', 7000);
-    $('toast').querySelector('button').addEventListener('click', () => { $('toast').hidden = true; undoReset(was); });
-  }
-  async function undoReset(was) {
-    if (ui.rebuilding) return;
-    const prev = heartKey(), sc = readScenario(was.hash);
-    ui.device = was.device; ui.rebuilding = true;
-    try { if (heartKey() !== prev) await rebuildHeart(prev); else newSim(); } finally { ui.rebuilding = false; }
-    buildDevice3D(); renderDevices(); placeAPMarker(); renderConditions(); ui.rateMode = ''; syncRate();
-    applyScenario(sc); updateBadges();
   }
 
   function initUI() {

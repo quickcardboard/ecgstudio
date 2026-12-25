@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-24 (43461bc)">
+<meta name="version" content="2026-12-25 (36620ac)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -725,7 +725,6 @@ body.m .learn { font-size: 14px; }
 .msw[aria-checked="true"] i { background: var(--accent); }
 .msw[aria-checked="true"] i::after { transform: translateX(16px); }
 .mmenu hr { width: calc(100% - 20px); margin: 5px 10px; border: 0; border-top: 1px solid var(--line); }
-.toast button { margin: -4px -4px -4px 10px; padding: 7px 12px; font: 600 13px/1 var(--font-ui); color: var(--bg); background: none; border: 1px solid currentColor; border-radius: 6px; }
 
 /* full-screen heart with one live lead */
 body.m.fs-heart #paneEcg { display: none; }
@@ -1174,7 +1173,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (43461bc).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-25 (36620ac).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1197,7 +1196,7 @@ body.upr .upright-sim { display: flex; }
       <button type="button" class="showme" data-tour="heart">Show me</button>
       <h4>Starting over</h4>
       <ul>
-        <li>Tap <svg class="hicon hearts" viewBox="0 0 24 24" aria-label="reset"><path d="M4.5 9.5A8 8 0 1 1 4 13M4 4.5v5h5"/></svg> to reset to sinus rhythm at 72 bpm, with no abnormalities. <b>Undo</b> brings your heart back.</li>
+        <li>Tap <svg class="hicon hearts" viewBox="0 0 24 24" aria-label="reset"><path d="M4.5 9.5A8 8 0 1 1 4 13M4 4.5v5h5"/></svg> to reset to sinus rhythm at 72 bpm, with no abnormalities.</li>
         <li>Reset keeps your view: if the heart was cut open, it stays open.</li>
       </ul>
       <button type="button" class="showme" data-tour="reset">Show me</button>
@@ -1284,7 +1283,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-24 (43461bc).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-25 (36620ac).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -13431,25 +13430,12 @@ body.only .chips { margin-top: 0; }
     renderBlockList(); hideBlockMenu(); setIschTime(0); renderIschList(); ui.rateMode = ''; syncRate();
     emit('reset');
   }
-  // phones: Reset is one tap, so it can be undone: the scenario it cleared (as a share link holds it) and the device, put back
+  // phones: one tap, with no message (the author, 2026-12-24: no Undo and no pop-up)
   async function phoneReset() {
     if (ui.rebuilding) return;
-    const was = { hash: scenarioLink().split('#')[1], device: ui.device && JSON.parse(JSON.stringify(ui.device)) };
-    const same = was.hash === 'r=72' && !was.device;
     buzz(30); ui.rebuilding = true;
     try { await resetAll(); } finally { ui.rebuilding = false; }
     renderConditions(); setPaused(false);
-    if (same || (window.ECGTour && window.ECGTour.running)) { toast('Reset: sinus rhythm at 72 bpm'); return; }
-    toast('Heart reset <button type="button">Undo</button>', 7000);
-    $('toast').querySelector('button').addEventListener('click', () => { $('toast').hidden = true; undoReset(was); });
-  }
-  async function undoReset(was) {
-    if (ui.rebuilding) return;
-    const prev = heartKey(), sc = readScenario(was.hash);
-    ui.device = was.device; ui.rebuilding = true;
-    try { if (heartKey() !== prev) await rebuildHeart(prev); else newSim(); } finally { ui.rebuilding = false; }
-    buildDevice3D(); renderDevices(); placeAPMarker(); renderConditions(); ui.rateMode = ''; syncRate();
-    applyScenario(sc); updateBadges();
   }
 
   function initUI() {
