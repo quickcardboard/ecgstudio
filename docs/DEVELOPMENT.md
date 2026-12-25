@@ -6834,11 +6834,24 @@ a flat line (round 3): they now add a complete His bundle block to the sinus arr
 or onto it, an escape rhythm adds no sinus arrest (the P waves go on), and the block sits in the AV node (junctional) or the His
 bundle (ventricular). Each checked in the page to its ECG.
 
-## claude/redesign-1 round 5: an escape rhythm waits for its cause (website on a computer; 2026-12-26)
+## claude/redesign-1 round 5: the escape rhythm's own panel (website on a computer; 2026-12-26)
 
-The author: no automatic blocks and no question; the item says why nothing changed, and offers the choices when clicked. "Ventricular
-escape", "AIVR", "junctional rhythm" typed alone leave the ECG as it is and add a dashed item, "Ventricular escape rhythm · 32
-(intrinsic rate too high)" ("beats still conducting" when the escape is the faster one, since the model fires it only with conduction or the
-sinus node lost; "paced rate too high"; "blocked below the AV node"). Its panel: Complete His bundle block, or Sinus arrest and His
-bundle block (junctional: Sinus arrest, or Complete AV node block), and its rate. Sinus arrest alone brings the junction in, and the
-ventricular item goes on waiting. Typed with "CHB", the cause is given and nothing waits. Asystole still sets its sinus arrest.
+Tried and taken back the same day: an escape rhythm typed alone waiting in the strip until its cause was chosen (the author: too
+finicky). It works at once again (round 4), and is customised in one place: a click on it opens **Comes from** (junction, ventricle),
+**Sinus node** (stopped, working) and its rate; the sinus arrest, AV node and His blocks follow and stay listed (`setEscape`). With both
+bundle branches blocked only the rate shows. A rhythm typed beside it keeps going ("sinus 90, ventricular escape 40", "AF, junctional
+rhythm 45"): complete block instead of sinus arrest.
+
+**Short items.** The author: the pills were too long. `SHORT` and `shorten` in `src/app.js`: AF, VT, LBBB, "Complete His block",
+"Ventricular escape · 32", "AIVR · 80", "Pacemaker · DDD 60"; the full name is the tooltip and the ECG's title.
+
+**Audit of the text bar** (about 420 lines typed: abbreviations, spellings, sentences, half words). Before: "atrial tachycardia" gave
+sinus tachycardia, "right ventricular infarct" a CRT-P, "LAD 100%" a rate of 100, "70 year old" an infarct of 1 month, "K 7.5" a rate of
+75; a slip in a name of two words or more ("atrial fibrilation") was not understood. Now (`src/quickparse.js`):
+- each word is corrected against every word known (`VOC`, `fix`); two as near ("hypekalemia"): both offered, neither taken;
+- `SEE`: what has no single answer gives a list with nothing chosen: "heart block" the degrees, "inferior MI" and the other ECG
+  findings the arteries or conditions behind them (a neutral line, "An ECG finding. Its causes"), what is not in the simulator the
+  closest thing in it, PVCs how to add them by hand;
+- new entries: slow AF, junctional tachycardia, high-grade AV block, trifascicular block, both bundles, complete His bundle block;
+  "flutter 4:1" is a rate of 75; "90% LAD" a narrowing; ages, seconds and "show me" are passed over.
+`tools/quickcheck.js` keeps it: 97 checks, and one slip in each word of every name (1028 of 1032 corrected, none taken for another).

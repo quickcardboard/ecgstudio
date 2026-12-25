@@ -3352,16 +3352,21 @@
   }
   function clearBlock(k) {
     S.setBlock(k, null);
-    if (!ui.escWait && !['SAN', 'AVN', 'HIS'].some((x) => S.blocks[x])) { ui.esc = { ...ESC_DEF }; applyEscape(); }   // (an escape rate set for it goes too)
+    if (!['SAN', 'AVN', 'HIS'].some((x) => S.blocks[x])) { ui.esc = { ...ESC_DEF }; applyEscape(); }   // (an escape rate set for it goes too)
     renderBlockList(); interpret(true);
   }
   // put the items on the heart: the slow ones (a rebuilt heart) first, the rhythm and its rate last
   async function qApply(items) {
-    // an escape rhythm typed alone waits in the strip and the ECG does not change: its item offers the causes (the author,
-    // 2026-12-26). Typed with complete AV block, that is its cause: in the AV node for a junctional escape, in the His bundle
-    // for a ventricular one (the engine fires that only with conduction lost below the AV node)
-    const esc = items.find((x) => x.k === 'esc' && x.wait && !x.off), ab = (x) => x.k === 'block' && (x.site === 'AVN' || x.site === 'HIS');
-    if (esc && items.some((x) => ab(x) && x.type === 'complete' && !x.off)) items = items.filter((x) => !ab(x)).concat({ k: 'block', site: esc.wait === 'v' ? 'HIS' : 'AVN', type: 'complete' });
+    // an escape rhythm typed: from sinus arrest (the ventricular one with the His bundle blocked too: the engine fires it only
+    // with conduction lost below the AV node). Typed with complete AV block, or onto it, the block is the cause and the sinus
+    // node goes on (so too with a rhythm typed beside it: "sinus 90, ventricular escape"): in the AV node for a junctional escape, in the His bundle for a ventricular one
+    const esc = items.find((x) => x.k === 'esc' && /^(Junctional|Accelerated|Ventricular escape)/.test(x.name || ''));
+    if (esc) {
+      const low = /entricular/.test(esc.name), ab = (x) => x.k === 'block' && (x.site === 'AVN' || x.site === 'HIS'), mine = (x) => x.name === esc.name && x !== esc;
+      const typed = items.some((x) => ab(x) && !mine(x) && x.type === 'complete' && !x.off), cause = typed || items.some((x) => x.k === 'rhythm' && !mine(x) && !x.off) || (sanLevel() !== 4 && ['AVN', 'HIS'].some((k) => isComplete(S.blocks[k])));
+      if (cause) items = items.filter((x) => !ab(x) && !mine(x)).concat({ k: 'block', site: low ? 'HIS' : 'AVN', type: 'complete' });
+      else if (!low && isComplete(S.blocks.HIS)) items = items.concat({ k: 'block', site: 'HIS', off: true });
+    }
     const of = (k) => items.filter((x) => x.k === k);
     if (of('act').some((x) => x.v === 'reset')) { await resetAll(); setPaused(false); }
     for (let i = 0; ui.rebuilding && i < 100; i++) await new Promise((r) => setTimeout(r, 100));
@@ -3379,11 +3384,8 @@
       if (x.off) { clearBlock(x.site); continue; }
       const m = BLOCK_MENU[x.site].find((y) => y[0] === x.type); S.setBlock(x.site, x.type, (m && m[2]) || {});
     }
-    for (const x of of('level')) { blk = true; if (x.site === 'SAN') setSanLevel(x.off ? 0 : x.v); else setSeverity(x.site, x.off ? 0 : LEVEL_SEV[x.site][x.v]); }
-    for (const x of of('esc')) {
-      if (x.off) { quickRemove(ui.escWait ? 'W' : 'E'); continue; }
-      if (x.wait) ui.escWait = x.wait;
-      ui.esc = { j: x.j !== undefined ? x.j : ui.esc.j, v: x.v !== undefined ? x.v : ui.esc.v }; applyEscape(); }
+    for (const x of of('level')) { blk = true; const o = { AVN: 'HIS', HIS: 'AVN' }[x.site]; if (o && !x.off && !items.some((y) => y.site === o)) S.setBlock(o, null); if (x.site === 'SAN') setSanLevel(x.off ? 0 : x.v); else setSeverity(x.site, x.off ? 0 : LEVEL_SEV[x.site][x.v]); }
+    for (const x of of('esc')) { ui.esc = { j: x.j !== undefined ? x.j : ui.esc.j, v: x.v !== undefined ? x.v : ui.esc.v }; applyEscape(); }
     if (blk) { renderBlockList(); interpret(true); }
     for (const x of of('dev')) {
       if (x.off) { setDevice(null); continue; }
@@ -3410,6 +3412,13 @@
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   // back to the sinus node: the arrest goes, and the His block that came with a ventricular escape
   function endArrest() { if (isComplete(S.blocks.HIS)) S.setBlock('HIS', null); clearBlock('SAN'); }
+  // the escape rhythm's own settings: where it comes from, and the sinus node stopped or working. The blocks follow: a ventricular
+  // escape needs the His bundle blocked, a junctional one the sinus node stopped or the AV node blocked
+  function setEscape(low, sinus) {
+    S.setBlock('SAN', sinus ? null : 'arrest'); S.setBlock('AVN', !low && sinus ? 'complete' : null); S.setBlock('HIS', low ? 'complete' : null);
+    const k = low ? 'v' : 'j'; if (!ui.esc[k]) { ui.esc[k] = ESC_DEF[k]; applyEscape(); }
+    renderBlockList(); interpret(true);
+  }
   // the escape rhythm that has taken over, listed with the block or sinus arrest behind it (the author, 2026-12-26): null, or
   // { kind: 'j' | 'v' | '' (off), gone: conduction or the sinus node lost altogether, low: below the AV node, own: with sinus arrest }
   function quickEscape() {
@@ -3417,38 +3426,31 @@
     const f = S.fireLog.filter((x) => x.t > S.t - (Object.keys(B).length ? 10000 : 2500) && /junctional|ventricular/.test(x.name)).pop();
     if (!f && !(gone && !ui.device && !S.arrhythmia)) return null;
     const low = isComplete(B.HIS) || (av && !isComplete(B.AVN)), kind = !gone && f ? (f.name === 'junctional' ? 'j' : 'v') : low ? (ui.esc.v ? 'v' : '') : ui.esc.j ? 'j' : '';
-    return { kind, gone, low: gone ? low : kind === 'v', own: sa };
+    return { kind, gone, low: gone ? low : kind === 'v', own: sa, set: gone && !(low && !isComplete(B.HIS)) };   // (set: its source can be chosen; not with both bundle branches blocked)
   }
-  // why an escape rhythm that was added is not seen: in the model a slow sinus node alone never lets one through
-  function escWhy(e) {
-    const own = e ? ui.esc[e.kind] || 0 : ui.device && (isComplete(S.blocks.AVN) || isComplete(S.blocks.HIS)) ? -1 : RATE_RHYTHMS.includes(currentRhythm()) ? +$('rate').value : 999;
-    if (own < 0) return 'paced rate too high';
-    if (e && e.low && ui.escWait === 'j') return 'blocked below the AV node';
-    return own >= ui.esc[ui.escWait] ? 'intrinsic rate too high' : 'beats still conducting';
-  }
-  const ESC_CAUSE = { j: [['Sinus arrest', ['SAN']], ['Complete AV node block', ['AVN']]], v: [['Complete His bundle block', ['HIS']], ['Sinus arrest and His bundle block', ['SAN', 'HIS']]] };
+  // short names for the strip (the author: the pills were too long); the ECG's title and the item's tooltip have the full name
+  const SHORT = { af: 'AF', flutter: 'Flutter', ectopic: 'Ectopic atrial', vt: 'VT', tdp: 'Torsades', vf: 'VF', AVN: 'AV node', HIS: 'His bundle', LBB: 'LBBB', RBB: 'RBBB', LAF: 'LAFB', LPF: 'LPFB', dual: 'Pacemaker', single: 'Pacemaker', icdDual: 'ICD' };
+  const shorten = (x) => x.replace(/^(2nd-degree(, | AV block, )?)?(high-grade)( AV block)?.*$/i, 'High-grade AV block').replace(/^.*Mobitz II\b.*$/, 'Mobitz II').replace(/^.*(Mobitz I|Wenckebach)\b.*$/, 'Mobitz I').replace(/^.*\b2:1\b.*$/, '2:1 AV block').replace(/^1st-degree.*$/, '1st-degree AV block').replace(/^.*block in the His bundle$/, 'Complete His block').replace(/^3rd-degree.*$/, 'Complete AV block').replace(/^2nd-degree SA/, 'SA').replace(/^Recurrent sinus/, 'Sinus').replace(/ escape rhythm$/, ' escape').replace(/^Accelerated junctional rhythm$/, 'Accel. junctional').replace(/^Accelerated idioventricular rhythm$/, 'AIVR');
   function quickItems() {
     const out = [], cur = currentRhythm(), name = RHYTHMS.find((r) => r[0] === cur)[1];
-    if (!(sanLevel() === 4 && cur === 'sinus')) out.push({ key: 'R', text: `${name}${RATE_RHYTHMS.includes(cur) ? ` · ${$('rate').value}` : ''}`, x: cur !== 'sinus' });
-    const e = quickEscape(); if (e && e.kind === ui.escWait) ui.escWait = null;   // (it has taken over)
-    if (e) out.push({ key: 'E', text: !e.kind ? 'No escape rhythm' : `${e.gone ? cap(escName(e.kind === 'j' ? 'junctional' : 'ventricular')) : `${e.kind === 'j' ? 'Junctional' : 'Ventricular'} escape beats`} · ${ui.esc[e.kind]}`, x: e.own });
-    if (ui.escWait) out.push({ key: 'W', cls: 'wait', text: `${cap(escName(ui.escWait === 'j' ? 'junctional' : 'ventricular'))} · ${ui.esc[ui.escWait] || 'off'} (${escWhy(e)})`, x: true });
+    if (!(sanLevel() === 4 && cur === 'sinus')) out.push({ key: 'R', full: name, text: `${SHORT[cur] || name}${RATE_RHYTHMS.includes(cur) ? ` · ${$('rate').value}` : ''}`, x: cur !== 'sinus' });
+    const e = quickEscape();
+    if (e) out.push({ key: 'E', full: e.kind ? cap(escName(e.kind === 'j' ? 'junctional' : 'ventricular')) : '', text: !e.kind ? 'No escape' : `${e.gone ? shorten(cap(escName(e.kind === 'j' ? 'junctional' : 'ventricular'))) : `${e.kind === 'j' ? 'Junctional' : 'Ventricular'} escape beats`} · ${ui.esc[e.kind]}`, x: e.own });
     for (const k of ['SAN', 'AVN', 'HIS', 'RBB', 'LBB', 'LAF', 'LPF']) {
       const b = S.blocks[k]; if (!b && qb.key !== `B:${k}`) continue;
       const lone = !(S.blocks.AVN && S.blocks.HIS), sev = b && b.type === 'severity';
       const text = !b ? `${SITE_NAME[k]}: normal` : k === 'AVN' || k === 'HIS' ? (sev ? `${k === 'AVN' ? 'AV node' : 'His–Purkinje'}: ${lone && ui.avDegree ? ui.avDegree : AV_LEVELS[levelOf(k, b.s)].toLowerCase()}` : blockLabel(k)) : k === 'SAN' ? cap(SA_DESC[sanLevel()] || blockLabel(k)) : blockLabel(k);
-      out.push({ key: `B:${k}`, cls: 'blk', text, x: !!b });
+      out.push({ key: `B:${k}`, cls: 'blk', full: text, text: b && SHORT[k] && k !== 'AVN' && k !== 'HIS' ? SHORT[k] : sev && isComplete(b) ? (k === 'AVN' ? 'Complete AV block' : 'Complete His block') : sev && k === 'HIS' && levelOf(k, b.s) === 3 ? 'High-grade AV block' : shorten(text), x: !!b });
     }
     for (const v of S.insults) out.push(v.node >= 0 && (v.kind === 'occlusion' || v.stenosis) ? { key: `I:${segmentName(v.node)}`, cls: 'isch', text: `${cap(segmentName(v.node))} ${v.stenosis ? 'narrowed' : 'occluded'} · ${fmtHours(ui.ischH)}`, x: true } : { key: `S:${v.id}`, cls: 'isch', text: insultLabel(v), x: true });
-    for (const c of CONDITIONS) if (ui.struct[c.id] && !(c.id === 'fib' && cur === 'af')) out.push({ key: `C:${c.id}`, text: c.options ? condText(c) : c.name, x: true });
-    if (ui.device) { const g = devCfg(ui.device); out.push({ key: 'D', cls: 'dev', text: `${DEV_TYPES[ui.device.type].name} · ${g.mode} ${g.lowerRate || 60}`, x: true }); }
+    for (const c of CONDITIONS) if (ui.struct[c.id] && !(c.id === 'fib' && cur === 'af')) out.push({ key: `C:${c.id}`, full: condText(c), text: c.id === 'wellens' ? `Wellens ${ui.struct.wellens}` : c.id === 'hyperK' && ui.struct.hyperK === 'severe' ? 'Severe hyperkalemia' : c.label, x: true });
+    if (ui.device) { const g = devCfg(ui.device); out.push({ key: 'D', cls: 'dev', full: DEV_TYPES[ui.device.type].name, text: `${SHORT[ui.device.type] || DEV_TYPES[ui.device.type].name} · ${g.mode} ${g.lowerRate || 60}`, x: true }); }
     return out;
   }
   function quickRemove(key) {
     const [t, id] = [key[0], key.slice(2)];
     if (t === 'R') chooseRhythm('sinus');
     if (t === 'E') endArrest();
-    if (t === 'W') { ui.escWait = null; if (!Object.keys(S.blocks).length) { ui.esc = { ...ESC_DEF }; applyEscape(); } }
     if (t === 'B') clearBlock(id);
     if (t === 'I') { const v = insAt(id); if (v) removeIschemia(v.id); }
     if (t === 'S') removeIschemia(+id);
@@ -3464,7 +3466,7 @@
     if (sig !== qb.sig) {
       qb.sig = sig;
       const had = document.activeElement && document.activeElement.closest && document.activeElement.closest('.qchip'), hk = had && had.dataset.key;
-      $('qChips').innerHTML = list.map((x) => `<span class="qchip ${x.cls || ''}${x.key === qb.key ? ' on' : ''}" data-key="${esc(x.key)}"><button type="button" aria-haspopup="dialog" aria-expanded="${x.key === qb.key}">${esc(x.text)}</button>${x.x ? `<button type="button" class="x" aria-label="Remove ${esc(x.text)}">✕</button>` : ''}</span>`).join('');
+      $('qChips').innerHTML = list.map((x) => `<span class="qchip ${x.cls || ''}${x.key === qb.key ? ' on' : ''}" data-key="${esc(x.key)}"><button type="button" aria-haspopup="dialog" aria-expanded="${x.key === qb.key}"${x.full && !x.text.startsWith(x.full) ? ` title="${esc(x.full)}"` : ''}>${esc(x.text)}</button>${x.x ? `<button type="button" class="x" aria-label="Remove ${esc(x.text)}">✕</button>` : ''}</span>`).join('');
       if (hk) { const b = [...$('qChips').children].find((c) => c.dataset.key === hk); if (b) b.firstChild.focus({ preventScroll: true }); }
     }
     if (qb.key) { syncQuickPop(); if (now) placeQuickPop(); }
@@ -3483,8 +3485,8 @@
       const s = { SAN: ['sanSev', 'SA node', 'sanVal'], AVN: ['avnSev', 'AV node', 'avnVal'], HIS: ['hisSev', 'His–Purkinje', 'hisVal'] }[id];
       return (s ? mirror(...s) : '') + (S.blocks[id] ? rm() : '');
     }
-    if (key === 'W') return ESC_CAUSE[ui.escWait].map(([t, c], i) => c.includes('SAN') && sanLevel() === 4 ? '' : `<button type="button" data-cause="${i}">${t}</button>`).join('') + (ui.escWait === 'j' ? mirror('junRate', 'Junctional escape', 'junVal') : mirror('venRate', 'Ventricular escape', 'venVal')) + rm();
-    if (key === 'E') { const e = quickEscape() || {}; return (e.low ? mirror('venRate', 'Ventricular escape', 'venVal') : mirror('junRate', 'Junctional escape', 'junVal')) + (e.own ? rm() : ''); }
+    if (key === 'E') { const e = quickEscape() || {}, two = (lab, name, opts, cur) => `<div><div class="row"><span class="lab">${lab}</span></div>${segs(name, opts, cur)}</div>`;
+      return (e.set ? two('Comes from', 'from', [['j', 'Junction'], ['v', 'Ventricle']], e.low ? 'v' : 'j') + (currentRhythm() === 'sinus' ? two('Sinus node', 'sinus', [['off', 'Stopped'], ['on', 'Working']], e.own ? 'off' : 'on') : '') : '') + (e.low ? mirror('venRate', 'Rate', 'venVal') : mirror('junRate', 'Rate', 'junVal')) + (e.own ? rm() : ''); }
     if (key[0] === 'I') { const v = insAt(id); return segs('isch', [['narrow', 'Narrowed'], ['occlude', 'Occluded']], v && v.stenosis ? 'narrow' : 'occlude') + mirror('ischTime', S.insults.length > 1 ? 'Time since onset (all arteries)' : 'Time since onset', 'ischVal') + rm(); }
     if (key[0] === 'C' && COND[id].options) return segs('opt', COND[id].options.map((o) => [o[0], esc(o[1])]), ui.struct[id]) + rm();
     if (key === 'D') {
@@ -3535,12 +3537,12 @@
     qb.sugs = idle ? quickIdle() : Q.suggest(t);
     // a word still being typed: its first suggestion is ready for Enter; a line understood as it is: Enter adds the line
     const last = p.toks[p.toks.length - 1], half = !idle && last && last.ok === false && !/[\s,;]$/.test(t);
-    qb.sel = half && qb.sugs.length ? 0 : -1;
+    qb.sel = half && qb.sugs.length && !qb.sugs[0].near ? 0 : -1;   // (near: a list to choose from, nothing chosen)
     const sum = Q.summary(p.items); let html = '';
     if (sum.length) html += `<div class="qsum"><kbd>Enter ↵</kbd><b>${sum.map(esc).join(' · ')}</b></div>`;
-    const no = p.unknown.filter((u, i) => !(half && qb.sugs.length && i === p.unknown.length - 1));
+    const seen = p.toks.filter((x) => x.see).map((x) => t.slice(x.at, x.end)), no = p.unknown.filter((u, i) => !seen.includes(u) && !(half && qb.sugs.length && i === p.unknown.length - 1));
     const timed = p.items.some((x) => x.k === 'time') && !p.items.some((x) => x.k === 'mi') && !S.insults.length;
-    if (p.notes.length || no.length || timed) html += `<div class="qno">${esc(p.notes.length ? p.notes.join('. ') : no.length ? `Not understood: ${no.join(' ')}` : 'A time needs an occluded or narrowed artery')}</div>`;
+    if (p.notes.length || no.length || timed) html += `<div class="qno${p.see.length ? ' see' : ''}">${esc(p.notes.length ? p.notes.join('. ') : no.length ? `Not understood: ${no.join(' ')}` : 'A time needs an occluded or narrowed artery')}</div>`;
     let g = '';
     qb.sugs.forEach((s, i) => { if (s.group !== g) { g = s.group; html += `<h5>${esc(g)}</h5>`; } html += `<div role="option" id="qo${i}" data-i="${i}" aria-selected="${i === qb.sel}">${esc(s.label)}</div>`; });
     $('qList').innerHTML = html; $('qList').hidden = !html; $('qList').scrollTop = 0;
@@ -3596,10 +3598,10 @@
     P.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset, id = qb.key && qb.key.slice(2);
       if ('rm' in d) quickRemove(qb.key);
-      else if (d.cause) { const c = ESC_CAUSE[ui.escWait][+d.cause][1]; closeQuickPop(); quickTake(c.map((site) => ({ k: 'block', site, type: site === 'SAN' ? 'arrest' : 'complete' }))); }
       else if (d.do) { $(d.do).click(); closeQuickPop(); }
       else if (d.isch) { const v = insAt(id); if (v && !!v.stenosis !== (d.isch === 'narrow')) putIschemia(v.node, d.isch === 'narrow', ui.ischH); }
       else if (d.opt) setCondition(id, d.opt);
+      else if (d.from || d.sinus) { const e = quickEscape(); if (e) setEscape(d.from ? d.from === 'v' : e.low, d.sinus ? d.sinus === 'on' : !e.own); }
       drawQuick();
     });
     document.addEventListener('pointerdown', (e) => { if (qb.key && !e.target.closest('#qPop, #qChips')) closeQuickPop(); }, true);
@@ -5159,7 +5161,7 @@ body.only .chips { margin-top: 0; }
     ui.esc = { ...ESC_DEF }; applyEscape();
     const prev = heartKey(), rebuild = !!ui.preset || CONDITIONS.some((c) => c.rebuild && ui.struct[c.id]);
     for (const c of CONDITIONS) ui.struct[c.id] = c.options ? '' : false;
-    ui.preset = null; ui.escWait = null; if (ui.act) ui.act = 0;
+    ui.preset = null; if (ui.act) ui.act = 0;
     if (ui.device) { ui.device = null; buildDevice3D(); renderDevices(); }   // (Reset: no device)
     placeAPMarker(); showCatalog(false); renderConditions();
     if (rebuild) await rebuildHeart(prev); else newSim();

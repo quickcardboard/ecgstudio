@@ -135,6 +135,7 @@ body.qbar:not(.m) #condSum { display: none; }
 .qlist [role=option]:hover { background: rgba(255,255,255,0.07); }
 .qlist [role=option][aria-selected=true] { background: var(--accent); color: var(--accent-fg); }
 .qlist .qsum, .qlist .qno { padding: 7px 9px; font-size: 13px; line-height: 1.35; }
+.qlist .qno.see, .qno.see { color: var(--panel-muted); }
 .qlist .qsum b { font-weight: 600; } .qlist .qsum kbd { float: right; font: 500 11px/1 var(--font-data); color: var(--panel-muted); padding-top: 3px; }
 .qlist .qno { color: #ffb3a0; }
 .qchip { display: flex; align-items: stretch; border-radius: 999px; background: var(--panel); border: 1px solid var(--panel-line); font-size: 13px; line-height: 1.2; }
@@ -143,7 +144,6 @@ body.qbar:not(.m) #condSum { display: none; }
 #pane3d .pane-head .qchip:has(.x) button:first-child { padding-right: 5px; }
 #pane3d .pane-head .qchip button:hover { color: #fff; } #pane3d .pane-head .qchip button.x:hover { color: #ff8f8f; }
 .qchip.blk { border-color: rgba(224,48,63,0.75); } .qchip.isch { border-color: rgba(163,112,224,0.8); } .qchip.dev { border-color: rgba(90,162,255,0.75); }
-.qchip.wait { border-style: dashed; border-color: var(--panel-muted); }
 .qchip.on { background: rgba(255,255,255,0.16); }
 .qpop { position: absolute; z-index: 6; width: 250px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 11px; background: var(--viewport); border: 1px solid var(--panel-line); border-radius: 10px; color: var(--viewport-fg); box-shadow: 0 10px 30px rgba(0,0,0,0.5); font-size: 13px; }
 .qpop[hidden] { display: none; }
