@@ -3,7 +3,7 @@
 // plain words. After promo_beat.js (one heartbeat, WPW) and promo_avnrt.js; new here: everything that must be read keeps
 // clear of TikTok's own controls (SAFE: its tabs at the top, the buttons on the right, the caption at the bottom), and the
 // trace is scaled to its strip, so no wave is cut off. Each loop is a whole number of cycles of the simulation.
-//   node tools/promo_slow.js <outdir> --v lbbb|pvc|flutter|afib [--lead III] [--skip-take]
+//   node tools/promo_slow.js <outdir> --v lbbb|pvc|flutter|afib|afibfun [--lead III] [--skip-take]
 //   SLOW_PREVIEW=0.5,2,4 node tools/promo_slow.js <outdir> --v lbbb     (stills, with the title; SLOW_SAFE=1 shades SAFE)
 const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process'), { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..'), out = path.resolve(process.argv[2] || '.'), SKIP = process.argv.includes('--skip-take');
@@ -22,7 +22,7 @@ const ORANGE = '#ffb020', PINK = '#ef5b7a', GREEN = '#3dbb7a', CYAN = '#38c6e8',
 // lead: ms of simulation before the loop's zero; waves: { from, to, at (its line on the strip), name, text, col, lab [x, row] };
 // marks: crosses on the heart; rule: [text, from, to]. Times in ms after zero, measured on the app's heart (LBBB and PVC:
 // the P wave's start; flutter: the start of lap 1, filled in from the running circuit)
-const V = {
+let V = {
   lbbb: { title: 'LBBB, slowed down 10×', lead: 150, ghost: true, heart: { block: { LBB: 'complete', LAF: 'complete', LPF: 'complete' }, leads: { show: ['II'] } }, cycle: 60000 / RATE,
     waves: [{ from: 0, to: 106, at: 53, name: 'P', text: 'the atria fire', col: ORANGE, lab: [82, 0] }, { from: 143, to: 206, at: 166, name: 'Right side', text: 'on time', col: CYAN, lab: [90, 1] },
       { from: 206, to: 267, at: 240, name: 'Left side', text: 'fires late', col: PINK, lab: [285, 0] }, { from: 267, to: 480, at: 400, name: 'T', text: 'recovery', col: GREEN, lab: [310, 1] }],
@@ -36,9 +36,12 @@ const V = {
   // end is cross-faded into the start (FADE s), the sweep's pen being at the same place in both
   afib: { title: 'AFib, Christmas edition', small: 'From ECG Studio · slowed down 5×', lead: 40, slow: 0.2, xmas: true, fade: 0.7, at: 15351, heart: { rhythm: { type: 'af', vr: 100 }, leads: { show: [], vector: false } }, cycle: 2600, waves: [],
     rule: ['No P waves + uneven gaps = AFib', -1e6, 1e6], say: [['The atria', 'flicker like Christmas lights'], ['No P waves', 'just a shaky line'], ['Uneven gaps', 'between the beats']], stills: '2,6,10' },
-}[VARIANT];
+}[VARIANT === 'afibfun' ? 'afib' : VARIANT];
+// the same AFib as a joke for colleagues (a group chat, not TikTok: the title may sit higher): a Santa hat, the gaps read as ho ho ho
+if (VARIANT === 'afibfun') Object.assign(V, { title: 'An irregularly irregular Christmas', small: 'Season’s greetings', titleTop: 56, crop: [966, 1600], fun: true, rule: ['Diagnosis: Holiday Heart', -1e6, 1e6],
+  say: [['Atria:', 'had the mulled wine'], ['AV node:', 'the only one on call'], ['Ventricles:', 'just trying to keep up'], ['Plan:', 'rate control in January']], stills: '1.5,5,8,12' });
 if (!V) throw new Error('no variant ' + VARIANT);
-const SPEED = V.slow || 0.1;
+const SPEED = V.slow || 0.1, CROP = V.crop ? `,crop=${V.crop[0]}:${V.crop[1]}:0:0` : '';   // (crop: the space kept for TikTok's buttons and caption cut away)
 V.leadName = process.argv.find((a, i) => process.argv[i - 1] === '--lead') || 'II'; V.leadNo = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF'].indexOf(V.leadName); if (V.leadNo < 0 || V.leadNo !== 1 && VARIANT !== 'flutter') throw new Error('--lead: a limb lead, flutter only');
 
 const OVERLAY_JS = ([V, GHOST, RA_]) => {
@@ -88,7 +91,7 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
     // AFib: each gap between two beats its own section, red and green in turn, as wide as it lasted; its length counting up
     if (V.xmas) { const E = 10 / PX; g.textAlign = 'center'; for (const [lo, hi, off] of [[ws, now, 0], [now - WIN + E, ws, WIN]]) { const B = off ? V.own.B.map((b) => b - WIN) : S.log.vent.map((v) => v.on); B.forEach((b, i) => {
       const e = B[i + 1] || 1e9, a = Math.max(b, lo), z = Math.min(e, hi); if (z <= a) return; const col = i % 2 ? '#d3222f' : '#16934a', x = X0 + (a - ws + off) * PX, w = (z - a) * PX; g.fillStyle = col; g.globalAlpha = 0.17; g.fillRect(x, TOP, w, H); g.globalAlpha = 1; g.fillRect(x, TOP, w, TAB - 3);
-      const sw = off ? ws - WIN : ws; if (b < sw || e < 1e9 && e > sw + WIN || w < 40) return; g.fillStyle = '#fff'; g.font = NAME; g.fillText(((z - b) / 1000).toFixed(1) + ' s', x + w / 2, TOP + 19); }); } g.globalAlpha = 1; }
+      const sw = off ? ws - WIN : ws; if (b < sw || e < 1e9 && e > sw + WIN || w < 40) return; g.fillStyle = '#fff'; g.font = NAME; g.fillText(V.fun ? (z - b < 450 ? 'ho' : z - b < 800 ? 'ho ho' : 'ho ho ho') : ((z - b) / 1000).toFixed(1) + ' s', x + w / 2, TOP + 19); }); } g.globalAlpha = 1; }
     if (GHOST) { g.save(); g.strokeStyle = 'rgba(90,100,115,0.6)'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); GHOST.forEach(([d, v], i) => { const x = X0 + (d + V.lead) * PX; i ? g.lineTo(x, yOf(v)) : g.moveTo(x, yOf(v)); }); g.stroke(); g.setLineDash([]); g.restore(); }
     g.strokeStyle = '#141414'; g.lineWidth = 2.4; g.lineJoin = 'round'; const ERASE = 10 / PX;
     for (const [lo, hi, off] of [[ws, now, 0], [now - WIN + ERASE, ws - 1, WIN]]) { if (hi <= lo) continue; g.beginPath(); let f = true; for (const [t0, v] of off && V.own ? V.own.tr : buf) { const t = off && V.own ? t0 - WIN : t0; if (t < lo || t > hi) continue; const x = X0 + (t - ws + off) * PX; f ? g.moveTo(x, yOf(v)) : g.lineTo(x, yOf(v)); f = false; } g.stroke(); }
@@ -118,7 +121,12 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
       st.laps.forEach((l, i) => { const x = xOf(st.zero + l.from + 0.01), w = (X1 - X0) / 4, on = i === lap; g.globalAlpha = on ? 1 : 0.4; g.fillStyle = l.col; g.fillRect(x, TOP, w, TAB - 3); g.globalAlpha = 1; g.fillStyle = on ? '#fff' : '#3a2a33'; g.fillText('Lap ' + (i + 1), x + w / 2, TOP + 19); }); g.restore();
       const through = lap === 1 && ph >= st.avAt[1] - 4; box(192, ROW0, through ? 'Lap 2' : 'AV node', through ? 'gets through: the ventricles fire' : lap < 2 ? 'blocks lap 1' : 'blocks laps 3 and 4', through ? GREEN_ : '#ff6b6b', 1);
     }
-    if (V.xmas) { const n = V.say.length, u = ((ph + V.lead) / C % 1) * n, i = Math.floor(u), f = u - i, col = ['#ff5a5f', '#2fc36f', '#ff5a5f'][i]; box(192, ROW0, V.say[i][0], V.say[i][1], col, sm(Math.min(f, 1 - f) / 0.08)); }
+    if (V.xmas) { const n = V.say.length, u = ((ph + V.lead) / C % 1) * n, i = Math.floor(u), f = u - i, col = ['#ff5a5f', '#2fc36f'][i % 2]; box(192, ROW0, V.say[i][0], V.say[i][1], col, sm(Math.min(f, 1 - f) / 0.08)); }
+    if (V.fun) {   // the hat on the left atrium, its tip swinging a little with each beat
+      const b = S.log.vent.map((v) => v.on).filter((t) => t <= now).pop() || -1e9, d = now - b, sw = 0.16 * Math.exp(-d / 170) * Math.sin(d / 45); g.save(); g.translate(170, 153); g.rotate(-0.13); g.lineJoin = 'round';
+      const tx = 50 + sw * 34, ty = -30 + sw * 46; g.fillStyle = '#d3222f'; g.beginPath(); g.moveTo(-34, -4); g.bezierCurveTo(-28, -40, -6, -60, 14, -55); g.bezierCurveTo(34, -51, 46, -42, tx, ty); g.bezierCurveTo(40, -34, 32, -34, 27, -30); g.bezierCurveTo(31, -20, 33, -12, 34, -4); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(110,8,18,0.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(27, -30); g.bezierCurveTo(22, -36, 14, -40, 4, -40); g.stroke();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(tx + 1, ty + 4, 8.5, 0, 7); g.fill(); g.beginPath(); g.roundRect(-41, -9, 82, 17, 8.5); g.fill(); g.fillStyle = 'rgba(150,165,185,0.28)'; g.beginPath(); g.roundRect(-39, 0, 78, 7, 3.5); g.fill(); g.restore(); }
     // the rule
     if (ra > 0) { const msg = rl[0], y = LOW ? 378 : 398, h = LOW ? 36 : 48; g.globalAlpha = ra; g.font = `700 ${LOW ? 21 : 24}px 'IBM Plex Sans Condensed'`; g.textAlign = 'center'; const tw = g.measureText(msg).width + 32; g.fillStyle = 'rgba(11,19,26,0.95)'; g.beginPath(); g.roundRect(192 - tw / 2, y, tw, h, 12); g.fill(); g.strokeStyle = '#f0b429'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#fff'; g.fillText(msg, 192, y + h / 2 + 8); g.globalAlpha = 1; }
   };
@@ -181,10 +189,11 @@ async function recordTake(browser, url, file, probe) {   // (probe: AF's own tra
 
 const CSS = `@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@600&family=IBM+Plex+Sans+Condensed:wght@700&display=block');
 html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; color: #fff; }
-.cap { position: absolute; left: 50%; top: ${TITLE_TOP}px; transform: translateX(-50%); width: max-content; max-width: 960px; text-align: center; }
+.cap { position: absolute; left: 50%; top: ${V.titleTop || TITLE_TOP}px; transform: translateX(-50%); width: max-content; max-width: 960px; text-align: center; }
 .cap b { display: inline-block; padding: 18px 40px 22px; border-radius: 26px; background: rgba(9,15,22,0.9); font: 700 60px/1.1 'IBM Plex Sans Condensed', sans-serif; border-bottom: 8px solid #ef5b7a; box-shadow: 0 10px 40px rgba(0,0,0,0.45); }
 .cap b small { display: block; font: 600 30px/1.2 'IBM Plex Sans', sans-serif; color: #ff8fa5; margin-bottom: 6px; }
 ${V.xmas ? '.cap b { border-bottom: 0; position: relative; overflow: hidden; } .cap b::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: linear-gradient(90deg, #e0313f 50%, #1fa855 50%); } .cap b small { color: #ffb3b8; }' : ''}
+${V.crop ? `.cap { left: ${V.crop[0] / 2}px; } .cap b { font-size: 55px; }` : ''}
 .z { position: absolute; background: rgba(255,40,40,0.28); }`;
 (async () => {
   fs.mkdirSync(out, { recursive: true }); const f = (n) => path.join(out, n), take = f(`${VARIANT}-take.mp4`);
@@ -202,12 +211,12 @@ ${V.xmas ? '.cap b { border-bottom: 0; position: relative; overflow: hidden; } .
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } }), zones = process.env.SLOW_SAFE ? `<div class="z" style="left:0;top:0;width:1080px;height:${SAFE.top}px"></div><div class="z" style="right:0;top:${SAFE.rightFrom}px;width:${SAFE.right}px;bottom:${SAFE.bottom}px"></div><div class="z" style="left:0;bottom:0;width:1080px;height:${SAFE.bottom}px"></div>` : '';
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>${CSS}</style><div class="cap"><b><small>${V.small || 'From ECG Studio'}</small>${V.title}</b></div>${zones}`); await page.evaluate(() => document.fonts.ready);
   const cap = f(`.title-${VARIANT}.png`); await page.screenshot({ path: cap, omitBackground: true }); await browser.close();
-  if (PREVIEW) { for (const x of fs.readdirSync(out).filter((x) => /^raw-.*png$/.test(x)).sort()) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', f(x), '-i', cap, '-filter_complex', '[0]scale=1080:1920:flags=lanczos,' + BAND + '[a];[a][1]overlay', '-frames:v', '1', f(x.replace('raw-', `${VARIANT}-`))]); for (const x of fs.readdirSync(out)) if (/^raw-/.test(x)) fs.rmSync(f(x)); fs.rmSync(cap); console.log('stills in', out); return; }
+  if (PREVIEW) { for (const x of fs.readdirSync(out).filter((x) => /^raw-.*png$/.test(x)).sort()) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', f(x), '-i', cap, '-filter_complex', '[0]scale=1080:1920:flags=lanczos,' + BAND + '[a];[a][1]overlay' + CROP, '-frames:v', '1', f(x.replace('raw-', `${VARIANT}-`))]); for (const x of fs.readdirSync(out)) if (/^raw-/.test(x)) fs.rmSync(f(x)); fs.rmSync(cap); console.log('stills in', out); return; }
   if (V.fade) {   // (the FADE seconds taken past the end, faded out over the start: the end then runs on into the start)
     const full = f(`${VARIANT}-full.mp4`), D = V.cycle / SPEED / 1000; if (!SKIP || !fs.existsSync(full)) fs.renameSync(take, full);
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', full, '-filter_complex', `[0:v]split[a][b];[a]trim=0:${D},setpts=PTS-STARTPTS[m];[b]trim=start=${D},setpts=PTS-STARTPTS,format=yuva420p,fade=t=out:st=0:d=${V.fade}:alpha=1[t];[m][t]overlay=eof_action=pass,format=yuv420p[v]`, '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-r', String(FPS), take]);
   }
   const final = f(`ecgstudio-${VARIANT}-slowed.mp4`), dur = +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', take]);
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', take, '-i', cap, '-f', 'lavfi', '-t', String(dur), '-i', 'anullsrc=r=48000:cl=stereo', '-filter_complex', '[0:v]' + BAND + '[a];[a][1:v]overlay=0:0,format=yuv420p[v]', '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-r', String(FPS), '-c:a', 'aac', '-t', String(dur), '-movflags', '+faststart', final]);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', take, '-i', cap, '-f', 'lavfi', '-t', String(dur), '-i', 'anullsrc=r=48000:cl=stereo', '-filter_complex', '[0:v]' + BAND + '[a];[a][1:v]overlay=0:0' + CROP + ',format=yuv420p[v]', '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-r', String(FPS), '-c:a', 'aac', '-t', String(dur), '-movflags', '+faststart', final]);
   fs.rmSync(cap); console.log(final, dur + ' s');
 })().catch((e) => { console.error(e); process.exit(1); });
