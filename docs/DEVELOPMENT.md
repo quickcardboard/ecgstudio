@@ -6674,3 +6674,11 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
 - Which lead shows the sawtooth best (the author)? Flutter waves on the app's heart, peak to peak between T and QRS: II 0.23 mV,
   aVF 0.18, aVR 0.17, I 0.16, III 0.15, aVL 0.11, V1 0.07, V2 0.08, V3-V6 0.05 or less. III has the flattest T, so the most even laps,
   but no lead is clearly better than II. `--lead III` (flutter only) draws another limb lead.
+
+## claude/gallant-gates-oigqmh round: a Christmas AFib loop (2026-12-25)
+
+- `tools/promo_slow.js --v afib`: "AFib, Christmas edition", 13 s at 5× slower (four gaps: 0.3, 0.7, 0.6, 0.9 s, from a seeded run,
+  the same in every take). The author asked for red and green in place of green and blue: red where the heart is activated, green as
+  it recovers, white at rest (the recording only; the app's colours are unchanged). Each gap between beats is its own section of the
+  strip with its length counting up; slow snow behind. AF does not repeat, so the end is cross-faded into the start.
+- Stills made; not rendered yet.
