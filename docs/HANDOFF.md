@@ -27,7 +27,8 @@ author; this file is the current state. Other documents, only when the task need
   electrical alternans, j wave, scooped ST — now offer their causes). **Not in Training**: the author, 2026-12-26, they are too subtle
   to ask for; do not add them to the generator without asking. Open: the app's CRT devices never capture at nominal settings with
   normal AV conduction (sensed AV delay 100 ms; the website now uses 60); **a thickened septum (HCM) is not possible from the sources**
-  — it needs a septum-centred thickening map and a rebuilt heart (round 8 measured why), a round of its own, waiting on the author.
+  — it needs a septum-centred thickening map and a rebuilt heart (round 8 measured why), a round of its own; **the author
+  said not now (2026-12-26)**, so do not start it without being asked.
   For later: a letter-size PDF of the ECG.
 - **Next idea, not approved yet:** challenges in the Learn tab ("Cause complete heart block": the app checks the heart and says
   when it is done). Mock it up and ask first. Also raised, not decided: a link from Learn to the course.
@@ -36,7 +37,8 @@ author; this file is the current state. Other documents, only when the task need
   capture test on a phone of the faster engine.
 - **The author's rules for the main screen (2026-12-24):** nothing on it that is not part of the model; no text boxes at the
   bottom of a tutorial; pictures over words for the cut and whole heart; no subtitles under Tutorial and Help.
-- **Set aside by the author:** a V4R lead. Not to be reopened: the tall R in III of the left posterior fascicular block.
+- **Set aside by the author:** a V4R lead; a thickened septum (HCM), which would need a rebuilt heart (2026-12-26). Not to be
+  reopened: the tall R in III of the left posterior fascicular block.
 
 ## Where things are
 
