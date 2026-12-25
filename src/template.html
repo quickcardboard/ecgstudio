@@ -121,7 +121,14 @@ body.qbar:not(.m) .qchips { display: flex; flex-wrap: wrap; gap: 6px; order: 2; 
 body.qbar:not(.m) .narrow .qchips { flex-basis: 100%; max-width: 100%; }
 .qchip { pointer-events: auto; }
 body.qbar:not(.m) .tabs { display: none; order: 3; flex: 1 0 100%; }
-body.qbar.qopen:not(.m) .tabs { display: flex; }
+/* Controls open: the tabs come up onto the text bar's own line and the bar steps back to a small box, so the mouse
+   controls have the room (the author, 2026-12-26). A click on it, or text still in it, opens it again. */
+body.qbar.qopen:not(.m) .tabs { display: flex; order: 0; flex: 0 1 auto; }
+body.qbar.qopen:not(.m) .qbox { flex: 0 0 38px; transition: flex-basis 0.14s ease; }
+body.qbar.qopen:not(.m) .qbox:focus-within, body.qbar.qopen:not(.m) .qbox:has(#qIn:not(:placeholder-shown)) { flex: 1 1 160px; }
+body.qbar.qopen:not(.m) .qbox::after { content: '✎'; position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--panel-muted); font-size: 15px; }
+body.qbar.qopen:not(.m) .qbox:focus-within::after, body.qbar.qopen:not(.m) .qbox:has(#qIn:not(:placeholder-shown))::after { content: none; }
+body.qbar.qopen:not(.m) .qbox:not(:focus-within) #qIn::placeholder { color: transparent; }
 body.qbar:not(.m) #controls { top: var(--qh, 84px); max-height: calc(100% - var(--qh, 84px) - 10px - var(--vb)); }
 body.qbar:not(.m) .hint { top: calc(var(--qh, 84px) + 2px); }
 body.qbar:not(.m) .genIcon { top: calc(var(--qh1, 46px) + 26px); }
@@ -723,7 +730,7 @@ body.upr .upright-sim { display: flex; }
       <div class="pane-head">
         <!-- the website on a computer (body.qbar): what to put on the heart is typed here, what is on it is listed below, and the tabs wait behind Controls -->
         <div class="qbox" id="qBox">
-          <input type="text" id="qIn" role="combobox" aria-expanded="false" aria-controls="qList" aria-autocomplete="list" aria-label="Type a rhythm, block, artery, condition or device" placeholder="Type AF 140, LBBB, LAD occlusion, DDDR…" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <input type="text" id="qIn" role="combobox" aria-expanded="false" aria-controls="qList" aria-autocomplete="list" aria-label="Type a rhythm, block, artery, condition or device" title="Type a rhythm, block, artery, condition or device" placeholder="Type AF 140, LBBB, LAD occlusion, DDDR…" autocomplete="off" autocapitalize="off" spellcheck="false">
           <div class="qlist" id="qList" role="listbox" aria-label="Suggestions" hidden></div>
         </div>
         <button type="button" id="btnCtl" aria-expanded="false" aria-controls="controls" title="Every rhythm, block, condition and device, in lists">Controls</button>
@@ -783,9 +790,9 @@ body.upr .upright-sim { display: flex; }
               <div class="row"><span class="lab">SA node</span><span class="val" id="sanVal">Normal</span></div>
               <input id="sanSev" type="range" min="0" max="4" step="1" value="0" aria-label="SA node disease, from normal to sinus arrest">
               <div class="row"><span class="lab">AV node</span><span class="val" id="avnVal">Normal</span></div>
-              <input id="avnSev" type="range" min="0" max="4" step="1" value="0" aria-label="AV node disease, from normal to complete block">
+              <input id="avnSev" type="range" min="0" max="20" step="1" value="0" aria-label="AV node disease, from normal to complete block">
               <div class="row"><span class="lab">His–Purkinje</span><span class="val" id="hisVal">Normal</span></div>
-              <input id="hisSev" type="range" min="0" max="4" step="1" value="0" aria-label="His–Purkinje disease, from normal to complete block">
+              <input id="hisSev" type="range" min="0" max="20" step="1" value="0" aria-label="His–Purkinje disease, from normal to complete block">
             </div>
             <div class="ctl" id="blockListWrap">
               <span class="lab">Active blocks</span>

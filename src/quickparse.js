@@ -7,83 +7,88 @@
 //        { k: 'fvar' } flutter with variable block  { k: 'devfx', v: 'noCapture' | 'undersensing' | 'oversensing' }
 (function (root) {
   'use strict';
-  const R = (v) => ({ k: 'rhythm', v }), B = (site, type) => ({ k: 'block', site, type }), C = (id, v = true) => ({ k: 'cond', id, v }), D = (type, mode) => ({ k: 'dev', type, mode }), X = (v) => ({ k: 'ect', v }), FX = (v) => ({ k: 'devfx', v }), RT = (v) => ({ k: 'rate', v, soft: true });
+  const R = (v) => ({ k: 'rhythm', v }), B = (site, type) => ({ k: 'block', site, type }), L = (site, v) => ({ k: 'level', site, v }), C = (id, v = true) => ({ k: 'cond', id, v }), D = (type, mode) => ({ k: 'dev', type, mode }), X = (v) => ({ k: 'ect', v }), FX = (v) => ({ k: 'devfx', v }), RT = (v) => ({ k: 'rate', v, soft: true });
   // the coronary arteries by segment: what is on the heart, not what the ECG shows ("RCA occlusion", never "inferior MI";
   // the author, 2026-12-25). [name, node key for src/app.js, other names]; the plain artery is its proximal segment
   const ART = [['Left main', 'LM', 'lm', 'lmca', 'left main coronary artery'],
     ...[['LAD', 'left anterior descending', 'left anterior descending artery'], ['LCx', 'circumflex', 'left circumflex', 'circ', 'cx'], ['RCA', 'right coronary', 'right coronary artery']].flatMap(([a, ...o]) => [['Proximal', 'p'], ['Mid', 'm'], ['Distal', 'd']].map(([w, l]) =>
       [`${w} ${a}`, l + a, ...[a, ...o].flatMap((x) => [`${w} ${x}`, `${l}${x}`, ...(l === 'p' ? [x, `prox ${x}`, ...(a === 'LAD' && x === a ? ['widowmaker', 'widow maker'] : [])] : [])])])),
-    ['First diagonal', 'D1', 'd1', 'diagonal'], ['Second diagonal', 'D2', 'd2'], ['First septal perforator', 'S1', 's1', 'septal perforator'], ['First obtuse marginal', 'OM1', 'om1', 'om', 'obtuse marginal'], ['Second obtuse marginal', 'OM2', 'om2'],
-    ['Acute marginal (RV branch)', 'AM', 'acute marginal', 'rv branch'], ['Posterior descending', 'PDA', 'pda', 'posterior descending artery'], ['Posterolateral branch', 'PLV', 'plv', 'posterolateral']];
+    ['First diagonal', 'D1', 'd1', 'diagonal', 'diag'], ['Second diagonal', 'D2', 'd2'], ['First septal perforator', 'S1', 's1', 'septal perforator'], ['First obtuse marginal', 'OM1', 'om1', 'om', 'obtuse marginal'], ['Second obtuse marginal', 'OM2', 'om2'],
+    ['Acute marginal (RV branch)', 'AM', 'acute marginal', 'rv branch', 'am', 'rvmb', 'rv marginal', 'acute marginal branch'], ['Posterior descending', 'PDA', 'pda', 'posterior descending artery', 'rpda'], ['Posterolateral branch', 'PLV', 'plv', 'posterolateral', 'pl', 'rpl', 'posterolateral artery']];
   const arteries = (narrow) => ART.map(([n, key, ...o]) => [narrow ? 'Narrowed artery' : 'Occluded artery', `${n} ${narrow ? 'narrowing' : 'occlusion'}`,
     [n, ...o].flatMap((x) => (narrow ? [`${x} narrowing`, `${x} stenosis`, `narrowed ${x}`] : [x, `${x} occlusion`, `${x} block`, `occluded ${x}`, `blocked ${x}`])), [{ k: 'mi', site: key, narrow }]]);
   // [group, name, other words for it (comma separated or a list), items]; the order is the order suggestions come in
   const LIST = [
     ['Rhythm', 'Sinus rhythm', 'normal sinus, sinus, nsr, sr, normal sinus rhythm, normal rhythm', [R('sinus')]],
     ['Rhythm', 'Sinus tachycardia', 'sinus tach, stach, s tach, tachycardia', [R('sinus'), RT(120)]],
-    ['Rhythm', 'Sinus bradycardia', 'sinus brady, sbrady, bradycardia, brady', [R('sinus'), RT(45)]],
+    ['Rhythm', 'Sinus bradycardia', 'sinus brady, sbrady, bradycardia, brady, sb', [R('sinus'), RT(45)]],
     ['Rhythm', 'Atrial fibrillation', 'af, afib, a fib, atrial fib', [R('af')]],
-    ['Rhythm', 'Rapid atrial fibrillation', 'af with rapid ventricular response, afib with rapid ventricular response, atrial fibrillation with rapid ventricular response, af with rapid response, af with rvr, afib with rvr, af rvr, afib rvr, rapid af, rapid afib, fast af, fast afib', [R('af'), RT(150)]],
-    ['Rhythm', 'Slow atrial fibrillation', 'slow af, slow afib, af with slow ventricular response, afib with slow ventricular response, atrial fibrillation with slow ventricular response, af with slow response', [R('af'), RT(50)]],
-    ['Rhythm', 'Atrial flutter', 'flutter, afl, aflutter, a flutter', [R('flutter')]],
+    ['Rhythm', 'Rapid atrial fibrillation', 'af with rapid ventricular response, rvr, afib with rapid ventricular response, atrial fibrillation with rapid ventricular response, af with rapid response, af with rvr, afib with rvr, af rvr, afib rvr, rapid af, rapid afib, fast af, fast afib', [R('af'), RT(150)]],
+    ['Rhythm', 'Slow atrial fibrillation', 'slow af, svr, slow afib, af with slow ventricular response, afib with slow ventricular response, atrial fibrillation with slow ventricular response, af with slow response', [R('af'), RT(50)]],
+    ['Rhythm', 'Atrial flutter', 'flutter, afl, aflutter, a flutter, aflut', [R('flutter')]],
     ['Rhythm', 'Atrial flutter with variable block', 'flutter with variable block, variable block, irregular flutter, flutter with variable conduction, variable av conduction, flutter variable', [R('flutter'), { k: 'fvar' }]],
-    ['Rhythm', 'Ectopic atrial rhythm', 'ear, low atrial rhythm, ectopic atrial', [R('ectopic')]],
+    ['Rhythm', 'Ectopic atrial rhythm', 'ear, low atrial rhythm, ectopic atrial, lar', [R('ectopic')]],
     ['Rhythm', 'Atrial tachycardia', 'focal atrial tachycardia, ectopic atrial tachycardia, atrial tach, fat, eat', [R('at'), RT(150)]],
-    ['Rhythm', 'Sinus arrhythmia', 'respiratory sinus arrhythmia, sinus arrythmia, respiratory variation, sinus irregularity', [R('sinus'), C('sinarr')]],
+    ['Rhythm', 'Sinus arrhythmia', 'respiratory sinus arrhythmia, rsa, sinus arrythmia, respiratory variation, sinus irregularity', [R('sinus'), C('sinarr')]],
     ['Rhythm', 'Multifocal atrial tachycardia', 'mat, multifocal', [R('mat'), RT(125)]],
     ['Rhythm', 'Wandering atrial pacemaker', 'wap, wandering pacemaker', [R('mat'), RT(80)]],
     ['Rhythm', 'AVNRT', 'svt, psvt, supraventricular tachycardia, av nodal reentrant tachycardia, av nodal reentry, nodal reentry', [R('avnrt')]],
-    ['Rhythm', 'Orthodromic AVRT', 'avrt, orthodromic', [R('avrt')]],
+    ['Rhythm', 'Orthodromic AVRT', 'avrt, orthodromic, ort', [R('avrt')]],
     ['Rhythm', 'Antidromic AVRT', 'antidromic', [R('antidromic')]],
-    ['Rhythm', 'Ventricular tachycardia', 'vt, vtach, v tach, monomorphic vt', [R('vt')]],
-    ['Rhythm', 'Torsades de pointes', 'torsade de pointes, torsades de pointe, tdp, torsades, torsade, polymorphic vt', [R('tdp')]],
+    ['Rhythm', 'Ventricular tachycardia', 'vt, vtach, v tach, monomorphic vt, mmvt, smvt, sustained vt', [R('vt')]],
+    ['Rhythm', 'Torsades de pointes', 'torsade de pointes, torsades de pointe, tdp, torsades, torsade, polymorphic vt, pmvt', [R('tdp')]],
     ['Rhythm', 'Ventricular fibrillation', 'vf, vfib, v fib', [R('vf')]],
-    ['Rhythm', 'Junctional rhythm', 'junctional bradycardia, narrow escape, junctional rhythm escape, junctional, junctional escape, nodal rhythm, junctional escape rhythm', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 48, v: 32 }]],
+    ['Rhythm', 'Junctional rhythm', 'junctional bradycardia, jer, jr, junctional escape beats, narrow escape, junctional rhythm escape, junctional, junctional escape, nodal rhythm, junctional escape rhythm', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 48, v: 32 }]],
     ['Rhythm', 'Accelerated junctional rhythm', 'ajr, accelerated junctional', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 80, v: 32 }]],
-    ['Rhythm', 'Junctional tachycardia', 'junctional tachycardia, jet, junctional ectopic tachycardia', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 120, v: 32 }]],
+    ['Rhythm', 'Junctional tachycardia', 'junctional tachycardia, jet, junctional ectopic tachycardia, jt', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 120, v: 32 }]],
     // (the ventricular escape fires only with conduction lost below the AV node: with the His bundle blocked, as in Training)
-    ['Rhythm', 'Ventricular escape rhythm', 'wide escape, ventricular rhythm, broad escape, idioventricular rhythm, idioventricular, ivr, ventricular escape', [R('sinus'), B('SAN', 'arrest'), B('HIS', 'complete'), { k: 'esc', v: 32 }]],
+    ['Rhythm', 'Ventricular escape rhythm', 'wide escape, ver, ventricular escape beats, ventricular rhythm, broad escape, idioventricular rhythm, idioventricular, ivr, ventricular escape', [R('sinus'), B('SAN', 'arrest'), B('HIS', 'complete'), { k: 'esc', v: 32 }]],
     ['Rhythm', 'Accelerated idioventricular rhythm', 'aivr, accelerated idioventricular, slow vt', [R('sinus'), B('SAN', 'arrest'), B('HIS', 'complete'), { k: 'esc', v: 80 }]],
-    ['Rhythm', 'Asystole', 'flatline, flat line', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 0, v: 0 }]],
-    ['Extra beats', 'PVCs', 'pvc, premature ventricular contraction, premature ventricular contractions, premature ventricular complex, premature ventricular complexes, premature ventricular beat, premature ventricular beats, ventricular premature beat, ventricular premature beats, vpc, vpcs, vpb, vpbs, ventricular ectopic, ventricular ectopics, ventricular ectopy, ventricular extrasystole, ventricular extrasystoles, ectopic, ectopics, ectopic beat, ectopic beats, ectopy, extrasystole, extrasystoles', [X('v0')]],
+    ['Rhythm', 'Asystole', 'flatline, flat line, asys, asystolic, standstill, cardiac standstill', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 0, v: 0 }]],
+    ['Extra beats', 'PVCs', 'pvc, premature ventricular contraction, veb, vebs, ves, ventricular ectopic beat, premature ventricular contractions, premature ventricular complex, premature ventricular complexes, premature ventricular beat, premature ventricular beats, ventricular premature beat, ventricular premature beats, vpc, vpcs, vpb, vpbs, ventricular ectopic, ventricular ectopics, ventricular ectopy, ventricular extrasystole, ventricular extrasystoles, ectopic, ectopics, ectopic beat, ectopic beats, ectopy, extrasystole, extrasystoles', [X('v0')]],
     ['Extra beats', 'Ventricular bigeminy', 'bigeminy, pvc bigeminy, pvcs in bigeminy, bigeminal pvcs, bigeminal, ventricular bigeminal rhythm', [X('v1')]],
     ['Extra beats', 'Ventricular trigeminy', 'trigeminy, pvc trigeminy, pvcs in trigeminy, trigeminal pvcs, trigeminal', [X('v2')]],
     ['Extra beats', 'Ventricular quadrigeminy', 'quadrigeminy, pvc quadrigeminy, pvcs in quadrigeminy', [X('v3')]],
     ['Extra beats', 'Ventricular couplets', 'couplet, couplets, pvc couplet, pvc couplets, ventricular couplet, paired pvcs, pvc pairs, salvo', [X('vc')]],
     ['Extra beats', 'Non-sustained VT', 'nsvt, nonsustained vt, non sustained vt, non sustained ventricular tachycardia, nonsustained ventricular tachycardia, short run of vt, short runs of vt, vt run, vt runs, run of vt, triplet', [X('vr')]],
-    ['Extra beats', 'PACs', 'pac, premature atrial contraction, premature atrial contractions, premature atrial complex, premature atrial complexes, premature atrial beat, premature atrial beats, atrial premature beat, atrial premature beats, apc, apcs, apb, apbs, atrial ectopic, atrial ectopics, atrial ectopy, atrial extrasystole, atrial extrasystoles', [X('a0')]],
+    ['Extra beats', 'PACs', 'pac, premature atrial contraction, aeb, aebs, sve, sveb, supraventricular ectopic, premature atrial contractions, premature atrial complex, premature atrial complexes, premature atrial beat, premature atrial beats, atrial premature beat, atrial premature beats, apc, apcs, apb, apbs, atrial ectopic, atrial ectopics, atrial ectopy, atrial extrasystole, atrial extrasystoles', [X('a0')]],
     ['Extra beats', 'Atrial bigeminy', 'pac bigeminy, pacs in bigeminy, bigeminal pacs', [X('a1')]],
     ['Extra beats', 'Atrial trigeminy', 'pac trigeminy, pacs in trigeminy, trigeminal pacs', [X('a2')]],
     ['Extra beats', 'Atrial couplets', 'atrial couplet, pac couplet, pac couplets, paired pacs', [X('ac')]],
     ['Extra beats', 'Short runs of atrial tachycardia', 'atrial run, atrial runs, short svt run, svt run, svt runs, run of svt, paroxysmal atrial tachycardia, pat, short run of atrial tachycardia', [X('ar')]],
-    ['Blocks', 'Left bundle branch block', 'left bundle branch, lbbb, left bundle block, left bundle, left bbb', [B('LBB', 'complete')]],
-    ['Blocks', 'Right bundle branch block', 'right bundle branch, rbbb, right bundle block, right bundle, right bbb', [B('RBB', 'complete')]],
+    ['Blocks', 'Left bundle branch block', 'left bundle branch, lbbb, left bundle block, left bundle, left bbb, clbbb', [B('LBB', 'complete')]],
+    ['Blocks', 'Right bundle branch block', 'right bundle branch, rbbb, right bundle block, right bundle, right bbb, crbbb', [B('RBB', 'complete')]],
     ['Blocks', 'Left anterior fascicular block', 'lafb, lahb, left anterior hemiblock, anterior hemiblock, anterior fascicular block', [B('LAF', 'complete')]],
     ['Blocks', 'Left posterior fascicular block', 'lpfb, lphb, left posterior hemiblock, posterior hemiblock, posterior fascicular block', [B('LPF', 'complete')]],
     ['Blocks', 'Incomplete right bundle branch block', 'incomplete rbbb, irbbb, partial rbbb, incomplete right bundle, rsr pattern, rsr prime', [B('RBB', 'delay')]],
-    ['Blocks', 'Bifascicular block', 'rbbb with lafb, bifascicular', [B('RBB', 'complete'), B('LAF', 'complete')]],
-    ['Blocks', 'Trifascicular block', 'trifascicular', [B('RBB', 'complete'), B('LAF', 'complete'), B('AVN', 'first')]],
+    ['Blocks', 'Bifascicular block', 'rbbb with lafb, bifascicular, bfb', [B('RBB', 'complete'), B('LAF', 'complete')]],
+    ['Blocks', 'Trifascicular block', 'trifascicular, tfb', [B('RBB', 'complete'), B('LAF', 'complete'), B('AVN', 'first')]],
     ['Blocks', 'Both bundle branches blocked', 'bilateral bundle branch block, bilateral bbb, bilateral bundle block', [B('RBB', 'complete'), B('LBB', 'complete')]],
-    ['Blocks', '1st-degree AV block', 'first degree av block, 1st degree av block, first degree heart block, 1st degree heart block, first degree block, 1st degree block, first degree, 1st degree, 1avb, avb1, 1 avb', [B('AVN', 'first')]],
-    ['Blocks', 'Mobitz I (Wenckebach)', 'wenckebach, wenck, type 1 2nd degree, type 1 2nd degree av block, type i 2nd degree, mobitz i, mobitz 1, mobitz type 1, mobitz type i, mobitz1, second degree av block type 1, 2nd degree av block type 1, 2nd degree type 1, 2nd degree av block type i', [B('AVN', 'wenckebach')]],
-    ['Blocks', 'Mobitz II', 'mobitz 2, mobitz ii, type 2 2nd degree, type 2 2nd degree av block, type ii 2nd degree, mobitz type 2, mobitz type ii, mobitz2, second degree av block type 2, 2nd degree av block type 2, 2nd degree type 2, 2nd degree av block type ii', [B('HIS', 'mobitz2')]],
-    ['Blocks', '2:1 AV block', '2:1, 2:1 block, 2:1 heart block, 2 to 1 av block, 2 to 1 block', [B('AVN', 'two-to-one')]],
-    ['Blocks', 'Complete (3rd-degree) AV block', 'complete av node block, complete av nodal block, complete block at av node, complete block in av node, av node complete block, chb, complete heart block, complete av block, third degree av block, 3rd degree av block, third degree heart block, 3rd degree heart block, 3rd degree block, third degree block, 3rd degree, third degree, 3avb, avb3, 3 avb, av dissociation', [B('AVN', 'complete')]],
-    ['Blocks', 'High-grade AV block', 'high grade av block, high grade block, high grade heart block, advanced av block, advanced heart block, 3:1 av block, 3:1 block, 4:1 av block', [{ k: 'level', site: 'HIS', v: 3 }]],
-    ['Blocks', 'Complete His bundle block', 'his bundle block, his block, complete his block, complete block in his bundle, complete block at his bundle, infranodal block, infrahisian block, infra hisian block, infrahisian complete block', [B('HIS', 'complete')]],
-    ['Blocks', 'SA exit block', 'sinoatrial block, sinoatrial exit block, sa node block, sa block, sinus exit block', [B('SAN', 'sa-exit')]],
-    ['Blocks', 'Sinus pauses', 'tachy brady syndrome, sinus node dysfunction, sinus node disease, sinus pause, pause, pauses, sick sinus, sick sinus syndrome', [B('SAN', 'pauses')]],
+    // What is set is the heart: how diseased the AV node and the His–Purkinje system are, in the five settings their
+    // sliders have. The ECG patterns (1st degree, Wenckebach, Mobitz II, 2:1, high grade, complete) are findings, and
+    // are offered below as lists of the causes that produce them — as "inferior MI" offers its arteries (the author,
+    // 2026-12-26: setting a named pattern read the ECG instead of changing the heart).
+    ['Blocks', 'AV node: mild', 'mild av node disease, mild av node block, mild av nodal disease, mild av block, mild heart block, mild avb, av node mild, av mild', [L('AVN', 1)]],
+    ['Blocks', 'AV node: moderate', 'moderate av node disease, moderate av node block, moderate av nodal disease, moderate av block, moderate heart block, moderate avb, av node moderate, av moderate', [L('AVN', 2)]],
+    ['Blocks', 'AV node: severe', 'severe av node disease, severe av node block, severe av nodal disease, severe av block, severe heart block, severe avb, av node severe, av severe', [L('AVN', 3)]],
+    ['Blocks', 'AV node: complete', 'complete av node block, complete av nodal block, complete block at av node, complete block in av node, complete av node disease, av node complete block, av node complete', [L('AVN', 4)]],
+    ['Blocks', 'His–Purkinje: mild', 'mild his block, mild his disease, mild his purkinje disease, mild infranodal block, his mild, his purkinje mild', [L('HIS', 1)]],
+    ['Blocks', 'His–Purkinje: moderate', 'moderate his block, moderate his disease, moderate his purkinje disease, moderate infranodal block, his moderate, his purkinje moderate', [L('HIS', 2)]],
+    ['Blocks', 'His–Purkinje: severe', 'severe his block, severe his disease, severe his purkinje disease, severe infranodal block, his severe, his purkinje severe', [L('HIS', 3)]],
+    ['Blocks', 'His–Purkinje: complete', 'his bundle block, his block, complete his block, complete block in his bundle, complete block at his bundle, complete his purkinje disease, infranodal block, infrahisian block, infra hisian block, infrahisian complete block, his complete, his purkinje complete', [L('HIS', 4)]],
+    ['Blocks', 'SA exit block', 'sinoatrial block, sab, saeb, sinoatrial exit block, sa node block, sa block, sinus exit block', [B('SAN', 'sa-exit')]],
+    ['Blocks', 'Sinus pauses', 'tachy brady syndrome, sss, snd, sinus node dysfunction syndrome, sinus node dysfunction, sinus node disease, sinus pause, pause, pauses, sick sinus, sick sinus syndrome', [B('SAN', 'pauses')]],
     ['Blocks', 'Sinus arrest', 'sa arrest', [B('SAN', 'arrest')]],
     ...arteries(false), ...arteries(true),
     ['Conditions', 'Left ventricular hypertrophy', 'lvh, lv hypertrophy, lvh with strain, lv strain', [C('lvh')]],
     ['Conditions', 'Right ventricular hypertrophy', 'rvh, rv hypertrophy', [C('rvh')]],
-    ['Conditions', 'Left atrial enlargement', 'left atrial abnormality, left atrial hypertrophy, lae, p mitrale', [C('lae')]],
+    ['Conditions', 'Left atrial enlargement', 'left atrial abnormality, left atrial hypertrophy, lae, p mitrale, laa', [C('lae')]],
     ['Conditions', 'Right atrial enlargement', 'right atrial abnormality, right atrial hypertrophy, rae, p pulmonale', [C('rae')]],
     ['Conditions', 'Biatrial enlargement', 'biatrial abnormality, bae', [C('lae'), C('rae')]],
     ['Conditions', 'Acute right heart strain (PE)', 'pe, pulmonary embolism, pulmonary embolus, right heart strain, rv strain, right ventricular strain', [C('rvs')]],
     ['Conditions', 'WPW (accessory pathway)', 'wolf parkinson white, left sided pathway, left sided accessory pathway, left lateral pathway, bypass tract, wpw, wolff parkinson white, accessory pathway, preexcitation, pre excitation', [C('ap')]],
-    ['Conditions', 'Pericarditis', 'acute pericarditis', [C('peri')]],
-    ['Conditions', 'Brugada syndrome', 'brugada, brugada type 1, brugada pattern', [C('brugada')]],
+    ['Conditions', 'Pericarditis', 'acute pericarditis, peric, pericardits', [C('peri')]],
+    ['Conditions', 'Brugada syndrome', 'brugada, brugada type 1, brugada pattern, brs', [C('brugada')]],
     ['Conditions', 'Wellens, type A (biphasic T)', 'wellens, wellens a, wellens type a, wellens syndrome', [C('wellens', 'A')]],
     ['Conditions', 'Wellens, type B (deep T inversion)', 'wellens b, wellens type b', [C('wellens', 'B')]],
     ['Conditions', 'Hyperkalemia', 'hyper k, moderate hyperkalemia, hyperk, hyperkalaemia, high potassium, high k, mild hyperkalemia', [C('hyperK', 'mild')]],
@@ -92,15 +97,15 @@
     ['Conditions', 'Hypercalcemia', 'hyperca, hypercalcaemia, high calcium', [C('hyperCa')]],
     ['Conditions', 'Hypocalcemia', 'hypoca, hypocalcaemia, low calcium', [C('hypoCa')]],
     ['Conditions', 'Hypothermia', 'cold', [C('hypothermia')]],
-    ['Conditions', 'Long QT', 'lqts, long qt syndrome, long qt interval, qt long, prolonged qt, prolonged qt interval, drug induced long qt', [C('longqt')]],
-    ['Conditions', 'Early repolarization', 'early repolarization, early repolarisation, early repol, ber, benign early repolarization, benign early repolarisation', [C('erepol')]],
-    ['Conditions', 'Digoxin effect', 'digoxin, digoxin effect, digoxin toxicity, dig toxicity, digitalis, digitalis effect, digitalis toxicity', [C('digoxin')]],
-    ['Conditions', 'Pericardial effusion', 'pericardial effusion, effusion, tamponade, cardiac tamponade', [C('effusion')]],
+    ['Conditions', 'Long QT', 'lqts, long qt syndrome, lqt, lqt1, lqt2, lqt3, long qt interval, qt long, prolonged qt, prolonged qt interval, drug induced long qt', [C('longqt')]],
+    ['Conditions', 'Early repolarization', 'early repolarization, early repolarisation, early repol, ber, er, erp, j point pattern, benign early repolarization, benign early repolarisation', [C('erepol')]],
+    ['Conditions', 'Digoxin effect', 'digoxin, digoxin effect, dig, dig effect, digoxin level, digoxin toxicity, dig toxicity, digitalis, digitalis effect, digitalis toxicity', [C('digoxin')]],
+    ['Conditions', 'Pericardial effusion', 'pericardial effusion, effusion, pce, tamponade, cardiac tamponade', [C('effusion')]],
     ['Conditions', 'Heart failure (dilated LV)', 'hfref, low ef, reduced ejection fraction, low ejection fraction, hf, heart failure, chf, cardiomyopathy, dilated cardiomyopathy, dcm', [C('hf')]],
     ['Conditions', 'Dual AV-nodal pathways', 'dual av node, dual av nodal pathways, slow pathway', [C('dual')]],
     ['Conditions', 'Atrial fibrosis', 'fibrosis', [C('fib')]],
     ['Conditions', 'Non-specific ST-T changes', 'nonspecific st t changes, non specific st t changes, nsstt', [C('nsstt')]],
-    ['Devices', 'Dual chamber pacemaker (DDD)', 'av paced, av sequential pacing, av sequential pacemaker, pacemaker, pacer, ppm, dual chamber, dual chamber pacemaker, dual chamber pacer, pacing, paced', [D('dual')]],
+    ['Devices', 'Dual chamber pacemaker (DDD)', 'av paced, pm, pcm, permanent pacemaker, av sequential pacing, av sequential pacemaker, pacemaker, pacer, ppm, dual chamber, dual chamber pacemaker, dual chamber pacer, pacing, paced', [D('dual')]],
     ['Devices', 'Single chamber pacemaker (VVI)', 'v paced, v pacing, ventricular paced, ventricular pacer, ventricular pacemaker, single chamber, single chamber pacemaker, single chamber pacer, rv pacing, ventricular pacing', [D('single')]],
     ['Devices', 'CRT-P', 'biv paced, biv pacing, biventricular paced, crtp, crt p, crt, crt pacemaker, biv, biv pacemaker, biv pacer, biventricular, biventricular pacemaker, biventricular pacing', [D('crtp')]],
     ['Devices', 'CRT-D', 'crtd, crt d, crt defibrillator, biv icd, biventricular icd', [D('crtd')]],
@@ -111,7 +116,7 @@
     ['Pacemaker problems', 'Failure to capture', 'failure to capture, loss of capture, non capture, no capture, failure of capture, non captured spikes, spikes without qrs', [FX('noCapture')]],
     ['Pacemaker problems', 'Undersensing', 'undersensing, under sensing, failure to sense, pacemaker undersensing, spikes after qrs', [FX('undersensing')]],
     ['Pacemaker problems', 'Oversensing', 'oversensing, over sensing, pacemaker oversensing, pacing pauses', [FX('oversensing')]],
-    ['Actions', 'Shock', 'cardiovert, cardioversion, defibrillate, defib', [{ k: 'act', v: 'shock' }]],
+    ['Actions', 'Shock', 'cardiovert, cardioversion, defibrillate, defib, dccv, dc cardioversion', [{ k: 'act', v: 'shock' }]],
     ['Actions', 'Adenosine', 'adeno', [{ k: 'act', v: 'adenosine' }]],
     ['Actions', 'Reset', 'normal, normal ecg, normal heart, clear, clear all, remove all, remove everything', [{ k: 'act', v: 'reset' }]],
   ].map(([group, name, syn, items], n) => ({ n, group, name, syn: Array.isArray(syn) ? syn : syn.split(',').map((x) => x.trim()).filter(Boolean), items }));
@@ -126,10 +131,19 @@
   for (const [w, site] of [['av', 'AVN'], ['av node', 'AVN'], ['his', 'HIS'], ['sa node', 'SAN']]) ['mild', 'moderate', 'severe'].forEach((l, i) => { for (const x of [`${l} ${w} block`, `${l} ${w} disease`]) DICT.set(x, { name: `${{ AVN: 'AV node', HIS: 'His–Purkinje', SAN: 'SA node' }[site]}: ${l}`, group: 'Blocks', items: [{ k: 'level', site, v: i + 1 }] }); });
   // what has no single answer: a list to choose from, never added by itself. [what is typed, a line above the list ('' none), the list]
   const LADS = ['Proximal LAD occlusion', 'Mid LAD occlusion', 'Distal LAD occlusion'], RCAS = ['Proximal RCA occlusion', 'Mid RCA occlusion', 'Distal RCA occlusion'], MAIN = ['Left main occlusion', LADS[0], 'Proximal LCx occlusion', RCAS[0], 'First diagonal occlusion', 'First obtuse marginal occlusion', 'Acute marginal (RV branch) occlusion', 'Posterior descending occlusion'];
-  const NARS = MAIN.slice(0, 6).map((x) => x.replace('occlusion', 'narrowing')), AVS = ['1st-degree AV block', 'Mobitz I (Wenckebach)', 'Mobitz II', '2:1 AV block', 'High-grade AV block', 'Complete (3rd-degree) AV block', 'Complete His bundle block'];
+  const NARS = MAIN.slice(0, 6).map((x) => x.replace('occlusion', 'narrowing')), AVNS = ['AV node: mild', 'AV node: moderate', 'AV node: severe', 'AV node: complete'], HISS = ['His–Purkinje: mild', 'His–Purkinje: moderate', 'His–Purkinje: severe', 'His–Purkinje: complete'], AVS = [...AVNS, ...HISS];
   const SIGN = 'An ECG finding. Its causes', NONE = 'Not in the simulator', LIKE = `${NONE}. The closest`;
   const SEE = [
-    ['av block, heart block, av nodal block, av node block, block', '', AVS], ['2nd degree av block, 2nd degree heart block, 2nd degree block, 2nd degree', '', AVS.slice(1, 5)], ['mobitz, mobitz block', '', AVS.slice(1, 3)],
+    ['av block, heart block, av nodal block, av node block, block, avb, av conduction disease, conduction disease, nodal block, av node disease, av disease, his purkinje disease, his disease', '', AVS],
+    ['2nd degree av block, 2nd degree heart block, 2nd degree block, 2nd degree, 2 avb, 2avb, avb 2nd degree, second degree, 2nd av block, 2nd heart block, 2nd block', SIGN, [AVNS[1], AVNS[2], HISS[0], HISS[1], HISS[2]]],
+    ['mobitz, mobitz block, mobitz av block', SIGN, [AVNS[1], HISS[0], HISS[1]]],
+    // the ECG patterns, each offering the disease that makes it (the simulator sets the heart, not the reading)
+    ['1st degree av block, first degree av block, 1st degree heart block, first degree heart block, 1st degree block, first degree block, 1st degree, first degree, 1avb, avb1, 1 avb, 1st avb, avb 1, fdavb, 1davb, 1st av block, 1st heart block, 1st block, long pr block', SIGN, [AVNS[0], AVNS[1]]],
+    ['wenckebach, wenck, wenke, mobitz i, mobitz 1, mobitz1, mobitz type 1, mobitz type i, mob 1, mob i, mi block, type 1 2nd degree, type i 2nd degree, type 1 2nd degree av block, second degree av block type 1, 2nd degree av block type 1, 2nd degree type 1, 2nd degree av block type i, 2avb1, 2 avb 1, avb type 1', SIGN, [AVNS[1]]],
+    ['mobitz 2, mobitz ii, mobitz2, mobitz type 2, mobitz type ii, mob 2, mob ii, mii, type 2 2nd degree, type ii 2nd degree, type 2 2nd degree av block, second degree av block type 2, 2nd degree av block type 2, 2nd degree type 2, 2nd degree av block type ii, 2avb2, 2 avb 2, avb 2, avb2, avb ii, avb type 2, 2nd av block type 2', SIGN, [HISS[0], HISS[1]]],
+    ['2:1, 2:1 block, 2:1 heart block, 2:1 av block, 2 to 1 av block, 2 to 1 block, 2 1 conduction', SIGN, [AVNS[2], HISS[1]]],
+    ['high grade av block, high grade block, high grade heart block, high grade, advanced av block, advanced heart block, 3:1 av block, 3:1 block, 3:1 conduction, 4:1 av block, 4:1 block, hgavb, havb', SIGN, [AVNS[2], HISS[2]]],
+    ['complete heart block, complete av block, complete block, third degree av block, 3rd degree av block, third degree heart block, 3rd degree heart block, 3rd degree block, third degree block, 3rd degree, third degree, chb, cavb, tavb, 3avb, avb3, avb 3, 3 avb, av dissociation, avd, 3rd av block, 3rd heart block, 3rd block', SIGN, [AVNS[3], HISS[3]]],
     ['bundle branch block, bbb', '', ['Left bundle branch block', 'Right bundle branch block']], ['fascicular block, hemiblock', '', ['Left anterior fascicular block', 'Left posterior fascicular block', 'Bifascicular block']],
     ['occlusion, coronary occlusion, coronary artery occlusion, blocked artery, blocked coronary, coronary spasm, coronary thrombosis, vasospasm', '', MAIN], ['stenosis, coronary stenosis, coronary artery disease, cad, narrowed artery', '', NARS], ['triple vessel disease, 3 vessel disease, three vessel disease, multivessel disease', '', NARS.slice(1, 4)],
     ['atrial enlargement', '', ['Left atrial enlargement', 'Right atrial enlargement', 'Biatrial enlargement']], ['ventricular hypertrophy, hypertrophy', '', ['Left ventricular hypertrophy', 'Right ventricular hypertrophy']], ['biventricular hypertrophy, bvh', 'One at a time', ['Left ventricular hypertrophy', 'Right ventricular hypertrophy']],
@@ -137,7 +151,7 @@
     ['wide complex tachycardia, broad complex tachycardia, wct, wide qrs tachycardia', SIGN, ['Ventricular tachycardia', 'Antidromic AVRT']], ['narrow complex tachycardia, narrow qrs tachycardia', SIGN, ['Sinus tachycardia', 'Rapid atrial fibrillation', 'Atrial flutter', 'AVNRT', 'Orthodromic AVRT']],
     ['t wave inversion, inversion t wave, t inversion, twi', SIGN, ['Wellens, type A (biphasic T)', 'Wellens, type B (deep T inversion)', 'Non-specific ST-T changes', 'Acute right heart strain (PE)', 'Left ventricular hypertrophy']], ['peaked t wave, tall t wave, tented t wave, peaked t', SIGN, ['Hyperkalemia', LADS[0]]], ['hyperacute t wave, hyperacute t, de winter, de winter t wave', SIGN, [LADS[0]]], ['flat t wave, u wave', SIGN, ['Hypokalemia', 'Non-specific ST-T changes']], ['biphasic t wave', SIGN, ['Wellens, type A (biphasic T)']],
     ['q wave, pathological q wave, pathologic q wave', `${SIGN}, with a time of 1 month`, [...MAIN.slice(1, 4), 'First obtuse marginal occlusion']], ['st depression', SIGN, ['Left main narrowing', 'Proximal LAD narrowing', 'Left ventricular hypertrophy', 'Hypokalemia', 'Digoxin effect']], ['pr depression, diffuse st elevation', SIGN, ['Pericarditis']], ['coved st elevation, coved st', SIGN, ['Brugada syndrome']],
-    ['delta wave, short pr, short pr interval, preexcited af, pre excited af, preexcited afib, pre excited afib', SIGN, ['WPW (accessory pathway)']], ['long pr, pr long, long pr interval', SIGN, ['1st-degree AV block']], ['torsades risk', SIGN, ['Long QT', 'Hypocalcemia', 'Hypokalemia']], ['short qt, short qt interval, short qt syndrome', SIGN, ['Hypercalcemia', 'Digoxin effect']],
+    ['delta wave, short pr, short pr interval, preexcited af, pre excited af, preexcited afib, pre excited afib', SIGN, ['WPW (accessory pathway)']], ['long pr, pr long, long pr interval', SIGN, [AVNS[0], AVNS[1]]], ['torsades risk', SIGN, ['Long QT', 'Hypocalcemia', 'Hypokalemia']], ['short qt, short qt interval, short qt syndrome', SIGN, ['Hypercalcemia', 'Digoxin effect']],
     ['s1q3t3', SIGN, ['Acute right heart strain (PE)']], ['osborn wave, osborn', SIGN, ['Hypothermia']], ['j wave, j point elevation, notched j point, slurred j point', SIGN, ['Early repolarization', 'Hypothermia']], ['low voltage, small complexes, low voltage complexes', SIGN, ['Pericardial effusion']], ['electrical alternans, alternans', SIGN, ['Pericardial effusion']], ['scooped st, sagging st, reverse tick', SIGN, ['Digoxin effect']], ['sine wave', SIGN, ['Severe hyperkalemia']], ['left axis deviation, lad deviation, left axis', SIGN, ['Left anterior fascicular block', 'Left ventricular hypertrophy']], ['right axis deviation, right axis', SIGN, ['Left posterior fascicular block', 'Right ventricular hypertrophy', 'Acute right heart strain (PE)']], ['peaked p wave, tall p wave', SIGN, ['Right atrial enlargement']], ['bifid p wave, notched p wave', SIGN, ['Left atrial enlargement']],
     ['wide qrs, broad qrs', SIGN, ['Left bundle branch block', 'Right bundle branch block', 'Severe hyperkalemia', 'WPW (accessory pathway)']], ['mi, myocardial infarction, heart attack, infarct, infarction, stemi, omi, st elevation, ischemia, ischaemia, acute coronary syndrome, acs', SIGN, MAIN], ['nstemi, unstable angina, angina, std', SIGN, NARS], ['ste', SIGN, MAIN],
     ['r on t', LIKE, ['PVCs', 'Ventricular bigeminy']], ['pjc, premature junctional contraction, fusion beats, fusion beat', NONE, []],
@@ -214,6 +228,16 @@
       // (the arteries' own words after one: "LAD infarct", "RCA block")
       if (hit && hit.see && OCC.has(t) && segMi.length) hit = null;
       if (hit && hit.see && NAR.has(t) && segMi.length) hit = null;
+      if (hit && hit.see && neg) {
+        say(i, n, true);
+        const SITE = { AVN: 'AV node block', HIS: 'His–Purkinje block', SAN: 'SA node block' }, seen = new Set();
+        for (const e of hit.near) for (const it of e.items) {
+          if (!['block', 'level', 'cond', 'mi'].includes(it.k)) continue;
+          const key = it.k === 'level' || it.k === 'block' ? `b:${it.site}` : JSON.stringify(it); if (seen.has(key)) continue; seen.add(key);
+          items.push({ ...it, off: true, name: it.k === 'level' ? SITE[it.site] : e.name });
+        }
+        i += n; neg = false; continue;
+      }
       if (hit && hit.see && !narrowNext) { say(i, n, false); see.push(hit); if (hit.note && !notes.includes(hit.note)) notes.push(hit.note); for (let k = i; k < i + n; k++) tk[k].see = hit; i += n; continue; }
       if (hit && hit.see) hit = null;
       if (hit) {

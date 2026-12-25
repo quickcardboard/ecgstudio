@@ -234,3 +234,11 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
 - **Course v44** (round 47): the lesson sheet tightens instead of scrolling on small phones; stacked strips get a gap; a chest-lead highlight opens the 12-lead on the chest page.
 - **Course v45** (round 48): the course in the app (opened from Training's home), units 5–14 and unlimited Training on one purchase (`training`); free: Lesson 0, Units 1–4, the daily ECG, 2 Train ECGs a day.
 - **PAC and PVC are "contractions"** everywhere (course v46): the vocabulary's names (Training too; "complex" kept as a synonym), the generator's explanations, the course's test hints.
+- **The simulator sets the heart, not the reading** (round 9): the text bar's named AV patterns (Mobitz II, 2:1, CHB…) are
+  findings that offer their causes; what is set is the degree of disease at the AV node or in the His–Purkinje system,
+  whose sliders keep their five named settings with four finer steps between each.
+- **Arteries drawn on a thickened wall** (round 9): the wall as drawn is pushed out further than the model's cells
+  (`thickenLV`), so a vessel can clear every cell and still be under the skin. `node tools/amcheck.js [condition]` measures
+  each branch's stand-off from the drawn surface. The acute marginal is fixed on RVH; OM1/OM2 in LVH and the LAD, RCA and
+  PDA in RVH still dip under it.
+

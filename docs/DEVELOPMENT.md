@@ -6959,3 +6959,66 @@ Checks: `tools/quickcheck.js` 130/130 (18 new) and 1232/1236 typos corrected, no
 clean; each of the three typed into the bar in Chromium at 1440×900, reaching the strip and the reading, with pericarditis
 still reading as pericarditis and no page errors; the engine unchanged where it should be — `tools/scorecard.js` 61/66 and
 `tools/reader.js` 55/57 (2 partial, 0 wrong), both the baseline.
+
+## claude/redesign-1 round 9: the heart, not the reading — AV sliders, the parser's findings, the acute marginal in RVH (2026-12-26)
+
+The author's list after trying round 8, in their order, plus the acute marginal they reported separately.
+
+**The acute marginal merged with the right ventricle in RVH.** Two faults, found by measuring rather than by eye. First,
+`ECGStudioApp.model` was a snapshot taken at start-up, so every measurement after a rebuilt heart (hypertrophy, heart
+failure) was made against the old anatomy: it is now a getter, as `sim` is. Second, the artery was drawn a fixed 7 mm in
+from the margin and lifted 2.6 mm off the model's cells. A hypertrophied right ventricle has a thick, round margin, so
+that put the artery on its silhouette; and the wall as *drawn* is the source surface pushed out along its normals by
+`thickenLV` (up to `rvWallLayers × h` = 12 mm), further than the cells grow, so the artery ended up under the skin the
+viewer sees. Now the inset grows with the wall that was added (`IN_T = 7 + 0.9 h × rvWallLayers`, kept within 45% of each
+slice's own width so it never falls off the wall), the smoothing runs before the lift instead of after it, and the line is
+finally lifted clear of the drawn surface, not of the cells. On an unthickened right ventricle every point is where it was,
+to the millimetre. `tools/amcheck.js` measures this: it now reports each branch's stand-off from the drawn surface (its
+earlier yardstick, the distance to the nearest cell centre, could not see the fault at all). Acute marginal, stand-off
+min/mean: plain 3.1/3.3 mm before and after; RVH 2.3/2.4 mm (it was buried); LVH 2.6/3.3. The same measurement shows other
+arteries dipping under a thickened wall — OM1 and OM2 in LVH (16 and 17 of their points), the LAD, RCA and PDA in RVH —
+left as they are for now, since lifting every vessel would change the look of the normal heart the author has approved.
+
+**The AV node and His sliders, finer** (the author: "I like the old sliders better, they seem more physiological… make it
+finer to adjust 1AVB PR intervals and how often a beat drops"). The five named settings stay, and land on exactly the
+severities they always had, so shared links, Training and the course presets are unchanged; between them there are now four
+steps each (`AV_STEP` 5, 21 positions, `sevAt`/`slotOf`). The value beside the slider names what it is producing, in the
+reading's own words: the measured PR while every beat conducts, else the degree read off the trace. Measured at 72/min — AV
+node: slot 2 PR 177 ms, slot 5 (Mild) 215, slot 8 284, slot 11 Wenckebach, slot 14 and 17 2:1 (PR 279, 310), slot 20
+complete; His–Purkinje: Mild already drops beats (65 bpm), Moderate 56, slot 14 high grade, 20 complete.
+
+**The parser sets the heart, not the reading.** The named AV patterns (1st degree, Wenckebach, Mobitz II, 2:1, high grade,
+complete, complete His) were LIST entries that applied a block: they are now findings that offer their causes, as
+"inferior MI" offers its arteries. What the list holds instead is the disease: *AV node: mild/moderate/severe/complete* and
+*His–Purkinje: mild/moderate/severe/complete* (`{ k: 'level', site, v }`). So "2AVB2" offers His–Purkinje mild or moderate,
+"CAVB" offers AV node or His–Purkinje complete, and "moderate AV block" is set straight away. A finding can still be taken
+off — "no AV block" removes every cause behind it.
+
+**More shorthand** (about 70 words, from an audit of ~190): VER, JER, JR, JT, SB, RSA, SSS, SND, SAB, SAEB, LAR, AFLUT,
+RVR, SVR, ORT, MMVT, SMVT, PMVT, VEB, VES, AEB, SVE, SVEB, BFB, TFB, CLBBB, CRBBB, LAA, BRS, ER, ERP, LQT, LQT1–3, DIG,
+PCE, periC, PM, PCM, DCCV, asys, DIAG, AM, RVMB, RPDA, RPL, PL, and the AV block spellings 1AVB, 1°AVB, FDAVB, 2AVB, 2AVB1,
+2AVB2, AVB2, AVB II, mob 2, MII, HGAVB, HAVB, CAVB, TAVB, AVD, 3:1, 4:1. `tools/quickcheck.js`: 168/168 (38 new), 1235/1242
+typos corrected, none taken for something else. HK and ART were left out as genuinely ambiguous.
+
+**The escape rhythm's ✕.** It had one only with sinus arrest. It now always has one, and it gives the heart its conduction
+back, whatever is leaving the escape in charge: the sinus node stopped, complete block at the AV node or in the His bundle,
+or both bundle branches (the right one goes, so the heart conducts with the left-sided block it had).
+
+**Time since onset, for a narrowing.** A narrowing's ST depression peaks within the hour and is back to baseline by two
+days (measured, four arteries), so the last two stops showed nothing. With narrowings alone the slider, the phone's
+scrubber (two ticks hidden) and the suggestions end at 12 h; add an occlusion and the full range comes back.
+
+**Controls opens on the text bar's line.** The tabs move up beside the bar and the bar steps back to a small box with a
+pencil, so the mouse controls have the room; a click on it, or text still in it, opens it again (`body.qbar.qopen`). The
+heart keeps the two rows it had.
+
+**The digoxin text and the QT numbers.** Learn said the digoxin QT was "265 ms at 72/min, against 307 normal", which is
+what round 8 measured in the engine, not what the page reads: it is 338 ms against 373 (QTcF 359 against 396). Corrected,
+and the long-QT note with it (QT 473, QTcF ~500 at 72/min, not "QTc ~570"). For the record, at 72/min the page reads QT/QTcF
+normal 373/396, digoxin 338/359, hypercalcaemia 318/338, hyperkalaemia 298/317, hypokalaemia 391/415, hypocalcaemia 463/492,
+long QT 473/502.
+
+Checked: `tools/parsecheck.js` clean, `tools/quickcheck.js` 168/168, `tools/amcheck.js` on the plain, RVH and LVH hearts,
+the full tutorial at 1440×900 and the quick one on an iPhone 13, `tools/phonecheck.js` a and b, and the four behaviours in
+the page (the escape ✕, the narrowing range, the finer slider in the strip's pop-up, the tabs on the bar's line). No engine
+change, so the reader and the scorecard were not re-run.
