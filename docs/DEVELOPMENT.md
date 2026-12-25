@@ -7094,12 +7094,12 @@ the simulator keeps one heart for everything, as before.
 
 - `fascConnectFrac` 0.35 → 0.25 — the fascicles hand over to the Purkinje network nearer their ends. The normal axis moves
   from +18° to +29° on the app's heart (+26° → +36° as the page reads it), into the middle of the textbook band instead of
-  its lower edge, and every axis in the set lands closer to target.
+  its lower edge. Most of the axErr gain is this one axis (0.73 of 1.07; RVH 0.27, LPFB 0.07; LAFB and LBBB none).
 - `lsfTieDelay` 3 → 4 — with the posterior fascicle blocked the septal fascicle is slowed a little more. LPFB's axis goes
-  +92° → +93°, which is what makes the page call it **right axis deviation** instead of "normal axis", and its R waves come
+  +92° → +93° (+90° → +91° as the page reads it: one degree, but it crosses the page's line for "right axis deviation"), and its R waves come
   down (III 31.1 → 29.5 mm, II/aVF 27.7/29.3 → 25.7/27.3).
 - `ischApdLate` 0.9 → 0.8 — the ischaemic action potential lengthens slightly less in the late phase. The old mid-RCA
-  infarct's T in III is −5.0 mm instead of −5.3 (the textbook limit is −5), which is the check gained. Everything else
+  infarct's T in III is −5.0 mm instead of −5.3 (the textbook limit is −5), which is the one check gained, with no margin. Everything else
   moves by a tenth of a millimetre or two; the hyperacute T at 1 h is unchanged (V3 11.4 mm either way).
 - `occlusionScarWindow.LCx` 0.8 → 1 — an old circumflex scar is a full electrical window, like the RCA's. Without it the
   conduction changes above drop the posterior tall R in V2 to R/S 0.97 and lose that check.
@@ -7108,20 +7108,32 @@ the simulator keeps one heart for everything, as before.
 32.7 to 8.1 — and the real checks got *worse*: scorecard 58/66, the blind reader **47/57 with 8 outright wrong** (LBBB, LVH,
 RVH, four infarcts), iErr 4, normal axis −13°. The search had found the holes in the score, not a better heart. Both runs
 were thrown away and the loss rebuilt on the real tools (`tools/research/realloss.js`: the reader's 40 single-beat
-scenarios, `fullcheck`'s iErr and axErr, and the graded score as a tie-breaker, ~50 s a candidate). Then 87 one-at-a-time
-moves over 31 settings, of which only two improved anything without breaking a read; then combinations, a focused CMA-ES
-(which beat nothing), and targeted tries at the four remaining misses. The lesson is in a comment in
+scenarios, `fullcheck`'s iErr and axErr, and the graded score as a tie-breaker, ~50 s a candidate). Then about 90
+one-at-a-time moves, of which only two improved anything without breaking a read; then combinations, a focused CMA-ES
+(stopped after 36 candidates, far too few to conclude anything) and targeted tries at the remaining misses. In all about
+190 hearts were scored on the real checks, and that loss did not include the scorecard. The lesson is in a comment in
 `tools/research/heartsearch.js`: **a proxy measure can only be trusted as far as the real one is checked against it.**
 The one-at-a-time stage is also a map of the model — `pmjRetroRV`, the second Purkinje band and `lpfTerrHi` change nothing
 at all at their current values.
 
 **What is left.** Four misses, all in the blocks: LPFB's R in III (29.5 mm against a textbook ≤ 20) and in II/aVF, RBBB's
-axis (−53°, textbook ≥ −30°) and its inferior q (38 ms in aVF, textbook < 30). The conduction changes above cut RBBB's aVF
-q from a full QS of 120 ms to 38 ms, so the pseudo-infarct pattern is gone even though the check still fails. Everything
-that closed those four further broke a read: pericarditis read as an old inferior infarct, or an infarct's lead group lost.
-Round 11's finding stands — only a block model of its own, as Training uses, closes them, and the author has ruled that out.
+axis (−53°, textbook ≥ −30°) and its inferior q (textbook < 30 ms). RBBB's aVF still looks like a notched QS: the 120 → 38 ms
+is the measure catching a 0.3 mm crossing of the baseline between two negative deflections, not a change of shape.
 
-**Checked:** reader 55/57, scorecard 62/66, fullcheck, the answer-key audit (43 items, 0 unlisted / 0 weakNamed /
+**The ceiling is not established** (corrected the same day; this section first said only a block model of its own closes these
+four). Single hearts that close them exist among the discarded ones, each at the cost of other reads:
+
+| one heart, no block presets | LPFB R III | LPFB II/aVF | RBBB axis | RBBB q | scorecard | reader |
+|---|---|---|---|---|---|---|
+| proxy run B, best | pass | pass | pass | pass | 58/66 | 41/57 |
+| proxy run A, best | 21 mm | 19.8/20.2 | −31° | pass | 58/66 | 47/57 |
+| live (round 11) + `lbbSplitPhi` 0.4 alone | 30 mm | 25.5/27.4 | pass | pass | 59/66 | 51/57 |
+
+What is not known is whether one heart can do that and keep the reads. `lbbSplitPhi` was not among the 40 settings searched.
+A next search should score the scorecard, the reader and the lead groups together, start from the live heart, and refuse any
+candidate that loses a read or a check.
+
+**Checked:** reader 55/57, scorecard 62/66, fullcheck, the answer-key audit (43 items, a short run: the baseline is 240; 0 unlisted / 0 weakNamed /
 0 droppedVisible), `evalecg`, `blocks` (every AV and His pattern, PR and QRS unchanged), `wpw`, `pwave`, `hyper`,
 `stcheck`, parsecheck, and the pages on desktop 1440×900 and 1280×720, iPhone 13 upright and sideways, iPad Mini, the app
 shell and Training — no page errors. The 37 ECG library pages were re-rendered (`tools/seo_shots.js`), since their images

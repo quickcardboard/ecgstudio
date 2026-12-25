@@ -247,6 +247,7 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
 - **A better live heart** (round 12): `fascConnectFrac` 0.25, `lsfTieDelay` 4, `ischApdLate` 0.8 and a full
   electrical window for an old circumflex scar. Scorecard 61 → **62/66**, axErr 5.67 → **4.60**, normal axis +18° →
   **+29°** (the page reads +36°), LPFB now reads as right axis deviation; the blind reader and the ischaemia lead
-  groups are unchanged, Training's answer keys clean. The four misses left (LPFB R II/III/aVF, RBBB axis and
-  inferior q) need a block model of its own, which the author has ruled out. Search tools: `tools/research/`.
+  groups are unchanged, Training's answer keys clean (43 items). Four misses left: LPFB R III and II/aVF, RBBB axis and
+  inferior q. **Open:** single hearts that close all four exist but lose reads; whether one can keep both is untested (about
+  190 hearts tried). Block presets in the simulator are ruled out by the author. Search tools: `tools/research/`.
 
