@@ -32,11 +32,11 @@
     ['Rhythm', 'Ventricular tachycardia', 'vt, vtach, v tach, monomorphic vt', [R('vt')]],
     ['Rhythm', 'Torsades de pointes', 'tdp, torsades, torsade, polymorphic vt', [R('tdp')]],
     ['Rhythm', 'Ventricular fibrillation', 'vf, vfib, v fib', [R('vf')]],
-    ['Rhythm', 'Junctional rhythm', 'junctional, junctional escape, nodal rhythm, junctional escape rhythm', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 48, v: 32 }]],
-    ['Rhythm', 'Accelerated junctional rhythm', 'ajr, accelerated junctional', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 80, v: 32 }]],
-    // (the ventricular escape fires only with conduction lost below the AV node: with the His bundle blocked, as in Training)
-    ['Rhythm', 'Ventricular escape rhythm', 'idioventricular rhythm, idioventricular, ivr, ventricular escape', [R('sinus'), B('SAN', 'arrest'), B('HIS', 'complete'), { k: 'esc', v: 32 }]],
-    ['Rhythm', 'Accelerated idioventricular rhythm', 'aivr, accelerated idioventricular, slow vt', [R('sinus'), B('SAN', 'arrest'), B('HIS', 'complete'), { k: 'esc', v: 80 }]],
+    // (an escape rhythm alone changes nothing: its cause is chosen on its item in the strip; the author, 2026-12-26)
+    ['Rhythm', 'Junctional rhythm', 'junctional, junctional escape, nodal rhythm, junctional escape rhythm', [{ k: 'esc', j: 48, wait: 'j' }]],
+    ['Rhythm', 'Accelerated junctional rhythm', 'ajr, accelerated junctional', [{ k: 'esc', j: 80, wait: 'j' }]],
+    ['Rhythm', 'Ventricular escape rhythm', 'idioventricular rhythm, idioventricular, ivr, ventricular escape', [{ k: 'esc', v: 32, wait: 'v' }]],
+    ['Rhythm', 'Accelerated idioventricular rhythm', 'aivr, accelerated idioventricular, slow vt', [{ k: 'esc', v: 80, wait: 'v' }]],
     ['Rhythm', 'Asystole', 'flatline, flat line', [R('sinus'), B('SAN', 'arrest'), { k: 'esc', j: 0, v: 0 }]],
     ['Blocks', 'Left bundle branch block', 'lbbb, left bundle block, left bundle, left bbb', [B('LBB', 'complete')]],
     ['Blocks', 'Right bundle branch block', 'rbbb, right bundle block, right bundle, right bbb', [B('RBB', 'complete')]],
@@ -146,7 +146,7 @@
       if (/^\d+$/.test(t)) {
         const nx = tk[i + 1] && tk[i + 1].t, u = nx ? UNIT(nx) : 0;
         if (u) { say(i, 2, true); tk[i + 1].num = true; items.push({ k: 'time', h: snap(+t * u) }); i += 2; continue; }
-        nums.push({ i, v: +t, dev: items.length && items[items.length - 1].k === 'dev' && items[items.length - 1].at !== undefined }); tk[i].ok = true; i++; continue;
+        nums.push({ i, v: +t, prev: items[items.length - 1], dev: items.length && items[items.length - 1].k === 'dev' && items[items.length - 1].at !== undefined }); tk[i].ok = true; i++; continue;
       }
       if (NEG.has(t)) { neg = true; tk[i].ok = true; tk[i].wait = true; i++; continue; }
       if (t in AGE) { items.push({ k: 'time', h: AGE[t] }); tk[i].ok = true; i++; continue; }
@@ -161,7 +161,7 @@
     for (const x of nums) {
       const dev = items.find((y) => y.k === 'dev' && !y.off);
       if (x.dev && dev && x.v >= 30 && x.v <= 150) { dev.lower = x.v; continue; }
-      if (esc && x.v >= 18 && x.v <= 140) { if (esc.j) esc.j = x.v; else esc.v = Math.min(120, x.v); continue; }
+      if (esc && (x.prev === esc || !rh) && x.v >= 18 && x.v <= 140) { if (esc.j) esc.j = x.v; else esc.v = Math.min(120, x.v); continue; }
       if (chb && !rh && x.v >= 18 && x.v < 60) { items.push({ k: 'esc', j: x.v }); continue; }
       if (rh && ['avnrt', 'avrt', 'antidromic', 'vt', 'tdp', 'vf'].includes(rh.v)) { tk[x.i].ok = false; notes.push(`${x.v}: this rhythm sets its own rate`); continue; }
       if (x.v < 30 || x.v > 300) { tk[x.i].ok = false; continue; }
@@ -175,12 +175,13 @@
   function label(it) {
     const off = it.off ? 'Remove ' : '';
     if (it.k === 'rate') return `${it.v} bpm`; if (it.k === 'time') return timeText(it.h);
+    if (it.k === 'esc' && it.name) return off + it.name;
     if (it.k === 'esc') return it.j ? `escape ${it.j} bpm` : it.v ? `escape ${it.v} bpm` : 'no escape';
     if (it.k === 'dev') return off + [{ single: 'Single chamber pacemaker', dual: 'Dual chamber pacemaker', crtp: 'CRT-P', crtd: 'CRT-D', icd: 'ICD', icdDual: 'Dual chamber ICD' }[it.type] || '', it.mode || '', it.lower || ''].filter(Boolean).join(' ');
     return off + it.name;
   }
   // what is understood, once per name ("AF · 140 bpm · LBBB")
-  function summary(items) { return [...new Set(items.filter((x) => !(x.k === 'rate' && x.soft)).filter((x) => !(x.k === 'esc' && x.name)).map(label))]; }
+  function summary(items) { return [...new Set(items.filter((x) => !(x.k === 'rate' && x.soft)).map(label))]; }
 
   // ---- suggestions: { label, group, items, text } for what is being typed; text: the whole line with it completed
   function find(frag) {

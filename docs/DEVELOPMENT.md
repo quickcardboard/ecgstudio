@@ -6833,3 +6833,12 @@ The engine fires the ventricular escape only with conduction lost below the AV n
 a flat line (round 3): they now add a complete His bundle block to the sinus arrest, as Training does. Typed with complete AV block,
 or onto it, an escape rhythm adds no sinus arrest (the P waves go on), and the block sits in the AV node (junctional) or the His
 bundle (ventricular). Each checked in the page to its ECG.
+
+## claude/redesign-1 round 5: an escape rhythm waits for its cause (website on a computer; 2026-12-26)
+
+The author: no automatic blocks and no question; the item says why nothing changed, and offers the choices when clicked. "Ventricular
+escape", "AIVR", "junctional rhythm" typed alone leave the ECG as it is and add a dashed item, "Ventricular escape rhythm · 32
+(intrinsic rate too high)" ("beats still conducting" when the escape is the faster one, since the model fires it only with conduction or the
+sinus node lost; "paced rate too high"; "blocked below the AV node"). Its panel: Complete His bundle block, or Sinus arrest and His
+bundle block (junctional: Sinus arrest, or Complete AV node block), and its rate. Sinus arrest alone brings the junction in, and the
+ventricular item goes on waiting. Typed with "CHB", the cause is given and nothing waits. Asystole still sets its sinus arrest.
