@@ -111,5 +111,5 @@ function evaluate(x, { stop = Infinity, infarcts = true, detail = false, hyp = f
   const loss = inf === null ? blocks + 60 : blocks + inf;
   return { loss: +loss.toFixed(3), blocks: +blocks.toFixed(3), inf: inf === null ? null : +inf.toFixed(3), terms, reads };
 }
-module.exports = { evaluate, model, beat, read, expand, LH, D };
+module.exports = { evaluate, model, beat, read, expand, LH, D, F, HYP, EXP, infarct };
 if (require.main === module) { const t = Date.now(), e = evaluate(JSON.parse(process.argv[2] || '{}')); console.log('loss', e.loss, 'blocks', e.blocks, 'infarcts', e.inf, `(${Date.now() - t} ms)`); for (const t2 of e.terms.sort((a, b) => b[1] - a[1])) if (t2[1] > 0) console.log('  ', t2[1], t2[0]); }

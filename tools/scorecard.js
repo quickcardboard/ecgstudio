@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path');
 const LH = require('../src/engine.js');
 LH.setDefaultTorso(null); LH.setDefaultTorso2(JSON.parse(fs.readFileSync(process.env.TV2 || path.join(__dirname, '../src/torso_limb.json'))));
 const { read, MI } = require('./reader.js');
-const P = JSON.parse(process.argv[2] || '{}'), ONLY = process.argv[3] ? process.argv[3].split(',') : null;
+const MAIN = require.main === module, P = MAIN ? JSON.parse(process.argv[2] || '{}') : {}, ONLY = MAIN && process.argv[3] ? process.argv[3].split(',') : null;
 const JA = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/anatomy.json')));
 const models = {};
 const model = (hyp) => { const k = JSON.stringify(hyp || {}); if (!models[k]) { const H = LH.hypertrophyOptions(hyp || {}); models[k] = new LH.Model(new LH.Anatomy(JSON.parse(JSON.stringify(JA)), H.anatomy), { ...H.params, ...P }); } return models[k]; };
@@ -83,6 +83,8 @@ Object.assign(SC, {
   'pLCx 30 d': { set: occ('pLCx', 720), checks: [['Q in I+aVL or V5+V6', (r) => ['I', 'aVL', 'V5', 'V6'].map((n) => qd(r, n)), (v, r) => (!smallQ(r, 'I') && !smallQ(r, 'aVL')) || (!smallQ(r, 'V5') && !smallQ(r, 'V6'))], ['tall R V1–V2 (R/S ≥ 1 in V2)', (r) => [R(r, 'V2'), S(r, 'V2')], ([a, b]) => a >= b]] },
 });
 
+module.exports = { SC };   // (tools/research/heartscore.js: the same checks on beats already simulated)
+if (MAIN) {
 const rows = [];
 let pass = 0, tot = 0;
 for (const [name, sc] of Object.entries(SC)) {
@@ -97,3 +99,4 @@ for (const [name, sc] of Object.entries(SC)) {
   else { console.log(`${name.padEnd(10)} ${n}/${res.length}`); for (const c of res) if (!c.ok || process.env.ALL) console.log(`   ${c.ok ? 'ok  ' : 'MISS'} ${c.label}: ${JSON.stringify(c.value)}`); }
 }
 console.log(`scorecard ${pass}/${tot}`);
+}
