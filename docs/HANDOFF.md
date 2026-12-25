@@ -244,4 +244,9 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
   out of it (`grooveLift`, round 11).
 - **Scorecard, open for the author** (round 11): the simulator using block settings of its own for RBBB and LPFB, as
   Training does, would score 65/66. LPFB with a proximal LCx occlusion must stay on the live model (conduction stops).
+- **A better live heart** (round 12): `fascConnectFrac` 0.25, `lsfTieDelay` 4, `ischApdLate` 0.8 and a full
+  electrical window for an old circumflex scar. Scorecard 61 → **62/66**, axErr 5.67 → **4.60**, normal axis +18° →
+  **+29°** (the page reads +36°), LPFB now reads as right axis deviation; the blind reader and the ischaemia lead
+  groups are unchanged, Training's answer keys clean. The four misses left (LPFB R II/III/aVF, RBBB axis and
+  inferior q) need a block model of its own, which the author has ruled out. Search tools: `tools/research/`.
 

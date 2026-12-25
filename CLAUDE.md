@@ -42,15 +42,15 @@ first); the full history is `docs/DEVELOPMENT.md` (search it, do not read it thr
 
 ## Validation (headless, Node)
 
-Run the relevant checks before and after an engine change and compare. Baselines on 2026-11-28:
+Run the relevant checks before and after an engine change and compare. Baselines on 2026-12-25:
 
 - `node tools/reader.js`: blind cardiologist-style read of 57 scenarios (single beats: blocks, hypertrophy, WPW,
   pericarditis, Brugada, atrial enlargement, thirteen occlusion sites at 1 h and 30 days; 10 s rhythm strips from
   `tools/rhythmscen.js` read by `tools/rhythmread.js`). **55/57** (2 partial: pLCx 30 d, OM1 1 h).
 - `node tools/scorecard.js ['{params}'] [scenarios]`: textbook scorecard, 66 checks over normal, the blocks, LVH/RVH and
-  infarcts. **61/66**.
+  infarcts. **62/66** (the four misses left are LPFB's R in II/III/aVF and RBBB's axis and inferior q).
 - `ISCH_MS=3600 node tools/fullcheck.js '{}'`: ischaemia lead groups (ST at 1 h, Q at 30 days) for seven occlusion sites,
-  axes and QRS shape. **iErr 1** (lead groups off target), **axErr 5.67** (axes: N 18°, LAFB −55°, LPFB 92°, LBBB 84°).
+  axes and QRS shape. **iErr 1** (lead groups off target), **axErr 4.60** (axes: N 29°, LAFB −52°, LPFB 93°, LBBB 84°).
 - `node tools/ischaudit.js [sites] [hours]`: ST/Q/T per lead for every occlusion site and time (`MP='{...}'` overrides
   parameters; the marginal branches `OM1,OM2,AM` only when named).
 - Quick checks: `node tools/evalecg.js` (intervals, axis, per-lead R/S/T/P), `node tools/fascsearch.js '[{}]'`,
@@ -90,12 +90,11 @@ kinds of regression when tuning. Known limitations:
 - Chest leads: the QRS is a heart-vector + near-field blend (with a cavity window over a scar); the ST-T comes from the solved
   torso in V5–V6, 75% in V4, 50% in V3 (`chestTorsoTLead`). V1–V2 ST-T stay on the blend (the torso field breaks Brugada's
   coved ST). A torso QRS loses R progression and the infarct Q waves.
-- Axes: normal about +20–40°; LAFB −50 to −60° with a small r in V1–V4; LPFB ~91° with R III ~31 mm (textbook ≤ 20; more
+- Axes: normal about +20–40° (+36° as the page reads it); LAFB −50 to −60° with a small r in V1–V4; LPFB ~93° with R III ~29 mm (textbook ≤ 20; more
   deviation costs infarct localisation); RBBB about −50° with a QS in aVF (read on morphology). Training's RBBB and LPFB use
   the course's block presets (`LH.BLOCK_PRESETS`, `rec.pre`, links `lp=`); the free simulator keeps the live model.
 - Infarcts: an old apical (distal-LAD) infarct also shows inferior Q (wrap-around LAD); there is no V4R lead (an
-  acute marginal, RV branch, occlusion raises V1–V2 since Round 76); the old mid-RCA infarct's
-  T in III is −5.3 mm; proximal LCx at 30 days adds inferior Q; OM1 at 1 h spills ST into V3–V4; Training's hyperacute
+  acute marginal, RV branch, occlusion raises V1–V2 since Round 76); proximal LCx at 30 days adds inferior Q; OM1 at 1 h spills ST into V3–V4; Training's hyperacute
   LAD T is often not tall enough at fast rates and in AF.
 - VT and VF slow the simulation on slower machines.
 

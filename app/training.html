@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-25 (f90a5de)">
+<meta name="version" content="2026-12-25 (c589778)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -985,8 +985,8 @@ body.fsforced #fsClose { display: none; }
     septalFascicle: true,   // left septal fascicle (Durrer's mid-septal root)
     lsfTie: 'LPF',          // the division whose block also blocks the septal fascicle (null: neither)
     ventEscapeFrac: 0.3,    // where along the LPF the ventricular escape focus sits (0 origin … 1 terminal); null: in the muscle under the idioventricular Purkinje node (a wide escape)
-    lsfTieDelay: 3,         // >0: that block slows the septal fascicle by this conduction-time factor instead of cutting it
-    fascConnectFrac: 0.35,  // distal fraction of LAF/LPF giving off Purkinje branches
+    lsfTieDelay: 4,         // >0: that block slows the septal fascicle by this conduction-time factor instead of cutting it (3 until round 12)
+    fascConnectFrac: 0.25,  // distal fraction of LAF/LPF giving off Purkinje branches (0.35 until claude/redesign-1 round 12)
     lbbSplitZ: 0.84, lbbSplitPhi: 0.0,  // where the LBB divides (apicobasal / rotational UVC)
     septalTerrHalf: 0.45,    // half-width (rad) of the mid-septal Purkinje territory
     lbbSeptalFrac: 0,           // distal fraction of the LBB trunk giving off septal Purkinje
@@ -1117,7 +1117,7 @@ body.fsforced #fsClose { display: none; }
     ischKatpH: 0.15,       // hours for K-ATP APD shortening to develop (hyperacute T)
     ischInjuryOnset: 0.15, // hours before the injury current starts (the first minutes show hyperacute T only)
     ischInjuryH: 0.6,      // hours for the injury current (resting depolarisation) to develop
-    ischApdShort: 0.35, ischApdLate: 0.9, ischLateH: 3,
+    ischApdShort: 0.35, ischApdLate: 0.8, ischLateH: 3,   // (ischApdLate 0.9 → 0.8 in round 12: the old inferior infarct's T in III was 0.3 mm past the textbook limit)
     // the first minutes of an LAD occlusion (Round 78: the hyperacute T of a proximal LAD was under 10 mm in every chest lead):
     // × short on the K-ATP shortening and × drop on the plateau's fall (taller T, no more ST), and in the free wall more
     // shortening outside than inside (× endo at the endocardium to × epi at the epicardium; more K-ATP current there). Not
@@ -1190,7 +1190,7 @@ body.fsforced #fsClose { display: none; }
                                   // first septal perforator (S1: the septum of the first s1Bands perforator bands) and the first diagonal
     extraBranches: ['S1', 'D1'],   // side branches drawn and offered in the simulator besides the main vessels (D2, PLV: possible, weaker patterns)    // septal perforators supply up to this far (apicobasal fraction) above their LAD origin
     ischDeadS: 0.38,       // severity above which a cell dies once the necrosis front reaches it
-    occlusionDeadS: null, occlusionBorderMm: { LAD: 18 }, occlusionScarWindow: { RCA: 0 },   // occlusionScarWindow: per family, the scar window instead of scarWindow
+    occlusionDeadS: null, occlusionBorderMm: { LAD: 18 }, occlusionScarWindow: { RCA: 0, LCx: 1 },   // occlusionScarWindow: per family, the scar window instead of scarWindow
     occlusionMarginMm: { RCA: 2 },   // per family: the rim of the territory (mm from its edge) that survives (scar only; the acute injury is unchanged)  // per artery family, e.g. { RCA: 0.6 }: a higher threshold leaves more of the territory alive (smaller infarct)
     ischFrontMax: 1.05,    // how far through the LV wall necrosis reaches (<1 leaves a surviving epicardial rim)
     pericardDepth: 0.7, pericardDv: 14, pericardAmpDrop: 0.35, pericardSag: -0.55, pericardNotch: 0, pericardNotchMin: 10, pericardNotchMs: 80, pericardApd: 0, pericardRepW: 1.4, pericardKeepEnd: 1, pericardAtrialDv: 20, pericardAtrialDecline: 0.5,   // pericarditis: outer 30% of the LV wall, RV and atrial epicardium

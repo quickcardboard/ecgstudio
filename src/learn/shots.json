@@ -6,8 +6,8 @@
    "Rate 72 bpm",
    "PR 136 ms",
    "QRS 85 ms",
-   "QT/QTcF 373/396 ms",
-   "Axis +26° · normal axis"
+   "QT/QTcF 374/397 ms",
+   "Axis +36° · normal axis"
   ],
   "findings": []
  },
@@ -30,81 +30,81 @@
  },
  "atrial-fibrillation": {
   "hash": "r=72&a=af",
-  "rhythm": "Atrial fibrillation with controlled ventricular response (91 bpm, irregularly irregular)",
+  "rhythm": "Atrial fibrillation with rapid ventricular response",
   "chips": [
-   "Rate 91 bpm",
+   "Rate 110 bpm",
    "Atrial fibrillatory",
    "QRS 85 ms",
-   "QT/QTcF 310/382 ms",
-   "Axis +31° · normal axis"
+   "QT/QTcF 302/415 ms",
+   "Axis +42° · normal axis"
   ],
   "findings": []
  },
  "atrial-flutter": {
   "hash": "r=72&a=flutter",
-  "rhythm": "Atrial flutter (typical, counterclockwise), atrial 315/min with 2:1 AV conduction",
+  "rhythm": "Atrial flutter with 2:1 AV conduction",
   "chips": [
    "Rate 164 bpm",
    "Atrial 315/min",
    "QRS 85 ms",
-   "QT/QTcF 300/420 ms",
-   "Axis +30° · normal axis"
+   "QT/QTcF 256/357 ms",
+   "Axis +42° · normal axis"
   ],
   "findings": []
  },
  "multifocal-atrial-tachycardia": {
   "hash": "r=118&a=mat",
-  "rhythm": "Multifocal atrial tachycardia: 119 bpm, irregular, three or more P-wave shapes",
+  "rhythm": "Multifocal atrial tachycardia",
   "chips": [
-   "Rate 119 bpm",
-   "PR 126–199 ms",
+   "Rate 121 bpm",
+   "PR 126–202 ms",
    "QRS 85 ms",
-   "QT/QTcF 335/452 ms",
-   "Axis +30° · normal axis"
+   "QT/QTcF 312/419 ms",
+   "Axis +36° · normal axis"
   ],
   "findings": []
  },
  "avnrt": {
   "hash": "r=72&a=avnrt",
-  "rhythm": "AVNRT (typical slow–fast): 174 bpm, narrow QRS, retrograde P hidden at the end of the QRS",
+  "rhythm": "AVNRT",
   "chips": [
    "Rate 174 bpm",
    "PR 314 ms",
    "QRS 85 ms",
-   "QT/QTcF 296/423 ms",
-   "Axis +33° · normal axis"
+   "QT/QTcF 297/423 ms",
+   "Axis +41° · normal axis"
   ],
   "findings": []
  },
  "avrt": {
   "hash": "r=72&a=avrt&s=ap",
-  "rhythm": "Orthodromic AVRT: down the AV node, back up the left lateral accessory pathway (narrow QRS, no pre-excitation)",
+  "rhythm": "Orthodromic AVRT",
   "chips": [
-   "Rate 207 bpm",
-   "RP 46 ms (retrograde P)",
+   "Rate 206 bpm",
+   "RP 47 ms (retrograde P)",
    "QRS 86 ms",
-   "QT/QTcF 213/319 ms",
-   "Axis +19° · normal axis"
+   "QT/QTcF 214/320 ms",
+   "Axis +29° · normal axis"
   ],
   "findings": []
  },
  "ventricular-tachycardia": {
   "hash": "r=72&a=vt",
-  "rhythm": "Monomorphic ventricular tachycardia, 182 bpm, with AV dissociation",
+  "rhythm": "Monomorphic ventricular tachycardia",
   "chips": [
    "Rate 182 bpm",
-   "QRS 184 ms",
-   "QT/QTcF 304/440 ms",
-   "Axis -99° · left axis deviation"
+   "QRS 137 ms",
+   "QT/QTcF 309/448 ms",
+   "Axis -34° · left axis deviation"
   ],
   "findings": []
  },
  "torsades-de-pointes": {
   "hash": "r=72&a=tdp",
-  "rhythm": "Torsades de pointes: polymorphic ventricular tachycardia, 271 bpm, the QRS axis twisting around the baseline (amplitude waxing and waning)",
+  "rhythm": "Torsades de pointes",
   "chips": [
-   "Rate 271 bpm",
-   "QRS 409 ms"
+   "Rate 72 bpm",
+   "QRS 85 ms"
   ],
   "findings": []
  },
@@ -123,8 +123,8 @@
    "Rate 72 bpm",
    "PR 252 ms",
    "QRS 85 ms",
-   "QT/QTcF 381/405 ms",
-   "Axis +28° · normal axis"
+   "QT/QTcF 382/406 ms",
+   "Axis +38° · normal axis"
   ],
   "findings": []
  },
