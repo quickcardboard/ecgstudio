@@ -7127,7 +7127,7 @@ four). Single hearts that close them exist among the discarded ones, each at the
 |---|---|---|---|---|---|---|
 | proxy run B, best | pass | pass | pass | pass | 58/66 | 41/57 |
 | proxy run A, best | 21 mm | 19.8/20.2 | −31° | pass | 58/66 | 47/57 |
-| live (round 11) + `lbbSplitPhi` 0.4 alone | 30 mm | 25.5/27.4 | pass | pass | 59/66 | 51/57 |
+| this round's heart + `lbbSplitPhi` 0.4 alone | 30 mm | 25.5/27.4 | pass | pass | 59/66 | 51/57 |
 
 What is not known is whether one heart can do that and keep the reads. `lbbSplitPhi` was not among the 40 settings searched.
 A next search should score the scorecard, the reader and the lead groups together, start from the live heart, and refuse any
