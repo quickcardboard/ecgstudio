@@ -97,7 +97,7 @@ if (process.argv[2] === 'mworker') {
   });
 } else if (require.main === module) {
   const [, , file, mins, nw = 4] = process.argv, t0 = Date.now(), left = () => +mins * 60000 - (Date.now() - t0);
-  const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'longsearch-state.json'))), B = JSON.parse(fs.readFileSync(path.join(__dirname, 'heartB.json'))), CC = JSON.parse(fs.readFileSync(path.join(__dirname, 'heartC.json')));   // C: this search's first result (64/66, every scenario read)
+  const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'longsearch-state.json'))), B = JSON.parse(fs.readFileSync(path.join(__dirname, 'heartB.json'))), CC = JSON.parse(fs.readFileSync(path.join(__dirname, 'heartD.json')));   // D: this search's result so far (64/66, every scenario read; C, the first one, is heartC.json)
   const st = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : { minutes: 0, n: 0, wins: [], runs: [], cur: null, best: null, log: [] }, spent0 = st.minutes;
   const save = () => { st.minutes = +(spent0 + (Date.now() - t0) / 60000).toFixed(1); fs.writeFileSync(file + '.tmp', JSON.stringify(st)); fs.renameSync(file + '.tmp', file); };
   const say = (s) => { const l = `${(spent0 + (Date.now() - t0) / 60000).toFixed(0)} min  ${s}`; st.log.push(l); console.log(l); };
@@ -117,7 +117,8 @@ if (process.argv[2] === 'mworker') {
   const u0 = KEYS.map((k) => enc(k, CC[k])), dl = (k) => Math.max(0.5, ...Object.values(old.sens[k] || {}).map((e) => Math.min(20, Math.abs(e.loss - old.base.loss))));
   const step = KEYS.map((k) => Math.max(0.03, 0.12 * Math.min(1, 6 / dl(k)))), mix = (f) => u0.map((u, i) => (B[KEYS[i]] === undefined ? u : u + f * (enc(KEYS[i], B[KEYS[i]]) - u))), put = (o) => u0.map((u, i) => (o[KEYS[i]] === undefined ? u : enc(KEYS[i], o[KEYS[i]])));
   const bestWin = () => (st.wins[0] ? put(st.wins[0].x) : (st.best ? put(st.best.x) : u0));
-  const START = [['heart C', () => u0], ['heart C, limb leads × 0.85', () => put({ ...CC, ecgGain: CC.ecgGain * 0.85, precordialGain: CC.precordialGain / 0.85 })], ['part of the way to heart B (0.4)', () => mix(0.4)], ['the best that loses nothing', bestWin], ['the best score', () => put((st.best || { x: {} }).x)]];
+  const limb = (f) => () => put({ ...CC, ecgGain: CC.ecgGain * f, precordialGain: CC.precordialGain / f });   // (smaller limb leads, the chest leads as they are)
+  const START = [['heart D, limb leads × 0.85', limb(0.85)], ['heart D, limb leads × 0.93', limb(0.93)], ['the best that loses nothing', bestWin], ['heart D', () => u0], ['part of the way to heart B (0.4)', () => mix(0.4)], ['the best score', () => put((st.best || { x: {} }).x)]];
   const f32 = (a) => Array.from(a, (v) => +v.toPrecision(5));
   (async () => {
     let C = st.cur && st.cur.u ? st.cur : null, tpl = null, M = null;
@@ -151,7 +152,7 @@ if (process.argv[2] === 'mworker') {
       // ---- the centre and its neighbours: how each setting moves each measurement
       if (kept) { ({ M, tpl } = kept); kept = null; say(`going on with ${C.name}, centre ${C.f}`); } else {
       const [c0] = await evalAt([C.u]); if (!c0.b) { say('the centre does not beat: next start'); st.runs.push({ name: C.name, err: true }); C = st.cur = null; continue; }
-      tpl = c0.b; C.f = c0.r.robust; if (C.first === null) C.first = C.f; if (st.f0 === undefined) st.f0 = C.f; say(`centre: robust ${C.f} (${line(c0.r)}; check ${c0.r.plain2.toFixed(2)}) | learning ${N} settings`);
+      tpl = c0.b; C.f = c0.r.robust; if (C.first === null) C.first = C.f; if (st.f0 === undefined) st.f0 = +(process.env.F0 || C.f); say(`centre: robust ${C.f} (${line(c0.r)}; check ${c0.r.plain2.toFixed(2)}) | learning ${N} settings`);
       M = { f0: c0.v, u: C.u, step, J: KEYS.map(() => null), H: KEYS.map(() => null), lev: KEYS.map(() => []), D: KEYS.map(() => []) };
       if (!(await learnSmooth()) || !(await learnWiring())) break; saveM(); }
       // ---- steps on the prediction, in turn with and without wiring changes, corrected by every heart simulated, until they stop paying
