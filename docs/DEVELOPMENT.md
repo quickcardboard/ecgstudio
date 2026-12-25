@@ -6773,3 +6773,19 @@ when they do not fit.
 - `tools/phonecheck.js` part b now checks that Reset clears the heart and shows no message.
 - Starting AF no longer shows "Condition: Atrial fibrosis added" (the count on Conditions says it). The author keeps the others: link
   copied, a rhythm that could not be started, a blocked pop-out window.
+
+## claude/redesign-1 round 1: the app opens on Training home (2026-12-25)
+
+A test branch for a redesign, cut from `claude/peaceful-bohr-yoxzgr` (not live). The author worries about the app's retention (61
+installs, 37 first opens, 2 back after 7 days).
+
+- **Where the app opens:** the first open is the simulator with its short tour, as before; every later one is Training home (it was
+  the last module shown). `src/shell.html`.
+- **Training home** has a large button with the beating heart's picture, "Open the simulator" (`#btnSim`, `src/heart_card.webp`:
+  the simulator's own heart during ventricular activation). Tablets held sideways: the cards two by two.
+- **The first time that button is used**, once the tabs are in sight (after the simulator's own tour, if that is still to come), a
+  ring marks the Training tab with "Switch between the heart and Training up here, any time." Once only (`ecgApp.coach`); not for
+  someone who switched with the tabs already.
+- **Training's own tutorial** starts at the first tap on ECG training, Train or Daily ECG, not when Training home appears: over the
+  screen the app opens on, its card hid the choices.
+- Checked with taps in Chromium: iPhone 13, 320×568, iPad Mini sideways; Training's short tutorial played through. Not on a real phone.

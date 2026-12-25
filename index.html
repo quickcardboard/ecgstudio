@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-25 (3cae185)">
+<meta name="version" content="2026-12-25 (a2f9b22)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1173,7 +1173,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-25 (3cae185).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-25 (a2f9b22).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1283,7 +1283,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-25 (3cae185).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-25 (a2f9b22).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -13588,7 +13588,7 @@ body.only .chips { margin-top: 0; }
 // Runs in the app (src/inapp.js; also ecgstudio.app/app/) on phones held upright: on the first open of the simulator,
 // and from Help → Full tutorial. On the website with a mouse (the desktop layout) it is offered on the first visit too, with
 // mouse wording, a Devices step and its own ending (the library and the app); no Training there. At the end, or on Skip, the
-// simulator is back at the Reset state. Training has its own, the first time it is opened (and from Training's Help):
+// simulator is back at the Reset state. Training has its own, at the first tap on ECG training (and from Training's Help):
 // it answers one fixed ECG (not rated), then shows Training home.
 // First open: a short version (start('quick'): turn the heart, block the LAD, then two challenges without a ring). The first
 // tap on each section (Rhythm, Blocks, Ischemia, Conditions, Devices; the speed; on phones the cut heart and View) opens its own short lesson
@@ -14328,16 +14328,14 @@ body.only .chips { margin-top: 0; }
       clearInterval(wait); setTimeout(() => startSim('quick'), 600);
     }, 300);
   }
-  // Training in the app: its first opening, at Training home, for someone who has not answered an ECG yet
-  if (INAPP && !$('pane3d') && !seen(TKEY)) {
-    const wait = setInterval(() => {
-      const TR = window.ECGTraining; if (!TR || seen(TKEY)) { if (TR) clearInterval(wait); return; }
-      if (TR.st.hist.length) { markSeen(TKEY); clearInterval(wait); return; }
-      const wide = innerWidth >= 900 && innerHeight >= 560;
-      if (!shown || run || TR.st.mode || !(wide || innerHeight >= innerWidth) || [...document.querySelectorAll('#menu, #help, .page:not(#home)')].some((x) => !x.hidden)) return;
-      clearInterval(wait); startTraining();
-    }, 400);
-  }
+  // Training in the app: at the first tap on ECG training, Train or Daily ECG, for someone who has not answered an ECG yet
+  // (not on its own: Training home is where the app opens, and a card over it hid the choices)
+  if (INAPP && !$('pane3d')) document.addEventListener('click', (e) => {
+    const TR = window.ECGTraining; if (!TR || run || seen(TKEY) || !e.target.closest('#btnETrain')) return;
+    if (TR.st.hist.length) { markSeen(TKEY); return; }
+    if (!(innerWidth >= 900 && innerHeight >= 560) && innerHeight < innerWidth) return;
+    e.stopPropagation(); e.preventDefault(); startTraining();
+  }, true);
 })();
 
 </script>

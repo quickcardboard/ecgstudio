@@ -113,6 +113,11 @@ header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px; m
 .etcard .hrow button { padding: 11px 20px; font-size: 15px; border-radius: 10px; }
 .etcard .hrow .go { margin-left: auto; font-size: 24px; line-height: 1; color: var(--muted); }
 .etcard .hfree:empty { display: none; }
+.hcard.simcard { flex-direction: row; align-items: center; gap: 14px; width: 100%; box-sizing: border-box; padding: 8px 16px 8px 10px; border: 1px solid rgba(255,163,184,0.45); border-radius: 14px; }
+.simcard img { flex: none; width: 104px; height: auto; }
+.simcard .sw { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.simcard .k { color: #ffa3b8; }
+.simcard .go { font-size: 24px; line-height: 1; color: var(--muted); }
 .hcard.course .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 /* premium: locked cards and the unlock page */
 .lock { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: none; align-self: center; }
@@ -361,8 +366,10 @@ body.tabl #kbd button { height: 54px; font-size: 20px; border-radius: 8px; }
 body.tabl #kbd .wide, body.tabl #kbd .fn, body.tabl #kbd .space { font-size: 15px; }
 /* sideways: Training's main menu, its three cards side by side; ECG training, two columns (Train on the left; the
    day's ECG, reviews and the skills on the right) */
-body.tabl #home .pbody.hub { max-width: 1040px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-content: start; padding-top: 28px; }
+body.tabl #home .pbody.hub { max-width: 1040px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-content: start; padding-top: 28px; }
 body.tabl #home .hub > .hcard { min-height: 210px; justify-content: flex-start; }
+body.tabl #home .hub > .simcard { min-height: 170px; justify-content: flex-start; }
+body.tabl #home .simcard img { width: 140px; }
 body.tabl #home .hub > .hcard.course { display: flex; flex-direction: column; }
 body.tabl #home .hub .hcard.course .bar { margin-top: auto; }
 body.tabl #home .hub .etcard .hrow { margin-top: auto; }
@@ -474,6 +481,7 @@ body.fsforced #fsClose { display: none; }
         <span class="hrow"><button type="button" class="primary" id="hubTrain">Train</button><button type="button" id="hubDaily">Daily ECG</button><b class="go">›</b></span>
         <span class="hs hfree" id="hETFree"></span>
       </div>
+      <button type="button" class="hcard simcard" id="btnSim"><img src="{{HEART_CARD}}" alt="" width="104" height="101"><span class="sw"><span class="k">3D heart</span><span class="ht">Open the simulator</span></span><b class="go">›</b></button>
       <button type="button" class="hcard clinic" id="btnClinic" hidden><span class="k">Device clinic</span><span class="ht">See pacemaker patients</span><span class="hs" id="hClinicLine">Rating – · 0 patients seen</span></button>
     </div>
   </div>

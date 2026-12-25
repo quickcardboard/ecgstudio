@@ -5,7 +5,7 @@
 // Runs in the app (src/inapp.js; also ecgstudio.app/app/) on phones held upright: on the first open of the simulator,
 // and from Help → Full tutorial. On the website with a mouse (the desktop layout) it is offered on the first visit too, with
 // mouse wording, a Devices step and its own ending (the library and the app); no Training there. At the end, or on Skip, the
-// simulator is back at the Reset state. Training has its own, the first time it is opened (and from Training's Help):
+// simulator is back at the Reset state. Training has its own, at the first tap on ECG training (and from Training's Help):
 // it answers one fixed ECG (not rated), then shows Training home.
 // First open: a short version (start('quick'): turn the heart, block the LAD, then two challenges without a ring). The first
 // tap on each section (Rhythm, Blocks, Ischemia, Conditions, Devices; the speed; on phones the cut heart and View) opens its own short lesson
@@ -745,14 +745,12 @@
       clearInterval(wait); setTimeout(() => startSim('quick'), 600);
     }, 300);
   }
-  // Training in the app: its first opening, at Training home, for someone who has not answered an ECG yet
-  if (INAPP && !$('pane3d') && !seen(TKEY)) {
-    const wait = setInterval(() => {
-      const TR = window.ECGTraining; if (!TR || seen(TKEY)) { if (TR) clearInterval(wait); return; }
-      if (TR.st.hist.length) { markSeen(TKEY); clearInterval(wait); return; }
-      const wide = innerWidth >= 900 && innerHeight >= 560;
-      if (!shown || run || TR.st.mode || !(wide || innerHeight >= innerWidth) || [...document.querySelectorAll('#menu, #help, .page:not(#home)')].some((x) => !x.hidden)) return;
-      clearInterval(wait); startTraining();
-    }, 400);
-  }
+  // Training in the app: at the first tap on ECG training, Train or Daily ECG, for someone who has not answered an ECG yet
+  // (not on its own: Training home is where the app opens, and a card over it hid the choices)
+  if (INAPP && !$('pane3d')) document.addEventListener('click', (e) => {
+    const TR = window.ECGTraining; if (!TR || run || seen(TKEY) || !e.target.closest('#btnETrain')) return;
+    if (TR.st.hist.length) { markSeen(TKEY); return; }
+    if (!(innerWidth >= 900 && innerHeight >= 560) && innerHeight < innerWidth) return;
+    e.stopPropagation(); e.preventDefault(); startTraining();
+  }, true);
 })();

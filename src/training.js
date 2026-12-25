@@ -1089,6 +1089,7 @@
     $('hubTrain').addEventListener('click', (e) => { e.stopPropagation(); startMode('train'); });
     $('hubDaily').addEventListener('click', (e) => { e.stopPropagation(); startMode('daily'); });
     $('btnETrain').addEventListener('click', openETrain);
+    $('btnSim').addEventListener('click', () => { if (INAPP) window.ECGInApp.go('simulator'); else location.href = '../index.html'; });
     $('btnETrain').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'btnETrain') { e.preventDefault(); openETrain(); } });
     $('etLogo').addEventListener('click', () => { showMenu(false); goHome(); });
     // the Device clinic (src/clinic.js, the simulator page with ?clinic): with the pacemaker programmer, the app's (and ?prog previews)
