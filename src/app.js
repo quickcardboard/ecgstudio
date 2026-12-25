@@ -338,7 +338,7 @@
     const t2 = performance.now();
     const fullNow = ecg.full; drawECG(); popFrame(fullNow); drawPhone();
     perf.t3d += t2 - t1; perf.tEcg += performance.now() - t2; perf.frames++;
-    if ((interpTimer += dt) > 300) { interpTimer = 0; syncRate(); interpret(); updateFloat(); syncRhythmUI(); }
+    if ((interpTimer += dt) > 300) { interpTimer = 0; syncRate(); interpret(); updateFloat(); syncRhythmUI(); drawQuick(); }
     requestAnimationFrame(loop);
   }
 
@@ -789,6 +789,8 @@
   }
   // the device in the simulation (nominal settings; src/device.js steps with the engine)
   // (CRT-P: DDD with short AV delays, so the paced beat comes before the patient's own conduction)
+  // (the website, 2026-12-25: a sensed delay of 60 ms. The atrial lead senses 52 ms after the sinus node fires and the heart's
+  // own QRS starts at 146 ms, so at 100 ms every pulse fell just inside it and CRT never captured; the app still has 100)
   // (ICD: VVI 40 and the ICD's zones and therapies, src/device.js ICD_NOMINAL)
   // (an ICD: the nominal settings with a case's own merged into them, zones by position; d.set.icd is usually partial,
   // e.g. only the discriminators a Device clinic case turned off: claude/pacemaker round 61)
@@ -801,7 +803,7 @@
     }
     return I;
   }
-  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' || d.type === 'crtd' ? { sav: 100, pav: 130 } : {}), ...(isIcd(d.type) ? { lowerRate: 40, vSens: window.ECGDevice.ICD_NOMINAL.sensFloor } : {}), ...(d.set || {}), ...(isIcd(d.type) ? { icd: icdCfg(d.set && d.set.icd) } : {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
+  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' || d.type === 'crtd' ? { sav: QBAR ? 60 : 100, pav: 130 } : {}), ...(isIcd(d.type) ? { lowerRate: 40, vSens: window.ECGDevice.ICD_NOMINAL.sensFloor } : {}), ...(d.set || {}), ...(isIcd(d.type) ? { icd: icdCfg(d.set && d.set.icd) } : {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
   // the programmer's Program button: the settings kept with the device (a lead moved or the simulation restarted keeps them)
   function programDevice(changes) {
     if (!changes || !Object.keys(changes).length) return;
@@ -816,7 +818,7 @@
     if (INAPP) window.ECGInApp.go('clinic', '', 'pay'); else location.href = location.href.split(/[?#]/)[0] + '?clinic#pay';
   }
   if (INAPP) window.ECGInApp.listen('ents', (d) => { progShop.app = !!d.billing; progShop.dev = !!d.dev; progShop.ents = d.ents || {}; if (ui.device) renderDevices(); });
-  function applyDevice() { ui.devRev = (ui.devRev || 0) + 1; if (S) S.setDevice(ui.device ? devCfg(ui.device) : null); }
+  function applyDevice() { ui.devRev = (ui.devRev || 0) + 1; if (S) { S.setDevice(ui.device ? devCfg(ui.device) : null); if (ui.act !== undefined) S.setDeviceActivity(ui.act); } }   // (ui.act: the quick bar's activity slider)
   // the Devices tab (desktop): the device cards, the leads, the nominal settings; the programmer is the app's
   const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Pacemaker'], ['icd', 'ICD', 'Defibrillator'], ['icdDual', 'Dual chamber ICD', 'Defibrillator'], ['crtd', 'CRT-D', 'Defibrillator']];   // (S-ICD dropped, the author 2026-12-18)
   function renderDevices() {
@@ -1858,7 +1860,8 @@
     const show = ui.avShown || !!(S.blocks.SAN || S.blocks.AVN || S.blocks.HIS);
     if ($('avCtl').hidden === show) $('avCtl').hidden = !show;
   }
-  function showAvSliders(x, y) {
+  function showAvSliders(x, y, site = 'AVN') {
+    if (quick() && $('controls').classList.contains('collapsed')) { openQuickPop(`B:${site}`); if (x !== undefined) flash(x, y, SITE_NAME[site]); return; }
     ui.avShown = true; syncAvVisible();
     if (isM()) openSheet('blocks'); else if (INAPP) setTab('blocks', false, true); else autoTab('blocks');
     const el = $('avCtl'); el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
@@ -1981,7 +1984,7 @@
     const targets = [g3.sanPick].concat(ui.view === 'cutaway' ? g3.pickTubes : []);
     const hit = ray.intersectObjects(targets, false)[0];
     if (!hit) { flash(x, y, ui.view === 'cutaway' ? 'Click the conduction system' : 'Use Cutaway for blocks'); return; }
-    if (hit.object === g3.sanPick) { showAvSliders(x, y); return; }   // (the SA node slider, above the AV ones)
+    if (hit.object === g3.sanPick) { showAvSliders(x, y, 'SAN'); return; }   // (the SA node slider, above the AV ones)
     // (the part nearest the click, as for a tap: the left bundle's short trunk lies under the start of its fascicles, so the
     // tube hit first there was always the anterior fascicle's)
     const id = hit.object.userData.map[hit.face.a], site = conductionAt(ray, x, y) || SEG_SITE[M.seg[id]];
@@ -1994,7 +1997,7 @@
       flash(x, y, label);
       return;
     }
-    if (site === 'AVN' || site === 'HIS') { showAvSliders(x, y); return; }   // (the AV conduction sliders)
+    if (site === 'AVN' || site === 'HIS') { showAvSliders(x, y, site); return; }   // (the AV conduction sliders)
     showBlockMenu(site, BLOCK_MENU[site][0][0], x, y);
   }
 
@@ -2211,6 +2214,7 @@
   function toggleControls(show) {
     const c = $('controls').classList.toggle('collapsed', show === undefined ? undefined : !show);
     for (const b of document.querySelectorAll('#tabs button, #mTabs button')) b.setAttribute('aria-selected', String(!c && b.dataset.tab === ui.tab));
+    document.body.classList.toggle('qopen', !c); $('btnCtl').setAttribute('aria-expanded', String(!c));
     const tb = document.querySelector(`#mTabs [data-tab="${ui.tab}"] span`); $('stitle').textContent = tb ? tb.textContent : ui.tab === 'learn' ? 'Learn' : ui.tab === 'devices' ? 'Devices' : '';
     resize3D();
   }
@@ -2218,7 +2222,16 @@
   // the heart does; clicking the open tab again hides the panel
   // the website (not phones or the app): a block or an occlusion/narrowing just added opens its tab, so its settings (the
   // time since onset) are at hand; the view stays as it is (the author, 2026-11-19)
-  function autoTab(t) { if (INAPP || isM() || ui.tab === t) return; setTab(t, false, true); }
+  // (with the tabs put away behind Controls: the artery just clicked opens its own settings in the strip instead)
+  function autoTab(t) {
+    if (INAPP || isM()) return;
+    if (quick() && $('controls').classList.contains('collapsed')) {
+      drawQuick(); const v = S.insults[S.insults.length - 1];
+      if (t === 'ischemia' && v && v.node >= 0 && !(window.ECGTour && window.ECGTour.running)) openQuickPop(`I:${segmentName(v.node)}`);
+      return;
+    }
+    if (ui.tab !== t) setTab(t, false, true);
+  }
   function setTab(t, fromClick = false, keepView = false) {
     const collapsed = $('controls').classList.contains('collapsed');
     if (fromClick && t === ui.tab && !collapsed) { toggleControls(false); return; }
@@ -3315,6 +3328,255 @@
   }
 
   // ---------------------------------------------------------------------------
+  // The quick bar (the website on a computer; the author, 2026-12-25): a text bar at the top of the heart (what is typed is
+  // read by src/quickparse.js), under it one strip of what is on the heart (a click opens its slider or choices, ✕ takes it
+  // off), and the tabs behind Controls, closed at first. Not in the app, the course, the clinic or the touch layout.
+  // ---------------------------------------------------------------------------
+  const QBAR = !INAPP && !LEARN && !PROG_CLINIC;
+  const quick = () => QBAR && !isM();
+  const qb = { sugs: [], sel: -1, key: null, sig: '', fresh: null };
+  // an artery's node by its key in quickparse.js: Training's tested sites, else the middle of the segment as a click finds it
+  function arteryNode(k) {
+    const b = { ...M.coronary.branches, ...(M.coronary.sites || {}) }, at = { pLAD: ['LAD', 0], mLAD: ['LAD', 0.22], pRCA: ['RCA', 0], mRCA: ['RCA', 0.45], dRCA: ['RCA', 0.8], pLCx: ['LCx', 0] }[k];
+    if (at) return b[at[0]][Math.round(b[at[0]].length * at[1])];
+    const seg = /^([md])(LAD|LCx)$/.exec(k);
+    if (seg) { const w = { m: 'mid', d: 'distal' }[seg[1]], l = b[seg[2]].filter((n) => segmentName(n) === `${w} ${BRANCH_NAME[seg[2]]}`); return l.length ? (REGION_AT[`${w} ${BRANCH_NAME[seg[2]]}`] ? regionNode(l[0]) : l[Math.floor(l.length / 3)]) : -1; }
+    return b[k] && b[k].length ? b[k][0] : -1;
+  }
+  const nudge = (id, v, ...ev) => { $(id).value = v; for (const e of ev) $(id).dispatchEvent(new Event(e, { bubbles: true })); };   // (a control moved as if by hand)
+  const insAt = (name) => S.insults.find((v) => (v.kind === 'occlusion' || v.stenosis) && segmentName(v.node) === name);
+  function putIschemia(node, narrow, h) {
+    const old = insAt(segmentName(node)); if (old) S.removeInsult(old.id); else captureRef();
+    if (narrow) S.addStenosis(node); else S.addOcclusion(node);
+    setIschTime(h); recolorIschemia(); renderIschList(); interpret(true);
+  }
+  function clearBlock(k) {
+    S.setBlock(k, null);
+    if (!['SAN', 'AVN', 'HIS'].some((x) => S.blocks[x])) { ui.esc = { ...ESC_DEF }; applyEscape(); }   // (an escape rate set for it goes too)
+    renderBlockList(); interpret(true);
+  }
+  // put the items on the heart: the slow ones (a rebuilt heart) first, the rhythm and its rate last
+  async function qApply(items) {
+    const of = (k) => items.filter((x) => x.k === k);
+    if (of('act').some((x) => x.v === 'reset')) { await resetAll(); setPaused(false); }
+    for (let i = 0; ui.rebuilding && i < 100; i++) await new Promise((r) => setTimeout(r, 100));
+    for (const x of of('cond')) { const v = x.off ? (COND[x.id].options ? '' : false) : x.v; if (v) noteRecent(x.id, v); await setCondition(x.id, v); }
+    const time = of('time').pop();
+    for (const x of of('mi')) {
+      const n = arteryNode(x.site); if (!(n >= 0)) continue;
+      if (x.off) { const o = insAt(segmentName(n)) || S.insults.find((v) => M.coronary.nodes[v.node] && M.coronary.nodes[v.node].branch === M.coronary.nodes[n].branch); if (o) removeIschemia(o.id); } else putIschemia(n, !!x.narrow, ui.ischH || 1);
+    }
+    if (time && S.insults.length) { setIschTime(time.h); recolorIschemia(); interpret(true); }
+    let blk = false;
+    for (const x of of('block')) {
+      blk = true;
+      if (x.site === 'AVN' || x.site === 'HIS') { S.setBlock('AVN', null); S.setBlock('HIS', null); }   // (one degree of AV block at a time)
+      if (x.off) { clearBlock(x.site); continue; }
+      const m = BLOCK_MENU[x.site].find((y) => y[0] === x.type); S.setBlock(x.site, x.type, (m && m[2]) || {});
+    }
+    for (const x of of('level')) { blk = true; if (x.site === 'SAN') setSanLevel(x.off ? 0 : x.v); else setSeverity(x.site, x.off ? 0 : LEVEL_SEV[x.site][x.v]); }
+    for (const x of of('esc')) { ui.esc = { j: x.j !== undefined ? x.j : ui.esc.j, v: x.v !== undefined ? x.v : ui.esc.v }; applyEscape(); }
+    if (blk) { renderBlockList(); interpret(true); }
+    for (const x of of('dev')) {
+      if (x.off) { setDevice(null); continue; }
+      const modes = window.ECGQuickParse.MODES, fits = (t) => !x.mode || modes[t].includes(x.mode), now = ui.device && ui.device.type;
+      const type = x.type && fits(x.type) ? x.type : !x.type && now && fits(now) ? now : x.type === 'icd' ? 'icdDual' : /^VV|^VOO/.test(x.mode || '') ? 'single' : 'dual';
+      if (now !== type) { ui.act = 0; setDevice({ type }); }
+      const set = { ...(x.mode ? { mode: x.mode } : {}), ...(x.lower ? { lowerRate: x.lower } : {}) }; if (Object.keys(set).length) programDevice(set);
+    }
+    const rh = of('rhythm').pop(), rate = of('rate').pop();
+    if (rh) {
+      if (rh.off) chooseRhythm('sinus');
+      else {
+        // (a rhythm from the sinus node or the atria needs the sinus node working: an arrest typed earlier goes, unless typed with it)
+        if (sanLevel() === 4 && !of('block').some((x) => x.site === 'SAN')) clearBlock('SAN');
+        if (rh.v !== currentRhythm() || rh.v === 'sinus') chooseRhythm(rh.v);
+      }
+    }
+    if (rate) { syncRate(); nudge('rate', rate.v, 'input'); }
+    for (const x of of('act')) { if (x.v === 'shock') $('btnShock').click(); if (x.v === 'adenosine') $('btnAdeno').click(); }
+    interpret(true); syncRhythmUI(); syncEscapeCtl(); drawQuick(true); emit('quick', items);
+  }
+
+  // ---- the strip: what is on the heart now
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  function quickItems() {
+    const out = [], cur = currentRhythm(), name = RHYTHMS.find((r) => r[0] === cur)[1];
+    if (!(sanLevel() === 4 && cur === 'sinus')) out.push({ key: 'R', text: `${name}${RATE_RHYTHMS.includes(cur) ? ` · ${$('rate').value}` : ''}`, x: cur !== 'sinus' });
+    for (const k of ['SAN', 'AVN', 'HIS', 'RBB', 'LBB', 'LAF', 'LPF']) {
+      const b = S.blocks[k]; if (!b && qb.key !== `B:${k}`) continue;
+      const lone = !(S.blocks.AVN && S.blocks.HIS), sev = b && b.type === 'severity';
+      const text = !b ? `${SITE_NAME[k]}: normal` : k === 'AVN' || k === 'HIS' ? (sev ? `${k === 'AVN' ? 'AV node' : 'His–Purkinje'}: ${lone && ui.avDegree ? ui.avDegree : AV_LEVELS[levelOf(k, b.s)].toLowerCase()}` : blockLabel(k)) : k === 'SAN' ? cap(SA_DESC[sanLevel()] || blockLabel(k)) : blockLabel(k);
+      out.push({ key: `B:${k}`, cls: 'blk', text, x: !!b });
+    }
+    for (const v of S.insults) out.push(v.node >= 0 && (v.kind === 'occlusion' || v.stenosis) ? { key: `I:${segmentName(v.node)}`, cls: 'isch', text: `${cap(segmentName(v.node))} ${v.stenosis ? 'narrowed' : 'occluded'} · ${fmtHours(ui.ischH)}`, x: true } : { key: `S:${v.id}`, cls: 'isch', text: insultLabel(v), x: true });
+    for (const c of CONDITIONS) if (ui.struct[c.id] && !(c.id === 'fib' && cur === 'af')) out.push({ key: `C:${c.id}`, text: c.options ? condText(c) : c.name, x: true });
+    if (ui.device) { const g = devCfg(ui.device); out.push({ key: 'D', cls: 'dev', text: `${DEV_TYPES[ui.device.type].name} · ${g.mode} ${g.lowerRate || 60}`, x: true }); }
+    return out;
+  }
+  function quickRemove(key) {
+    const [t, id] = [key[0], key.slice(2)];
+    if (t === 'R') chooseRhythm('sinus');
+    if (t === 'B') clearBlock(id);
+    if (t === 'I') { const v = insAt(id); if (v) removeIschemia(v.id); }
+    if (t === 'S') removeIschemia(+id);
+    if (t === 'C') setCondition(id, COND[id].options ? '' : false);
+    if (t === 'D') { ui.act = 0; setDevice(null); interpret(true); }
+    if (qb.key === key) closeQuickPop();
+    drawQuick(true);
+  }
+  function drawQuick(now) {
+    if (!quick()) { if (qb.key) closeQuickPop(); return; }
+    const list = quickItems(), sig = JSON.stringify(list) + qb.key;
+    if (qb.key && !list.some((x) => x.key === qb.key)) closeQuickPop();
+    if (sig !== qb.sig) {
+      qb.sig = sig;
+      const had = document.activeElement && document.activeElement.closest && document.activeElement.closest('.qchip'), hk = had && had.dataset.key;
+      $('qChips').innerHTML = list.map((x) => `<span class="qchip ${x.cls || ''}${x.key === qb.key ? ' on' : ''}" data-key="${esc(x.key)}"><button type="button" aria-haspopup="dialog" aria-expanded="${x.key === qb.key}">${esc(x.text)}</button>${x.x ? `<button type="button" class="x" aria-label="Remove ${esc(x.text)}">✕</button>` : ''}</span>`).join('');
+      if (hk) { const b = [...$('qChips').children].find((c) => c.dataset.key === hk); if (b) b.firstChild.focus({ preventScroll: true }); }
+    }
+    if (qb.key) { syncQuickPop(); if (now) placeQuickPop(); }
+  }
+  // ---- one item's settings, under it in the strip. The sliders move the ones in the tabs, so both always agree
+  const mirror = (id, lab, val) => `<div data-of="${id}"><div class="row"><span class="lab">${lab}</span><span class="val" data-val="${val}"></span></div><input type="range" data-mirror="${id}" min="${$(id).min}" max="${$(id).max}" step="${$(id).step || 1}" value="${$(id).value}" aria-label="${lab}"></div>`;
+  const segs = (name, opts, cur) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-${name}="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
+  function popHtml(key) {
+    const id = key.slice(2), rm = (t = 'Remove') => `<button type="button" data-rm>${t}</button>`;
+    if (key === 'R') {
+      const cur = currentRhythm(), arr = S.arrhythmia && S.arrhythmia.type;
+      return `<select data-rhythm aria-label="Rhythm">${RHYTHMS.map(([v, n]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${n}</option>`).join('')}</select>` + (RATE_RHYTHMS.includes(cur) ? mirror('rate', $('rateLab').textContent, 'rateVal') : '')
+        + (['af', 'flutter', 'vt', 'tdp', 'vf'].includes(arr) ? '<button type="button" data-do="btnShock">Shock</button>' : '') + (['avnrt', 'avrt', 'antidromic'].includes(cur) ? '<button type="button" data-do="btnAdeno">Adenosine</button>' : '');
+    }
+    if (key[0] === 'B') {
+      const s = { SAN: ['sanSev', 'SA node', 'sanVal'], AVN: ['avnSev', 'AV node', 'avnVal'], HIS: ['hisSev', 'His–Purkinje', 'hisVal'] }[id], e = escapeKind();
+      return (s ? mirror(...s) : '') + (e === 'j' ? mirror('junRate', 'Junctional escape', 'junVal') : e === 'v' ? mirror('venRate', 'Ventricular escape', 'venVal') : '') + (S.blocks[id] ? rm() : '');
+    }
+    if (key[0] === 'I') { const v = insAt(id); return segs('isch', [['narrow', 'Narrowed'], ['occlude', 'Occluded']], v && v.stenosis ? 'narrow' : 'occlude') + mirror('ischTime', S.insults.length > 1 ? 'Time since onset (all arteries)' : 'Time since onset', 'ischVal') + rm(); }
+    if (key[0] === 'C' && COND[id].options) return segs('opt', COND[id].options.map((o) => [o[0], esc(o[1])]), ui.struct[id]) + rm();
+    if (key === 'D') {
+      const g = devCfg(ui.device), modes = window.ECGQuickParse.MODES[ui.device.type];
+      return `<select data-devtype aria-label="Device">${Object.keys(DEV_TYPES).map((t) => `<option value="${t}"${t === ui.device.type ? ' selected' : ''}>${DEV_TYPES[t].name}</option>`).join('')}</select>`
+        + `<label><span class="lab">Mode</span><select data-mode>${modes.map((m) => `<option${m === g.mode ? ' selected' : ''}>${m}</option>`).join('')}</select></label>`
+        + `<div><div class="row"><span class="lab">Lower rate</span><span class="val" data-lrv>${g.lowerRate || 60} bpm</span></div><input type="range" data-lower min="30" max="120" step="5" value="${g.lowerRate || 60}" aria-label="Lower rate"></div>`
+        + (/R$/.test(g.mode) ? `<div><div class="row"><span class="lab">Patient activity</span><span class="val" data-actv>${actText()}</span></div><input type="range" data-act min="0" max="100" step="10" value="${Math.round((ui.act || 0) * 100)}" aria-label="Patient activity, for the rate response"></div>` : '') + rm();
+    }
+    return rm();
+  }
+  const actText = () => (!ui.act ? 'At rest' : ui.act < 0.4 ? 'Walking' : ui.act < 0.8 ? 'Brisk' : 'Running');
+  // (which controls it holds: redrawn when that changes, e.g. an escape rhythm comes on; the values alone are only synced)
+  const popShape = (key) => popHtml(key).replace(/ (value|selected)(="[^"]*")?/g, '').replace(/data-(lrv|actv)>[^<]*/g, '');
+  function openQuickPop(key) {
+    if (!quick()) return;
+    hideQuickList(); qb.key = key; qb.shape = '';
+    drawQuick(true);
+  }
+  function closeQuickPop() { if (!qb.key) return; qb.key = null; $('qPop').hidden = true; drawQuick(); }
+  function placeQuickPop() {
+    const c = [...$('qChips').children].find((x) => x.dataset.key === qb.key), p = $('pane3d').getBoundingClientRect(); if (!c) return;
+    const r = c.getBoundingClientRect(); $('qPop').style.left = `${Math.max(8, Math.min(p.width - 258, r.left - p.left))}px`; $('qPop').style.top = `${r.bottom - p.top + 7}px`;
+  }
+  function syncQuickPop() {
+    const p = $('qPop'), sh = popShape(qb.key);
+    if (sh !== qb.shape) { const f = p.contains(document.activeElement); qb.shape = sh; p.innerHTML = popHtml(qb.key); p.hidden = false; placeQuickPop(); if (f) { const el = p.querySelector('input,select,button'); if (el) el.focus({ preventScroll: true }); } }
+    for (const v of p.querySelectorAll('[data-val]')) if (v.textContent !== $(v.dataset.val).textContent) v.textContent = $(v.dataset.val).textContent;
+    for (const i of p.querySelectorAll('[data-mirror]')) if (i !== document.activeElement && i.value !== $(i.dataset.mirror).value) i.value = $(i.dataset.mirror).value;
+    const g = qb.key === 'D' && devCfg(ui.device); if (g) { p.querySelector('[data-lrv]').textContent = `${g.lowerRate || 60} bpm`; }
+  }
+
+  // ---- the suggestions
+  // with nothing typed: what would usually come next on this heart, then everything, by group
+  function quickIdle() {
+    const Q = window.ECGQuickParse, by = (n) => Q.LIST.find((e) => e.name.startsWith(n)), cur = currentRhythm(), s = [];
+    const add = (n, label) => { const e = by(n); if (e) s.push({ label: label || e.name, group: 'For this heart', items: e.items }); };
+    if (['vt', 'vf', 'tdp', 'af', 'flutter'].includes(cur)) add('Shock');
+    if (['avnrt', 'avrt', 'antidromic'].includes(cur)) add('Adenosine');
+    if (!ui.device && ((S.blocks.AVN && isComplete(S.blocks.AVN)) || S.blocks.HIS || sanLevel() >= 3)) add('Dual chamber pacemaker');
+    if (!ui.device && S.blocks.LBB && ui.struct.hf) add('CRT-D');
+    if (S.insults.length) for (const h of [1, 12, 720]) if (h !== ui.ischH) s.push({ label: `Time since onset: ${Q.timeText(h)}`, group: 'For this heart', items: [{ k: 'time', h }] });
+    return s.concat(Q.LIST.map((e) => ({ label: e.name, group: e.group, items: e.items })));
+  }
+  function hideQuickList() { $('qList').hidden = true; $('qIn').setAttribute('aria-expanded', 'false'); $('qIn').removeAttribute('aria-activedescendant'); qb.sel = -1; }
+  function drawQuickList() {
+    const Q = window.ECGQuickParse, t = $('qIn').value, p = Q.parse(t), idle = !t.trim();
+    qb.sugs = idle ? quickIdle() : Q.suggest(t);
+    // a word still being typed: its first suggestion is ready for Enter; a line understood as it is: Enter adds the line
+    const last = p.toks[p.toks.length - 1], half = !idle && last && last.ok === false && !/[\s,;]$/.test(t);
+    qb.sel = half && qb.sugs.length ? 0 : -1;
+    const sum = Q.summary(p.items); let html = '';
+    if (sum.length) html += `<div class="qsum"><kbd>Enter ↵</kbd><b>${sum.map(esc).join(' · ')}</b></div>`;
+    const no = p.unknown.filter((u, i) => !(half && qb.sugs.length && i === p.unknown.length - 1));
+    const timed = p.items.some((x) => x.k === 'time') && !p.items.some((x) => x.k === 'mi') && !S.insults.length;
+    if (p.notes.length || no.length || timed) html += `<div class="qno">${esc(p.notes.length ? p.notes.join('. ') : no.length ? `Not understood: ${no.join(' ')}` : 'A time needs an occluded or narrowed artery')}</div>`;
+    let g = '';
+    qb.sugs.forEach((s, i) => { if (s.group !== g) { g = s.group; html += `<h5>${esc(g)}</h5>`; } html += `<div role="option" id="qo${i}" data-i="${i}" aria-selected="${i === qb.sel}">${esc(s.label)}</div>`; });
+    $('qList').innerHTML = html; $('qList').hidden = !html; $('qList').scrollTop = 0;
+    $('qIn').setAttribute('aria-expanded', String(!!html)); markQuick();
+  }
+  function markQuick() {
+    for (const o of $('qList').querySelectorAll('[role=option]')) o.setAttribute('aria-selected', String(+o.dataset.i === qb.sel));
+    const o = qb.sel >= 0 && $(`qo${qb.sel}`); if (o) { o.scrollIntoView({ block: 'nearest' }); $('qIn').setAttribute('aria-activedescendant', o.id); } else $('qIn').removeAttribute('aria-activedescendant');
+  }
+  function quickTake(items, unknown) {
+    if (!items.length) return;
+    const left = (unknown || []).join(' ');
+    $('qIn').value = left; if (left) drawQuickList(); else hideQuickList();   // (what was not understood stays in the bar, named)
+    qb.busy = (qb.busy || Promise.resolve()).then(() => qApply(items)).catch((e) => console.error(e));
+  }
+  function initQuick() {
+    if (!QBAR) return;
+    document.body.classList.add('qbar');
+    if (!isM()) toggleControls(false);
+    const inp = $('qIn'), Q = window.ECGQuickParse;
+    inp.addEventListener('focus', () => { closeQuickPop(); drawQuickList(); });
+    inp.addEventListener('click', () => { if ($('qList').hidden) drawQuickList(); });
+    inp.addEventListener('input', drawQuickList);
+    inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) hideQuickList(); }, 120));
+    inp.addEventListener('keydown', (e) => {
+      const n = qb.sugs.length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if ($('qList').hidden) drawQuickList(); if (!n) return; qb.sel = e.key === 'ArrowDown' ? (qb.sel + 1) % n : qb.sel <= 0 ? n - 1 : qb.sel - 1; markQuick(); }
+      else if (e.key === 'Tab' && qb.sel >= 0 && inp.value.trim() && qb.sugs[qb.sel].text) { e.preventDefault(); inp.value = `${qb.sugs[qb.sel].text} `; drawQuickList(); }   // (completes the word, to go on typing)
+      else if (e.key === 'Enter') { e.preventDefault(); const s = qb.sel >= 0 && qb.sugs[qb.sel]; if (s) quickTake(s.items, s.unknown); else { const p = Q.parse(inp.value); quickTake(p.items, p.unknown); } }
+      else if (e.key === 'Escape') { e.stopPropagation(); if ($('qList').hidden) inp.blur(); else hideQuickList(); }
+    });
+    $('qList').addEventListener('mousedown', (e) => e.preventDefault());   // (the bar keeps the cursor)
+    $('qList').addEventListener('click', (e) => { const o = e.target.closest('[role=option]'); if (o) { const s = qb.sugs[+o.dataset.i]; quickTake(s.items, s.unknown); } });
+    $('btnCtl').addEventListener('click', () => { closeQuickPop(); const open = $('controls').classList.contains('collapsed'); if (!open) { toggleControls(false); return; } setTab(ui.tab, false, true); emit('tab', ui.tab); });
+    $('qChips').addEventListener('click', (e) => { const c = e.target.closest('.qchip'); if (!c) return; if (e.target.closest('.x')) quickRemove(c.dataset.key); else if (qb.key === c.dataset.key) closeQuickPop(); else openQuickPop(c.dataset.key); });
+    const P = $('qPop');
+    P.addEventListener('input', (e) => {
+      const t = e.target;
+      if (t.dataset.mirror) nudge(t.dataset.mirror, t.value, 'input');
+      if ('lower' in t.dataset) P.querySelector('[data-lrv]').textContent = `${t.value} bpm`;
+      if ('act' in t.dataset) { ui.act = +t.value / 100; S.setDeviceActivity(ui.act); P.querySelector('[data-actv]').textContent = actText(); }
+      drawQuick();
+    });
+    P.addEventListener('change', (e) => {
+      const t = e.target, d = t.dataset;
+      if (d.mirror) nudge(d.mirror, t.value, 'change');
+      if ('rhythm' in d) chooseRhythm(t.value);
+      if ('lower' in d) programDevice({ lowerRate: +t.value });
+      if ('mode' in d) programDevice({ mode: t.value });
+      if ('devtype' in d) { ui.act = 0; setDevice({ type: t.value }); interpret(true); }
+      drawQuick();
+    });
+    P.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset, id = qb.key && qb.key.slice(2);
+      if ('rm' in d) quickRemove(qb.key);
+      else if (d.do) { $(d.do).click(); closeQuickPop(); }
+      else if (d.isch) { const v = insAt(id); if (v && !!v.stenosis !== (d.isch === 'narrow')) putIschemia(v.node, d.isch === 'narrow', ui.ischH); }
+      else if (d.opt) setCondition(id, d.opt);
+      drawQuick();
+    });
+    document.addEventListener('pointerdown', (e) => { if (qb.key && !e.target.closest('#qPop, #qChips')) closeQuickPop(); }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeQuickPop(); });
+    new ResizeObserver(() => {
+      const h = document.querySelector('#pane3d .pane-head'), c = $('qChips'), p = $('pane3d'), y = p.getBoundingClientRect().top; if (!h.offsetHeight) return;
+      p.style.setProperty('--qh', `${h.offsetHeight}px`); p.style.setProperty('--qh1', `${Math.round(c.getBoundingClientRect().top - y)}px`); if (qb.key) placeQuickPop();
+    }).observe(document.querySelector('#pane3d .pane-head'));
+    drawQuick();
+  }
+
+  // ---------------------------------------------------------------------------
   // Shareable scenario links (#r=72&a=af&b=LAF.complete&o=812&h=12&s=lvh,peri…)
   // and ECG export. The link holds settings, not the simulation, so a shared
   // scenario re-runs from the same starting point.
@@ -3653,7 +3915,7 @@ body.only .chips { margin-top: 0; }
       on(type, fn) { (hub[type] = hub[type] || []).push(fn); },
       get phone() { return isM(); },
       get fsEcg() { return document.body.classList.contains('fs-ecg') || document.body.classList.contains('ecgmax'); },
-      get desktop() { return !isM(); },
+      get desktop() { return !isM(); }, get quick() { return quick(); }, get quickOpen() { return !!qb.key; }, openQuick(k) { if (k) openQuickPop(k); else closeQuickPop(); }, quickAdd(t) { quickTake(window.ECGQuickParse.parse(t).items); },
       // the camera's direction from the target (a drag that turns the heart changes it)
       camDir() { return g3.camera.position.clone().sub(g3.controls.target).normalize().applyQuaternion(g3.world.quaternion.clone().invert()); },
       controls: () => g3.controls,
@@ -3774,7 +4036,7 @@ body.only .chips { margin-top: 0; }
       devicesTab() { const b = document.querySelector('#tabs [data-tab="devices"]'); return b && b.offsetParent ? b.getBoundingClientRect() : null; },
       devCard(t) { const b = document.querySelector(`#devCards [data-dev="${t}"]`); return b && b.offsetParent ? b.getBoundingClientRect() : null; },
       openDevices() { setTab('devices'); },
-      addDevice(t) { setTab('devices'); setDevice({ type: t }); interpret(true); },
+      addDevice(t) { if (!quick() || sheetOpen()) setTab('devices'); setDevice({ type: t }); interpret(true); },
       siteName: (s) => SITE_NAME[s] || s,
       branchName: (b) => BRANCH_NAME[b] || (b === 'LM' ? 'left main' : b),
       segmentName: (n) => segmentName(n),
@@ -4496,12 +4758,12 @@ body.only .chips { margin-top: 0; }
         clearTimeout(avTaps.timer);
         const n = avTaps.n; avTaps.n = 0;
         if (n >= 3) { clearAV(); startRhythm('avnrt'); syncRate(); interpret(); buzz(40); flash(x, y, 'Inducing AVNRT'); return; }
-        showAvSliders(x, y);   // (one or two taps: the AV node and His–Purkinje sliders)
+        showAvSliders(x, y, site);   // (one or two taps: the AV node and His–Purkinje sliders)
       };
       avTaps.timer = setTimeout(avTaps.commit, DOUBLE_MS);
       return;
     }
-    if (site === 'SAN') { showAvSliders(x, y); return; }   // (the SA node slider, as the AV node's)
+    if (site === 'SAN') { showAvSliders(x, y, 'SAN'); return; }   // (the SA node slider, as the AV node's)
     {
       const on = !S.blocks[site];
       if (on) setBlockFrom(site, 'complete'); else S.setBlock(site, null);
@@ -4862,7 +5124,7 @@ body.only .chips { margin-top: 0; }
     ui.esc = { ...ESC_DEF }; applyEscape();
     const prev = heartKey(), rebuild = !!ui.preset || CONDITIONS.some((c) => c.rebuild && ui.struct[c.id]);
     for (const c of CONDITIONS) ui.struct[c.id] = c.options ? '' : false;
-    ui.preset = null;
+    ui.preset = null; if (ui.act) ui.act = 0;
     if (ui.device) { ui.device = null; buildDevice3D(); renderDevices(); }   // (Reset: no device)
     placeAPMarker(); showCatalog(false); renderConditions();
     if (rebuild) await rebuildHeart(prev); else newSim();
@@ -4925,7 +5187,7 @@ body.only .chips { margin-top: 0; }
     initVtExit(); initRhythmMenu();
     $('btnAdeno').addEventListener('click', () => { S.giveAdenosine(); ui.adenoFrom = S.t; });
     $('btnShock').addEventListener('click', () => { ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.shock(); setAntidromicPath(false); ui.shockAt = performance.now(); markChange(); syncRate(); interpret(); syncRhythmUI(); });
-    initConditions();
+    initConditions(); initQuick();
     for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => { setTab(b.dataset.tab, true); if (sheetOpen()) emit('tab', b.dataset.tab); });   // ('tab': the section's first-use lesson, src/tutorial.js)
     // (the website: a device at nominal settings and its lead positions only, the author 2026-12-19; the programmer and the
     // Device clinic are the app's. ?prog and ?clinic open them on the branch previews, a local file, and on the website only

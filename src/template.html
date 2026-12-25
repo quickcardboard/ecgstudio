@@ -107,6 +107,53 @@ button.primary { background: var(--accent); color: var(--accent-fg); border-colo
 #pane3d .pane-head button, #controls button, #controls .seg label { background: rgba(255,255,255,0.06); border-color: var(--panel-line); color: var(--viewport-fg); }
 #pane3d .pane-head button:hover, #controls button:hover { border-color: var(--panel-muted); }
 
+/* the text bar, the strip of what is on the heart, and the tabs behind Controls (the website on a computer: body.qbar) */
+.qbox, #btnCtl, .qchips { display: none; }
+body.qbar:not(.m) .pane-head { flex-wrap: wrap; pointer-events: none; z-index: 5; row-gap: 7px; }
+body.qbar:not(.m) .pane-head > * { pointer-events: auto; }
+body.qbar:not(.m) .pane-head .spacer { display: none; }
+body.qbar:not(.m) .qbox { display: block; position: relative; flex: 1 1 160px; min-width: 0; }
+body.qbar:not(.m) #btnCtl { display: block; }
+#pane3d .pane-head #btnCtl, body.qbar:not(.m) #pane3d .pane-head #focus3d { padding: 9px 12px; font-size: 13px; }
+#pane3d .pane-head #btnCtl[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+body.qbar:not(.m) #focus3d { order: 1; }
+body.qbar:not(.m) .qchips { display: flex; flex-wrap: wrap; gap: 6px; order: 2; flex: 1 0 calc(100% - 100px); max-width: calc(100% - 100px); pointer-events: none; }
+body.qbar:not(.m) .narrow .qchips { flex-basis: 100%; max-width: 100%; }
+.qchip { pointer-events: auto; }
+body.qbar:not(.m) .tabs { display: none; order: 3; flex: 1 0 100%; }
+body.qbar.qopen:not(.m) .tabs { display: flex; }
+body.qbar:not(.m) #controls { top: var(--qh, 84px); max-height: calc(100% - var(--qh, 84px) - 10px - var(--vb)); }
+body.qbar:not(.m) .hint { top: calc(var(--qh, 84px) + 2px); }
+body.qbar:not(.m) .genIcon { top: calc(var(--qh1, 46px) + 26px); }
+body.qbar:not(.m) #condSum { display: none; }
+#qIn { width: 100%; box-sizing: border-box; font: 500 14px/1.2 var(--font-ui); color: var(--viewport-fg); background: rgba(0,0,0,0.28); border: 1px solid var(--panel-muted); border-radius: 8px; padding: 8px 11px; }
+#qIn::placeholder { color: var(--panel-muted); opacity: 1; }
+#qIn:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.qlist { position: absolute; z-index: 6; left: 0; top: calc(100% + 5px); width: 100%; min-width: 290px; max-width: 460px; max-height: min(420px, 55vh); overflow: auto; box-sizing: border-box; padding: 5px; background: var(--viewport); border: 1px solid var(--panel-line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); color: var(--viewport-fg); }
+.qlist h5 { margin: 8px 8px 3px; font: 600 11px/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--panel-muted); }
+.qlist [role=option] { padding: 7px 9px; border-radius: 6px; font-size: 13.5px; line-height: 1.25; cursor: pointer; }
+.qlist [role=option]:hover { background: rgba(255,255,255,0.07); }
+.qlist [role=option][aria-selected=true] { background: var(--accent); color: var(--accent-fg); }
+.qlist .qsum, .qlist .qno { padding: 7px 9px; font-size: 13px; line-height: 1.35; }
+.qlist .qsum b { font-weight: 600; } .qlist .qsum kbd { float: right; font: 500 11px/1 var(--font-data); color: var(--panel-muted); padding-top: 3px; }
+.qlist .qno { color: #ffb3a0; }
+.qchip { display: flex; align-items: stretch; border-radius: 999px; background: var(--panel); border: 1px solid var(--panel-line); font-size: 13px; line-height: 1.2; }
+#pane3d .pane-head .qchip button { background: none; border: 0; border-radius: 999px; color: var(--viewport-fg); font: 500 13px/1.2 var(--font-ui); padding: 6px 11px; }
+#pane3d .pane-head .qchip button.x { padding: 6px 10px 6px 4px; color: var(--panel-muted); font-size: 14px; }
+#pane3d .pane-head .qchip:has(.x) button:first-child { padding-right: 5px; }
+#pane3d .pane-head .qchip button:hover { color: #fff; } #pane3d .pane-head .qchip button.x:hover { color: #ff8f8f; }
+.qchip.blk { border-color: rgba(224,48,63,0.75); } .qchip.isch { border-color: rgba(163,112,224,0.8); } .qchip.dev { border-color: rgba(90,162,255,0.75); }
+.qchip.on { background: rgba(255,255,255,0.16); }
+.qpop { position: absolute; z-index: 6; width: 250px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 11px; background: var(--viewport); border: 1px solid var(--panel-line); border-radius: 10px; color: var(--viewport-fg); box-shadow: 0 10px 30px rgba(0,0,0,0.5); font-size: 13px; }
+.qpop[hidden] { display: none; }
+.qpop .row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; } .qpop .lab { color: var(--panel-muted); } .qpop .val { font-weight: 600; }
+.qpop input[type=range] { width: 100%; }
+.qpop select, .qpop button { font: 500 13px/1.2 var(--font-ui); color: var(--viewport-fg); background: rgba(255,255,255,0.07); border: 1px solid var(--panel-line); border-radius: 6px; padding: 8px 9px; }
+.qpop select { width: 100%; } .qpop select option { color: #e7eef4; background: #16222c; }
+.qpop button:hover { border-color: var(--panel-muted); }
+.qpop .seg { display: flex; gap: 4px; } .qpop .seg button { flex: 1; padding: 7px 4px; }
+.qpop .seg button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
 /* control panel over the 3D viewport */
 #controls {
   position: absolute; z-index: 3; left: 10px; top: 46px; width: 262px; max-height: calc(100% - 56px - var(--vb)); overflow: auto;
@@ -673,6 +720,13 @@ body.upr .upright-sim { display: flex; }
       <canvas id="c3d"></canvas>
       <div id="labels" aria-hidden="true"></div>
       <div class="pane-head">
+        <!-- the website on a computer (body.qbar): what to put on the heart is typed here, what is on it is listed below, and the tabs wait behind Controls -->
+        <div class="qbox" id="qBox">
+          <input type="text" id="qIn" role="combobox" aria-expanded="false" aria-controls="qList" aria-autocomplete="list" aria-label="Type a rhythm, block, artery, condition or device" placeholder="Type AF 140, LBBB, LAD occlusion, DDDR…" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <div class="qlist" id="qList" role="listbox" aria-label="Suggestions" hidden></div>
+        </div>
+        <button type="button" id="btnCtl" aria-expanded="false" aria-controls="controls" title="Every rhythm, block, condition and device, in lists">Controls</button>
+        <div class="qchips" id="qChips" role="group" aria-label="On this heart"></div>
         <div class="tabs" id="tabs" role="tablist" aria-label="Control groups (click the open tab to hide the panel)">
           <button type="button" role="tab" data-tab="rhythm" aria-selected="true">Rhythm</button>
           <button type="button" role="tab" data-tab="blocks" aria-selected="false">Blocks</button>
@@ -684,6 +738,7 @@ body.upr .upright-sim { display: flex; }
         <span class="spacer"></span>
         <button id="focus3d" type="button" title="Give the heart more room">Expand</button>
       </div>
+      <div class="qpop" id="qPop" role="dialog" aria-label="Adjust" hidden></div>
       <div class="hint" id="hint">Drag to rotate · scroll to zoom</div>
       <button type="button" class="genIcon" id="genIcon" hidden aria-label="Pacemaker"></button>
       <div class="genPop" id="genPop" hidden></div>
@@ -921,13 +976,15 @@ body.upr .upright-sim { display: flex; }
     </section>
     <section class="hpage" data-page="tabs" hidden>
       <h3>Control tabs</h3>
-      <p>Clicking a tab toggles its panel. A click on the heart acts on what is drawn where it lands, whichever tab is open: the conduction system (shown in the cut view) or the sinus node, a coronary artery, or else the muscle.</p>
+      <p><b>The text bar</b> above the heart takes what you type: a rhythm and its rate, blocks, occluded or narrowed arteries, conditions and devices, several at once, for example <b>AF 140, LBBB, distal LAD occlusion 4 h</b>. Type the cause on the heart, not the ECG reading. The up and down arrows move through the suggestions; Enter adds. <button type="button" class="showme" data-tour="bar">Show me</button></p>
+      <p><b>Under it</b> is everything on the heart now. Click an item to change it (rate, degree of block, time since onset, pacing mode), or ✕ to remove it.</p>
+      <p><b>Controls</b> opens the tabs below, with every option in lists. Clicking a tab toggles its panel. A click on the heart acts on what is drawn where it lands, whichever tab is open: the conduction system (shown in the cut view) or the sinus node, a coronary artery, or else the muscle.</p>
       <ul>
         <li><b>Rhythm:</b> choose a rhythm, adjust the heart rate, and give adenosine or a shock. Click on the heart to stimulate an ectopic beat; three quick clicks start flutter or VT, four start AF or VF. <b>Shock</b> stops it. <button type="button" class="showme" data-tour="tip:rhythm">Show me</button></li>
         <li><b>Blocks:</b> opens the cut view, where the conduction system shows. Click a bundle branch or fascicle to block it, and again to clear it; the SA node, AV node and His bundle open sliders. The <b>whole heart</b> picture under the heart closes it again.</li>
         <li><b>Ischemia:</b> click a coronary artery to narrow it there (partial flow: subendocardial ischemia, ST depression and T changes that resolve), or double-click to occlude it (STEMI, then infarction). Use the time slider to see progression of the injury.</li>
         <li><b>Conditions:</b> add conditions such as chamber enlargement, WPW, pericarditis, electrolyte disturbances, hypothermia or Wellens' pattern from the searchable list; remove them from the active list.</li>
-        <li><b>Devices:</b> implant a single chamber, dual chamber or CRT pacemaker, or an ICD, at standard settings. Drag a lead tip on the heart to move it, or choose its site. The programmer is in the app, with the Rhythm Devices Module: live electrograms, lead tests, diagnostics and settings.</li>
+        <li><b>Devices:</b> implant a single chamber, dual chamber or CRT pacemaker, or an ICD, at standard settings. Drag a lead tip on the heart to move it, or choose its site. Click the device in the list above the heart to change its mode (DDD, DDDR, VVI…) and lower rate; with a rate-responsive mode, move Patient activity to see the rate rise. The programmer is in the app, with the Rhythm Devices Module: live electrograms, lead tests, diagnostics and settings.</li>
         <li><b>Learn:</b> a review of the key features of this ECG and common pitfalls.</li>
       </ul>
     </section>
@@ -1154,6 +1211,9 @@ THE SOFTWARE.
 </script>
 <script id="device-js">
 /*__DEVICE__*/
+</script>
+<script>
+/*__QUICK__*/
 </script>
 <script id="programmer-js">
 /*__PROGRAMMER__*/

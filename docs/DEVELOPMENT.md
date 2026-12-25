@@ -6796,3 +6796,29 @@ installs, 37 first opens, 2 back after 7 days).
   Training's Help says where the app opens and how to reach the 3D heart.
 - **Conditions on phones and tablets** (the touch layout): no search box, only the list, so the on-screen keyboard never covers the
   heart and ECG. The desktop keeps it.
+
+## claude/redesign-1 round 3: the text bar, the strip, and the tabs behind Controls (website on a computer; 2026-12-25)
+
+The author: the tabs piled up at the top; minimise them, type instead, and show what is on the heart in one place, a click to
+change or remove it. Only the website's desktop layout (`body.qbar`, `QBAR` in `src/app.js`): not the app, phones and tablets, the
+course or the clinic.
+- **Text bar** (`#qIn`): `src/quickparse.js` reads a line ("AF 140, LBBB, distal LAD occlusion 4 h, DDDR 70") into items, corrects
+  slips of the keys, and gives suggestions (arrows, Enter; Tab completes the word). With nothing typed: what usually comes next on
+  this heart (Shock in VT, a pacemaker in complete block), then everything by group. What is not understood stays in the bar, named.
+- **Causes, not readings** (the author): arteries by segment, occluded or narrowed; "inferior MI", "ST elevation" and the like are
+  refused with a request for the cause, which is not named. A plain "LAD" or "RCA" is its proximal segment.
+- Named AV blocks set the engine's named blocks (Wenckebach is Wenckebach at any rate); the slider then moves by severity.
+  A number after complete block (under 60) or an escape rhythm is the escape's rate; after a device, its lower rate.
+- **Strip** (`#qChips`), under the bar: rhythm and rate, blocks, arteries with the time, conditions, device. A click opens its
+  settings (`#qPop`; the sliders drive the ones in the tabs), ✕ removes. An artery clicked on the heart opens its own; the SA node,
+  AV node and His bundle open their slider there. At the top because speed, pause, Reset and the views are at the bottom. The atrial
+  fibrosis that comes with AF is not listed while AF runs.
+- **Controls** opens the tabs and panel as before; closed at first.
+- **Devices on the website**: type, every mode of the programmer's list, lower rate, and patient activity for the R modes
+  (`setDeviceActivity`). Measured in the page: DDD, DDDR (120 when running), VVI, VVIR, AAI, AAIR, VDD, DDI, VOO, AAIR-DDDR, ICD.
+- **CRT never captured at nominal settings**: the atrial lead senses 52 ms after the sinus node fires, the heart's own QRS starts
+  at 146 ms, and the pulse came at 152. Sensed AV delay 60 ms on the website (QRS onset at 112 ms, biventricular). **The app still
+  has 100 ms** (no app changes asked for): open item.
+- Desktop tutorial: steps for the bar and the strip; the pacemaker is typed. Help → Control tabs: two paragraphs on the bar and
+  strip, and the sentences on tabs and devices completed.
+- Checks: `node tools/quickcheck.js` (the parser); `tools/tourplay.js` opens Controls for the tab lessons on the desktop.

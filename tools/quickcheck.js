@@ -1,0 +1,18 @@
+// The text bar's parser (src/quickparse.js): node tools/quickcheck.js
+const Q = require('../src/quickparse.js'); let bad = 0;
+const T = [
+  ['AF 140', 'Atrial fibrillation|140 bpm'], ['AF 140 LBBB RCA occlusion 4h', 'Atrial fibrillation|Left bundle branch block|Proximal RCA occlusion|4 h|140 bpm'],
+  ['LBBB, sinus 95', 'Left bundle branch block|Sinus rhythm|95 bpm'], ['old LAD occlusion', '1 month|Proximal LAD occlusion'], ['narrowed LAD', 'Proximal LAD narrowing'], ['narrowed distal circumflex', 'Distal LCx narrowing'],
+  ['LAD stenosis', 'Proximal LAD narrowing'], ['mid LAD partial', 'Mid LAD narrowing'], ['distal LAD occlusion 2 days', 'Distal LAD occlusion|2 days'], ['RCA block', 'Proximal RCA occlusion'], ['blocked OM1', 'First obtuse marginal occlusion'], ['mid RCA infarct 12 hours', 'Mid RCA occlusion|12 h'],
+  ['inferior MI', '', 'inferior|MI'], ['ST elevation', '', 'ST|elevation'], ['anterior STEMI, LBBB', 'Left bundle branch block', 'anterior|STEMI'], ['LAD and RCA occlusion', 'Proximal LAD occlusion|Proximal RCA occlusion'],
+  ['wenkebach', 'Mobitz I (Wenckebach)'], ['Mobitz II 80', 'Mobitz II|80 bpm'], ['2:1 AV block', '2:1 AV block'], ['3rd degree AV block + dual chamber pacemaker', 'Complete (3rd-degree) AV block|Dual chamber pacemaker'], ['CHB 35', 'Complete (3rd-degree) AV block|escape 35 bpm'],
+  ['DDDR 70', 'DDDR 70'], ['VVI 50', 'VVI 50'], ['CRT-D DDDR', 'CRT-D DDDR'], ['single chamber VVIR 60', 'Single chamber pacemaker VVIR 60'], ['AAIR-DDDR', 'AAIR-DDDR'],
+  ['no LBBB', 'Remove Left bundle branch block'], ['remove WPW', 'Remove WPW (accessory pathway)'], ['no RCA occlusion', 'Remove Proximal RCA occlusion'], ['severe hyperkalemia', 'Severe hyperkalemia'], ['pericaditis', 'Pericarditis'], ['RBBB with LAFB', 'Bifascicular block'],
+  ['AIVR 90', 'Accelerated idioventricular rhythm'], ['VT', 'Ventricular tachycardia'], ['1st-degree AV block', '1st-degree AV block'], ['pulmonary embolism', 'Acute right heart strain (PE)'], ['moderate AV block', 'AV node: moderate'],
+  ['AF with RVR', 'Rapid atrial fibrillation'], ['LVH', 'Left ventricular hypertrophy'], ['heart failure LBBB CRT-P', 'Heart failure (dilated LV)|Left bundle branch block|CRT-P'], ['foo bar LBBB', 'Left bundle branch block', 'foo|bar'], ['VT 200', 'Ventricular tachycardia', '200'],
+  ['AF at 200/min', 'Atrial fibrillation|180 bpm'], ['asystole', 'Asystole'], ['flutter 150', 'Atrial flutter|150 bpm'], ['ICD VT', 'ICD|Ventricular tachycardia'], ['DDDR 70 LBBB 90', 'DDDR 70|Left bundle branch block|90 bpm'],
+];
+for (const [t, want, unk = ''] of T) { const p = Q.parse(t), got = Q.summary(p.items).join('|'), u = p.unknown.join('|'); if (got !== want || u !== unk) { bad++; console.log('BAD ', t, '→', got, u && `[? ${u}]`, '· wanted', want); } }
+const S = [['dist', 'Distal LAD occlusion'], ['rca', 'Proximal RCA occlusion'], ['narrowed l', 'Left main narrowing'], ['lad st', 'Proximal LAD narrowing'], ['circ', 'Proximal LCx occlusion'], ['ddd', 'DDD (dual chamber)'], ['vv', 'VVIR (rate-responsive ventricular)'], ['AF 140, lb', 'Left bundle branch block'], ['atr', 'Atrial fibrillation'], ['RCA occlusion ', '15 min'], ['RCA occlusion 4', '4 h'], ['AF ', '60 bpm'], ['crt-d ', 'DDD'], ['no lb', 'Remove Left bundle branch block'], ['left ant', 'Left anterior fascicular block'], ['pac', 'Dual chamber pacemaker (DDD)'], ['wen', 'Mobitz I (Wenckebach)']];
+for (const [t, want] of S) { const g = Q.suggest(t).map((x) => x.label); if (g[0] !== want) { bad++; console.log('BAD suggest', t, '→', g.slice(0, 4).join(' | ')); } }
+console.log(`${T.length + S.length - bad}/${T.length + S.length} text bar checks`); process.exitCode = bad ? 1 : 0;

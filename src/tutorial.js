@@ -63,7 +63,7 @@
     resetExternalWeb: 'Back to a normal heartbeat. The heart is still cut open: reset keeps your view. Click the whole heart to close it.',
     tapMuscleWeb: 'Click the heart muscle here to trigger an ectopic beat.',
     tapMuscleNoRingWeb: 'Click the heart muscle to trigger an ectopic beat.',
-    stemiWeb: 'Its territory turns purple, and the ST rises in V1–V4: an acute anterior STEMI. The Ischemia tab moves the time since onset.',
+    stemiWeb: 'Its territory turns purple, and the ST rises in V1–V4: an acute anterior STEMI. The artery is now listed above the heart: click it there to move the time since onset.',
     narrowedWeb: 'A single click narrows it. Double-click quickly to block it.',
     tapLadWeb: 'Double-click the ringed LAD to occlude it.',
     tapLadNoRingWeb: 'Turn the heart to its front, then double-click the LAD to occlude it.',
@@ -72,7 +72,7 @@
     otherBlockWeb: (name) => `That blocked the ${name}. Click the ringed left bundle branch.`,
     pacWeb: 'The early beat on the ECG is a PAC because the atrium was clicked.',
     pvcWeb: 'The early, wide beat on the ECG is a PVC because the ventricle was clicked.',
-    devTab: 'This heart now has complete heart block: the P waves no longer reach the ventricles. Open the Devices tab to implant a pacemaker.',
+    devTab: 'This heart now has complete heart block: the P waves no longer reach the ventricles. Type DDD and press Enter to implant a dual chamber pacemaker.',
     devCard: 'Click Dual chamber.',
     devPaced: 'Leads in the right atrium and right ventricle: the pacemaker senses each P wave and paces the ventricle, a spike before each wide QRS. Drag a lead tip on the heart to move it.',
     fullEcgWeb: 'Double-click the ECG to see it full screen.',
@@ -102,7 +102,11 @@
     quickTitle: 'You’ve got it',
     quickEnd: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in Learn.',
     quickEndTraining: ' Next time, the app opens on Training: the course, ECGs to read, and a button back to this heart.',
-    quickEndWeb: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in Help.',
+    quickEndWeb: 'Now explore: type at the top, click the heart, or open Controls for every list. The full tutorial is in Help.',
+    bar: 'Type what you want on the heart and press Enter. Try AF 140. The up and down arrows move through the suggestions.',
+    barDone: 'It is on the heart, and the ECG follows.',
+    strip: 'What is on this heart is listed here. Click an item to change it.',
+    stripOpen: 'Move its slider or choose another setting here. The ✕ takes it off the heart.',
     tipVt: 'Tap the heart muscle three times, quickly, to start VT.',
     tipVtWeb: 'Click the heart muscle three times, quickly, to start VT.',
     tipShock: (t, name) => (t === 'vt' ? 'This is VT: fast, wide beats. Tap Shock to stop it.' : t === 'vf' ? 'A fourth tap starts VF. Tap Shock to stop it.' : `This is ${name}. Tap Shock to stop it.`),
@@ -321,7 +325,7 @@
   }
 
   // ------------------------------------------------------------------ simulator
-  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'unblock', 'block'], reset: ['reset'], speed: ['speed'], ecg: ['ecg'] };   // (Help's "Show me")
+  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'unblock', 'block'], reset: ['reset'], speed: ['speed'], ecg: ['ecg'], bar: ['bar', 'strip'] };   // (Help's "Show me")
   function simTour(topic) {
     const app = window.ECGStudioApp, T = app.tour, sim = () => app.sim, web = webDesktop();
     const W = (k) => (web && TEXT[k + 'Web'] !== undefined ? TEXT[k + 'Web'] : TEXT[k]);   // (the mouse wording on the website)
@@ -451,11 +455,27 @@
         T.on('reset', () => { if (run && run.steps[run.i] === step) done = true; });
         return step;
       })(),
-      // (the website with a mouse: implant a pacemaker from the Devices tab; the phone layout has no Devices tab)
+      // (the website with a mouse: the text bar, and the strip of what is on the heart: src/app.js, the quick bar)
+      ...(T.quick ? [(() => {
+        let done = false;
+        const step = { id: 'bar', enter() { done = step.moving = false; T.closeAll(); if (T.cut) T.outside(); },
+          view() {
+            if (done) { later(step, 2500); return { target: { rect: ecg(), noDim: true }, text: TEXT.barDone }; }
+            return { target: ring('#qBox', true), text: TEXT.bar, next: () => T.quickAdd('AF 140') };
+          } };
+        T.on('quick', () => { if (run && run.steps[run.i] === step) done = true; });
+        return step;
+      })(), { id: 'strip', view() {
+        if (T.quickOpen) this.was = true;
+        if (this.was) return { target: ring('#qPop', true), text: TEXT.stripOpen, buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
+        return { target: ring('#qChips .qchip', true), text: TEXT.strip, next: () => T.openQuick('R') };
+      }, enter() { this.was = false; }, leave() { T.openQuick(null); } }] : []),
+      // (the website with a mouse: implant a pacemaker, typed in the bar)
       // (complete heart block first, so the pacemaker has something to do: at the Reset state's sinus rhythm it would be inhibited)
       ...(web ? [{ id: 'device', enter() { T.closeAll(); T.reset(); T.outside(); T.block('AVN'); },
         view() {
           if (T.device) return { target: { rect: ecg() }, text: TEXT.devPaced, buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
+          if (T.quick) return { target: ring('#qBox', true), text: TEXT.devTab, next: () => T.addDevice('dual') };
           if (!T.devicesOpen()) { const r = T.devicesTab(); return { target: r && { rect: r, pad: 3 }, text: TEXT.devTab, next: () => T.openDevices() }; }
           const r = T.devCard('dual');
           return { target: r && { rect: r, pad: 3 }, text: TEXT.devCard, next: () => T.addDevice('dual') };
@@ -482,11 +502,12 @@
         const s = muscle();
         return { target: s && { x: s.x, y: s.y, r: 24 }, where: s ? undefined : 'top', text: W('tipVt'), next: () => T.startVT() };
       } };
-    const shock = { id: 'rhythm', enter() { shock.moving = false; T.closeAll(); if (!T.phone) T.openTab('rhythm'); },   // (the ECG clear of the sheet)
+    const shock = { id: 'rhythm', enter() { shock.moving = false; T.closeAll(); if (!T.phone && !T.quick) T.openTab('rhythm'); }, leave() { if (T.quick) T.openQuick(null); },   // (the ECG clear of the sheet)
       view() {
         const t = T.arrhythmia; if (t) shock.t = t;
         if (!t) later(shock, 1500);
-        return { target: ring(T.phone ? '#mShock' : '#btnShock', true) || { rect: ecg(), noDim: true }, text: t ? W('tipShock')(t, T.arrName(t).toLowerCase()) : TEXT.shockDone, next: t ? () => T.shock() : undefined };
+        const pop = T.quick && !ring('#btnShock'); if (pop && t && !T.quickOpen) T.openQuick('R');   // (its settings in the strip hold Shock)
+        return { target: ring(T.phone ? '#mShock' : pop ? '#qPop [data-do=btnShock]' : '#btnShock', true) || { rect: ecg(), noDim: true }, text: t ? W('tipShock')(t, T.arrName(t).toLowerCase()) : TEXT.shockDone, next: t ? () => T.shock() : undefined };
       } };
     steps.splice(steps.findIndex((x) => x.id === 'artery'), 0, vt, shock);
     // ---- the speed: slower, what it shows, and back to 1x
@@ -536,7 +557,7 @@
           return m ? { target: { x: m.x, y: m.y, r: 24 }, text: W('normalHint'), next: () => T.clearIschemia() }
             : { target: ring(T.phone ? '#mReset' : '#btnReset'), text: W('normalHintAway'), next: () => T.reset() };
         } });
-      const own = [by('welcome'), by('rotate'), by('artery'), by('unblock'), inf, norm];
+      const own = [by('welcome'), by('rotate'), by('artery'), by('unblock'), inf, norm].concat(T.quick ? [by('bar'), by('strip')] : []);
       own.forEach((x, i) => { x.n = `${i + 1} / ${own.length}`; });
       own.push({ view: () => ({ modal: true, title: TEXT.quickTitle, text: web ? TEXT.quickEndWeb : TEXT.quickEnd + (INAPP ? TEXT.quickEndTraining : ''), noSkip: true, buttons: GOT('Done') }) });
       return own;

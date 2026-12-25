@@ -20,9 +20,10 @@ author; this file is the current state. Other documents, only when the task need
 - **Waiting for the author's preview** (2026-12-24, branch `claude/peaceful-bohr-yoxzgr`): the first tour on the website's phones and
   tablets, the view bar fitting on laptops, a bar beside "Acquiring…"; on the desktop, speed, pause and Reset on the heart, no clock or view label, the views in a pop-up and smaller tabs when the pane is narrow. The ECG library is mostly for SEO: no work on its links,
   pictures or search for now (the author).
-- **Redesign test branch** `claude/redesign-1` (2026-12-25, not live): the app opens on Training home after the first open. Next there,
-  under discussion: one Add panel (list and typed text) with the sliders on each item; a letter-size PDF at true scale; on the
-  desktop a wider ECG, a one-beat before/after and a presenting mode.
+- **Redesign test branch** `claude/redesign-1` (2026-12-25, not live; rounds 1–3 in DEVELOPMENT.md): the app opens on Training home after
+  the first open, with no search keyboard in Conditions; the website on a computer has a text bar, a strip of what is on the heart, and
+  its tabs behind Controls. Open: the app's CRT devices never capture at nominal settings with normal AV conduction (sensed AV delay
+  100 ms; the website now uses 60). For later: a letter-size PDF of the ECG.
 - **Next idea, not approved yet:** challenges in the Learn tab ("Cause complete heart block": the app checks the heart and says
   when it is done). Mock it up and ask first. Also raised, not decided: a link from Learn to the course.
 - **The author's own steps:** try Round 81 on a real phone (only simulated taps so far); new store builds (1.2.0, `docs/APP.md`),
