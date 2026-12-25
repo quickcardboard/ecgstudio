@@ -819,6 +819,21 @@
     if (INAPP) window.ECGInApp.go('clinic', '', 'pay'); else location.href = location.href.split(/[?#]/)[0] + '?clinic#pay';
   }
   if (INAPP) window.ECGInApp.listen('ents', (d) => { progShop.app = !!d.billing; progShop.dev = !!d.dev; progShop.ents = d.ents || {}; if (ui.device) renderDevices(); });
+  // a lead or output problem on the implanted device (as Training's pacemaker strips, src/device.js Device.STRIPS):
+  // the pulse sometimes does not capture, or the ventricular lead hears too little (undersensing) or too much (oversensing)
+  const DEV_FX = { noCapture: ['No capture', 'failure to capture', { ventricle: { capFx: { every: 5200, len: 2700 } } }],
+    undersensing: ['Undersensing', 'undersensing', { ventricle: { gain: 0.1 } }], oversensing: ['Oversensing', 'oversensing', { ventricle: { ringFx: { every: 4800, len: 2200 } } }] };
+  function setDevFx(fx) {
+    if (!ui.device) { if (!fx) return; setDevice({ type: 'single' }); }
+    ui.devFx = DEV_FX[fx] ? fx : null;
+    // (a pulse that fails to capture, or one withheld, shows only when the pacemaker is the one driving the ventricle: as in
+    // Training's pacemaker strips, the His bundle is blocked so every beat is paced. Undersensing needs no block: the device
+    // cannot hear the heart, so it paces through it)
+    if (ui.devFx && ui.devFx !== 'undersensing' && !isComplete(S.blocks.HIS) && !isComplete(S.blocks.AVN)) { S.setBlock('HIS', 'complete'); renderBlockList(); }
+    const set = { ...(ui.device.set || {}) };
+    if (ui.devFx) set.leadProps = JSON.parse(JSON.stringify(DEV_FX[ui.devFx][2])); else delete set.leadProps;
+    ui.device.set = set; applyDevice(); markChange(); interpret(true);
+  }
   function applyDevice() { ui.devRev = (ui.devRev || 0) + 1; if (S) { S.setDevice(ui.device ? devCfg(ui.device) : null); if (ui.act !== undefined) S.setDeviceActivity(ui.act); } }   // (ui.act: the quick bar's activity slider)
   // the Devices tab (desktop): the device cards, the leads, the nominal settings; the programmer is the app's
   const DEV_CARDS = [['single', 'Single chamber', 'Pacemaker'], ['dual', 'Dual chamber', 'Pacemaker'], ['crtp', 'CRT-P', 'Pacemaker'], ['icd', 'ICD', 'Defibrillator'], ['icdDual', 'Dual chamber ICD', 'Defibrillator'], ['crtd', 'CRT-D', 'Defibrillator']];   // (S-ICD dropped, the author 2026-12-18)
@@ -1786,7 +1801,7 @@
     SAN: [['sa-exit', '2nd-degree SA exit block (3:2)', { n: 3 }], ['sa-exit4', '2nd-degree SA exit block (4:3)', { n: 4 }], ['pause', 'Sinus pause (2.8 s)', { ms: 2800 }], ['pauses', 'recurrent sinus pauses'], ['arrest', 'Sinus arrest']],
     AVN: [['first', '1st-degree AV block'], ['wenckebach', '2nd-degree AV block, Mobitz I (Wenckebach)'], ['two-to-one', '2:1 AV block'], ['complete', '3rd-degree (complete) AV block']],
     HIS: [['mobitz2', '2nd-degree AV block, Mobitz II (4:3)', { n: 4 }], ['complete', '3rd-degree (complete) block in the His bundle']],
-    LBB: [['complete', 'Left bundle branch block']], RBB: [['complete', 'Right bundle branch block']],
+    LBB: [['complete', 'Left bundle branch block']], RBB: [['complete', 'Right bundle branch block'], ['delay', 'Incomplete right bundle branch block', { mul: 3 }]],   // (delay: the right bundle conducts, 3× slower: QRS ~106 ms with an rSr′ in V1)
     LAF: [['complete', 'Left anterior fascicular block']], LPF: [['complete', 'Left posterior fascicular block']],
   };
   const SEG_SITE = { [LH.SEG.AVN]: 'AVN', [LH.SEG.HIS]: 'HIS', [LH.SEG.LBB]: 'LBB', [LH.SEG.RBB]: 'RBB', [LH.SEG.LAF]: 'LAF', [LH.SEG.LPF]: 'LPF' };   // septal fibres: drawn and blocked with the LPF
@@ -1829,10 +1844,21 @@
   const ESC_DEF = { j: LH.DEFAULTS.junctionalRate, v: LH.DEFAULTS.ventEscapeRate }, ESC_OFF = { j: 18, v: 14 };
   function escRate(kind, sliderVal) { return sliderVal <= ESC_OFF[kind] ? 0 : sliderVal; }
   // repeating premature beats (engine setEctopy): 'v' a PVC or 'a' a PAC, then one after every n-th beat (0: now and then)
-  const ECT = { v0: ['PVCs', 'PVCs'], v1: ['PVC bigeminy', 'ventricular bigeminy'], v2: ['PVC trigeminy', 'ventricular trigeminy'], v3: ['PVC quadrigeminy', 'ventricular quadrigeminy'], a0: ['PACs', 'PACs'], a1: ['PAC bigeminy', 'atrial bigeminy'], a2: ['PAC trigeminy', 'atrial trigeminy'], a3: ['PAC quadrigeminy', 'atrial quadrigeminy'] };
+  // (codes: 0 now and then, 1 bigeminy, 2 trigeminy, 3 quadrigeminy, c couplets, r short runs)
+  const ECT = { v0: ['PVCs', 'PVCs'], v1: ['PVC bigeminy', 'ventricular bigeminy'], v2: ['PVC trigeminy', 'ventricular trigeminy'], v3: ['PVC quadrigeminy', 'ventricular quadrigeminy'], vc: ['PVC couplets', 'ventricular couplets'], vr: ['NSVT', 'runs of non-sustained VT'], a0: ['PACs', 'PACs'], a1: ['PAC bigeminy', 'atrial bigeminy'], a2: ['PAC trigeminy', 'atrial trigeminy'], a3: ['PAC quadrigeminy', 'atrial quadrigeminy'], ac: ['PAC couplets', 'atrial couplets'], ar: ['Atrial runs', 'short runs of atrial tachycardia'] };
   const ectFits = (k, rh) => rh === 'sinus' || rh === 'ectopic' || rh === 'at' || (k[0] === 'v' && ['af', 'flutter', 'mat'].includes(rh));
-  function applyEctopy() { S.setEctopy(ui.ect ? { chamber: ui.ect[0], every: +ui.ect[1] } : null); }
+  function applyEctopy() {
+    const k = ui.ect, c = k && k[1], v = k && k[0] === 'v';
+    S.setEctopy(k ? { chamber: k[0], every: /^\d$/.test(c) ? +c : 0, burst: c === 'c' ? 2 : c === 'r' ? (v ? 4 : 5) : 1, cyc: v ? 360 : 390 } : null);
+  }
   function setEct(k) { ui.ect = k || null; applyEctopy(); markChange(); }
+  // atrial flutter: the AV node lets through a fixed share of the flutter waves, or a share that changes beat by beat
+  // (variable block: an irregular response; the regular sawtooth still tells it from AF)
+  function setFlutterVar(on) {
+    ui.fVar = on ? [2, 3, 4] : null;
+    S.setVentricularResponse(ui.vRate || S.vResponse || (on ? 100 : null), { variable: ui.fVar });   // (variable block needs a conduction ratio to vary: a mean of 3:1 unless a rate is set)
+    markChange(); interpret(true);
+  }
   function applyEscape() {
     S.setEscapeRates({ junctional: ui.esc.j, ventricular: ui.esc.v });
     $('junRate').value = ui.esc.j || ESC_OFF.j; $('venRate').value = ui.esc.v || ESC_OFF.v;
@@ -2426,7 +2452,7 @@
     if (type === 'sinus' && S.arrhythmia && S.arrhythmia.type === 'af') leaveAF();   // (other rhythms: in startRhythm)
     if (type === 'sinus' && S.arrhythmia && S.arrhythmia.type === 'flutter') leaveFlutter();
     ui.fVar = null;   // (variable flutter block comes only from a share link)
-    S.setSinusArrhythmia(null);   // (as is sinus arrhythmia)
+    S.setSinusArrhythmia(ui.struct.sinarr && type === 'sinus' ? { amp: 0.18, period: 5000 } : null);   // (sinus arrhythmia stays while the rhythm is sinus; any other rhythm ends it)
     if (type === 'sinus') {
       const cur = currentRhythm();
       ui.avnrt = null; ui.pendingRhythm = null; ui.rhythmFrom = S.t; S.stopArrhythmia(); markChange();
@@ -2777,7 +2803,7 @@
     else if (sevPattern) rhythm = sevPattern;
     else if (fired('junctional')) rhythm = escName('junctional').replace(/^./, (c) => c.toUpperCase());
     else if (fired('ventricular') || fired('idioventricular')) rhythm = escName('ventricular').replace(/^./, (c) => c.toUpperCase());
-    else rhythm = sinusLabel(S.ectopy ? ui.rate : aRate || rate);
+    else rhythm = S.sinusArr ? (rate < 60 ? 'Sinus bradycardia with sinus arrhythmia' : rate > 100 ? 'Sinus tachycardia with sinus arrhythmia' : 'Sinus arrhythmia') : sinusLabel(S.ectopy ? ui.rate : aRate || rate);
     // (a partial AV node or His block with escape beats (armed in the simulator, 2026-12-12): named with the block as complete
     // block names its escape; fewer than half the beats from the escape: "… and <kind> escape beats", as the sinus pauses name
     // theirs)
@@ -2812,6 +2838,8 @@
       const biv = cf.lvLead && (cf.crtPace || 'BiV') === 'BiV';   // (a CRT-P pacing both ventricles)
       if (pr) rhythm = `${biv && fV >= 0.5 ? pr.replace('ventricular paced', 'biventricular paced').replace('AV sequential paced', 'AV sequential biventricular paced') : pr} (${mode})`;
       else if (pacedV || pacedA) rhythm += ` with intermittent ${pacedV ? 'ventricular' : 'atrial'} pacing (${mode})`;
+      // (a fault set on the device, named when its pulses show it: pulses with no capture, or pulses at all for the sensing faults)
+      if (ui.devFx && S.stimLog.some((x) => x.paced && x.t > S.t - 10500)) rhythm += `, ${DEV_FX[ui.devFx][1]}`;   // (a pulse that does not capture is not logged, so the fault is named from the setting once the device is pacing)
       if (fV >= 0.5) pacedV = -1;   // (mostly paced: no bundle branch reading)
     }
     // ventricular conduction
@@ -2822,7 +2850,7 @@
         if (B.RBB && B.LAF) iv.push('bifascicular block (RBBB + LAFB)');
         else if (B.RBB && B.LPF) iv.push('bifascicular block (RBBB + LPFB)');
         else {
-          if (B.RBB) iv.push('right bundle branch block');
+          if (B.RBB) iv.push(B.RBB.type === 'delay' ? 'incomplete right bundle branch block' : 'right bundle branch block');
           if (B.LAF) iv.push('left anterior fascicular block');
           if (B.LPF) iv.push('left posterior fascicular block');
         }
@@ -3236,6 +3264,12 @@
     { id: 'hypoK', cat: 'Electrolytes', label: 'Hypokalemia', name: 'Hypokalemia', also: 'low potassium K U wave flat T ST depression long QU', apply: (v) => S.setElectrolyte('hypoK', v) },
     { id: 'hypoCa', cat: 'Electrolytes', label: 'Hypocalcemia', name: 'Hypocalcemia', also: 'low calcium Ca long QT long ST segment', apply: (v) => S.setElectrolyte('hypoCa', v) },
     { id: 'hyperCa', cat: 'Electrolytes', label: 'Hypercalcemia', name: 'Hypercalcemia', also: 'high calcium Ca short QT short ST segment', apply: (v) => S.setElectrolyte('hyperCa', v) },
+    // long QT (the engine's elecLongQT: every ventricular action potential longer and wider; drugs, inherited): QTc ~570 ms at 72/min
+    { id: 'longqt', cat: 'Repolarization', label: 'Long QT', name: 'Long QT', also: 'LQTS long QT syndrome drugs torsades prolonged QT interval',
+      apply: (v) => S.setElectrolyte('longQT', v ? 1 : 0) },
+    // respiratory sinus arrhythmia (the engine's setSinusArrhythmia): the sinus rate rises and falls with breathing (RR ~700–980 ms at 72/min)
+    { id: 'sinarr', cat: 'Other', label: 'Sinus arrhythmia', name: 'Sinus arrhythmia (respiratory)', also: 'respiratory variation irregular sinus normal variant breathing',
+      apply: (v) => S.setSinusArrhythmia(v ? { amp: 0.18, period: 5000 } : null) },
     { id: 'hypothermia', cat: 'Other', label: 'Hypothermia', name: 'Hypothermia', also: 'cold Osborn J wave camel hump bradycardia long QT',
       apply: (v) => { S.setElectrolyte('hypothermia', v); if (v && !S.arrhythmia && ui.rate > 50) { ui.rate = 45; S.setRate(45); if (ui.rateMode === 'sinus') { $('rate').value = 45; $('rateVal').textContent = '45 bpm'; } } } },   // (hypothermia slows the sinus node: 45/min)
   ];
@@ -3422,6 +3456,8 @@
     }
     if (rate) { syncRate(); nudge('rate', rate.v, 'input'); }
     if (ec) { if (!ec.off && !ectFits(ec.v, currentRhythm())) chooseRhythm('sinus'); setEct(ec.off ? null : ec.v); }
+    for (const it of of('fvar')) { if (currentRhythm() !== 'flutter') chooseRhythm('flutter'); setFlutterVar(!it.off); }
+    for (const it of of('devfx')) setDevFx(it.off ? null : it.v);
     for (const x of of('act')) { if (x.v === 'shock') $('btnShock').click(); if (x.v === 'adenosine') $('btnAdeno').click(); }
     interpret(true); syncRhythmUI(); syncEscapeCtl(); drawQuick(true); emit('quick', items);
   }
@@ -3459,11 +3495,12 @@
       const b = S.blocks[k]; if (!b && qb.key !== `B:${k}`) continue;
       const lone = !(S.blocks.AVN && S.blocks.HIS), sev = b && b.type === 'severity';
       const text = !b ? `${SITE_NAME[k]}: normal` : k === 'AVN' || k === 'HIS' ? (sev ? `${k === 'AVN' ? 'AV node' : 'His–Purkinje'}: ${lone && ui.avDegree ? ui.avDegree : AV_LEVELS[levelOf(k, b.s)].toLowerCase()}` : blockLabel(k)) : k === 'SAN' ? cap(SA_DESC[sanLevel()] || blockLabel(k)) : blockLabel(k);
-      out.push({ key: `B:${k}`, cls: 'blk', full: text, text: b && SHORT[k] && k !== 'AVN' && k !== 'HIS' ? SHORT[k] : sev && isComplete(b) ? (k === 'AVN' ? 'Complete AV block' : 'Complete His block') : sev && k === 'HIS' && levelOf(k, b.s) === 3 ? 'High-grade AV block' : shorten(text), x: !!b });
+      out.push({ key: `B:${k}`, cls: 'blk', full: text, text: b && SHORT[k] && k !== 'AVN' && k !== 'HIS' ? (b.type === 'delay' ? 'Incomplete RBBB' : SHORT[k]) : sev && isComplete(b) ? (k === 'AVN' ? 'Complete AV block' : 'Complete His block') : sev && k === 'HIS' && levelOf(k, b.s) === 3 ? 'High-grade AV block' : shorten(text), x: !!b });
     }
     for (const v of S.insults) out.push(v.node >= 0 && (v.kind === 'occlusion' || v.stenosis) ? { key: `I:${segmentName(v.node)}`, cls: 'isch', text: `${cap(segmentName(v.node))} ${v.stenosis ? 'narrowed' : 'occluded'} · ${fmtHours(ui.ischH)}`, x: true } : { key: `S:${v.id}`, cls: 'isch', text: insultLabel(v), x: true });
     for (const c of CONDITIONS) if (ui.struct[c.id] && !(c.id === 'fib' && cur === 'af')) out.push({ key: `C:${c.id}`, full: condText(c), text: c.id === 'wellens' ? `Wellens ${ui.struct.wellens}` : c.id === 'hyperK' && ui.struct.hyperK === 'severe' ? 'Severe hyperkalemia' : c.label, x: true });
     if (ui.device) { const g = devCfg(ui.device); out.push({ key: 'D', cls: 'dev', full: DEV_TYPES[ui.device.type].name, text: `${SHORT[ui.device.type] || DEV_TYPES[ui.device.type].name} · ${g.mode} ${g.lowerRate || 60}`, x: true }); }
+    if (ui.device && ui.devFx) out.push({ key: 'F', cls: 'dev', full: `Pacemaker: ${DEV_FX[ui.devFx][1]}`, text: DEV_FX[ui.devFx][0], x: true });
     return out;
   }
   function quickRemove(key) {
@@ -3471,11 +3508,12 @@
     if (t === 'R') chooseRhythm('sinus');
     if (t === 'E') endArrest();
     if (t === 'X') setEct(null);
+    if (t === 'F') setDevFx(null);
     if (t === 'B') clearBlock(id);
     if (t === 'I') { const v = insAt(id); if (v) removeIschemia(v.id); }
     if (t === 'S') removeIschemia(+id);
     if (t === 'C') setCondition(id, COND[id].options ? '' : false);
-    if (t === 'D') { ui.act = 0; setDevice(null); interpret(true); }
+    if (t === 'D') { ui.act = 0; ui.devFx = null; setDevice(null); interpret(true); }
     if (qb.key === key) closeQuickPop();
     drawQuick(true);
   }
@@ -3499,13 +3537,14 @@
     if (key === 'R') {
       const cur = currentRhythm(), arr = S.arrhythmia && S.arrhythmia.type;
       return `<select data-rhythm aria-label="Rhythm">${RHYTHMS.map(([v, n]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${n}</option>`).join('')}</select>` + (RATE_RHYTHMS.includes(cur) ? mirror('rate', $('rateLab').textContent, 'rateVal') : '')
+        + (arr === 'flutter' ? segs('fvar', [['0', 'Fixed block'], ['1', 'Variable block']], ui.fVar ? '1' : '0') : '')
         + (['af', 'flutter', 'vt', 'tdp', 'vf'].includes(arr) ? '<button type="button" data-do="btnShock">Shock</button>' : '') + (['avnrt', 'avrt', 'antidromic'].includes(cur) ? '<button type="button" data-do="btnAdeno">Adenosine</button>' : '');
     }
     if (key[0] === 'B') {
       const s = { SAN: ['sanSev', 'SA node', 'sanVal'], AVN: ['avnSev', 'AV node', 'avnVal'], HIS: ['hisSev', 'His–Purkinje', 'hisVal'] }[id];
       return (s ? mirror(...s) : '') + (S.blocks[id] ? rm() : '');
     }
-    if (key === 'X') { const [c, n] = ui.ect || 'v0', two = (name, opts, cur) => segs(name, opts, cur); return (ectFits('a0', currentRhythm()) ? two('ect', [['v', 'PVC'], ['a', 'PAC']], c) : '') + two('every', [['0', 'Single'], ['1', 'Bigeminy'], ['2', 'Trigeminy']], n) + rm(); }
+    if (key === 'X') { const [c, n] = ui.ect || 'v0'; return (ectFits('a0', currentRhythm()) ? segs('ect', [['v', 'PVC'], ['a', 'PAC']], c) : '') + segs('every', [['0', 'Single'], ['1', 'Bigeminy'], ['2', 'Trigeminy']], n) + segs('every', [['c', 'Couplets'], ['r', 'Runs']], n) + rm(); }
     if (key === 'E') { const e = quickEscape() || {}, two = (lab, name, opts, cur) => `<div><div class="row"><span class="lab">${lab}</span></div>${segs(name, opts, cur)}</div>`;
       return (e.set ? two('Comes from', 'from', [['j', 'Junction'], ['v', 'Ventricle']], e.low ? 'v' : 'j') + (currentRhythm() === 'sinus' ? two('Sinus node', 'sinus', [['off', 'Stopped'], ['on', 'Working']], e.own ? 'off' : 'on') : '') : '') + (e.low ? mirror('venRate', 'Rate', 'venVal') : mirror('junRate', 'Rate', 'junVal')) + (e.own ? rm() : ''); }
     if (key[0] === 'I') { const v = insAt(id); return segs('isch', [['narrow', 'Narrowed'], ['occlude', 'Occluded']], v && v.stenosis ? 'narrow' : 'occlude') + mirror('ischTime', S.insults.length > 1 ? 'Time since onset (all arteries)' : 'Time since onset', 'ischVal') + rm(); }
@@ -3515,6 +3554,7 @@
       return `<select data-devtype aria-label="Device">${Object.keys(DEV_TYPES).map((t) => `<option value="${t}"${t === ui.device.type ? ' selected' : ''}>${DEV_TYPES[t].name}</option>`).join('')}</select>`
         + `<label><span class="lab">Mode</span><select data-mode>${modes.map((m) => `<option${m === g.mode ? ' selected' : ''}>${m}</option>`).join('')}</select></label>`
         + `<div><div class="row"><span class="lab">Lower rate</span><span class="val" data-lrv>${g.lowerRate || 60} bpm</span></div><input type="range" data-lower min="30" max="120" step="5" value="${g.lowerRate || 60}" aria-label="Lower rate"></div>`
+        + segs('fx', [['', 'Working'], ...Object.entries(DEV_FX).map(([k, v]) => [k, v[0]])], ui.devFx || '')
         + (/R$/.test(g.mode) ? `<div><div class="row"><span class="lab">Patient activity</span><span class="val" data-actv>${actText()}</span></div><input type="range" data-act min="0" max="100" step="10" value="${Math.round((ui.act || 0) * 100)}" aria-label="Patient activity, for the rate response"></div>` : '') + rm();
     }
     return rm();
@@ -3624,6 +3664,8 @@
       else if (d.isch) { const v = insAt(id); if (v && !!v.stenosis !== (d.isch === 'narrow')) putIschemia(v.node, d.isch === 'narrow', ui.ischH); }
       else if (d.opt) setCondition(id, d.opt);
       else if (d.ect || d.every) setEct((d.ect || ui.ect[0]) + (d.every || ui.ect[1]));
+      else if ('fx' in d) setDevFx(d.fx);
+      else if ('fvar' in d) setFlutterVar(d.fvar === '1');
       else if (d.from || d.sinus) { const e = quickEscape(); if (e) setEscape(d.from ? d.from === 'v' : e.low, d.sinus ? d.sinus === 'on' : !e.own); }
       drawQuick();
     });
@@ -3671,6 +3713,8 @@
     if (ui.esc.v !== ESC_DEF.v) q.set('ve', ui.esc.v);
     if (blocks.length) q.set('b', blocks.join(','));
     if (ui.ect) q.set('ec', ui.ect);   // (repeating PVCs or PACs)
+    if (ui.fVar) q.set('fv', ui.fVar.join('-'));
+    if (ui.devFx) q.set('dfx', ui.devFx);
     const occ = S.insults.filter((x) => x.kind === 'occlusion').map((x) => x.node), sub = S.insults.filter((x) => x.kind === 'subendo' && !x.stenosis).map((x) => x.cell), nar = S.insults.filter((x) => x.stenosis).map((x) => x.node);
     if (occ.length) q.set('o', occ.join(','));
     if (nar.length) q.set('n', nar.join(','));
@@ -3697,7 +3741,7 @@
     if (LH.BLOCK_PRESETS && Object.prototype.hasOwnProperty.call(LH.BLOCK_PRESETS, q.get('lp'))) ui.preset = q.get('lp');                                // links made when WPW had a site option (ap=left-lateral)
     const a = q.get('a'), v = +q.get('v'), h = +q.get('h');
     return {
-      arr: ARR_TYPES.includes(a) ? a : null, ect: Object.prototype.hasOwnProperty.call(ECT, q.get('ec')) ? q.get('ec') : null, vx: q.get('vx') === 'scar' || Object.prototype.hasOwnProperty.call(LH.VT_EXITS, q.get('vx')) ? q.get('vx') : null, vRate: v >= 30 && v <= 180 ? Math.round(v) : null, fVar: (q.get('fv') || '').split('-').map(Number).filter((x) => x >= 2 && x <= 6), sar: (q.get('sar') || '').split('-').map(Number),
+      arr: ARR_TYPES.includes(a) ? a : null, dfx: Object.prototype.hasOwnProperty.call(DEV_FX, q.get('dfx')) ? q.get('dfx') : null, ect: Object.prototype.hasOwnProperty.call(ECT, q.get('ec')) ? q.get('ec') : null, vx: q.get('vx') === 'scar' || Object.prototype.hasOwnProperty.call(LH.VT_EXITS, q.get('vx')) ? q.get('vx') : null, vRate: v >= 30 && v <= 180 ? Math.round(v) : null, fVar: (q.get('fv') || '').split('-').map(Number).filter((x) => x >= 2 && x <= 6), sar: (q.get('sar') || '').split('-').map(Number),
       blocks: (q.get('b') || '').split(',').map((x) => x.split('.')).filter(([site, type]) => BLOCK_MENU[site] && (BLOCK_MENU[site].some((m) => m[0] === type) || ((site === 'AVN' || site === 'HIS') && /^s\d{1,3}$/.test(type)))),
       esc: ['je', 've'].map((k) => (q.has(k) && isFinite(+q.get(k)) ? Math.max(0, Math.min(140, Math.round(+q.get(k)))) : null)),
       occ: ints('o'), nar: ints('n'), nsev: +q.get('ns') || 1, legacyCor: q.get('c') !== CORONARY_VERSION, sub: ints('se'), pm: (/^([A-Za-z]+)\.(\d{2,3})$/.exec(q.get('pm') || '') || []).slice(1), h: isFinite(h) && h > 0 ? ISCH_STOPS[stopOf(h)][0] : 1,
@@ -3736,6 +3780,7 @@
       syncRate();
     }
     if (sc.ect && ectFits(sc.ect, currentRhythm())) setEct(sc.ect);
+    if (sc.dfx && ui.device) setDevFx(sc.dfx);
     placeAPMarker(); interpret(true);
   }
   function toast(html, ms = 2600) {
@@ -5187,7 +5232,7 @@ body.only .chips { margin-top: 0; }
     ui.esc = { ...ESC_DEF }; applyEscape();
     const prev = heartKey(), rebuild = !!ui.preset || CONDITIONS.some((c) => c.rebuild && ui.struct[c.id]);
     for (const c of CONDITIONS) ui.struct[c.id] = c.options ? '' : false;
-    ui.preset = null; ui.ect = null; if (ui.act) ui.act = 0;
+    ui.preset = null; ui.ect = null; ui.devFx = null; if (ui.act) ui.act = 0;
     if (ui.device) { ui.device = null; buildDevice3D(); renderDevices(); }   // (Reset: no device)
     placeAPMarker(); showCatalog(false); renderConditions();
     if (rebuild) await rebuildHeart(prev); else newSim();

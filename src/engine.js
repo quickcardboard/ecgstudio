@@ -2825,14 +2825,15 @@
     }
 
     // ---- Repeating premature beats (the text bar's PVCs, bigeminy, trigeminy; PACs the same) ---------------------
-    // o: { chamber: 'v' | 'a', every: n (one after every n-th beat of the rhythm; 0: now and then), cell } or null. Fired at a
+    // o: { chamber: 'v' | 'a', every: n (one after every n-th beat of the rhythm; 0: now and then), burst: beats in a row
+    // (2: a couplet, 3 and up: a short run), cyc: ms between them, cell } or null. Fired at a
     // (a PVC from the anterior wall of the RV: left bundle branch block shape, upright and about 17 mm in II and III; of 40 sites
     // measured the RV outflow gave 32 mm)
     // fixed coupling, after the T wave (a PAC so that its QRS is), and only if no beat of the rhythm came first
     setEctopy(o) {
       if (!o) { this.ectopy = null; return; }
       const v = o.chamber !== 'a', cell = o.cell !== undefined ? o.cell : v ? this.vtExitCell({ lab: LAB.RV, z: 0.6, phi: 0.8 }) : this.lowAtrialCell();
-      this.ectopy = { chamber: v ? 'v' : 'a', every: o.every || 0, cell, handled: this.t, n: 0, next: o.every || 3, at: 0, last: -1e9, coup: 0 };
+      this.ectopy = { chamber: v ? 'v' : 'a', every: o.every || 0, burst: Math.max(1, o.burst || 1), cyc: o.cyc || (v ? 360 : 390), cell, handled: this.t, n: 0, next: o.every || 3, at: 0, last: -1e9, quiet: -1e9, coup: 0 };
     }
     _runEctopy(t) {
       const e = this.ectopy, v = e.chamber === 'v', a = this.arrhythmia && this.arrhythmia.type;
@@ -2840,8 +2841,15 @@
       const lg = v ? this.log.vent : this.log.atrial, b = lg[lg.length - 1];
       if (!b) return;
       if (e.at && b.on > e.handled) e.at = 0;
-      if (e.at) { if (t >= e.at) { this.stimulate(e.cell, t); e.last = t; e.at = 0; } return; }
-      if (b.on <= e.handled) return;
+      if (e.at) {
+        if (t >= e.at) {
+          this.stimulate(e.cell, t);
+          for (let i = 1; i < e.burst; i++) this.stimulateAt(e.cell, t + i * e.cyc);   // (a couplet or a short run: the beats after the first)
+          e.last = t + (e.burst - 1) * e.cyc; e.quiet = e.last + 400; e.at = 0;
+        }
+        return;
+      }
+      if (b.on <= e.handled || b.on < e.quiet) { e.handled = Math.max(e.handled, b.on); return; }
       if (v ? Math.abs(b.on - e.last) < 80 : b.on > e.last - 10 && b.on < e.last + 120) { e.handled = b.on; return; }
       if (t < b.on + (v ? 210 : 60)) return;   // (its T end is known by then: qtEnd)
       e.handled = b.on;
