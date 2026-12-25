@@ -6681,4 +6681,6 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   the same in every take). The author asked for red and green in place of green and blue: red where the heart is activated, green as
   it recovers, white at rest (the recording only; the app's colours are unchanged). Each gap between beats is its own section of the
   strip with its length counting up; slow snow behind. AF does not repeat, so the end is cross-faded into the start.
-- Stills made; not rendered yet.
+- Rendered 2026-12-25. The first take's heart was frozen on one frame (drawing never switched back on) while the strip moved, which a
+  freeze check of the whole picture misses: check the heart's area by itself. A first pass now records the loop's own trace to draw
+  ahead of the pen, so the strip loops exactly and only the heart cross-fades.
