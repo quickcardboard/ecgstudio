@@ -78,7 +78,7 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
     const rl = st.rule, ra = rl ? sm(Math.min((ph - rl[1]) / 25, (rl[2] - ph) / 25)) : 0, dim = LOW ? 1 : 1 - ra;   // (the rule takes the labels' place)
     g.clearRect(0, 0, 432, 768);
     if (V.xmas) for (const f of FLAKES) for (let c = 0; c < 3; c++) {   // (snow, slow, a third of the screen per loop; it fades out in front of the heart)
-      const u = ph / C, y = (f.y + (c + u) * 256) % 768, x = f.x + 9 * Math.sin(2 * Math.PI * (u + f.p)), e = Math.hypot((x - 199) / 138, (y - 262) / 136); g.globalAlpha = f.a * sm((e - 1) / 0.25) * sm((y - 54) / 40); if (g.globalAlpha < 0.01) continue; g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, f.r, 0, 7); g.fill(); g.globalAlpha = 1; }
+      const u = ph / C, y = (f.y + (c + u) * 256) % 768, x = f.x + 9 * Math.sin(2 * Math.PI * (u + f.p)), e = Math.hypot((x - 199) / 138, (y - 262) / 136); g.globalAlpha = f.a * sm((e - 1) / 0.25) * sm((y - 54) / 40); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, f.r, 0, 7); g.fill(); g.globalAlpha = 1; }
     g.save(); g.beginPath(); g.roundRect(X0, TOP, X1 - X0, H, 10); g.clip(); g.fillStyle = '#fff4f5'; g.fillRect(X0, TOP, X1 - X0, H);
     for (let i = 0, x; (x = X0 + i * MM) <= X1 + 1; i++) { if (MM < 5 && i % 5 && MM < 3) continue; g.strokeStyle = i % 5 ? '#f6c9d1' : '#eb8d9f'; g.lineWidth = i % 5 ? 0.6 : 1.2; g.beginPath(); g.moveTo(x, TOP); g.lineTo(x, TOP + H); g.stroke(); }
     for (let i = -60; i <= 60; i++) { const y = BASE + i * MM; if (y < TOP || y > TOP + H) continue; g.strokeStyle = i % 5 ? '#f6c9d1' : '#eb8d9f'; g.lineWidth = i % 5 ? 0.6 : 1.2; g.beginPath(); g.moveTo(X0, y); g.lineTo(X1, y); g.stroke(); }
