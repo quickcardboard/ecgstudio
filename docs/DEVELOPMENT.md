@@ -6685,5 +6685,5 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   freeze check of the whole picture misses: check the heart's area by itself. A first pass now records the loop's own trace to draw
   ahead of the pen, so the strip loops exactly and only the heart cross-fades.
 - `--v afibfun`: the same loop as a joke for the author's colleagues (a group chat): a Santa hat on the left atrium, the gaps read
-  ho / ho ho / ho ho ho by their length, "Diagnosis: Holiday Heart"; cropped to 966x1600, as nothing covers it there. Stills made.
+  ho / ho ho / ho ho ho by their length, "Diagnosis: Holiday Heart"; cropped to 966x1600, as nothing covers it there. Rendered 2026-12-25.
 - `--title "Line one|Line two"` replaces the title (a greeting for a group; kept out of the code).
