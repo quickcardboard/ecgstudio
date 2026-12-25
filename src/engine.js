@@ -313,6 +313,16 @@
     elecHypoKRepW: 1.2, elecHypoKSag: 0.05, elecHypoKMid: 0, elecHypoKLayer: 0.5, elecHypoKLayerW: 0.25, elecHypoKTail: 0.13, elecHypoKTailMs: 230, elecHypoKTailW: 130,
     elecHypoCaApd: 1.45, elecHyperCaApd: 0.75,
     elecLongQTApd: 1.6, elecLongQTRepW: 1.2,   // long QT (Sim.setElectrolyte('longQT'), the course only: drugs, inherited): every ventricular cell's APD longer and its repolarisation wider (a long, broad T), unlike low calcium's long ST
+    // drug effect (Sim.setElectrolyte('digoxin')): a shorter, sagging plateau (short QT, scooped ST)
+    elecDigApd: 0.8, elecDigSag: 0.13, elecDigRepW: 0.9,
+    // J-point pattern (Sim.setEarlyRepol): a notch at the end of the upstroke in the outer layer of the lower and side
+    // walls of the LV, with a little resting shift: a notched or slurred J point with mild concave ST elevation in II, III,
+    // aVF and V4-V6, nothing in V1-V3 and no PR change
+    erNotch: 0.2, erMs: 110, erMinMs: 20, erDv: 4, erPhi: [-3.3, -0.9], erZ: 0.85,
+    // fluid around the heart (Sim.setEffusion): the leads are attenuated, and the heart swings, so the size alternates beat to beat
+    effusionGain: 0.45, effusionAlt: 0.12,
+    // thickened septum (Sim.setSeptalThickening): stronger, slightly slower sources in the septal wall (deep narrow q in I, aVL, V5-V6)
+    septThickGain: 2.2, septThickCv: 1.15,
     elecHypothermiaApd: 1.3, elecHypothermiaCv: 1.25, elecOsbornNotch: 0.25, elecOsbornMinMs: 25, elecOsbornMs: 90,   // (Osborn: the outer wall's notch depth, the ms to its deepest point, and to the dome)
     wellensA: 0.65, wellensB: 1.2, wellensEndo: 0.1, wellensAt: 0.22,   // Wellens (Sim.setWellens): APD prolongation of type A / B, inner-wall share, LAD node (fraction along it)
     stenosisGlobal: 0.3,   // narrowing: share of its severity in the rest of the LV inner wall
@@ -2395,6 +2405,16 @@
     //          late (U wave, best seen in V2–V3)
     //   hypoCa: a longer plateau (long ST segment, normal T: long QTc); hyperCa: a shorter one (short ST, short QT)
     //   hypothermia: an epicardial notch with a delayed dome (Ito; the J (Osborn) wave), longer APD, slower conduction
+    // J-point pattern of the lower and side walls (benign, common in young athletes)
+    setEarlyRepol(on) { this.earlyRepol = !!on; this._applyMyocardialDisease(); }
+    // fluid around the heart: every lead smaller, the size alternating beat to beat
+    setEffusion(on) { this.effusion = !!on; }
+    // a thickened septum: its cells carry stronger, slightly slower sources
+    setSeptalThickening(on) { this.septThick = !!on; this._applyMyocardialDisease(); }
+    _septalCell(c) {
+      const A = this.M.A, P = this.P, [lo, hi] = P.hfSeptalPhi;
+      return A.label[c] === LAB.LV && A.phi[c] > lo && A.phi[c] < hi && A.rho[c] > 0.45;
+    }
     setElectrolyte(key, level) { this.elec = { ...(this.elec || {}), [key]: level ? (level === true ? 1 : +level) : 0 }; this._applyMyocardialDisease(); }
     _applyMyocardialDisease() {
       const M = this.M, A = M.A, P = this.P;
@@ -2441,12 +2461,18 @@
           if (E.hypoCa) apd *= P.elecHypoCaApd;
           if (E.hyperCa) apd *= P.elecHyperCaApd;
           if (E.longQT) { apd *= P.elecLongQTApd; repWE *= P.elecLongQTRepW; }
+          if (E.digoxin) { apd *= P.elecDigApd; repWE *= P.elecDigRepW; declE += P.elecDigSag; }
+          if (this.septThick && this._septalCell(c)) { amp *= P.septThickGain; cvE *= P.septThickCv; }
           let notch = 0, nMin = P.elecOsbornMinMs, nMs = P.elecOsbornMs;
           // (pericarditis's curved plateau, when pericardNotch is set: on top of the lowered, climbing plateau, the inflamed layer
           // dips by pericardNotch × outer within pericardNotchMin after the upstroke and recovers by pericardNotchMs: a fast
           // early recovery and a slow late one, so the ST elevation falls quickly after the J point and then levels off into the
           // T (a concave, saddle-shaped ST) instead of a straight line)
           if (peri && P.pericardNotch) { notch = P.pericardNotch * outer; nMin = P.pericardNotchMin; nMs = P.pericardNotchMs; }
+          if (this.earlyRepol && A.label[c] === LAB.LV && A.phi[c] > P.erPhi[0] && A.phi[c] < P.erPhi[1] && A.zuvc[c] < P.erZ) {
+            const w = Math.max(0, Math.min(1, (tmE - 0.6) / 0.3));
+            if (w > 0) { notch = Math.max(notch, P.erNotch * w); nMs = P.erMs; nMin = P.erMinMs; dv += P.erDv * w; }
+          }
           if (E.hypothermia) { apd *= P.elecHypothermiaApd; cvE *= P.elecHypothermiaCv; const epi = A.label[c] === LAB.RV ? (A.epi[c] ? 1 : 0) : Math.max(0, Math.min(1, (tmE - 0.6) / 0.3)); notch = Math.max(notch, P.elecOsbornNotch * epi); }
           // (the J (Osborn) wave: the outer wall's action potential dips right after the upstroke and its dome recovers within
           // elecOsbornMs: a hump at the J point that is gone before the ST; it was a lowered plateau climbing back over the whole
@@ -3721,6 +3747,8 @@
           for (let k = 0; k < 6; k++) L[6 + k] += sp.p[0] * dir[k][0] + sp.p[1] * dir[k][1] + sp.p[2] * dir[k][2];
         }
       }
+      // fluid around the heart: every lead attenuated, and the swinging heart makes every second beat bigger
+      if (this.effusion) { const P = this.P, g = P.effusionGain * (1 + (this.log.vent.length % 2 ? 1 : -1) * P.effusionAlt); for (let k = 0; k < 12; k++) L[k] *= g; }
       for (const f of this.listeners) f(t, L);
     }
 
@@ -3766,7 +3794,8 @@
   // wall), and its T wave changes from a repolarisation gradient reversed further than RVH's (rvStrain 3) with a shorter RV
   // action potential (−40 ms: the QTc stays normal). Read at 72/min: S in I 7 mm, Q in III 4 mm / 45 ms, T in III −3.5 mm,
   // T inversion in V1–V3, axis +25° → +54°, QRS unchanged. RVH takes precedence (one right ventricle).
-  function hypertrophyOptions({ lvh = false, rvh = false, rvs = false } = {}) {
+  function hypertrophyOptions({ lvh = false, rvh = false, rvs = false, septth = false } = {}) {
+    if (septth) lvh = true;   // (a thickened septum is built on the thick-walled LV; the septal sources are set by Sim.setSeptalThickening)
     if (rvs && !rvh) return {
       anatomy: { lvWallLayers: lvh ? 6 : 2, rvWallLayers: 4, rvThickPhiC: 0.6, rvThickPhiW: 0.8 },
       params: { lvStrain: lvh ? 1 : 0, lvSourceGain: lvh ? 1.5 : 1, rvStrain: 3, rvSourceGain: 0.7, rvCvMul: DEFAULTS.rvCvMul, apdRVoffset: DEFAULTS.apdRVoffset - 40 },

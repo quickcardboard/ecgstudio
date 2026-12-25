@@ -6867,3 +6867,43 @@ sinus tachycardia, "right ventricular infarct" a CRT-P, "LAD 100%" a rate of 100
   of the rhythm comes first; PVCs also in AF, flutter and MAT. One item in the strip; its panel: PVC or PAC, Single, Bigeminy, Trigeminy.
   The rate, PR, QRS, QT and axis are those of the rhythm's own beats. Share links: `ec=v1`.
 - The tutorial no longer says to shock an ectopic atrial rhythm or MAT.
+
+## claude/redesign-1 round 7: more findings in the text bar (2026-12-26)
+
+Asked for by the author after round 6 ("what else are we missing"), all six items of the list agreed. Done and checked:
+
+- **Repeating extra beats, longer patterns**: the engine's `setEctopy` takes `burst` (beats in a row) and `cyc`, so the strip
+  item now offers Single, Bigeminy, Trigeminy, Couplets and Runs for both chambers (`ECT` keys `vc`, `vr`, `ac`, `ar`; a run is
+  4 wide beats at 360 ms or 5 narrow ones at 390 ms). Measured: no beat lands on the T, and the rhythm resumes after each group.
+- **Sinus arrhythmia**: a condition (`sinarr`, `setSinusArrhythmia` amp 0.18, period 5 s; RR 694–976 ms at 72). `startRhythm`
+  keeps it while the rhythm is sinus and drops it for any other. The reading says "Sinus arrhythmia".
+- **Flutter with variable block**: Fixed/Variable in the rhythm item's panel and typable; `ui.fVar = [2, 3, 4]` with a mean
+  ratio of 3:1 when no rate is set (a ratio must exist for it to vary). The reading already said "variable AV conduction".
+- **Pacemaker faults**: No capture, Undersensing, Oversensing in the device panel and typable (`DEV_FX`, the lead settings of
+  Training's strips). The first and third block the His bundle so the device drives the ventricle (as a typed escape rhythm
+  adds its block); undersensing needs none. A pulse that does not capture is never logged in `stimLog`, so the reading names
+  the fault from the setting once pulses are there.
+- **Long QT**: a condition (`longqt`, the engine's `elecLongQT`): QT 473 ms, QTcF 502 at 72/min.
+- **Incomplete RBBB**: the right bundle under a `delay` block, `mul: 3`: QRS 106–110 ms with a growing R in V1. Item and
+  reading say "incomplete". **Incomplete LBBB is not possible**: the same delay on the left bundle does not widen the QRS at
+  all (73–79 ms), it only turns the axis, so it was left out.
+
+### Engine settings added for the rest, not yet wired to the page or tuned
+
+`src/engine.js` has four new settings and their parameters; **only the fluid one is finished**. Measured on the app's heart at
+72/min against `tools/evalecg.js` normals (QRS 81, QT 380):
+
+- `setEffusion(on)` — **done**: every lead × `effusionGain` 0.45 with ±`effusionAlt` 0.12 alternating beat to beat
+  (I: 2.5 then 3.3 mm). Needs only a condition and a list entry.
+- `setEarlyRepol(on)` — **needs tuning**: at `erNotch` 0.2 the J point is +1.4 II, +2.7 III, +2.1 aVF, but V4–V6 stay flat and
+  aVL (−1.9) and V2–V3 (−1.1, −1.4) go negative, and `erDv` 4 gives no ST elevation at J+80. Next: `erNotch` ~0.12 with
+  `erDv` ~8, and check V5–V6 (their ST-T comes from the solved torso, `chestTorsoTLead`, which may not carry the notch).
+- `setElectrolyte('digoxin', 1)` — **needs tuning**: QT 380 → 325 (right), but `elecDigSag` 0.13 applied across the wall
+  *raises* ST in V2–V4 (+1.2 to +1.8) instead of the scooped depression wanted in I, II, V5–V6. Next: weight the sag by the
+  outer layer as pericarditis does (`outer`), and try the other sign.
+- `setSeptalThickening(on)` — **needs tuning**: `septThickGain` 2.2 is far too strong (R 40–46 mm, ST ±30 mm), because the
+  amplitude scales the plateau too. Next: try 1.15–1.3 and compare the q waves in I, aVL, V5, V6 against the thick-wall LV
+  alone (q −1.4, −0.2, −1.5, −2.0 mm there). `hypertrophyOptions({ septth: true })` already builds it on the thick-walled LV.
+
+To finish each: a `CONDITIONS` entry in `src/app.js` (as `longqt` and `sinarr`), a `LIST` entry in `src/quickparse.js` with the
+`SEE` entry removed, a line in `tools/quickcheck.js`, and the browser check.
