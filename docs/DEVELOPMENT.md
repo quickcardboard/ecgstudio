@@ -6789,3 +6789,10 @@ installs, 37 first opens, 2 back after 7 days).
 - **Training's own tutorial** starts at the first tap on ECG training, Train or Daily ECG, not when Training home appears: over the
   screen the app opens on, its card hid the choices.
 - Checked with taps in Chromium: iPhone 13, 320×568, iPad Mini sideways; Training's short tutorial played through. Not on a real phone.
+
+## claude/redesign-1 round 2: the tutorials and Help for the new first screen; no conditions keyboard (2026-12-25)
+
+- The first tour's last card says the app opens on Training next time; Training's full tutorial has a card for the simulator button;
+  Training's Help says where the app opens and how to reach the 3D heart.
+- **Conditions on phones and tablets** (the touch layout): no search box, only the list, so the on-screen keyboard never covers the
+  heart and ECG. The desktop keeps it.

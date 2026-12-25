@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-25 (a2f9b22)">
+<meta name="version" content="2026-12-25 (3ea9644)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -802,6 +802,7 @@ body.fsforced #fsClose { display: none; }
         <ul>
           <li><b>⚑ Report a problem</b> (under the result, or in the ⋯ menu) sends the author everything needed to check that ECG.</li>
           <li><b>Model</b> opens the simulator on the same heart, so you can see what produced the ECG.</li>
+          <li>The app opens on Training home. <b>Open the simulator</b> there, or the heart icon at the top, takes you to the 3D heart.</li>
         </ul>
         <h3>About these ECGs</h3>
         <p>Every ECG is generated on your phone by the ECG Studio heart model. The answer is what the finished ECG shows, not what was planned: the rhythm is checked from the heart’s own timing, and each abnormality is measured on the tracing against textbook criteria. A planned change too small to see is not asked.</p>
@@ -8605,7 +8606,7 @@ self.onmessage = (e) => {
     normalHintAwayWeb: 'Click Reset. It resets everything.',
     quickTitle: 'You’ve got it',
     quickEnd: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in Learn.',
-    quickEndTraining: ' To practice reading ECGs, open Training with the cap icon at the top.',
+    quickEndTraining: ' Next time, the app opens on Training: the course, ECGs to read, and a button back to this heart.',
     quickEndWeb: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in Help.',
     tipVt: 'Tap the heart muscle three times, quickly, to start VT.',
     tipVtWeb: 'Click the heart muscle three times, quickly, to start VT.',
@@ -8658,8 +8659,9 @@ self.onmessage = (e) => {
     tapRow: 'Tap a finding to see its leads and an explanation.',
     rowOpen: 'Its leads are marked, with the explanation below.',
     model: 'Model opens the simulator on this same heart, to see what caused the ECG.',
-    course: 'This is Training home. New to ECGs? The course teaches them step by step.',
+    course: 'This is Training home, where the app opens. New to ECGs? The course teaches them step by step.',
     train: 'Train gives you ECGs at your level and rates you. The Daily ECG is the same for everyone. Tap the card for your rating, reviews and practice by skill.',
+    sim: 'This opens the 3D heart. The icons at the top switch between it and Training too.',
     clinic: 'The Device clinic: check patients with pacemakers and ICDs.',
     welcomeShort: 'Let’s read one ECG together. It is not rated.',
     typeSteShort: 'Now type each abnormality you see. Here the ST is raised in the chest leads: type S, T.',
@@ -9080,7 +9082,7 @@ self.onmessage = (e) => {
         },
         conditions: () => [st({ view() {
           const b = ring('#btnAddCond', true);
-          return b ? { target: b, text: W('tipCond'), next: () => $('btnAddCond').click() } : { target: ring('#condSearch', true), text: TEXT.tipCondList, buttons: GOT() };
+          return b ? { target: b, text: W('tipCond'), next: () => $('btnAddCond').click() } : { target: ring('#condSearch', true) || ring('#condList .crow', true), text: TEXT.tipCondList, buttons: GOT() };
         } })],
         devices: () => {
           const pace = { enter() { T.closeAll(); T.group(0); }, view: () => ({ target: { rect: ecg(), noDim: true }, text: /crt/.test((T.device || {}).type) ? TEXT.tipDevCrt : TEXT.tipDevPaced, buttons: GOT(INAPP ? 'Next' : 'Got it') }) };
@@ -9214,6 +9216,7 @@ self.onmessage = (e) => {
       step({ view: () => ({ target: R($('why')), text: TTEXT.model, buttons: [{ label: 'Next', primary: true, fn: () => { TR.goHome(); run.next(); } }] }) }),
       home('#btnCourse', TTEXT.course),
       home('#btnETrain', TTEXT.train),
+      home('#btnSim', TTEXT.sim),
       home('#btnClinic', TTEXT.clinic),
     ].filter((s) => (full || s.short) && !(s.skip && s.skip()));
     steps.forEach((x, i) => { x.n = `${i + 1} / ${steps.length}`; });

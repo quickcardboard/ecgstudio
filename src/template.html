@@ -186,6 +186,7 @@ body.m #controls .rlist button { padding: 12px 10px; font-size: 14.5px; }
 #controls .rchips button { padding: 4px 8px; font-size: 12px; border-radius: 999px; }
 #condSearch { font: 500 12.5px/1.2 var(--font-ui); color: var(--viewport-fg); background: rgba(255,255,255,0.06); border: 1px solid var(--panel-line); border-radius: 6px; padding: 7px 9px; width: 100%; box-sizing: border-box; }
 #condSearch::placeholder { color: var(--panel-muted); }
+body.m #condSearch { display: none; }   /* (phones and tablets: the list only, no on-screen keyboard: the author, 2026-12-25) */
 .catalog { display: flex; flex-direction: column; gap: 5px; }
 .catalog h4 { margin: 8px 0 1px; font: 600 11px/1.2 var(--font-display); letter-spacing: 0.07em; text-transform: uppercase; color: var(--panel-muted); }
 .catalog h4:first-child { margin-top: 0; }
@@ -1026,7 +1027,7 @@ body.upr .upright-sim { display: flex; }
       </ul>
       <h4>Conditions <button type="button" class="showme" data-tour="tip:conditions">Show me</button></h4>
       <ul>
-        <li><b>+ Add condition</b> opens a searchable list: chamber enlargement, WPW, pericarditis, Brugada, Wellens, acute right heart strain, electrolytes, hypothermia and more. You can combine them.</li>
+        <li><b>+ Add condition</b> opens a list: chamber enlargement, WPW, pericarditis, Brugada, Wellens, acute right heart strain, electrolytes, hypothermia and more. You can combine them.</li>
       </ul>
       <h4>Pacemakers and ICDs <button type="button" class="showme" data-tour="tip:devices">Show me</button></h4>
       <ul>

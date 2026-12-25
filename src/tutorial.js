@@ -101,7 +101,7 @@
     normalHintAwayWeb: 'Click Reset. It resets everything.',
     quickTitle: 'You’ve got it',
     quickEnd: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in Learn.',
-    quickEndTraining: ' To practice reading ECGs, open Training with the cap icon at the top.',
+    quickEndTraining: ' Next time, the app opens on Training: the course, ECGs to read, and a button back to this heart.',
     quickEndWeb: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in Help.',
     tipVt: 'Tap the heart muscle three times, quickly, to start VT.',
     tipVtWeb: 'Click the heart muscle three times, quickly, to start VT.',
@@ -154,8 +154,9 @@
     tapRow: 'Tap a finding to see its leads and an explanation.',
     rowOpen: 'Its leads are marked, with the explanation below.',
     model: 'Model opens the simulator on this same heart, to see what caused the ECG.',
-    course: 'This is Training home. New to ECGs? The course teaches them step by step.',
+    course: 'This is Training home, where the app opens. New to ECGs? The course teaches them step by step.',
     train: 'Train gives you ECGs at your level and rates you. The Daily ECG is the same for everyone. Tap the card for your rating, reviews and practice by skill.',
+    sim: 'This opens the 3D heart. The icons at the top switch between it and Training too.',
     clinic: 'The Device clinic: check patients with pacemakers and ICDs.',
     welcomeShort: 'Let’s read one ECG together. It is not rated.',
     typeSteShort: 'Now type each abnormality you see. Here the ST is raised in the chest leads: type S, T.',
@@ -576,7 +577,7 @@
         },
         conditions: () => [st({ view() {
           const b = ring('#btnAddCond', true);
-          return b ? { target: b, text: W('tipCond'), next: () => $('btnAddCond').click() } : { target: ring('#condSearch', true), text: TEXT.tipCondList, buttons: GOT() };
+          return b ? { target: b, text: W('tipCond'), next: () => $('btnAddCond').click() } : { target: ring('#condSearch', true) || ring('#condList .crow', true), text: TEXT.tipCondList, buttons: GOT() };
         } })],
         devices: () => {
           const pace = { enter() { T.closeAll(); T.group(0); }, view: () => ({ target: { rect: ecg(), noDim: true }, text: /crt/.test((T.device || {}).type) ? TEXT.tipDevCrt : TEXT.tipDevPaced, buttons: GOT(INAPP ? 'Next' : 'Got it') }) };
@@ -710,6 +711,7 @@
       step({ view: () => ({ target: R($('why')), text: TTEXT.model, buttons: [{ label: 'Next', primary: true, fn: () => { TR.goHome(); run.next(); } }] }) }),
       home('#btnCourse', TTEXT.course),
       home('#btnETrain', TTEXT.train),
+      home('#btnSim', TTEXT.sim),
       home('#btnClinic', TTEXT.clinic),
     ].filter((s) => (full || s.short) && !(s.skip && s.skip()));
     steps.forEach((x, i) => { x.n = `${i + 1} / ${steps.length}`; });
