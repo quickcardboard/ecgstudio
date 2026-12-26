@@ -7336,3 +7336,28 @@ Android release build (version 1.2.0).
 
   The base of the appendage captures every beat, with and without LBBB. To check if it is built: the lead as drawn, the paced P wave, the
   clinic's 290 visits and Training's pacemaker strips, which all use the same site; then the website's 60 goes back to 100.
+
+## claude/redesign-1 round 16: the atrial lead higher on the appendage; CRT scenarios (2026-12-26)
+
+The author: "a different implant atrial implant site so it sits closer to the sinus node to reduce detection delay? I would rather keep
+nominal values", then "Move the atrial lead and test crt scenarios".
+
+- **The spot proposed in Round 83 was wrong for ordinary pacemakers.** At 13 mm from the sinus node the lead senses the P at 5 ms, so a DDD
+  at its nominal 150 ms paced a healthy heart on every beat (the RV lead feels the own beat at 165 ms); `devicecheck.js` caught it. The P
+  has to be sensed after 15 ms (165 − 150) and before 36 ms (the own QRS at 136 − 100).
+- **The site** (`leadRaOffMm` [8, 16, 23] mm from the sinus node, in `leadSites()`): the high front of the appendage, by the band to the
+  left atrium; found by measuring 64 cells of the upper right atrium, then 32 around the best ones. Senses at **22 ms** (was 52), P 2.7 mV
+  (2.1), far-field R 0.32 mV (0.42). The same spot on the normal, LVH, RVH and enlarged-atrium hearts. It is still "RA appendage": old
+  links, the clinic and Training use it as they are.
+- **Nominal 100/130 on the website too** (it had 60 since 2026-12-25). Read in the pages: "Atrial-sensed biventricular paced rhythm" with LBBB on
+  the website and with normal conduction in the app.
+- **`tools/crtcheck.js` (new)**, 31 scenarios at nominal settings: normal conduction, LBBB (72, 100, 125 and 145/min, heart failure, first-degree AV
+  block, LVH), RVH, RBBB, complete block, atrial pacing, AF conducted and with the His bundle blocked, PVC bigeminy, long AV delays, no LV capture,
+  LV or RV first, the seven veins, an enlarged right atrium, and an ordinary DDD with and without block. **31/31**. The old site captured
+  only when the own conduction was slowed, blocked or preceded by atrial pacing: 14 of the first 30.
+  LV free wall − septum in LBBB: 45 ms without the device, 20 with it (the own septal beat still joins in), 0 with first-degree AV block.
+- Known: `stimLog` marks only the second of two pulses given in the same ms as captured (`_pendingStim` holds one), so the RV pulse of a simultaneous
+  pair reads "not captured" there. The page's reading is right; the check looks at the tissue under the tips.
+- **Checked:** `devicecheck.js` 16/16, `icdcheck.js` 10/10, `disccheck.js` identical, the clinic's 290 visits (the same three pairs under 100 as before, and
+  one phrenic nerve patient at 94, which depends on the patient drawn), Training's pacemaker questions (six kinds, three each), scorecard
+  66/66, reader 57/57. The clinic's stored episode strips were recorded with the old site and were not recorded again.

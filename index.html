@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-26 (3cc4b12)">
+<meta name="version" content="2026-12-26 (95ad103)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1271,7 +1271,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-26 (3cc4b12).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-26 (95ad103).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1381,7 +1381,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-26 (3cc4b12).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-26 (95ad103).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -2901,7 +2901,7 @@ THE SOFTWARE.
 
     // Automaticity (cycle lengths, ms)
     sinusRate: 72,
-    leadRingMm: 10, leadApexGapMm: 8, leadRaGapMm: 15, leadRaLowGapMm: 10, leadSeptumZ: 0.55, leadSeptumPvMm: [28, 36], paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75], egmGain: 0.0327, egmTipMm: 1.0,   // (pacemaker
+    leadRingMm: 10, leadApexGapMm: 8, leadRaGapMm: 15, leadRaOffMm: [8, 16, 23], leadRaLowGapMm: 10, leadSeptumZ: 0.55, leadSeptumPvMm: [28, 36], paceSpikeMs: 4, paceSpikeBiMm: 3, paceSpikeUniMm: 15, paceRefV: 2.0, paceCan: [70, 110, 75], egmGain: 0.0327, egmTipMm: 1.0,   // (pacemaker
     // module: the ring 10 mm behind the tip; the spike's width (ms), its size in the largest lead (mm) at paceRefV volts, bipolar
     // and unipolar; the can's torso position)
     junctionalRate: 48,
@@ -3647,7 +3647,7 @@ THE SOFTWARE.
     // named direction from the valve centre (torso frame), and the nearest
     // voxel of the atrium across the ring.
     // ---- Pacing lead sites (pacemaker module, phase 1) ----------------------
-    // Tip and ring cells of the transvenous leads: RA appendage (the most anterior part of the upper right atrium), RV apex (the
+    // Tip and ring cells of the transvenous leads: RA appendage (the high front of the right atrium), RV apex (the
     // most apical RV endocardial cell 12 mm or more from the LV), RV septum (the anterior mid-to-high septum). The ring sits
     // ringMm back along the lead: toward the tricuspid valve for the RV leads, toward the SVC for the RA lead; the nearest cell
     // of the same chamber stands in for it (the ring itself lies in the blood).
@@ -3673,13 +3673,19 @@ THE SOFTWARE.
       const rvSeptum = region.reduce((b, c) => { const q = A.p(c), d = Math.hypot(q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]); return !b || d < b.d ? { c, d } : b; }, null).c;
       const ra = []; for (let c = 0; c < A.n; c++) if (A.label[c] === LAB.RA && this.kind[c] === KIND.ATRIAL && !this.seg[c] && (A.endo[c] & (1 << LAB.RA))) ra.push(c);   // (endocardial: the lead's tip faces the RA cavity; the appendage's outer tip had none beside it)
       const raT = ra.map((c) => [c, T(c)]), yMax = Math.max(...raT.map(([, q]) => q[1])), yMin = Math.min(...raT.map(([, q]) => q[1])), yAt = (f) => yMin + f * (yMax - yMin);
-      // (RA appendage: the most anterior cell of the upper RA at least leadRaGapMm from ventricular muscle. The far-field R on
+      // (RA appendage: a cell of the upper RA at least leadRaGapMm from ventricular muscle. The far-field R on
       // the atrial lead is set by how near the ventricles the tip is (after the sense filter, sinus rhythm: 11 mm 0.71 mV,
       // 15 mm 0.39 mV with P 2.1 mV, 17 mm 0.31 mV with P 1.8 mV); the author, 2026-12-14: most patients do not have far-field
       // sensing: below the nominal 0.5 mV)
       const nearVent = (c, rmm) => { const r = Math.ceil(rmm / A.h), p = A.p(c); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) { const w = A.at(A.ii[c] + a, A.jj[c] + b, A.kk[c] + e); if (w < 0 || this.kind[w] !== KIND.VENT) continue; const q = A.p(w); if (Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < rmm) return true; } return false; };
       const upper = raT.filter(([, q]) => q[1] > yAt(0.6)), upperOk = upper.filter(([c]) => !nearVent(c, P.leadRaGapMm));
-      const raAppendage = (upperOk.length ? upperOk : upper).sort((a, b) => b[1][2] - a[1][2])[0][0];
+      // (Its site, the author, 2026-12-26: "closer to the sinus node to reduce detection delay… I would rather keep nominal values".
+      // The most anterior cell, the tip until then, sensed the P 52 ms after the sinus node fired: a CRT's 100 ms sensed AV delay
+      // ended after the heart's own QRS had begun (136 ms). But a lead beside the node (5 ms) makes an ordinary DDD (150 ms) pace a
+      // healthy heart, whose own beat reaches the RV lead at 165 ms. So the P must be sensed between 15 and 36 ms: the high front
+      // of the appendage, by the band to the left atrium (leadRaOffMm from the sinus node), 22 ms, P 2.7 mV, far-field R 0.32 mV)
+      const pS = T(this.sanCell), pB = pS.map((x, i) => x + P.leadRaOffMm[i]), dB = ([, q]) => Math.hypot(q[0] - pB[0], q[1] - pB[1], q[2] - pB[2]);
+      const raAppendage = (upperOk.length ? upperOk : upper).reduce((m, r) => (dB(r) < dB(m) ? r : m))[0];
       // (RA lateral wall: the rightmost cell at 90% of the RA's height, the high lateral wall: paced P upright inferiorly (II 2.2,
       // aVF 1.1 mm); lower on the wall it turned negative (at 50–65%: II −1.3 to 0.5, III about −2 mm, a low atrial pattern).
       // Low septal, near the
@@ -9881,8 +9887,8 @@ THE SOFTWARE.
   }
   // the device in the simulation (nominal settings; src/device.js steps with the engine)
   // (CRT-P: DDD with short AV delays, so the paced beat comes before the patient's own conduction)
-  // (the website, 2026-12-25: a sensed delay of 60 ms. The atrial lead senses 52 ms after the sinus node fires and the heart's
-  // own QRS starts at 146 ms, so at 100 ms every pulse fell just inside it and CRT never captured; the app still has 100)
+  // (nominal 100/130, website and app: it captures since the atrial lead sits higher and senses the P at 22 ms, 2026-12-26; from
+  // 2026-12-25 until then the website had 60 ms, as at the old site, 52 ms, the pulse came after the heart's own QRS had begun)
   // (ICD: VVI 40 and the ICD's zones and therapies, src/device.js ICD_NOMINAL)
   // (an ICD: the nominal settings with a case's own merged into them, zones by position; d.set.icd is usually partial,
   // e.g. only the discriminators a Device clinic case turned off: claude/pacemaker round 61)
@@ -9895,7 +9901,7 @@ THE SOFTWARE.
     }
     return I;
   }
-  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' || d.type === 'crtd' ? { sav: QBAR ? 60 : 100, pav: 130 } : {}), ...(isIcd(d.type) ? { lowerRate: 40, vSens: window.ECGDevice.ICD_NOMINAL.sensFloor } : {}), ...(d.set || {}), ...(isIcd(d.type) ? { icd: icdCfg(d.set && d.set.icd) } : {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
+  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' || d.type === 'crtd' ? { sav: 100, pav: 130 } : {}), ...(isIcd(d.type) ? { lowerRate: 40, vSens: window.ECGDevice.ICD_NOMINAL.sensFloor } : {}), ...(d.set || {}), ...(isIcd(d.type) ? { icd: icdCfg(d.set && d.set.icd) } : {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
   // the programmer's Program button: the settings kept with the device (a lead moved or the simulation restarted keeps them)
   function programDevice(changes) {
     if (!changes || !Object.keys(changes).length) return;

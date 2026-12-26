@@ -789,8 +789,8 @@
   }
   // the device in the simulation (nominal settings; src/device.js steps with the engine)
   // (CRT-P: DDD with short AV delays, so the paced beat comes before the patient's own conduction)
-  // (the website, 2026-12-25: a sensed delay of 60 ms. The atrial lead senses 52 ms after the sinus node fires and the heart's
-  // own QRS starts at 146 ms, so at 100 ms every pulse fell just inside it and CRT never captured; the app still has 100)
+  // (nominal 100/130, website and app: it captures since the atrial lead sits higher and senses the P at 22 ms, 2026-12-26; from
+  // 2026-12-25 until then the website had 60 ms, as at the old site, 52 ms, the pulse came after the heart's own QRS had begun)
   // (ICD: VVI 40 and the ICD's zones and therapies, src/device.js ICD_NOMINAL)
   // (an ICD: the nominal settings with a case's own merged into them, zones by position; d.set.icd is usually partial,
   // e.g. only the discriminators a Device clinic case turned off: claude/pacemaker round 61)
@@ -803,7 +803,7 @@
     }
     return I;
   }
-  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' || d.type === 'crtd' ? { sav: QBAR ? 60 : 100, pav: 130 } : {}), ...(isIcd(d.type) ? { lowerRate: 40, vSens: window.ECGDevice.ICD_NOMINAL.sensFloor } : {}), ...(d.set || {}), ...(isIcd(d.type) ? { icd: icdCfg(d.set && d.set.icd) } : {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
+  const devCfg = (d) => ({ mode: d.type === 'single' || d.type === 'icd' ? 'VVI' : 'DDD', ...(d.type === 'crtp' || d.type === 'crtd' ? { sav: 100, pav: 130 } : {}), ...(isIcd(d.type) ? { lowerRate: 40, vSens: window.ECGDevice.ICD_NOMINAL.sensFloor } : {}), ...(d.set || {}), ...(isIcd(d.type) ? { icd: icdCfg(d.set && d.set.icd) } : {}), aLead: d.leads.A || 'ra', vLead: d.leads.V || 'rvApex', lvLead: d.leads.L || null });   // (d.set: the programmer's settings)
   // the programmer's Program button: the settings kept with the device (a lead moved or the simulation restarted keeps them)
   function programDevice(changes) {
     if (!changes || !Object.keys(changes).length) return;

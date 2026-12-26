@@ -57,6 +57,8 @@ Run the relevant checks before and after an engine change and compare. Baselines
   `node tools/blocks.js`, `node tools/wpw.js`, `node tools/pwave.js` (also `'{"atria":{"ra":true}}'`),
   `node tools/stcheck.js`, `node tools/arrhythmia.js`, `node tools/avnrt.js`, `node tools/avrt.js`, `node tools/hyper.js`
   (the LVH and RVH presets of `hypertrophyOptions`).
+- Devices: `node tools/devicecheck.js` (pacemaker timing, 16/16) and `node tools/crtcheck.js 0/2` (and 1/2; CRT at nominal settings,
+  31/31). After a change to a lead site or the device also `icdcheck.js`, `disccheck.js` and the clinic's `clinicplay.js` (~20 min).
 - `node tools/keyaudit_gen.js out.json N seedBase ischemia|-` (four in parallel, ~1 min per item) then
   `node tools/keyaudit_check.js out*.json`: Training answer-key self-test. Flags clearly visible ST/Q/T changes a key would
   mark wrong, named leads that do not clearly show their change, and unasked ischaemia still on the ECG. Baseline on
