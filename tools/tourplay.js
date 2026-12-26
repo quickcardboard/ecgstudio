@@ -26,6 +26,7 @@ else if(/rag the heart/.test(x))await drag(R.x,R.y,110,60);
 else if(/[Ss]wipe/.test(x)&&R)await drag(R.x+70,R.y,-140,0);else if(/rag (the speed|it back)/.test(x)){const o=await off(),d=/back/.test(x);await p.locator('#timescale').evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))},d?5:2)}
 else if(/the speed until|Keep tapping/.test(x))await tap(R.x,R.y,3+(/until/.test(x)&&await f.evaluate(()=>ECGStudioApp.tour.speed===1)?0:0));
 else if(/three times/.test(x)&&R)await tap(R.x,R.y,3);
+else if(/Try AF 140|Type DDD/.test(x)&&R){await tap(R.x,R.y);await p.keyboard.type(/DDD/.test(x)?'DDD':'AF 140');await p.waitForTimeout(300);await p.screenshot({path:`${S}${pre}${String(k).padStart(2,'0')}t.png`});await p.keyboard.press('Enter')}
 else if(/ouble tap|ouble-click|twice/.test(x)&&R)await tap(R.x,R.y,2);
 else if(/hold/.test(x)&&!W){const o=await off();await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:o.x+R.x,y:o.y+R.y}]});await p.waitForTimeout(900);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
 else if(R)await tap(R.x,R.y);else console.log('   (no ring)')}}console.log(tag,'TIMEOUT')}
