@@ -7403,3 +7403,8 @@ smart input bar", then "Do we need to update our limitations description?".
 The author: "Yes, fix the axis label and show me on the preview". An axis beyond −90° (to ±180°) reads "extreme axis deviation" in the axis chip and the
 saved picture's header, not "left axis deviation" (old proximal LCx infarct, −166°): the limit and the words Training already uses (`ead`).
 Only the label changed. Read again on the page, as before: normal +40°, LAFB −50°, LPFB +92°, LBBB +80°, RBBB + LAFB −59°, RVH +133°, VT −80°, CRT-P +119°.
+
+## Round 86: the extreme axis label goes live; Android 1.2.1 rebuilt (2026-12-26)
+
+`claude/redesign-1` round 19, after the author saw it on the preview: "Go live and rebuild the Android package". Then the Android release build
+(1.2.1, run 94, instead of run 92) and `app-1`.
