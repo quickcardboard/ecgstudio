@@ -7275,14 +7275,41 @@ The author asked whether a 2° tilt would do for LPFB; tested (section above), t
 - **The course's strips:** on this heart 5 of the round 13 list still fail their check (u12 ste04 passes now); the one untrue label is still "V3 · 4 mm"
   (5.5 mm).
 
-## Round 83: the redesign and the new heart go live (2026-12-26)
+## The redesign live for half an hour, and taken back (2026-12-26)
 
-The author: "Push it to the live site and give me new android package".
+Merged into `milestone-1` as pull request 86, then stopped by the author: the top bar first. Pull request 87 put the version before it back
+(the files of e115114, Round 82 included). `app-1` and the Android build were not touched. The branch then took `milestone-1` in with the
+`ours` strategy, so that its next pull request brings the whole redesign again (without that, git would leave out all that was reverted).
 
-- `claude/redesign-1` (rounds 1–14) and `claude/peaceful-bohr-yoxzgr` (rounds 1–4, which it was cut from) merged into `milestone-1`, then
-  `app-1` brought up to it. No change of code in this round.
-- **Android:** a release bundle built from `milestone-1` by the Android workflow, version 1.2.0 (the package before it: run 78, 2026-12-22, also
-  1.2.0, from a9861a2; the run number is the version code).
-- Checked again before the merge: parse check, the full tutorials on iPhone 13 and iPad Mini, Training's tutorial, `phonecheck.js` on Pixel 7 (16 ok).
-- The course's lessons, its final test and the device clinic keep their stored tracings, so their labels ("V3 · 4 mm") stay true.
+## claude/redesign-1 round 15: one bar, Type | Controls (website on a computer; 2026-12-26)
 
+The author: "I want the top bar redesigned, the control button doesn't look that great, and it isn't obvious that it minimizes and expands
+the smart input bar. Check for conflicts and updates to the tutorial and course. Check phone and tablet sizes", then "Check performance".
+
+- **What was wrong:** Controls jumped from the bar's right end to its left when opened; red Controls beside the red open tab; the text bar
+  shrunk to a box with a pencil; Expand changed rows, at 1280 px in among the heart's items.
+- **One bar** (`.qline`, 42 px) with a switch at its right end, **Type | Controls** (`.qswitch`: `#btnType`, `#btnCtl`; the chosen half light, the
+  accent left to the open tab). Type shows the text box, Controls the six tabs in its place. The switch does not move, so a second click
+  in the same place goes back; Type also puts the cursor in the box. Expand sits under it, at the right, always. Elsewhere (the app,
+  the clinic, the course) `.qline` is `display: contents` and nothing changed.
+- **Widths** (container queries): under 676 px the counts sit on the tabs' corners; under 590 Controls keeps only its picture while open;
+  under 480 (the ECG expanded) the tabs are the phone's pictures, the open one by its name.
+- "av b" half typed no longer says "Not understood: av" over its own suggestions.
+- **Tutorial:** a card for the switch, there and back (full tutorial, and Show me in Help); the first panel's card says to click Type; the
+  steps that ring the text box bring it back first. Help: the sentence on Controls.
+- **Course:** about 150 steps draw a **live** lead from the running heart (only the others are stored strips; the round 13 notes missed this). All 55
+  hearts they use were run on the live site's heart and on the new one, 73 tracings compared: same shapes, limb leads a little smaller. One did not fit
+  its text: 12.2, "1 mm" in III, aVF and II with the RCA blocked for 15 min (J point 0.8, 0.6 and 0.4 mm); now 18 min (1.4, 1.1, 0.9).
+- **Training:** a paced rhythm had no explanation ("undefined" in the result, on the live site too): `lines.rhythm` falls back on the
+  recipe's own line, the same line as in pull request 79.
+- **Performance** (against the live version, in pairs): loading, frames on phone, tablet and computer, the engine, memory, a question's
+  preparation all equal; opening an RVH heart 0.2 s slower (its arteries are lifted). "Acquiring…" had a gliding bar that repainted at
+  every frame (a tablet about 13% more work): it now moves in steps.
+- **Checks:** `barcheck.js` (new) at 1920, 1440, 1366, 1280, 1100, 1024 and with the ECG expanded, and with touch at 1600; `coursecheck.js`
+  (new), 338 steps on iPhone 13 and iPad Mini both ways, no problems; `phonecheck.js` on iPhone SE, iPhone 13, Pixel 7; the app and the
+  website on 12 phones and tablets (nothing cut or overlapping; phones sideways show "Turn your phone upright"); tutorials on iPhone SE,
+  iPhone 13, Pixel 7, iPad Mini both ways, 1440×900, 1280×720; the clinic's play-through, 290 visits: as before the new heart (three
+  ddiBack pairs need three changes; some phrenic nerve patients stop at 94 on the live version too); 168 text bar checks. The engine is
+  unchanged since round 14 (66/66, 57/57). Not on a real phone.
+- **Pull request 79** (another branch: store pictures, a first ECG after the tour, the review prompt, the unlock page) is not in this. It
+  conflicts with the redesign in `src/tutorial.js`, to be settled by hand if it is wanted.

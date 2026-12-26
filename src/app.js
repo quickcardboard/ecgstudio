@@ -2341,7 +2341,7 @@
   function toggleControls(show) {
     const c = $('controls').classList.toggle('collapsed', show === undefined ? undefined : !show);
     for (const b of document.querySelectorAll('#tabs button, #mTabs button')) b.setAttribute('aria-selected', String(!c && b.dataset.tab === ui.tab));
-    document.body.classList.toggle('qopen', !c); $('btnCtl').setAttribute('aria-expanded', String(!c));
+    document.body.classList.toggle('qopen', !c); $('btnCtl').setAttribute('aria-pressed', String(!c)); $('btnType').setAttribute('aria-pressed', String(c));
     const tb = document.querySelector(`#mTabs [data-tab="${ui.tab}"] span`); $('stitle').textContent = tb ? tb.textContent : ui.tab === 'learn' ? 'Learn' : ui.tab === 'devices' ? 'Devices' : '';
     resize3D();
   }
@@ -3736,7 +3736,7 @@
     qb.sel = half && qb.sugs.length && !qb.sugs[0].near ? 0 : -1;   // (near: a list to choose from, nothing chosen)
     const sum = Q.summary(p.items); let html = '';
     if (sum.length) html += `<div class="qsum"><kbd>Enter ↵</kbd><b>${sum.map(esc).join(' · ')}</b></div>`;
-    const seen = p.toks.filter((x) => x.see).map((x) => t.slice(x.at, x.end)), no = p.unknown.filter((u, i) => !seen.includes(u) && !(half && qb.sugs.length && i === p.unknown.length - 1));
+    const seen = p.toks.filter((x) => x.see).map((x) => t.slice(x.at, x.end)), rest = half && qb.sugs.length ? qb.sugs[0].unknown || [] : null, no = p.unknown.filter((u) => !seen.includes(u) && (!rest || rest.includes(u)));   // ("av b": the suggestions take both words, so neither is a mistake)
     const timed = p.items.some((x) => x.k === 'time') && !p.items.some((x) => x.k === 'mi') && !S.insults.length;
     if (p.notes.length || no.length || timed) html += `<div class="qno${p.see.length ? ' see' : ''}">${esc(p.notes.length ? p.notes.join('. ') : no.length ? `Not understood: ${no.join(' ')}` : 'A time needs an occluded or narrowed artery')}</div>`;
     let g = '';
@@ -3758,6 +3758,11 @@
     if (!QBAR) return;
     document.body.classList.add('qbar');
     if (!isM()) toggleControls(false);
+    // (a very narrow bar, the ECG expanded: the tabs as the phone's pictures, the open one by its name)
+    for (const t of document.querySelectorAll('#tabs button')) {
+      const n = document.createElement('span'); n.className = 'tn'; n.textContent = t.title = t.firstChild.textContent.trim();
+      t.replaceChild(n, t.firstChild); t.prepend(document.querySelector(t.dataset.tab === 'devices' ? '#mDev svg' : `#mTabs [data-tab="${t.dataset.tab}"] svg`).cloneNode(true));
+    }
     const inp = $('qIn'), Q = window.ECGQuickParse;
     inp.addEventListener('focus', () => { closeQuickPop(); drawQuickList(); });
     inp.addEventListener('click', () => { if ($('qList').hidden) drawQuickList(); });
@@ -3773,6 +3778,8 @@
     $('qList').addEventListener('mousedown', (e) => e.preventDefault());   // (the bar keeps the cursor)
     $('qList').addEventListener('click', (e) => { const o = e.target.closest('[role=option]'); if (o) { const s = qb.sugs[+o.dataset.i]; quickTake(s.items, s.unknown); } });
     $('btnCtl').addEventListener('click', () => { closeQuickPop(); const open = $('controls').classList.contains('collapsed'); if (!open) { toggleControls(false); return; } setTab(ui.tab, false, true); emit('tab', ui.tab); });
+    // (the switch's other half: the tabs put away, the bar back and ready to type in)
+    $('btnType').addEventListener('click', () => { closeQuickPop(); if (!$('controls').classList.contains('collapsed')) toggleControls(false); inp.focus(); });
     $('qChips').addEventListener('click', (e) => { const c = e.target.closest('.qchip'); if (!c) return; if (e.target.closest('.x')) quickRemove(c.dataset.key); else if (qb.key === c.dataset.key) closeQuickPop(); else openQuickPop(c.dataset.key); });
     const P = $('qPop');
     P.addEventListener('input', (e) => {
@@ -4156,7 +4163,9 @@ body.only .chips { margin-top: 0; }
       on(type, fn) { (hub[type] = hub[type] || []).push(fn); },
       get phone() { return isM(); },
       get fsEcg() { return document.body.classList.contains('fs-ecg') || document.body.classList.contains('ecgmax'); },
-      get desktop() { return !isM(); }, get quick() { return quick(); }, get quickOpen() { return !!qb.key; }, openQuick(k) { if (k) openQuickPop(k); else closeQuickPop(); }, quickAdd(t) { quickTake(window.ECGQuickParse.parse(t).items); },
+      get desktop() { return !isM(); }, get quick() { return quick(); }, get quickOpen() { return !!qb.key; },
+      // (the bar's switch: the text bar, or the tabs in its place)
+      get typing() { return $('controls').classList.contains('collapsed'); }, type() { if (quick() && !this.typing) toggleControls(false); }, openQuick(k) { if (k) openQuickPop(k); else closeQuickPop(); }, quickAdd(t) { quickTake(window.ECGQuickParse.parse(t).items); },
       // the camera's direction from the target (a drag that turns the heart changes it)
       camDir() { return g3.camera.position.clone().sub(g3.controls.target).normalize().applyQuaternion(g3.world.quaternion.clone().invert()); },
       controls: () => g3.controls,

@@ -17,12 +17,14 @@ author; this file is the current state. Other documents, only when the task need
 
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
   left out there because its QRS looks narrow.
-- Everything built is **live** (last: Round 83, the redesign and the new heart, 2026-12-26); nothing is
-  half done. The author sees each change on a preview link first, and is asked before it goes live.
-- **Live with Round 83** (built 2026-12-24 on `claude/peaceful-bohr-yoxzgr`): the first tour on the website's phones and
+- **Live:** everything up to Round 82. **Waiting for the author's go: the redesign and the new heart** (`claude/redesign-1`, rounds 1–15).
+  They were live for about half an hour on 2026-12-26 ([pull request 86](https://github.com/quickcardboard/ecgstudio/pull/86)) and taken back
+  ([87](https://github.com/quickcardboard/ecgstudio/pull/87)): the author wanted the top bar redesigned first (round 15, done). To go live:
+  a new pull request from the branch, then `app-1`, then the Android release build. The author sees each change on a preview link first, and is asked before it goes live.
+- **Goes live with the redesign** (built 2026-12-24 on `claude/peaceful-bohr-yoxzgr`): the first tour on the website's phones and
   tablets, the view bar fitting on laptops, a bar beside "Acquiring…"; on the desktop, speed, pause and Reset on the heart, no clock or view label, the views in a pop-up and smaller tabs when the pane is narrow. The ECG library is mostly for SEO: no work on its links,
   pictures or search for now (the author).
-- **The redesign** (`claude/redesign-1`, live since Round 83; rounds 1–14 in DEVELOPMENT.md): the app opens on Training home after
+- **The redesign** (`claude/redesign-1`, not live yet; rounds 1–15 in DEVELOPMENT.md): the app opens on Training home after
   the first open, with no search keyboard in Conditions; the website on a computer has a text bar, a strip of what is on the heart, and
   its tabs behind Controls. Round 8 adds three conditions, in the simulator only: **early repolarization**, **digoxin effect** and
   **pericardial effusion** (each with a reading line, a Learn entry and text-bar words; the findings behind them — low voltage,
@@ -244,7 +246,7 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
   each branch's stand-off from the drawn surface. Every artery is lifted back onto it when the walls are thickened (LVH,
   RVH, right heart strain) and only then (round 10); the LAD and PDA, in the groove between the ventricles, are stepped
   out of it (`grooveLift`, round 11).
-- **One better live heart** (rounds 13–14 of `claude/redesign-1`, live since Round 83): scorecard **66/66**, blind
+- **One better live heart** (rounds 13–14 of `claude/redesign-1`, not live yet): scorecard **66/66**, blind
   reader **57/57** (62/66 and 55/57 before), RBBB −27°, LPFB +93° with R in III 19 mm. One heart for everything, in the simulator and in
   Training: no block presets left (round 14: the heart tilted 2°, the author's idea, put LPFB clear of +90°). The page's axis is read as Training
   reads it (R − S in I and aVF; LAFB −50°). If the course's strips are

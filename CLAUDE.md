@@ -78,7 +78,9 @@ Browser checks: the preinstalled Playwright Chromium, launched with `--use-gl=an
 1280×720, a phone (iPhone 13 or Pixel 7, both orientations), a tablet (iPad Mini, both orientations). Before every push,
 parse-check the built scripts of `index.html`, `app/training.html` and `app/index.html` (`node tools/parsecheck.js`). After a
 layout or tutorial change: `node tools/phonecheck.js "iPhone 13" x a` (and `b`), `node tools/tourplay.js "iPhone 13" x full`
-(also `quick`, `tips:speed,cut`, and `1440x900` for the desktop); all with real taps, about a minute each, up to four at once.
+(also `quick`, `tips:speed,cut`, and `1440x900` for the desktop); all with real taps, about a minute each, up to four at once. After a change to the bar over the
+  heart: `node tools/barcheck.js 1440x900` (also `1280x720`, and `1280x720 x` with the ECG expanded). After a change to the course or the
+  heart: `node tools/coursecheck.js "iPhone 13" 0/3` (and 1/3, 2/3).
 
 ## Accuracy goals and known limitations
 

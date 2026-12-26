@@ -102,10 +102,12 @@
     quickTitle: 'You’ve got it',
     quickEnd: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in Learn.',
     quickEndTraining: ' Next time, the app opens on Training: the course, ECGs to read, and a button back to this heart.',
-    quickEndWeb: 'Now explore: type at the top, click the heart, or open Controls for every list. The full tutorial is in Help.',
+    quickEndWeb: 'Now explore: type at the top, click the heart, or switch the bar to Controls for every option in lists. The full tutorial is in Help.',
     bar: 'Type what you want on the heart and press Enter. Try AF 140. The up and down arrows move through the suggestions.',
     barDone: 'It is on the heart, and the ECG follows.',
     strip: 'What is on this heart is listed here. Click an item to change it.',
+    toControls: 'Prefer to pick from lists? Controls swaps the text bar for tabs, with every rhythm, block, condition and device.',
+    toType: 'The tabs are here in its place. Click Type to bring the text bar back.',
     stripOpen: 'Move its slider or choose another setting here. The ✕ takes it off the heart.',
     tipVt: 'Tap the heart muscle three times, quickly, to start VT.',
     tipVtWeb: 'Click the heart muscle three times, quickly, to start VT.',
@@ -122,7 +124,7 @@
     tipTimeWeb: 'Drag the time, from onset to one month, and watch the ECG change. Click the marker on the artery to remove it.',
     tipShut: 'To close the panel, tap ✕, or its tab again.',
     tipShutDevices: 'To close the panel, tap ✕, or the pacemaker button again.',
-    tipShutTab: 'To close the panel, tap its tab again.', tipShutTabWeb: 'To close the panel, click its tab again.',
+    tipShutTab: 'To close the panel, tap its tab again.', tipShutTabWeb: 'To close the panel, click its tab again.', tipShutType: 'Done with the tabs? Click Type to bring the text bar back.',
     speedSlow: 'Too fast to follow? Tap the speed until it says 1/5×.', speedSlowWeb: 'Too fast to follow? Drag the speed down to 1/5×.',
     speedWatch: 'Watch the beat spread. Blue muscle is activating, green is recovering.',
     speedBack: 'Keep tapping: after 1/20× it returns to 1×, normal speed.', speedBackWeb: 'Drag it back to 1×, normal speed.',
@@ -325,7 +327,7 @@
   }
 
   // ------------------------------------------------------------------ simulator
-  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'unblock', 'block'], reset: ['reset'], speed: ['speed'], ecg: ['ecg'], bar: ['bar', 'strip'] };   // (Help's "Show me")
+  const TOPICS = { views: ['straighten', 'cut'], rhythm: ['rhythm'], heart: ['ectopic', 'artery', 'unblock', 'block'], reset: ['reset'], speed: ['speed'], ecg: ['ecg'], bar: ['bar', 'strip', 'switch'] };   // (Help's "Show me")
   function simTour(topic) {
     const app = window.ECGStudioApp, T = app.tour, sim = () => app.sim, web = webDesktop();
     const W = (k) => (web && TEXT[k + 'Web'] !== undefined ? TEXT[k + 'Web'] : TEXT[k]);   // (the mouse wording on the website)
@@ -458,7 +460,7 @@
       // (the website with a mouse: the text bar, and the strip of what is on the heart: src/app.js, the quick bar)
       ...(T.quick ? [(() => {
         let done = false;
-        const step = { id: 'bar', enter() { done = step.moving = false; T.closeAll(); if (T.cut) T.outside(); },
+        const step = { id: 'bar', enter() { done = step.moving = false; T.closeAll(); T.type(); if (T.cut) T.outside(); },
           view() {
             if (done) { later(step, 2500); return { target: { rect: ecg(), noDim: true }, text: TEXT.barDone }; }
             return { target: ring('#qBox', true), text: TEXT.bar, next: () => T.quickAdd('AF 140') };
@@ -469,10 +471,17 @@
         if (T.quickOpen) this.was = true;
         if (this.was) return { target: ring('#qPop', true), text: TEXT.stripOpen, buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
         return { target: ring('#qChips .qchip', true), text: TEXT.strip, next: () => T.openQuick('R') };
-      }, enter() { this.was = false; }, leave() { T.openQuick(null); } }] : []),
+      }, enter() { this.was = false; }, leave() { T.openQuick(null); } }, (() => {   // (the bar's switch, there and back)
+        const step = { id: 'switch', enter() { this.was = step.moving = false; T.type(); }, view() {
+          if (!T.typing) { this.was = true; return { target: ring('#btnType', true), text: TEXT.toType, next: () => T.type() }; }
+          if (this.was) { later(step, 700); return { target: ring('#qBox', true), text: TEXT.toType }; }
+          return { target: ring('#btnCtl', true), text: TEXT.toControls, next: () => T.openTab('rhythm') };
+        }, leave() { T.type(); } };
+        return step;
+      })()] : []),
       // (the website with a mouse: implant a pacemaker, typed in the bar)
       // (complete heart block first, so the pacemaker has something to do: at the Reset state's sinus rhythm it would be inhibited)
-      ...(web ? [{ id: 'device', enter() { T.closeAll(); T.reset(); T.outside(); T.block('AVN'); },
+      ...(web ? [{ id: 'device', enter() { T.closeAll(); T.type(); T.reset(); T.outside(); T.block('AVN'); },
         view() {
           if (T.device) return { target: { rect: ecg() }, text: TEXT.devPaced, buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
           if (T.quick) return { target: ring('#qBox', true), text: TEXT.devTab, next: () => T.addDevice('dual') };
@@ -527,6 +536,7 @@
         const on = document.querySelector('#tabs [aria-selected="true"]');
         if (T.phone ? !T.sheet : !on) { run.next(); return {}; }
         return T.phone ? { target: ring('#sclose', true), text: T.sheet === 'devices' ? TEXT.tipShutDevices : TEXT.tipShut, next: () => T.closeAll() }
+          : T.quick ? { target: ring('#btnType', true), text: TEXT.tipShutType, next: () => T.type() }
           : { target: ring('#tabs [aria-selected="true"]', true), text: W('tipShutTab'), next: () => on.click() };
       } };
     // ---- the short first tour: two challenges, no ring until Hint (or after 20 s)

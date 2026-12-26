@@ -107,36 +107,63 @@ button.primary { background: var(--accent); color: var(--accent-fg); border-colo
 #pane3d .pane-head button, #controls button, #controls .seg label { background: rgba(255,255,255,0.06); border-color: var(--panel-line); color: var(--viewport-fg); }
 #pane3d .pane-head button:hover, #controls button:hover { border-color: var(--panel-muted); }
 
-/* the text bar, the strip of what is on the heart, and the tabs behind Controls (the website on a computer: body.qbar) */
-.qbox, #btnCtl, .qchips { display: none; }
-body.qbar:not(.m) .pane-head { flex-wrap: wrap; pointer-events: none; z-index: 5; row-gap: 7px; }
+/* one bar over the heart, with two ways to set it (the website on a computer: body.qbar): the text bar, or the tabs with every
+   option in lists. The switch at its right end, Type | Controls, stays where it is, so the same place goes there and back.
+   Under it, what is on the heart, and Expand. (Elsewhere .qline is not a box: the tabs sit in the head as they always did.) */
+.qline { display: contents; }
+.qbox, .qswitch, .qchips { display: none; }
+body.qbar:not(.m) .pane-head { flex-wrap: wrap; pointer-events: none; z-index: 5; row-gap: 8px; }
 body.qbar:not(.m) .pane-head > * { pointer-events: auto; }
 body.qbar:not(.m) .pane-head .spacer { display: none; }
-body.qbar:not(.m) .qbox { display: block; position: relative; flex: 1 1 160px; min-width: 0; }
-body.qbar:not(.m) #btnCtl { display: block; }
-#pane3d .pane-head #btnCtl, body.qbar:not(.m) #pane3d .pane-head #focus3d { padding: 9px 12px; font-size: 13px; }
-#pane3d .pane-head #btnCtl[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-body.qbar:not(.m) #focus3d { order: 1; }
-body.qbar:not(.m) .qchips { display: flex; flex-wrap: wrap; gap: 6px; order: 2; flex: 1 0 calc(100% - 100px); max-width: calc(100% - 100px); pointer-events: none; }
-body.qbar:not(.m) .narrow .qchips { flex-basis: 100%; max-width: 100%; }
+body.qbar:not(.m) .qline { display: flex; align-items: center; gap: 6px; flex: 1 0 100%; min-width: 0; height: 42px; box-sizing: border-box; padding: 3px; position: relative; z-index: 1; container: qline / inline-size;
+  background: #0d161e; border: 1px solid rgba(255,255,255,0.22); border-radius: 11px; }
+body.qbar:not(.m) .qline:hover { border-color: var(--panel-muted); }
+body.qbar:not(.m) .qline:has(#qIn:focus) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+body.qbar:not(.m) .qbox { display: block; flex: 1 1 0; min-width: 0; }
+body.qbar:not(.m) .tabs { display: none; }
+body.qbar.qopen:not(.m) .qbox { display: none; }
+body.qbar.qopen:not(.m) .qline .tabs { display: flex; flex: 1 1 0; min-width: 0; flex-wrap: nowrap; gap: 2px; margin: 0; padding: 0 0 0 1px; overflow-x: auto; scrollbar-width: none; }
+body.qbar:not(.m) #pane3d .pane-head .tabs button { padding: 9px 11px; border-radius: 8px; white-space: nowrap; flex: none; }
+body.qbar:not(.m) .qbox, body.qbar.qopen:not(.m) .qline .tabs { animation: qswap 0.16s ease-out; }
+@keyframes qswap { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { body.qbar .qbox, body.qbar .qline .tabs { animation: none !important; } }
+body.qbar:not(.m) .qswitch { display: flex; flex: none; gap: 2px; align-self: stretch; padding: 2px; border-radius: 8px; background: rgba(255,255,255,0.08); }
+#pane3d .pane-head .qswitch button { display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--panel-muted); font-size: 13px; white-space: nowrap; }
+#pane3d .pane-head .qswitch button:hover { color: var(--viewport-fg); }
+#pane3d .pane-head .qswitch button[aria-pressed="true"] { background: #e7eef4; color: #14202a; }
+.qswitch svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* (a shorter bar: the counts go on the tabs' corners, so the switch stays put; shorter still, Controls keeps only its picture, as
+   its tabs are there to see) */
+.tabs button > svg { display: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@container qline (max-width: 780px) { body.qbar:not(.m) #pane3d .pane-head .tabs button { padding: 9px; } }
+@container qline (max-width: 676px) {
+  body.qbar:not(.m) #pane3d .pane-head .tabs button { position: relative; }
+  body.qbar:not(.m) #pane3d .pane-head .tabs .badge { position: absolute; top: 1px; right: -5px; margin: 0; min-width: 14px; height: 14px; padding: 0 3px; font-size: 9.5px; line-height: 14px; }
+}
+@container qline (max-width: 590px) { body.qbar.qopen:not(.m) .qswitch #btnCtl span { display: none; } }
+@container qline (max-width: 540px) { body.qbar:not(.m) #pane3d .pane-head .tabs button { padding: 9px 5px; font-size: 12px; } }
+@container qline (max-width: 480px) {
+  body.qbar:not(.m) .qswitch button span { display: none; }
+  body.qbar:not(.m) #pane3d .pane-head .tabs { gap: 3px; }
+  body.qbar:not(.m) #pane3d .pane-head .tabs button { padding: 0 7px; height: 34px; font-size: 13px; }
+  body.qbar:not(.m) #pane3d .pane-head .tabs button:not([aria-selected="true"]) > .tn { display: none; }
+  body.qbar:not(.m) #pane3d .pane-head .tabs button:not([aria-selected="true"]) > svg { display: block; }
+  body.qbar:not(.m) #pane3d .pane-head .tabs .badge { right: -3px; }
+}
+@container qline (max-width: 340px) {
+  body.qbar:not(.m) #pane3d .pane-head .tabs { gap: 0; } body.qbar:not(.m) #pane3d .pane-head .tabs button { padding: 0 4px; border: 0; font-size: 12px; } body.qbar:not(.m) #pane3d .pane-head .qswitch button { padding: 0 6px; }
+}
+body.qbar:not(.m) .qchips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; pointer-events: none; }
 .qchip { pointer-events: auto; }
-body.qbar:not(.m) .tabs { display: none; order: 3; flex: 1 0 100%; }
-/* Controls open: the tabs come up onto the text bar's own line and the bar steps back to a small box, so the mouse
-   controls have the room (the author, 2026-12-26). A click on it, or text still in it, opens it again. */
-body.qbar.qopen:not(.m) .tabs { display: flex; order: 0; flex: 0 1 auto; }
-body.qbar.qopen:not(.m) .qbox { flex: 0 0 38px; transition: flex-basis 0.14s ease; }
-body.qbar.qopen:not(.m) .qbox:focus-within, body.qbar.qopen:not(.m) .qbox:has(#qIn:not(:placeholder-shown)) { flex: 1 1 160px; }
-body.qbar.qopen:not(.m) .qbox::after { content: '✎'; position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--panel-muted); font-size: 15px; }
-body.qbar.qopen:not(.m) .qbox:focus-within::after, body.qbar.qopen:not(.m) .qbox:has(#qIn:not(:placeholder-shown))::after { content: none; }
-body.qbar.qopen:not(.m) .qbox:not(:focus-within) #qIn::placeholder { color: transparent; }
+body.qbar:not(.m) #pane3d .pane-head #focus3d { align-self: flex-start; padding: 7px 11px; font-size: 13px; }
 body.qbar:not(.m) #controls { top: var(--qh, 84px); max-height: calc(100% - var(--qh, 84px) - 10px - var(--vb)); }
 body.qbar:not(.m) .hint { top: calc(var(--qh, 84px) + 2px); }
 body.qbar:not(.m) .genIcon { top: calc(var(--qh1, 46px) + 26px); }
 body.qbar:not(.m) #condSum { display: none; }
-#qIn { width: 100%; box-sizing: border-box; font: 500 14px/1.2 var(--font-ui); color: var(--viewport-fg); background: rgba(0,0,0,0.28); border: 1px solid var(--panel-muted); border-radius: 8px; padding: 8px 11px; }
+#qIn { width: 100%; box-sizing: border-box; font: 500 14px/1.2 var(--font-ui); color: var(--viewport-fg); background: none; border: 0; border-radius: 8px; padding: 8px 10px; }
 #qIn::placeholder { color: var(--panel-muted); opacity: 1; }
-#qIn:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
-.qlist { position: absolute; z-index: 6; left: 0; top: calc(100% + 5px); width: 100%; min-width: 290px; max-width: 460px; max-height: min(420px, 55vh); overflow: auto; box-sizing: border-box; padding: 5px; background: var(--viewport); border: 1px solid var(--panel-line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); color: var(--viewport-fg); }
+#qIn:focus { outline: none; }   /* (the whole bar is outlined) */
+.qlist { position: absolute; z-index: 6; left: -1px; top: calc(100% + 6px); width: 100%; min-width: 290px; max-width: 460px; max-height: min(420px, 55vh); overflow: auto; box-sizing: border-box; padding: 5px; background: var(--viewport); border: 1px solid var(--panel-line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); color: var(--viewport-fg); }
 .qlist h5 { margin: 8px 8px 3px; font: 600 11px/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--panel-muted); }
 .qlist [role=option] { padding: 7px 9px; border-radius: 6px; font-size: 13.5px; line-height: 1.25; cursor: pointer; }
 .qlist [role=option]:hover { background: rgba(255,255,255,0.07); }
@@ -375,7 +402,7 @@ body.m .vsum { display: none; }
 /* ECG side */
 #interp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 2px 12px 10px; border-bottom: 1px solid var(--line); }
 #rhythm { font: 600 18px/1.15 var(--font-display); text-wrap: balance; }
-#rhythm.acq::after { content: ""; display: inline-block; width: 84px; height: 4px; margin-left: 10px; border-radius: 2px; vertical-align: middle; background: linear-gradient(var(--accent), var(--accent)) 0 0 / var(--acq, 0%) 100% no-repeat var(--line); transition: background-size 0.3s linear; }   /* (how much of the strip is acquired) */
+#rhythm.acq::after { content: ""; display: inline-block; width: 84px; height: 4px; margin-left: 10px; border-radius: 2px; vertical-align: middle; background: linear-gradient(var(--accent), var(--accent)) 0 0 / var(--acq, 0%) 100% no-repeat var(--line); }   /* (how much of the strip is acquired) */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: 500 12px/1 var(--font-data); font-variant-numeric: tabular-nums; padding: 5px 7px; border-radius: 5px; background: var(--bg); border: 1px solid var(--line); white-space: nowrap; }
 .chip em { font-style: normal; color: var(--muted); margin-right: 4px; font-family: var(--font-ui); }
@@ -728,13 +755,12 @@ body.upr .upright-sim { display: flex; }
       <canvas id="c3d"></canvas>
       <div id="labels" aria-hidden="true"></div>
       <div class="pane-head">
-        <!-- the website on a computer (body.qbar): what to put on the heart is typed here, what is on it is listed below, and the tabs wait behind Controls -->
+        <!-- the website on a computer (body.qbar): one bar, where what to put on the heart is typed or, with the switch at its end on Controls, picked from the tabs' lists; what is on the heart is listed below -->
+        <div class="qline" id="qLine">
         <div class="qbox" id="qBox">
           <input type="text" id="qIn" role="combobox" aria-expanded="false" aria-controls="qList" aria-autocomplete="list" aria-label="Type a rhythm, block, artery, condition or device" title="Type a rhythm, block, artery, condition or device" placeholder="Type AF 140, LBBB, LAD occlusion, DDDR…" autocomplete="off" autocapitalize="off" spellcheck="false">
           <div class="qlist" id="qList" role="listbox" aria-label="Suggestions" hidden></div>
         </div>
-        <button type="button" id="btnCtl" aria-expanded="false" aria-controls="controls" title="Every rhythm, block, condition and device, in lists">Controls</button>
-        <div class="qchips" id="qChips" role="group" aria-label="On this heart"></div>
         <div class="tabs" id="tabs" role="tablist" aria-label="Control groups (click the open tab to hide the panel)">
           <button type="button" role="tab" data-tab="rhythm" aria-selected="true">Rhythm</button>
           <button type="button" role="tab" data-tab="blocks" aria-selected="false">Blocks</button>
@@ -743,6 +769,12 @@ body.upr .upright-sim { display: flex; }
           <button type="button" role="tab" data-tab="devices" aria-selected="false">Devices</button>
           <button type="button" role="tab" data-tab="learn" aria-selected="false">Learn</button>
         </div>
+        <div class="qswitch" role="group" aria-label="Type, or choose from lists">
+          <button type="button" id="btnType" aria-pressed="true" title="Type what to put on the heart"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2.2"/><path d="M6.4 9.8h.01M10.1 9.8h.01M13.9 9.8h.01M17.6 9.8h.01M8 14.7h8"/></svg><span>Type</span></button>
+          <button type="button" id="btnCtl" aria-pressed="false" aria-controls="controls" title="Every rhythm, block, condition and device, in lists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg><span>Controls</span></button>
+        </div>
+        </div>
+        <div class="qchips" id="qChips" role="group" aria-label="On this heart"></div>
         <span class="spacer"></span>
         <button id="focus3d" type="button" title="Give the heart more room">Expand</button>
       </div>
@@ -986,7 +1018,7 @@ body.upr .upright-sim { display: flex; }
       <h3>Control tabs</h3>
       <p><b>The text bar</b> above the heart takes what you type: a rhythm and its rate, blocks, occluded or narrowed arteries, conditions and devices, several at once, for example <b>AF 140, LBBB, distal LAD occlusion 4 h</b>. Type the cause on the heart, not the ECG reading. The up and down arrows move through the suggestions; Enter adds. <button type="button" class="showme" data-tour="bar">Show me</button></p>
       <p><b>Under it</b> is everything on the heart now. Click an item to change it (rate, degree of block, time since onset, pacing mode), or ✕ to remove it.</p>
-      <p><b>Controls</b> opens the tabs below, with every option in lists. Clicking a tab toggles its panel. A click on the heart acts on what is drawn where it lands, whichever tab is open: the conduction system (shown in the cut view) or the sinus node, a coronary artery, or else the muscle.</p>
+      <p><b>Controls</b>, at the end of the bar, swaps the text bar for the tabs below, with every option in lists; <b>Type</b> brings it back. Clicking a tab toggles its panel. A click on the heart acts on what is drawn where it lands, whichever tab is open: the conduction system (shown in the cut view) or the sinus node, a coronary artery, or else the muscle.</p>
       <ul>
         <li><b>Rhythm:</b> choose a rhythm, adjust the heart rate, and give adenosine or a shock. Click on the heart to stimulate an ectopic beat; three quick clicks start flutter or VT, four start AF or VF. <b>Shock</b> stops it. <button type="button" class="showme" data-tour="tip:rhythm">Show me</button></li>
         <li><b>Blocks:</b> opens the cut view, where the conduction system shows. Click a bundle branch or fascicle to block it, and again to clear it; the SA node, AV node and His bundle open sliders. The <b>whole heart</b> picture under the heart closes it again.</li>
