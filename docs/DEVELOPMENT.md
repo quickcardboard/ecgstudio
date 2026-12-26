@@ -7151,3 +7151,18 @@ and reads come from the live model.
   simulator still offers all eight.
 - Checked: one question per site builds with the key VT and nothing else; the page itself with the clock on 2027-01-10 (before: the
   message; after: a VT question, marked right, console clean); parse check clean. The heart and the other questions are unchanged.
+
+## claude/redesign-1: occlusions with different onsets — tested, not built (2026-12-26)
+
+The author asked whether giving each occlusion its own time since onset would affect accuracy. Today the engine has one clock
+(`ischemiaHours`; the slider on an occlusion's chip says "all"). Tried on scratch copies of today's heart and of the search's
+66/66 heart (heart G): `tools/research/onsets.patch` (`setOnset(id, h)`), pairs with `tools/research/onsets_combo.js`.
+
+- **Nothing changes for what is checked now:** one occlusion, or two with the same onset, gives the same tracing to 0.00 µV.
+- **Old (30 days, one at 2 days) + new (1 h), eight pairs:** the reader finds the new ST elevation and the old Q waves where
+  each belongs in 8/8 on heart G and 7/8 on today's heart (an old PDA infarct's Q is hidden under a new proximal RCA one).
+- **The trap:** with only the times separated, a new occlusion upstream of an old infarct in the same artery brings the scar
+  back to life (dLAD 30 d + pLAD 1 h: the Q waves in V2–V6 vanish). The patch keeps dead muscle dead.
+- **Still to do if it is built:** the reading and its texts use one time (`ui.ischH`, `S.ischemiaHours`), as do the VF and scar-VT
+  rules (`vulnerable`, `scarSubstrate`), the necrosis colours and the share link (`h=`); an old anterior + new inferior infarct
+  reads a false RVH; the pairs should join the regular checks.
