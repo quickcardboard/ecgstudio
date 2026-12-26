@@ -7373,3 +7373,27 @@ result: "Go live and build". Then `app-1` and a new Android release build (1.2.0
   still had it as not submitted, so the Android runs 88 and 90 were built as 1.2.0. The next release is **1.3.0** (`app/package.json`).
 - The app page (`/training`): the module's label says "On Android, iOS soon" instead of "In the next update"
   (`DEVICES_ANDROID`, `DEVICES_IOS` in `tools/learn_pages.py`); no label once both are True.
+
+## claude/redesign-1 round 18: the smart input bar first in Help and the tutorials; the known limits measured again; 1.2.1 (2026-12-26)
+
+The author: "Let's call it 1.2.1 and build the new package for Android and live site. Update the desktop site help pages and tutorial to show the
+smart input bar", then "Do we need to update our limitations description?".
+
+- **The name** is "smart input bar" everywhere a user reads it (it was "text bar").
+- **Help on a computer:** a page of its own, second in the row: a picture of the bar in use with its three parts numbered, what each does, and a table
+  of examples (each one parsed by `quickparse.js`). Getting started has a line on it, with links. The two paragraphs left Control tabs. The page and
+  the line are hidden where there is no bar (`.qb`: phones, tablets, the clinic).
+- **Tutorials on a computer:** the bar comes right after turning the heart (step 3 of 8; 4 of 17 in the full one), was 7 and 13. The strip's step now also has
+  the ✕ clicked, so the tour goes on from a normal heart (anything else typed is reset on the way out). The cards stay clear of the bar.
+  The hint of the inferior STEMI challenge says it can be typed too. `tourplay.js` types in the bar instead of waiting for Next.
+- **Known limits** (Help → About, computer and phone), each measured on the new heart (the old one in brackets):
+  - gone: LPFB's R in III 19 mm (31; textbook 20 at most); RBBB's axis −27° (−51°), −6° over the first 60 ms;
+  - wrong: hyperkalemia's T "broader than the classic tent": half as wide as normal (65 against 129 ms at half height), 10 mm in V3;
+  - narrowed to LBBB: R in I 3.1 mm, axis +80°; reworded: an old infarct at the apex inverts T in II and aVF (no new Q there now);
+  - new: an old proximal circumflex infarct turns the axis to −166° (−138°). The page calls that "left axis deviation": it has no word for an extreme axis.
+- **Checks:** quick and full tutorials at 1440×900 and 1280×720; Show me from both pages, the ✕ clicked at once, several items typed, VT shocked from its settings; the tab
+  lessons; `phonecheck.js` a and b and the first tour on iPhone 13; `barcheck.js`; 168 text bar checks. The engine is unchanged.
+
+## Round 85: app 1.2.1, the smart input bar in Help and the tutorials (2026-12-26)
+
+`claude/redesign-1` rounds 17 and 18 live, then `app-1` and the Android release build (1.2.1, run 92). The app page says the devices are "On Android, iOS soon".

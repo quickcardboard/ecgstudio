@@ -97,8 +97,8 @@ kinds of regression when tuning. Known limitations:
 - Axes (page: R − S in I and aVF, as the reader and Training): normal +40° on the page (reader +36°); LAFB −50° (−54°) with a small r in
   V1–V4; RBBB −6° (first 60 ms; −27° whole QRS); LPFB +92° (+93°; 90–93° in Training, R III 19 mm). One heart for everything, in the simulator and in Training: no block presets (the author; old `lp=` links are ignored).
 - LBBB: R in I only 3.3 mm and a 0.6 mm q in V5.
-- Infarcts: an old apical (distal-LAD) infarct also shows inferior Q (wrap-around LAD); there is no V4R lead (an
-  acute marginal, RV branch, occlusion raises V1–V2 since Round 76); proximal LCx at 30 days adds inferior Q (II); an old distal LAD infarct has no Q in V2 (r 1.2 mm; V3–V5 have it), a very distal one's Q waves in V4 and V6 are at the threshold; Training's hyperacute
+- Infarcts: an old apical (distal-LAD) infarct also inverts T in II and aVF (wrap-around LAD); there is no V4R lead (an
+  acute marginal, RV branch, occlusion raises V1–V2 since Round 76); proximal LCx at 30 days adds inferior Q (II) and swings the axis to −166°; an old distal LAD infarct has no Q in V2 (r 1.2 mm; V3–V5 have it), a very distal one's Q waves in V4 and V6 are at the threshold; Training's hyperacute
   LAD T is often not tall enough at fast rates and in AF.
 - VT and VF slow the simulation on slower machines.
 

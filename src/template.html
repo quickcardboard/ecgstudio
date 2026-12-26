@@ -444,6 +444,18 @@ body:not(.m) .toc .mo, body.m .toc .dk { display: none; }
 .refs h4 { margin: 14px 0 4px; font: 600 12.5px/1.2 var(--font-display); color: var(--fg); }
 .refs li { font-size: 13px; line-height: 1.45; margin-bottom: 5px; }
 .sheet h3 { scroll-margin-top: 12px; }
+/* Help's page on the smart input bar: a picture of it (always dark, as over the heart) and examples; hidden where there is no such bar */
+body:not(.qbar) #guide .qb { display: none; }
+.barfig { margin: 10px 0; padding: 10px; border-radius: 10px; background: var(--viewport); color: var(--viewport-fg); font: 500 13px/1.2 var(--font-ui); }
+.barfig i { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font: 600 11px/18px var(--font-ui); text-align: center; }
+.bf-line { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 9px; border: 1px solid var(--accent); border-radius: 10px; background: var(--panel); }
+.bf-in { flex: 1 1 0; min-width: 0; }
+.bf-sw { display: flex; flex: none; padding: 2px; border-radius: 8px; background: rgba(255,255,255,0.08); color: var(--panel-muted); } .bf-sw > * { padding: 7px 10px; font-weight: 500; } .bf-sw b { border-radius: 6px; background: #e7eef4; color: #16222c; }
+.bf-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0 10px; } .bf-chips i { margin-right: 2px; }
+.bf-chips span { padding: 6px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--panel-line); } .bf-chips s { text-decoration: none; margin-left: 3px; color: var(--panel-muted); }
+.bf-chips .blk { border-color: rgba(224,48,63,0.75); } .bf-chips .isch { border-color: rgba(163,112,224,0.8); }
+.bareg { border-collapse: collapse; margin: 6px 0; } .bareg th { padding: 4px 16px 4px 0; text-align: left; vertical-align: top; font-weight: 600; white-space: nowrap; line-height: 24px; } .bareg td { padding: 4px 0; }
+.bareg td span { display: inline-block; margin: 0 4px 2px 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); font: 500 13px/22px var(--font-ui); }
 #loading .sheet { max-width: 360px; text-align: center; }
 #loadMsg { color: var(--muted); }
 #loading .lostBtn { margin-top: 14px; padding: 11px 26px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: 600 15px/1 var(--font-ui); cursor: pointer; }
@@ -983,7 +995,7 @@ body.upr .upright-sim { display: flex; }
     <button class="close tourbtn" id="guideTour" type="button">Full tutorial</button>
     <h2 id="guideTitle">Help</h2>
     <nav class="toc" role="tablist" aria-label="Help pages">
-      <button type="button" role="tab" class="dk" data-page="start" aria-selected="true">Getting started</button><button type="button" role="tab" class="dk" data-page="view" aria-selected="false">View controls</button><button type="button" role="tab" class="dk" data-page="tabs" aria-selected="false">Control tabs</button><button type="button" role="tab" class="dk" data-page="about" aria-selected="false">About</button><button type="button" role="tab" class="mo" data-page="mstart" aria-selected="false">Getting started</button><button type="button" role="tab" class="mo" data-page="mpanel" aria-selected="false">Control panel</button><button type="button" role="tab" class="mo" data-page="mabout" aria-selected="false">About</button>
+      <button type="button" role="tab" class="dk" data-page="start" aria-selected="true">Getting started</button><button type="button" role="tab" class="dk qb" data-page="bar" aria-selected="false">Smart input bar</button><button type="button" role="tab" class="dk" data-page="view" aria-selected="false">View controls</button><button type="button" role="tab" class="dk" data-page="tabs" aria-selected="false">Control tabs</button><button type="button" role="tab" class="dk" data-page="about" aria-selected="false">About</button><button type="button" role="tab" class="mo" data-page="mstart" aria-selected="false">Getting started</button><button type="button" role="tab" class="mo" data-page="mpanel" aria-selected="false">Control panel</button><button type="button" role="tab" class="mo" data-page="mabout" aria-selected="false">About</button>
     </nav>
     <section class="hpage" data-page="start">
       <h3>Getting started</h3>
@@ -992,6 +1004,7 @@ body.upr .upright-sim { display: flex; }
         <li><b>Left:</b> 3D electrophysiologically animated model of the heart.</li>
         <li><b>Right:</b> a standard 12-lead layout with up to three 10-s rhythm strips, written by a sweeping cursor.</li>
         <li>Drag the divider to resize the two sides, or press <b>Expand</b> on either side.</li>
+        <li class="qb"><b>Smart input bar</b> (above the heart)<b>:</b> type what you want on the heart, such as <b>AF 140</b>, and press Enter. See <button type="button" class="linkbtn" data-goto="bar">Smart input bar</button>. <button type="button" class="showme" data-tour="bar">Show me</button></li>
         <li><b>Heart:</b> drag it to rotate, with the left or right mouse button. Scroll to zoom, and drag with the middle button to move it.</li>
         <li><b>ECG:</b> double-click it for full width, and again to go back.</li>
         <li><b>Simulation controls:</b>
@@ -1002,6 +1015,30 @@ body.upr .upright-sim { display: flex; }
           </ul>
         </li>
       </ul>
+    </section>
+    <section class="hpage" data-page="bar" hidden>
+      <h3>Smart input bar</h3>
+      <p>Type what you want on the heart and press Enter. <button type="button" class="showme" data-tour="bar">Show me</button></p>
+      <!-- a picture of the bar in use (the colours and shapes of .qline, .qlist and .qchip) -->
+      <div class="barfig" role="img" aria-label="The bar with AF 140, LBBB, distal LAD occlusion 4 h typed in it, the Type and Controls switch at its end, and what is on the heart listed under it">
+        <div class="bf-line"><i>1</i><span class="bf-in">AF 140, LBBB, distal LAD occlusion 4 h</span><i>3</i><span class="bf-sw"><b>Type</b><span>Controls</span></span></div>
+        <div class="bf-chips"><i>2</i><span>AF · 140 <s>✕</s></span><span class="blk">LBBB <s>✕</s></span><span class="isch">Distal LAD occluded · 4 h <s>✕</s></span></div>
+      </div>
+      <ol>
+        <li><b>The bar</b> takes a rhythm and its rate, blocks, occluded or narrowed arteries, conditions and devices, several at once. Suggestions open as you type: the up and down arrows move through them; Enter adds.</li>
+        <li><b>Under it</b> is everything on the heart now. Click an item to change it (rate, degree of block, time since onset, pacing mode), or ✕ to remove it.</li>
+        <li><b>Controls</b> swaps the bar for tabs, with every option in lists; <b>Type</b> brings it back. See <button type="button" class="linkbtn" data-goto="tabs">Control tabs</button>.</li>
+      </ol>
+      <h3>What to type</h3>
+      <table class="bareg">
+        <tr><th scope="row">Rhythm</th><td><span>AF 140</span> <span>flutter 150</span> <span>VT</span> <span>PVCs</span></td></tr>
+        <tr><th scope="row">Blocks</th><td><span>LBBB</span> <span>moderate AV block</span> <span>severe His block</span></td></tr>
+        <tr><th scope="row">Arteries</th><td><span>RCA occlusion</span> <span>narrowed LAD</span> <span>distal LAD occlusion 4 h</span></td></tr>
+        <tr><th scope="row">Conditions</th><td><span>WPW</span> <span>LVH</span> <span>severe hyperkalemia</span></td></tr>
+        <tr><th scope="row">Devices</th><td><span>DDDR 70</span> <span>VVI 50</span> <span>CRT-P</span></td></tr>
+        <tr><th scope="row">Take off</th><td><span>no LBBB</span> <span>reset</span></td></tr>
+      </table>
+      <p>Type the cause on the heart, not the ECG reading. For a finding such as <b>inferior MI</b>, the bar lists its causes to choose from.</p>
     </section>
     <section class="hpage" data-page="view" hidden>
       <h3>View controls</h3>
@@ -1016,9 +1053,7 @@ body.upr .upright-sim { display: flex; }
     </section>
     <section class="hpage" data-page="tabs" hidden>
       <h3>Control tabs</h3>
-      <p><b>The text bar</b> above the heart takes what you type: a rhythm and its rate, blocks, occluded or narrowed arteries, conditions and devices, several at once, for example <b>AF 140, LBBB, distal LAD occlusion 4 h</b>. Type the cause on the heart, not the ECG reading. The up and down arrows move through the suggestions; Enter adds. <button type="button" class="showme" data-tour="bar">Show me</button></p>
-      <p><b>Under it</b> is everything on the heart now. Click an item to change it (rate, degree of block, time since onset, pacing mode), or ✕ to remove it.</p>
-      <p><b>Controls</b>, at the end of the bar, swaps the text bar for the tabs below, with every option in lists; <b>Type</b> brings it back. Clicking a tab toggles its panel. A click on the heart acts on what is drawn where it lands, whichever tab is open: the conduction system (shown in the cut view) or the sinus node, a coronary artery, or else the muscle.</p>
+      <p><span class="qb"><b>Controls</b>, at the end of the smart input bar, swaps it for the tabs below, with every option in lists; <b>Type</b> brings it back. </span>Clicking a tab toggles its panel. A click on the heart acts on what is drawn where it lands, whichever tab is open: the conduction system (shown in the cut view) or the sinus node, a coronary artery, or else the muscle.</p>
       <ul>
         <li><b>Rhythm:</b> choose a rhythm, adjust the heart rate, and give adenosine or a shock. Click on the heart to stimulate an ectopic beat; three quick clicks start flutter or VT, four start AF or VF. <b>Shock</b> stops it. <button type="button" class="showme" data-tour="tip:rhythm">Show me</button></li>
         <li><b>Blocks:</b> opens the cut view, where the conduction system shows. Click a bundle branch or fascicle to block it, and again to clear it; the SA node, AV node and His bundle open sliders. The <b>whole heart</b> picture under the heart closes it again.</li>
@@ -1037,11 +1072,10 @@ body.upr .upright-sim { display: flex; }
       <li><b>Calibration:</b> parameters were tuned against textbook values for intervals, axes, voltages, bundle and fascicular blocks, hypertrophy criteria and the course of infarction. Some features are simplified or slightly exaggerated for teaching; the model is an aid to understanding, not a substitute for clinical ECGs.</li>
       <li><b>Known limits:</b>
           <ul>
-            <li>In a bundle branch block, read the shape of the QRS; the axis is not textbook.</li>
-            <li>Left posterior fascicular block has a taller R in III than usual.</li>
-            <li>An old infarct at the apex also shows Q waves in the inferior leads.</li>
+            <li>Left bundle branch block has a small R in I, and its axis is more vertical than usual.</li>
+            <li>An old infarct at the apex also changes the inferior leads (T inversion in II and aVF).</li>
+            <li>An old proximal circumflex infarct turns the axis farther than usual.</li>
             <li>There is no right-sided lead (V4R). A right ventricular infarct shows in V1–V2.</li>
-            <li>The T waves of hyperkalemia are peaked, but broader than the classic tent.</li>
             <li>VT, VF and torsades run slowly on older devices.</li>
           </ul>
         </li>
@@ -1148,11 +1182,10 @@ body.upr .upright-sim { display: flex; }
         <li><b>Checked against:</b> textbook intervals, axes and voltages, the bundle and fascicular blocks, hypertrophy criteria and the course of an infarct. Some features are simplified or slightly exaggerated for teaching.</li>
         <li><b>Known limits:</b>
           <ul>
-            <li>In a bundle branch block, read the shape of the QRS; the axis is not textbook.</li>
-            <li>Left posterior fascicular block has a taller R in III than usual.</li>
-            <li>An old infarct at the apex also shows Q waves in the inferior leads.</li>
+            <li>Left bundle branch block has a small R in I, and its axis is more vertical than usual.</li>
+            <li>An old infarct at the apex also changes the inferior leads (T inversion in II and aVF).</li>
+            <li>An old proximal circumflex infarct turns the axis farther than usual.</li>
             <li>There is no right-sided lead (V4R). A right ventricular infarct shows in V1–V2.</li>
-            <li>The T waves of hyperkalemia are peaked, but broader than the classic tent.</li>
             <li>VT, VF and torsades run slowly on older devices.</li>
           </ul>
         </li>

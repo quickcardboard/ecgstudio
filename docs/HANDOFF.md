@@ -17,7 +17,7 @@ author; this file is the current state. Other documents, only when the task need
 
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
   left out there because its QRS looks narrow.
-- Everything built is **live** (last: Round 84, the atrial lead higher on the appendage, CRT at the nominal 100/130, 2026-12-26); nothing
+- Everything built is **live** (last: Round 85, the smart input bar first in Help and the tutorials, app 1.2.1, 2026-12-26); nothing
   is half done. The author sees each change on a preview link first, and is asked before it goes live.
 - **Live with Round 83** (built 2026-12-24 on `claude/peaceful-bohr-yoxzgr`): the first tour on the website's phones and
   tablets, the view bar fitting on laptops, a bar beside "Acquiring…"; on the desktop, speed, pause and Reset on the heart, no clock or view label, the views in a pop-up and smaller tabs when the pane is narrow. The ECG library is mostly for SEO: no work on its links,
@@ -33,7 +33,7 @@ author; this file is the current state. Other documents, only when the task need
   For later: a letter-size PDF of the ECG.
 - **Next idea, not approved yet:** challenges in the Learn tab ("Cause complete heart block": the app checks the heart and says
   when it is done). Mock it up and ask first. Also raised, not decided: a link from Learn to the course.
-- **The author's own steps:** try Round 81 on a real phone (only simulated taps so far); new store builds (1.3.0, `docs/APP.md`; 1.2.0 with the Rhythm
+- **The author's own steps:** try Round 81 on a real phone (only simulated taps so far); new store builds (1.2.1, Android run 92, `docs/APP.md`; 1.2.0 with the Rhythm
   Devices Module is live on Android and waits for Apple since 2026-12-23), which bring the new heart, the reminders and the new layout; a
   capture test on a phone of the faster engine.
 - **The author's rules for the main screen (2026-12-24):** nothing on it that is not part of the model; no text boxes at the
