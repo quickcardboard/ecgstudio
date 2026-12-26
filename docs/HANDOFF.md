@@ -18,7 +18,7 @@ author; this file is the current state. Other documents, only when the task need
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
   left out there because its QRS looks narrow.
 - Everything built is **live** (last: Round 85, the smart input bar first in Help and the tutorials, app 1.2.1, 2026-12-26); nothing
-  is half done. The author sees each change on a preview link first, and is asked before it goes live.
+  is half done. **On the preview, waiting for the author's go:** the page names an extreme axis (`claude/redesign-1` round 19). The author sees each change on a preview link first, and is asked before it goes live.
 - **Live with Round 83** (built 2026-12-24 on `claude/peaceful-bohr-yoxzgr`): the first tour on the website's phones and
   tablets, the view bar fitting on laptops, a bar beside "Acquiring…"; on the desktop, speed, pause and Reset on the heart, no clock or view label, the views in a pop-up and smaller tabs when the pane is narrow. The ECG library is mostly for SEO: no work on its links,
   pictures or search for now (the author).
