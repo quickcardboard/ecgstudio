@@ -118,7 +118,9 @@ if (process.argv[2] === 'mworker') {
   const step = KEYS.map((k) => Math.max(0.03, 0.12 * Math.min(1, 6 / dl(k)))), mix = (f) => u0.map((u, i) => (B[KEYS[i]] === undefined ? u : u + f * (enc(KEYS[i], B[KEYS[i]]) - u))), put = (o) => u0.map((u, i) => (o[KEYS[i]] === undefined ? u : enc(KEYS[i], o[KEYS[i]])));
   const bestWin = () => (st.wins[0] ? put(st.wins[0].x) : (st.best ? put(st.best.x) : u0));
   const limb = (f) => () => put({ ...CC, ecgGain: CC.ecgGain * f, precordialGain: CC.precordialGain / f });   // (smaller limb leads, the chest leads as they are)
-  const START = [['heart D, limb leads × 0.85', limb(0.85)], ['heart D, limb leads × 0.93', limb(0.93)], ['the best that loses nothing', bestWin], ['heart D', () => u0], ['part of the way to heart B (0.4)', () => mix(0.4)], ['the best score', () => put((st.best || { x: {} }).x)]];
+  const wired = (f, g, o) => () => put({ ...CC, ecgGain: CC.ecgGain * f, precordialGain: CC.precordialGain / f * g, ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? v : CC[k] + v.add])) });
+  // (part 5: the wiring on the far side of a valley in the score, where LAFB's S in III is full: a narrower first fast band with a wider septal territory. A: just inside; B: well inside, with too wide a q in aVL)
+  const START = [['heart D rewired (A)', wired(0.86, 1.08, { band1W: 0.22, septalTerrHalf: { add: 0.07 } })], ['heart D rewired (B)', wired(0.88, 1.12, { band1W: 0.22, band1Phi: 0.85, septalTerrHalf: { add: 0.1 } })], ['the best that loses nothing', bestWin], ['heart D', () => u0], ['part of the way to heart B (0.4)', () => mix(0.4)], ['the best score', () => put((st.best || { x: {} }).x)]];
   const f32 = (a) => Array.from(a, (v) => +v.toPrecision(5));
   (async () => {
     let C = st.cur && st.cur.u ? st.cur : null, tpl = null, M = null;
@@ -163,7 +165,8 @@ if (process.argv[2] === 'mworker') {
         if (gain >= 0.6) tries = 0; else { tries++; if (!gain) C.rad = Math.max(0.6, C.rad / 2); } saveM();
       }
       if (!moved && left() > 240000) C.stall++; else C.stall = 0; C.rad = Math.max(1.5, C.rad);
-      if (C.stall >= 1) { st.runs.push({ name: C.name, first: C.first, robust: C.f, moves: C.moves, x: settings(C.u) }); say(`run ${st.runs.length} over: robust ${C.first} → ${C.f}`); C = st.cur = null; }
+      if (C.stall >= 1 || process.env.ONEPASS) {   // (ONEPASS: each start learns its surroundings once)
+        st.runs.push({ name: C.name, first: C.first, robust: C.f, moves: C.moves, x: settings(C.u) }); say(`run ${st.runs.length} over: robust ${C.first} → ${C.f}`); C = st.cur = null; }
       save();
     }
     save(); say(`stopped after ${st.minutes} min, ${st.n} hearts, ${st.wins.length} that lose nothing and gain something`); save(); for (const w of wk) { w.removeAllListeners('exit'); w.kill(); } process.exit(0);
