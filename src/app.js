@@ -2960,7 +2960,7 @@
     if (S.ectopy && ui.ect && (nPVC || nPAC || nBlockedPAC)) rhythm += `${/ with /.test(rhythm) ? ' and' : ' with'} ${ECT[ui.ect][1]}`;
     else if (ect.length && !tachy) rhythm += ` with ${ect.join(' and ')}`;
 
-    const axisTxt = axis < -30 ? 'left axis deviation' : axis > 90 ? 'right axis deviation' : 'normal axis';
+    const axisTxt = axis < -90 ? 'extreme axis deviation' : axis < -30 ? 'left axis deviation' : axis > 90 ? 'right axis deviation' : 'normal axis';   // (beyond −90°, to ±180°: the northwest quadrant, as Training names it)
     $('rhythm').textContent = rhythm;
     const chip = (k, v, flag) => `<span class="chip${flag ? ' flag' : ''}"><em>${k}</em>${v}</span>`;
     const tracked = ui.device && ['dual', 'crtp', 'icdDual', 'crtd'].includes(ui.device.type) && pacedV < 0;   // (a dual-chamber pacemaker paces the ventricles after each P: AV association restored)
