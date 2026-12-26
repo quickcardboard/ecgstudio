@@ -7313,3 +7313,26 @@ the smart input bar. Check for conflicts and updates to the tutorial and course.
   unchanged since round 14 (66/66, 57/57). Not on a real phone.
 - **Pull request 79** (another branch: store pictures, a first ECG after the tour, the review prompt, the unlock page) is not in this. It
   conflicts with the redesign in `src/tutorial.js`, to be settled by hand if it is wanted.
+
+## Round 83: the redesign and the new heart go live (2026-12-26)
+
+`claude/redesign-1` rounds 1–15, after the author saw the new bar on the preview: "Go live without the CRT fix". Then `app-1` and the
+Android release build (version 1.2.0).
+
+- **The finer AV node and His sliders are in the app too** (asked for; the code is shared, nothing to add). They open with a tap on the AV
+  node or His bundle, as before (2026-11-27). Checked with real taps on iPhone 13 and iPad Mini: 21 positions, the PR beside the name.
+- **CRT at the app's nominal 100/130** (AV delay sensed/paced): with normal conduction the pulse (152 ms after the sinus node fires) comes
+  after the heart's own QRS (136–146 ms): "sinus rhythm with intermittent ventricular pacing". One step of the AV slider is enough for "atrial-sensed
+  biventricular paced rhythm" (QRS 103 ms, still fused; 124 ms at step 3, 134 at Mild). The website keeps 60/130 for now.
+- **Proposed, not built: another atrial site** (the author would rather keep nominal values). Today's appendage tip is 34 mm from the sinus
+  node and senses the P 52 ms after it fires. Measured, sinus 72, DDD 100/130 (tips between the node and today's site):
+
+  | Tip | From the node | Senses at | Pulse at | P wave | QRS seen by the atrial lead |
+  |---|---|---|---|---|---|
+  | appendage (today) | 34 mm | 52 ms | 152 ms | 2.1 mV | 0.42 mV |
+  | lateral wall (on the list) | 22 mm | 41 ms | 141 ms | – | 0.02 mV |
+  | low septum (on the list) | 45 mm | 46 ms | 146 ms | – | 0.25 mV |
+  | base of the appendage | 13–15 mm | 5–6 ms | 105–106 ms | 2.1 mV | 0.21–0.27 mV |
+
+  The base of the appendage captures every beat, with and without LBBB. To check if it is built: the lead as drawn, the paced P wave, the
+  clinic's 290 visits and Training's pacemaker strips, which all use the same site; then the website's 60 goes back to 100.
