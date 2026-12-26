@@ -17,8 +17,8 @@ author; this file is the current state. Other documents, only when the task need
 
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
   left out there because its QRS looks narrow.
-- Everything built is **live** (last: Round 83, the redesign and the new heart, 2026-12-26). **Proposed, not built:** moving the atrial
-  lead nearer the sinus node, so that CRT captures at the nominal 100/130 (Round 83 in DEVELOPMENT.md). The author sees each change on a preview link first, and is asked before it goes live.
+- Everything built is **live** (last: Round 84, the atrial lead higher on the appendage, CRT at the nominal 100/130, 2026-12-26); nothing
+  is half done. The author sees each change on a preview link first, and is asked before it goes live.
 - **Live with Round 83** (built 2026-12-24 on `claude/peaceful-bohr-yoxzgr`): the first tour on the website's phones and
   tablets, the view bar fitting on laptops, a bar beside "Acquiring…"; on the desktop, speed, pause and Reset on the heart, no clock or view label, the views in a pop-up and smaller tabs when the pane is narrow. The ECG library is mostly for SEO: no work on its links,
   pictures or search for now (the author).
@@ -27,14 +27,13 @@ author; this file is the current state. Other documents, only when the task need
   its tabs behind Controls. Round 8 adds three conditions, in the simulator only: **early repolarization**, **digoxin effect** and
   **pericardial effusion** (each with a reading line, a Learn entry and text-bar words; the findings behind them — low voltage,
   electrical alternans, j wave, scooped ST — now offer their causes). **Not in Training**: the author, 2026-12-26, they are too subtle
-  to ask for; do not add them to the generator without asking. Open: the app's CRT devices never capture at nominal settings with
-  normal AV conduction (sensed AV delay 100 ms; the website now uses 60); **a thickened septum (HCM) is not possible from the sources**
+  to ask for; do not add them to the generator without asking. **A thickened septum (HCM) is not possible from the sources**
   — it needs a septum-centred thickening map and a rebuilt heart (round 8 measured why), a round of its own; **the author
   said not now (2026-12-26)**, so do not start it without being asked.
   For later: a letter-size PDF of the ECG.
 - **Next idea, not approved yet:** challenges in the Learn tab ("Cause complete heart block": the app checks the heart and says
   when it is done). Mock it up and ask first. Also raised, not decided: a link from Learn to the course.
-- **The author's own steps:** try Round 81 on a real phone (only simulated taps so far); new store builds (1.2.0; the Android bundle is built, run 88 of the Android workflow: `docs/APP.md`),
+- **The author's own steps:** try Round 81 on a real phone (only simulated taps so far); new store builds (1.2.0; the Android bundle is built, run 90 of the Android workflow, not 88: Round 84: `docs/APP.md`),
   which bring the Rhythm Devices Module, the reminders and the new layout; the `devices` product in App Store Connect; a
   capture test on a phone of the faster engine.
 - **The author's rules for the main screen (2026-12-24):** nothing on it that is not part of the model; no text boxes at the
