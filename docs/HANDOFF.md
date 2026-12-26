@@ -15,6 +15,8 @@ author; this file is the current state. Other documents, only when the task need
 
 ## Now, and next
 
+- **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
+  left out there because its QRS looks narrow.
 - Everything built is **live** (last: Round 81, [pull request 83](https://github.com/quickcardboard/ecgstudio/pull/83)); nothing is
   half done. The author sees each change on a preview link first, and is asked before it goes live.
 - **Next idea, not approved yet:** challenges in the Learn tab ("Cause complete heart block": the app checks the heart and says
