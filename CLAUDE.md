@@ -42,15 +42,15 @@ first); the full history is `docs/DEVELOPMENT.md` (search it, do not read it thr
 
 ## Validation (headless, Node)
 
-Run the relevant checks before and after an engine change and compare. Baselines on 2026-12-26:
+Run the relevant checks before and after an engine change and compare. Baselines on 2026-11-28:
 
 - `node tools/reader.js`: blind cardiologist-style read of 57 scenarios (single beats: blocks, hypertrophy, WPW,
   pericarditis, Brugada, atrial enlargement, thirteen occlusion sites at 1 h and 30 days; 10 s rhythm strips from
-  `tools/rhythmscen.js` read by `tools/rhythmread.js`). **57/57**.
+  `tools/rhythmscen.js` read by `tools/rhythmread.js`). **55/57** (2 partial: pLCx 30 d, OM1 1 h).
 - `node tools/scorecard.js ['{params}'] [scenarios]`: textbook scorecard, 66 checks over normal, the blocks, LVH/RVH and
-  infarcts. **66/66**.
+  infarcts. **61/66**.
 - `ISCH_MS=3600 node tools/fullcheck.js '{}'`: ischaemia lead groups (ST at 1 h, Q at 30 days) for seven occlusion sites,
-  axes and QRS shape. **iErr 2** (lead groups off target), **axErr 6.47** (axes: N 24°, LAFB −47°, LPFB 92°, LBBB 85°).
+  axes and QRS shape. **iErr 1** (lead groups off target), **axErr 5.67** (axes: N 18°, LAFB −55°, LPFB 92°, LBBB 84°).
 - `node tools/ischaudit.js [sites] [hours]`: ST/Q/T per lead for every occlusion site and time (`MP='{...}'` overrides
   parameters; the marginal branches `OM1,OM2,AM` only when named).
 - Quick checks: `node tools/evalecg.js` (intervals, axis, per-lead R/S/T/P), `node tools/fascsearch.js '[{}]'`,
@@ -60,8 +60,8 @@ Run the relevant checks before and after an engine change and compare. Baselines
 - `node tools/keyaudit_gen.js out.json N seedBase ischemia|-` (four in parallel, ~1 min per item) then
   `node tools/keyaudit_check.js out*.json`: Training answer-key self-test. Flags clearly visible ST/Q/T changes a key would
   mark wrong, named leads that do not clearly show their change, and unasked ischaemia still on the ECG. Baseline on
-  2026-12-26, 240 items: 0 errors in 223 readable items (paced, VT/VF and AVNRT items are not measured); 1 flag that is not an
-  error (ST depression inside an LBBB; flutter waves can be flagged as ST elevation).
+  2026-12-01, 240 items: before the fixes 31 errors in 220 readable items; after, 0 (6 of 240 recipes rejected: ectopy
+  not as planned, a block or WPW unasked with a wide QRS).
 - Training: build items with the generator directly (`require('./src/training_gen.js')(LH, { read, readRhythm },
   anatomy)`, then `G.setAsIs(true)`, `G.make({...})` or `G.build(recipe)`).
 
@@ -84,17 +84,18 @@ layout or tutorial change: `node tools/phonecheck.js "iPhone 13" x a` (and `b`),
 
 Both are wanted: textbook-accurate axes and amplitudes, and accurate ischaemia lead localisation and time course. Check both
 kinds of regression when tuning. Known limitations:
-- Limb leads and the V3–V6 ST-T come from a solved torso (`src/torso_limb.json`, solved for heartRotation 19, heartPitch
-  −15, heartYaw 12; `claude/redesign-1` round 14): changing the heart's orientation needs a re-solved field (`tools/export_heart_torso.js` +
+- Limb leads and the V3–V6 ST-T come from a solved torso (`src/torso_limb.json`, solved for heartRotation 17, heartPitch
+  −15, heartYaw 12; Round 69): changing the heart's orientation needs a re-solved field (`tools/export_heart_torso.js` +
   `ANISO=1 tools/torso_v2.py`, ~1 min).
 - Chest leads: the QRS is a heart-vector + near-field blend (with a cavity window over a scar); the ST-T comes from the solved
   torso in V5–V6, 75% in V4, 50% in V3 (`chestTorsoTLead`). V1–V2 ST-T stay on the blend (the torso field breaks Brugada's
   coved ST). A torso QRS loses R progression and the infarct Q waves.
-- Axes (page: R − S in I and aVF, as the reader and Training): normal +40° on the page (reader +36°); LAFB −50° (−54°) with a small r in
-  V1–V4; RBBB −6° (first 60 ms; −27° whole QRS); LPFB +92° (+93°; 90–93° in Training, R III 19 mm). One heart for everything, in the simulator and in Training: no block presets (the author; old `lp=` links are ignored).
-- LBBB: R in I only 3.3 mm and a 0.6 mm q in V5.
+- Axes: normal about +20–40°; LAFB −50 to −60° with a small r in V1–V4; LPFB ~91° with R III ~31 mm (textbook ≤ 20; more
+  deviation costs infarct localisation); RBBB about −50° with a QS in aVF (read on morphology). Training's RBBB and LPFB use
+  the course's block presets (`LH.BLOCK_PRESETS`, `rec.pre`, links `lp=`); the free simulator keeps the live model.
 - Infarcts: an old apical (distal-LAD) infarct also shows inferior Q (wrap-around LAD); there is no V4R lead (an
-  acute marginal, RV branch, occlusion raises V1–V2 since Round 76); proximal LCx at 30 days adds inferior Q (II); an old distal LAD infarct has no Q in V2 (r 1.2 mm; V3–V5 have it), a very distal one's Q waves in V4 and V6 are at the threshold; Training's hyperacute
+  acute marginal, RV branch, occlusion raises V1–V2 since Round 76); the old mid-RCA infarct's
+  T in III is −5.3 mm; proximal LCx at 30 days adds inferior Q; OM1 at 1 h spills ST into V3–V4; Training's hyperacute
   LAD T is often not tall enough at fast rates and in AF.
 - VT and VF slow the simulation on slower machines.
 
