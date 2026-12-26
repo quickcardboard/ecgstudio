@@ -350,7 +350,7 @@ above the lower rate with no P tracking. Mode switch counts refractory-sensed at
 blanked events are not seen.
 
 Far-field R (the author, 2026-12-14: not every patient has it; no toggle and nothing random): it follows the atrial lead's
-position, the settings and the heart. Atrial lead positions (`leadSites`): RA appendage (default; far-field R 0.39 mV, below
+position, the settings and the heart. Atrial lead positions (`leadSites`): RA appendage (default; its high front since 2026-12-26: senses the P at 22 ms, far-field R 0.32 mV, below
 the nominal 0.5 mV), RA high lateral wall (0.03 mV), RA low septum near the tricuspid annulus (0.28 mV, P 2.5 mV). No AR at typical settings (the author); far-field oversensing
 needs an atypical setting (more sensitive atrium, shorter PVAB) or a condition. Sense
 amplifier blanking (the author: fine): atrium 100 ms after a sensed event, 120 ms after a pulse; ventricle 120, 200 ms.
