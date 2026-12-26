@@ -46,6 +46,12 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
 #tabs button.on svg { color: var(--accent); }
 #tabs button.on .name { display: inline; }
 #tabs button:not(.on):active { background: rgba(255,255,255,0.07); }
+/* the first visit to the simulator from Training home: how to switch, once */
+#coach { position: fixed; inset: 0; z-index: 20; }
+#coach i { position: absolute; border-radius: 24px; border: 2px solid var(--accent); box-shadow: 0 0 0 200vmax rgba(5,10,14,0.62); }
+#coach div { position: absolute; left: calc(var(--in-l) + 12px); top: calc(var(--in-t) + var(--bar-h) + 12px); max-width: min(300px, calc(100vw - 60px)); box-sizing: border-box; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid #33434f;
+  color: var(--fg); font: 500 16px/1.4 var(--font-ui); }
+#coach button { all: unset; box-sizing: border-box; display: block; margin: 12px 0 0 auto; padding: 10px 16px; border-radius: 8px; background: var(--accent); color: #160a0d; font: 600 15px/1 var(--font-ui); cursor: pointer; }
 /* narrow phones (or a large system font): the open tab shows its icon only, so the module's own buttons (⋯ included)
    keep their room on the right */
 @media (max-width: 379px) {
@@ -92,7 +98,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
     const b = btn[m.id] = document.createElement('button');
     b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.id = m.id; b.setAttribute('aria-label', m.name);
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[m.id] || ''}</svg><span class="name">${m.name}</span>`;
-    b.addEventListener('click', () => open(m.id));
+    b.addEventListener('click', () => { if (m.id === 'simulator') coachSeen(); open(m.id); });   // (who uses the tabs needs no pointing to them)
     tabs.appendChild(b);
   }
 
@@ -140,6 +146,25 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
     sendWidth(); syncChrome();
   }
 
+  // the first time the simulator is opened from Training home's button: a ring on the tab that leads back (the author,
+  // 2026-12-25). After the simulator's own first tour, if that is still to come (it hides the tabs).
+  const COACH = 'ecgApp.coach';
+  function coachSeen() { try { localStorage.setItem(COACH, '1'); } catch (e) { /* private mode */ } }
+  function coach() {
+    try { if (localStorage.getItem(COACH)) return; } catch (e) { return; }
+    let calm = 0;
+    const wait = setInterval(() => {
+      if (current !== 'simulator') { clearInterval(wait); return; }
+      calm = ready.simulator && chrome.simulator !== false ? calm + 1 : 0; if (calm < 8) return;   // (the tabs in sight for 2 s)
+      clearInterval(wait); coachSeen();
+      const c = document.createElement('div'), r = btn.training.getBoundingClientRect(); c.id = 'coach';
+      c.innerHTML = '<i></i><div role="dialog">Switch between the heart and Training up here, any time.<button type="button">Got it</button></div>';
+      Object.assign(c.firstChild.style, { left: `${r.left - 3}px`, top: `${r.top - 3}px`, width: `${r.width + 2}px`, height: `${r.height + 2}px` });
+      document.body.appendChild(c); const end = () => c.remove(); addEventListener('resize', end, { once: true });
+      c.addEventListener('click', (e) => { end(); if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) open('training'); });
+    }, 250);
+  }
+
   addEventListener('message', (e) => {
     const d = e.data;
     if (!d || !d.ecgApp) return;
@@ -154,6 +179,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
     if (d.ecgApp === 'chrome') { chrome[id] = !!d.on; syncChrome(); }
     if (d.ecgApp === 'go' && BY[d.module]) {
       open(d.module, typeof d.hash === 'string' ? d.hash : '');
+      if (id === 'training' && d.module === 'simulator' && !d.hash) coach();
       if (d.cmd) { if (ready[d.module]) post(d.module, 'cmd', { cmd: d.cmd }); else cmds[d.module] = d.cmd; }   // (the course: 'continue' or 'home')
     }
     if (d.ecgApp === 'back' && id === current && back.wait) { clearTimeout(back.wait); back.wait = 0; if (!d.handled) back.leave(); }
@@ -327,7 +353,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
   if (document.fonts) document.fonts.ready.then(sendWidth);   // (the tab names are wider once the font is in)
 
   window.ECGAppShell = { open, onBack, MODULES, frame, get current() { return current; } };   // (automated tests)
-  open(BY[store.get()] && BY[store.get()].tab !== false ? store.get() : MODULES[0].id);
+  open(store.get() && BY.training ? 'training' : MODULES[0].id);   // (the first open: the simulator and its tour; from then on Training home, the author 2026-12-25)
 })();
 </script>
 </body>

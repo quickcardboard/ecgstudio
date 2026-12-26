@@ -22,7 +22,7 @@ const CASES = [
     expect: (r) => r.eps.length === 1 && r.eps[0].zone === 'VT-2' && r.eps[0].rx[0].type === 'Burst' && r.eps[0].result === 'terminated' && r.detAt > 6000 && r.detAt < 8000 },
   { name: 'VF: 18 of 24, charge about 7.5 s, a 40 J shock ends it', vf: true, dft: 10, ms: 30000,
     expect: (r) => r.eps.length === 1 && r.eps[0].zone === 'VF' && r.eps[0].rx[0].k === 'shock' && r.eps[0].rx[0].ok && Math.abs(r.eps[0].rx[0].chargeMs - 7500) < 100 && r.eps[0].result === 'terminated' },
-  { name: 'VF, a high defibrillation threshold (45 J): shocks fail and are repeated until one works', vf: true, dft: 45, ms: 90000,
+  { name: 'VF, a high defibrillation threshold (45 J): shocks fail and are repeated until one works', vf: true, dft: 45, ms: 90000, seed: 2,   // (each 40 J shock works 1 time in 3: a seed where one does)
     expect: (r) => r.eps.length === 1 && r.eps[0].rx.filter((x) => x.delivered).length >= 2 },
   { name: 'Monitor only: VT 167/min detected and stored, no therapy', vt: { cl: 360, ...easy }, icd: { tachy: 'monitor' }, ms: 25000, stopAt: 18000,
     expect: (r) => r.eps.length === 1 && r.eps[0].rx.length === 0 && r.eps[0].result === 'monitored' },
