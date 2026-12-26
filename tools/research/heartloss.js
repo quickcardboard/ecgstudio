@@ -34,7 +34,7 @@ const F = { // each term: [name, weight, distance]
   normal: (r) => { const L = r.L, m = r.m; return [
     ['qrs', 1, h(m.qrs, 76, 98, 8)], ['pr', 1, h(m.pr, 122, 195, 10)], ['qtc', 1, h(m.qtc, 360, 445, 15)], ['axis', 1.5, h(m.axis, 32, 70, 10)],
     ['PII', 1, h(mm(m.pAmp.II), 1.2, 2.4, 0.4)], ['RI', 1, h(mm(L.I.R), 3.5, 11, 2)], ['RII', 1, h(mm(L.II.R), 6, 16, 3)], ['RaVL', 1, h(mm(L.aVL.R), 0, 10, 2)],
-    ['V1', 1, h(mm(L.V1.R), 0.8, 4.5, 1) + h(mm(L.V1.S), 4, 14, 2)], ['RV3', 1, h(mm(L.V3.R), 3.6, 11.5, 2)], ['RV4', 1, h(mm(L.V4.R) - mm(L.V3.R), 0.3, 99, 2)],
+    ['V1', 1, h(mm(L.V1.R), 0.8, 4.5, 1) + h(mm(L.V1.S), 4, 14, 2)], ['SV23', 1.5, h(mm(L.V2.S), 0, 18.5, 2) + h(mm(L.V3.S), 0, 20.8, 1.5)], ['RV3', 1, h(mm(L.V3.R), 3.6, 11.5, 2)], ['RV4', 1, h(mm(L.V4.R) - mm(L.V3.R), 0.3, 99, 2)],
     ['RV5', 1, h(mm(L.V5.R), 7.5, 21, 2)], ['RV6', 1, h(mm(L.V6.R), 6, 19, 2)], ['qV6', 1, h(L.V6.q.dur, 0, 27, 4) + h(-mm(L.V6.q.amp), 0, 1.8, 1)],
     ['qInf', 1.5, h(L.II.q.dur, 0, 27, 4) + h(L.aVF.q.dur, 0, 27, 4)], ['qLat', 1.5, h(L.I.q.dur, 0, 27, 4) + h(L.aVL.q.dur, 0, 27, 4)],
     ['T', 1.5, ['I', 'II', 'V3', 'V4', 'V5', 'V6'].reduce((s, n) => s + h(mm(L[n].T), n === 'V5' ? 1.7 : 1.1, 9, 1), 0) + h(mm(L.aVL.T), 0.05, 4, 1)]]; },
@@ -83,7 +83,7 @@ function infarct(site, a, o) {
 // LPFB swung the RVH axis past 180° and the reader called it LVH
 const HYP = {
   LVH: [{ lvh: true }, (r) => { const L = r.L, m = r.m, sok = mm(L.V1.S) + Math.max(mm(L.V5.R), mm(L.V6.R)); return [
-    ['sok', 2, h(sok, 36, 78, 4)], ['qrs', 1, h(m.qrs, 0, 116, 8)], ['axis', 1.5, h(m.axis, -28, 86, 12)],
+    ['sok', 2, h(sok, 36, 78, 4)], ['SV23', 1, h(mm(L.V2.S), 0, 35, 4) + h(mm(L.V3.S), 0, 35, 4)], ['qrs', 1, h(m.qrs, 0, 116, 8)], ['axis', 1.5, h(m.axis, -28, 86, 12)],
     ['strain', 1.5, h(mm(L.V5.T), -99, -1.2, 1) + h(mm(L.V6.T), -99, -1.2, 1)], ['q', 1, h(L.II.q.dur, 0, 27, 4) + h(L.aVF.q.dur, 0, 27, 4) + h(L.V5.q.dur, 0, 28, 4)]]; }],
   RVH: [{ rvh: true }, (r) => { const L = r.L, m = r.m, ax = m.axis < -90 ? m.axis + 360 : m.axis; return [
     ['axis', 2, h(ax, 95, 200, 12)], ['V1', 2, h(mm(L.V1.R), 7, 99, 2) === 0 || L.V1.R > L.V1.S ? 0 : 1.5], ['T', 1, h(mm(L.V1.T), -99, -0.2, 1) + h(mm(L.V2.T), -99, -0.2, 1)],
