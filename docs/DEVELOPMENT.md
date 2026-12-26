@@ -7361,3 +7361,8 @@ nominal values", then "Move the atrial lead and test crt scenarios".
 - **Checked:** `devicecheck.js` 16/16, `icdcheck.js` 10/10, `disccheck.js` identical, the clinic's 290 visits (the same three pairs under 100 as before, and
   one phrenic nerve patient at 94, which depends on the patient drawn), Training's pacemaker questions (six kinds, three each), scorecard
   66/66, reader 57/57. The clinic's stored episode strips were recorded with the old site and were not recorded again.
+
+## Round 84: the atrial lead and CRT go live (2026-12-26)
+
+`claude/redesign-1` round 16 (the atrial lead higher on the appendage, CRT at the nominal 100/130, `tools/crtcheck.js`), after the author saw the
+result: "Go live and build". Then `app-1` and a new Android release build (1.2.0, run 90), which replaces run 88.
