@@ -97,7 +97,7 @@ if (process.argv[2] === 'mworker') {
   });
 } else if (require.main === module) {
   const [, , file, mins, nw = 4] = process.argv, t0 = Date.now(), left = () => +mins * 60000 - (Date.now() - t0);
-  const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'longsearch-state.json'))), B = JSON.parse(fs.readFileSync(path.join(__dirname, 'heartB.json'))), CC = JSON.parse(fs.readFileSync(path.join(__dirname, 'heartD.json')));   // D: this search's result so far (64/66, every scenario read; C, the first one, is heartC.json)
+  const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'longsearch-state.json'))), B = JSON.parse(fs.readFileSync(path.join(__dirname, 'heartB.json'))), CC = JSON.parse(fs.readFileSync(path.join(__dirname, 'heartG.json')));   // G: the 10 hours' result (66/66, every scenario read; on the way: heartC.json, heartD.json, heartF.json)
   const st = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : { minutes: 0, n: 0, wins: [], runs: [], cur: null, best: null, log: [] }, spent0 = st.minutes;
   const save = () => { st.minutes = +(spent0 + (Date.now() - t0) / 60000).toFixed(1); fs.writeFileSync(file + '.tmp', JSON.stringify(st)); fs.renameSync(file + '.tmp', file); };
   const say = (s) => { const l = `${(spent0 + (Date.now() - t0) / 60000).toFixed(0)} min  ${s}`; st.log.push(l); console.log(l); };
@@ -119,8 +119,8 @@ if (process.argv[2] === 'mworker') {
   const bestWin = () => (st.wins[0] ? put(st.wins[0].x) : (st.best ? put(st.best.x) : u0));
   const limb = (f) => () => put({ ...CC, ecgGain: CC.ecgGain * f, precordialGain: CC.precordialGain / f });   // (smaller limb leads, the chest leads as they are)
   const wired = (f, g, o) => () => put({ ...CC, ecgGain: CC.ecgGain * f, precordialGain: CC.precordialGain / f * g, ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? v : CC[k] + v.add])) });
-  // (part 5: the wiring on the far side of a valley in the score, where LAFB's S in III is full: a narrower first fast band with a wider septal territory. A: just inside; B: well inside, with too wide a q in aVL)
-  const START = [['heart D rewired (A)', wired(0.86, 1.08, { band1W: 0.22, septalTerrHalf: { add: 0.07 } })], ['heart D rewired (B)', wired(0.88, 1.12, { band1W: 0.22, band1Phi: 0.85, septalTerrHalf: { add: 0.1 } })], ['the best that loses nothing', bestWin], ['heart D', () => u0], ['part of the way to heart B (0.4)', () => mix(0.4)], ['the best score', () => put((st.best || { x: {} }).x)]];
+  // (part 5 started from heart D (CC: heartD.json) with the wiring on the far side of a valley in the score, where LAFB's S in III is full: a narrower first fast band, a wider septal territory. A: just inside; B: well inside)
+  const START = [['heart G', () => u0], ['the best that loses nothing', bestWin], ['heart D rewired (A)', wired(0.86, 1.08, { band1W: 0.22, septalTerrHalf: { add: 0.07 } })], ['heart D rewired (B)', wired(0.88, 1.12, { band1W: 0.22, band1Phi: 0.85, septalTerrHalf: { add: 0.1 } })], ['the best that loses nothing', bestWin], ['heart D', () => u0], ['part of the way to heart B (0.4)', () => mix(0.4)], ['the best score', () => put((st.best || { x: {} }).x)]];
   const f32 = (a) => Array.from(a, (v) => +v.toPrecision(5));
   (async () => {
     let C = st.cur && st.cur.u ? st.cur : null, tpl = null, M = null;
