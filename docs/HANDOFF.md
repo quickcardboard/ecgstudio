@@ -17,21 +17,8 @@ author; this file is the current state. Other documents, only when the task need
 
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
   left out there because its QRS looks narrow.
-- Everything built is **live** (last: Round 83, the redesign and the new heart, 2026-12-26); nothing is
+- Everything built is **live** (last: Round 81, [pull request 83](https://github.com/quickcardboard/ecgstudio/pull/83)); nothing is
   half done. The author sees each change on a preview link first, and is asked before it goes live.
-- **Live with Round 83** (built 2026-12-24 on `claude/peaceful-bohr-yoxzgr`): the first tour on the website's phones and
-  tablets, the view bar fitting on laptops, a bar beside "Acquiring…"; on the desktop, speed, pause and Reset on the heart, no clock or view label, the views in a pop-up and smaller tabs when the pane is narrow. The ECG library is mostly for SEO: no work on its links,
-  pictures or search for now (the author).
-- **The redesign** (`claude/redesign-1`, live since Round 83; rounds 1–14 in DEVELOPMENT.md): the app opens on Training home after
-  the first open, with no search keyboard in Conditions; the website on a computer has a text bar, a strip of what is on the heart, and
-  its tabs behind Controls. Round 8 adds three conditions, in the simulator only: **early repolarization**, **digoxin effect** and
-  **pericardial effusion** (each with a reading line, a Learn entry and text-bar words; the findings behind them — low voltage,
-  electrical alternans, j wave, scooped ST — now offer their causes). **Not in Training**: the author, 2026-12-26, they are too subtle
-  to ask for; do not add them to the generator without asking. Open: the app's CRT devices never capture at nominal settings with
-  normal AV conduction (sensed AV delay 100 ms; the website now uses 60); **a thickened septum (HCM) is not possible from the sources**
-  — it needs a septum-centred thickening map and a rebuilt heart (round 8 measured why), a round of its own; **the author
-  said not now (2026-12-26)**, so do not start it without being asked.
-  For later: a letter-size PDF of the ECG.
 - **Next idea, not approved yet:** challenges in the Learn tab ("Cause complete heart block": the app checks the heart and says
   when it is done). Mock it up and ask first. Also raised, not decided: a link from Learn to the course.
 - **The author's own steps:** try Round 81 on a real phone (only simulated taps so far); new store builds (1.2.0, `docs/APP.md`),
@@ -39,8 +26,7 @@ author; this file is the current state. Other documents, only when the task need
   capture test on a phone of the faster engine.
 - **The author's rules for the main screen (2026-12-24):** nothing on it that is not part of the model; no text boxes at the
   bottom of a tutorial; pictures over words for the cut and whole heart; no subtitles under Tutorial and Help.
-- **Set aside by the author:** a V4R lead; a thickened septum (HCM), which would need a rebuilt heart (2026-12-26). Not to be
-  reopened: the tall R in III of the left posterior fascicular block (19 mm since `claude/redesign-1` round 13, 29 mm before).
+- **Set aside by the author:** a V4R lead. Not to be reopened: the tall R in III of the left posterior fascicular block.
 
 ## Where things are
 
@@ -105,7 +91,7 @@ author; this file is the current state. Other documents, only when the task need
   2:1) bring none out; a fast escape takes over ("High-grade AV block with accelerated idioventricular rhythm"). Training
   keeps escapes for complete block only; its complete AV block escape is 40–60/min junctional, 25–40 ventricular (was 48, 32).
 - **Tutorials, Help and About** (Round 80, 2026-12-24): a 6-step first tutorial with two challenges, a short lesson at the first tap on each section, a 6-step Training tutorial; the full ones in Help (the simulator's 13 steps on phones, 14 on the desktop; Training's); "Show me" buttons in Help, "1 Rhythm / 2 Findings" on the answer box, 4-chamber as the first view button.
-- **View controls on the heart, Learn tab** (Round 81, 2026-12-24): phones and tablets have a whole/cut heart switch, View (angles) and Reset on the heart (its Undo removed the same day: no pop-up messages after Reset, the author), no cut slider; a three-card lesson at the first use of the speed; no Shock on the heart in WAP, MAT or an ectopic atrial rhythm; Learn is the middle tab; Labels, Leads and Legend in •••. Idea still open: challenges ("cause it yourself") in Learn.
+- **View controls on the heart, Learn tab** (Round 81, 2026-12-24): phones and tablets have a whole/cut heart switch, View (angles) and Reset with Undo on the heart, no cut slider; a three-card lesson at the first use of the speed; no Shock on the heart in WAP, MAT or an ectopic atrial rhythm; Learn is the middle tab; Labels, Leads and Legend in •••. Idea still open: challenges ("cause it yourself") in Learn.
 - **Desktop tutorial** (2026-12-22, branch `claude/gracious-knuth-iadqwl` round 3): the website offers the interactive tour to first-time desktop visitors, with a pacemaker step; merged (PR #75).
 - **App page** (2026-12-22, branch `claude/gracious-knuth-iadqwl` round 4): `/training` covers the course, Training and the Rhythm Devices Module with new screenshots ("In the next update" until 1.2.0: `DEVICES_IN_STORES`); merged (PR #75).
 - **Reminders** (2026-12-23, branch `claude/gracious-knuth-iadqwl` round 7): the app's local notifications (`@capacitor/local-notifications`): the daily ECG, and the course every other day, at a time the user picks; offered once after a daily ECG and once under the course's card; ⋯ → Reminders. Goes out with the next store builds (not on the website). Not yet tried on a real phone.
@@ -236,20 +222,3 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
 - **Course v44** (round 47): the lesson sheet tightens instead of scrolling on small phones; stacked strips get a gap; a chest-lead highlight opens the 12-lead on the chest page.
 - **Course v45** (round 48): the course in the app (opened from Training's home), units 5–14 and unlimited Training on one purchase (`training`); free: Lesson 0, Units 1–4, the daily ECG, 2 Train ECGs a day.
 - **PAC and PVC are "contractions"** everywhere (course v46): the vocabulary's names (Training too; "complex" kept as a synonym), the generator's explanations, the course's test hints.
-- **The simulator sets the heart, not the reading** (round 9): the text bar's named AV patterns (Mobitz II, 2:1, CHB…) are
-  findings that offer their causes; what is set is the degree of disease at the AV node or in the His–Purkinje system,
-  whose sliders keep their five named settings with four finer steps between each.
-- **Arteries drawn on a thickened wall** (round 9): the wall as drawn is pushed out further than the model's cells
-  (`thickenLV`), so a vessel can clear every cell and still be under the skin. `node tools/amcheck.js [condition]` measures
-  each branch's stand-off from the drawn surface. Every artery is lifted back onto it when the walls are thickened (LVH,
-  RVH, right heart strain) and only then (round 10); the LAD and PDA, in the groove between the ventricles, are stepped
-  out of it (`grooveLift`, round 11).
-- **One better live heart** (rounds 13–14 of `claude/redesign-1`, live since Round 83): scorecard **66/66**, blind
-  reader **57/57** (62/66 and 55/57 before), RBBB −27°, LPFB +93° with R in III 19 mm. One heart for everything, in the simulator and in
-  Training: no block presets left (round 14: the heart tilted 2°, the author's idea, put LPFB clear of +90°). The page's axis is read as Training
-  reads it (R − S in I and aVF; LAFB −50°). If the course's strips are
-  ever redrawn, the label "V3 · 4 mm" (12.2) becomes untrue (5.6 mm); the course shows its stored strips. Block presets are ruled
-  out by the author. Search tools and the hearts found: `tools/research/`.
-- **Different onsets per occlusion**: tested, not built (`tools/research/onsets.patch`); the author asked on 2026-12-26 whether it
-  affects accuracy (it does not for what is checked now).
-

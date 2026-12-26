@@ -306,8 +306,11 @@
   //   (the infarct moves the axis: see siteOk)
   const QRS = ['lbbb', 'rbbb', 'lafb', 'lpfb', 'lvh', 'rvh', 'rvs', 'brugada', 'wpw'];
   // (2026-11-18: RBBB + LAFB was out: the live model's RBBB alone reads about −51° (its late RV forces point up), so it could
-  // not be told from RBBB + LAFB (about −63°). Since claude/redesign-1 round 13 the live heart's RBBB is −28°, with LAFB −64°)
+  // not be told from RBBB + LAFB (about −63°). Back with the rbbb block preset (RBBB alone −19°, with LAFB −60°): see preOf)
   const BIFASC = [['rbbb', 'lpfb'], ['rbbb', 'lafb']];   // (LAFB + Brugada passed the checks but looks too much like pericarditis or an acute MI by eye: out, the author 2026-11-23)
+  // the engine's block preset for a scenario (LH.BLOCK_PRESETS: the course's lesson presets): LPFB (alone or with RBBB)
+  // takes lpfb, RBBB (alone or with LAFB) rbbb; everything else the live model
+  const preOf = (ks) => (ks.includes('lpfb') ? 'lpfb' : ks.includes('rbbb') ? 'rbbb' : null);
   const VENT_ECT = ['pvc', 'couplet', 'nsvt'], AF_FL = ['af', 'flutter', 'flutterVar'];
   function compatible(rh, list, k) {
     const a = ABN[k], R = RHYTHMS[rh], all = [...list, k], has = (x) => all.includes(x);
@@ -417,6 +420,7 @@
     if (rhythm === 'sinusArr') rec.sa = [+(0.15 + 0.07 * rand()).toFixed(2), Math.round(4000 + 2000 * rand())];
     if (abn.some((a) => a.k === 'sinusPause')) rec.pauseEscape = rand() < 0.5;
     if (art) rec.art = art;
+    const pre = preOf(abn.map((a) => a.k)); if (pre) rec.pre = pre;
     return rec;
   }
 
@@ -427,16 +431,17 @@
     VT_SITES = Object.keys(LH.VT_EXITS || {}).filter((k) => k !== 'lvot');   // (the outflow tract's QRS looks narrow on paper, ~90 ms: not a fair "broad-complex" question)
     const { read, readRhythm } = readers;
     const models = {};
-    const model = (hyp) => {
-      const key = hyp || 'none';
+    // (pre: a block preset of the engine, LH.BLOCK_PRESETS; rec.pre)
+    const model = (hyp, pre = null) => {
+      const key = `${hyp || 'none'}/${pre || ''}`;
       if (!models[key]) {
         const H = LH.hypertrophyOptions(hyp ? { [hyp]: true } : {});
         const A = new LH.Anatomy(JSON.parse(JSON.stringify(JA)), H.anatomy);
-        models[key] = new LH.Model(A, H.params);
+        models[key] = new LH.Model(A, { ...H.params, ...((pre && LH.BLOCK_PRESETS && LH.BLOCK_PRESETS[pre]) || {}) });
       }
       return models[key];
     };
-    const recModel = (rec) => { const hypA = rec.abn.find((a) => ABN[a.k].hyp); return model(hypA ? ABN[hypA.k].hyp : null); };
+    const recModel = (rec) => { const hypA = rec.abn.find((a) => ABN[a.k].hyp); return model(hypA ? ABN[hypA.k].hyp : null, rec.pre); };
     const LAB = LH.LAB;
     // ---------------------------------------------------------------- artifacts (a reading layer, generator only)
     // Added to the finished strip after every check (the checks read the clean ECG); the simulator never sees them.
@@ -1006,7 +1011,17 @@
       if (blocks.length) q.push(`b=${blocks.join(',')}`);
       if (struct.length) q.push(`s=${struct.join(',')}`);
       if (isch) { const M = recModel(rec); q.push(`${ABN[isch.k].stenosis ? 'n' : 'o'}=${(isch.sites || [isch.site]).map((x) => MI_SITES[x].f(brOf(M))).join(',')}&c=2&h=${isch.h || ABN[isch.k].isch}${isch.sev && isch.sev !== 1 ? `&ns=${isch.sev}` : ''}`); }
+      if (rec.pre) q.push(`lp=${rec.pre}`);   // (the block preset: the simulator builds the same heart)
       return q.join('&');
+    }
+    // (a scenario on a block preset that fails its checks is tried once more on the live model: LPFB with an anterior STEMI
+    // reads RVH on the lpfb preset and passes on the live one)
+    function build(rec, opts = {}) {
+      const res = buildOnce(rec, opts);
+      if (res.ok || !rec.pre || opts.noFallback) return res;
+      const live = { ...rec }; delete live.pre;
+      const res2 = buildOnce(live, opts);
+      return res2.ok ? res2 : res;
     }
     // ---------------------------------------------------------------- read as is (claude/training-as-is)
     // The answer key is what the ECG shows, not what was put in: an abnormality whose criteria are not met, that barely
@@ -1020,7 +1035,7 @@
     const dxId = (dx) => DX_ID[dx] || (/^STEMI posterior/.test(dx) ? 'posteriorMI' : /^STEMI/.test(dx) ? 'ste' : /^old MI/.test(dx) ? 'qwaves' : /^ST depression/.test(dx) ? 'std' : null);
     // the rhythm key for an AV conduction pattern the engine produced (graded AV block)
     const AV_KEY = { complete: 'chb', '2:1': 'mobitz2', mobitz1: 'mobitz1', mobitz2: 'mobitz2', 'mixed 2:1': 'mobitz2', high: 'mobitz2' };   // (high grade: complete AV block half, reading batch 2)
-    function build(rec, opts = {}) {
+    function buildOnce(rec, opts = {}) {
       const fail = (why, stage) => ({ ok: false, why, stage });
       const asIs = AS_IS && !opts.strict, dropped = new Map(), asIsNotes = [], asQ = new Set();
       // (as is: an abnormality that did not come out is not asked; null tells the caller to carry on)
@@ -1129,7 +1144,7 @@
       const wideEsc = R.wide || (rec.avs && rec.avs.site === 'HIS' && rec.avs.s >= 0.97);   // (a ventricular escape: its QRS shape is not a finding)
       let recentSte = false;   // (a recent infarct whose ST elevation still meets the STEMI criteria)
       if (rhythm === 'sinusTachy' && !rec.abn.some((a) => a.k === 'avb1')) neutral.add('avb1');   // (the author: the P on the T looked like a long PR)
-      if (rec.abn.some((a) => a.k === 'rbbb') && !rec.abn.some((a) => a.k === 'lafb' || a.k === 'lpfb') && b.f.axis === 'LAD') { neutral.add('lafb'); neutral.add('bifascicular'); }   // (RBBB alone past −30°: naming LAFB is neither right nor wrong)
+      if (rec.abn.some((a) => a.k === 'rbbb') && !rec.abn.some((a) => a.k === 'lafb' || a.k === 'lpfb') && rec.pre !== 'rbbb') { neutral.add('lafb'); neutral.add('bifascicular'); }   // (the live model's RBBB has its own left axis; not with the rbbb preset)
       if (wideEsc) ['lad', 'rad', 'ead', 'lbbb', 'rbbb', 'ivcd'].forEach((x) => neutral.add(x));
       if (rec.abn.some((a) => a.k === 'wpw')) ['rbbb', 'lbbb', 'ivcd'].forEach((x) => neutral.add(x));   // (pre-excitation: a left-lateral pathway's tall R in V1 looks like RBBB; reading batch 1, ECG 13)   // (a ventricular escape's own QRS shape and axis: describing it is neither right nor wrong)
       const mark = (id, leads) => { for (const l of leads) { hl.add(l); (hlBy[id] = hlBy[id] || []).includes(l) || hlBy[id].push(l); } };   // (each finding's own leads: the result chips show them)
