@@ -1,0 +1,40 @@
+--- a/src/app.js
++++ b/src/app.js
+@@ -3153,10 +3153,13 @@
+     const PR = ab ? vb.on - ab.on : null, QRS = S.beatEnds(vb).last - vb.on + 4;
+     if (S.ap && PR !== null && PR < 120) out.push('WPW pattern');
+     if (!S.ap && !Object.keys(S.blocks).length) {
+-      const sok = m.V1.s + Math.max(m.V5.rMax, m.V6.rMax);
++      // (after an infarct the muscle left opposite it is unopposed: tall R in V5 after an inferior one, in V1 after a lateral
++      // one. Hypertrophy is then called only if this heart's healthy beat showed it)
++      const sokOf = (x) => x.V1.s + Math.max(x.V5.rMax, x.V6.rMax), domOf = (x) => x.V1.rMax > x.V1.s && x.V1.rMax >= 0.5;
++      const had = (f) => !S.insults.length || !ui.ref || f(ui.ref), sok = sokOf(m);
+       const strainLat = ['I', 'aVL', 'V5', 'V6'].filter((n) => m[n].t < -0.08).length >= 2;
+-      const domR = m.V1.rMax > m.V1.s && m.V1.rMax >= 0.5;
+-      if (sok >= 3.5) out.push(`Left ventricular hypertrophy${strainLat ? ' with strain' : ''}`);   // (Sokolow–Lyon only)
++      const domR = domOf(m) && had(domOf);
++      if (sok >= 3.5 && had((x) => sokOf(x) >= 3.5)) out.push(`Left ventricular hypertrophy${strainLat ? ' with strain' : ''}`);   // (Sokolow–Lyon only)
+       if (domR) out.push(`Right ventricular hypertrophy${['V1', 'V2'].every((n) => m[n].t < -0.1) ? ' with strain' : ''}`);
+     }
+     // acute right heart strain, S1Q3T3: S in I and Q in III of at least 1.5 mm, inverted T in III, T inversion in two of V1–V3
+@@ -3259,7 +3262,8 @@
+     // QS: the initial R has shrunk to ≤1 mm (from ≥2 mm) and the complex is mainly negative
+     const isQS = (n) => ref && ref[n].r40 >= 0.2 && m[n].r40 < 0.1 && m[n].s >= 0.3 && m[n].s > 2 * m[n].rMax;
+     // new: absent from the healthy beat, or at least 0.2 mV deeper than its physiological q
+-    const newQ = (n) => isQ(m[n]) && (!was(n, isQ) || (ref && m[n].qAmp < ref[n].qAmp - 0.2));
++    // (a q that only just crosses 30 ms counts when it is clearly longer or deeper than the healthy one: 5 ms or 1 mm)
++    const newQ = (n) => isQ(m[n]) && ((!was(n, isQ) && (!ref || m[n].qDur >= ref[n].qDur + 5 || m[n].qAmp < ref[n].qAmp - 0.1)) || (ref && m[n].qAmp < ref[n].qAmp - 0.2));
+     // (not in leads with reciprocal ST depression: the depressed ST pulls the whole complex down)
+     // (Round 78: none in the first half hour of an occlusion, when no muscle has died: a small q made a hyperacute LAD read as an
+     // old infarct)
+--- a/src/training_gen.js
++++ b/src/training_gen.js
+@@ -310,7 +310,7 @@
+   const BIFASC = [['rbbb', 'lpfb'], ['rbbb', 'lafb']];   // (LAFB + Brugada passed the checks but looks too much like pericarditis or an acute MI by eye: out, the author 2026-11-23)
+   // the engine's block preset for a scenario (LH.BLOCK_PRESETS: the course's lesson presets): LPFB (alone or with RBBB)
+   // takes lpfb, RBBB (alone or with LAFB) rbbb; everything else the live model
+-  const preOf = (ks) => (ks.includes('lpfb') ? 'lpfb' : ks.includes('rbbb') ? 'rbbb' : null);
++  const preOf = (ks) => (ks.includes('lpfb') ? 'lpfb' : null);
+   const VENT_ECT = ['pvc', 'couplet', 'nsvt'], AF_FL = ['af', 'flutter', 'flutterVar'];
+   function compatible(rh, list, k) {
+     const a = ABN[k], R = RHYTHMS[rh], all = [...list, k], has = (x) => all.includes(x);

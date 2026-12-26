@@ -7166,3 +7166,32 @@ The author asked whether giving each occlusion its own time since onset would af
 - **Still to do if it is built:** the reading and its texts use one time (`ui.ischH`, `S.ischemiaHours`), as do the VF and scar-VT
   rules (`vulnerable`, `scarSubstrate`), the necrosis colours and the share link (`h=`); an old anterior + new inferior infarct
   reads a false RVH; the pairs should join the regular checks.
+
+## claude/redesign-1: the search's best heart, "heart H" — checked, not adopted (2026-12-26)
+
+The extra search round (wider margins, S in V2–V3 held near today's; `modelsearch-state5.json`) gave 50 hearts at 66/66. Heart H
+(`tools/research/heartH.json`) is the pick: among the steadiest to small errors (1.25 checks lost per random draw; today's heart
+7.75) and the closest to today's chest leads (S V3 21.2 mm, today 20.7; heart G had 23.7). Validated in a separate checkout
+(`tools/research/adopt.js`, `tools/research/heartH.patch`), one heart for everything:
+
+| | today | heart H |
+|---|---|---|
+| scorecard | 62/66 | **66/66** |
+| blind reader | 57/57 | 57/57 |
+| fullcheck | iErr 1, axErr 4.60 | iErr 1, axErr 5.87 |
+| axes as the page reads them (N, LAFB, LPFB, RBBB) | 33, −58, 93, **−53** | 33, −55, 91, **−28** |
+| LPFB R in III | 29.5 mm | 19.3 mm |
+| old + new infarct pairs (own clocks) | 7/8 | 8/8 |
+| devicecheck, ICD, scar VT, ATP, CRT clinic | pass | pass (one ICD case: six 1-in-3 shocks failed by chance; passes with two other seeds) |
+
+- Training: 240 items, 182 with ST to read, 0 key errors (2 flags looked at: flutter waves, the same today; ST depression inside an
+  LBBB, credited if named). VT drawn 9 times. **The RBBB block setting is no longer needed** (RBBB alone −28°, with LAFB −64°);
+  **LPFB keeps its setting**: on the plain heart the axis sits at 89–91° and only 3 of 7 LPFB questions were asked, with it 19 of 20.
+- The page's reading needs two changes with it (in the patch): a new Q wave must be 5 ms longer or 1 mm deeper than the healthy
+  beat's (else "Q in aVF" at 1 h of an RCA occlusion: 32 ms against 30), and hypertrophy is called after an infarct only if the
+  healthy beat had it (old proximal RCA read LVH, 35.1 mm at a 35 mm limit, today 34.6; the RVH read with an old proximal LCx is
+  on the live site already and goes too).
+- Costs: limb-lead QRS about 20% smaller (R II 9.8 → 7.9 mm); LBBB R in I 3.3 mm (4.0) and a 0.6 mm q in V5; a very distal LAD infarct's
+  old Q waves are at the threshold in V4 and V6.
+- If adopted: DEFAULTS, `hypertrophyOptions` (`rvSourceGain` times the default), the patch, `seo_shots`, CLAUDE.md's baselines, old
+  `lp=rbbb` links ignored, the ICD test's seed.
