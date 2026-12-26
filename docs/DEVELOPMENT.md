@@ -7275,3 +7275,14 @@ The author asked whether a 2° tilt would do for LPFB; tested (section above), t
 - **The course's strips:** on this heart 5 of the round 13 list still fail their check (u12 ste04 passes now); the one untrue label is still "V3 · 4 mm"
   (5.5 mm).
 
+## Round 83: the redesign and the new heart go live (2026-12-26)
+
+The author: "Push it to the live site and give me new android package".
+
+- `claude/redesign-1` (rounds 1–14) and `claude/peaceful-bohr-yoxzgr` (rounds 1–4, which it was cut from) merged into `milestone-1`, then
+  `app-1` brought up to it. No change of code in this round.
+- **Android:** a release bundle built from `milestone-1` by the Android workflow, version 1.2.0 (the package before it: run 78, 2026-12-22, also
+  1.2.0, from a9861a2; the run number is the version code).
+- Checked again before the merge: parse check, the full tutorials on iPhone 13 and iPad Mini, Training's tutorial, `phonecheck.js` on Pixel 7 (16 ok).
+- The course's lessons, its final test and the device clinic keep their stored tracings, so their labels ("V3 · 4 mm") stay true.
+

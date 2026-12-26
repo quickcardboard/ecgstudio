@@ -17,12 +17,12 @@ author; this file is the current state. Other documents, only when the task need
 
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
   left out there because its QRS looks narrow.
-- Everything built is **live** (last: Round 81, [pull request 83](https://github.com/quickcardboard/ecgstudio/pull/83)); nothing is
+- Everything built is **live** (last: Round 83, the redesign and the new heart, 2026-12-26); nothing is
   half done. The author sees each change on a preview link first, and is asked before it goes live.
-- **Waiting for the author's preview** (2026-12-24, branch `claude/peaceful-bohr-yoxzgr`): the first tour on the website's phones and
+- **Live with Round 83** (built 2026-12-24 on `claude/peaceful-bohr-yoxzgr`): the first tour on the website's phones and
   tablets, the view bar fitting on laptops, a bar beside "Acquiring…"; on the desktop, speed, pause and Reset on the heart, no clock or view label, the views in a pop-up and smaller tabs when the pane is narrow. The ECG library is mostly for SEO: no work on its links,
   pictures or search for now (the author).
-- **Redesign test branch** `claude/redesign-1` (2026-12-26, not live; rounds 1–8 in DEVELOPMENT.md): the app opens on Training home after
+- **The redesign** (`claude/redesign-1`, live since Round 83; rounds 1–14 in DEVELOPMENT.md): the app opens on Training home after
   the first open, with no search keyboard in Conditions; the website on a computer has a text bar, a strip of what is on the heart, and
   its tabs behind Controls. Round 8 adds three conditions, in the simulator only: **early repolarization**, **digoxin effect** and
   **pericardial effusion** (each with a reading line, a Learn entry and text-bar words; the findings behind them — low voltage,
@@ -40,7 +40,7 @@ author; this file is the current state. Other documents, only when the task need
 - **The author's rules for the main screen (2026-12-24):** nothing on it that is not part of the model; no text boxes at the
   bottom of a tutorial; pictures over words for the cut and whole heart; no subtitles under Tutorial and Help.
 - **Set aside by the author:** a V4R lead; a thickened septum (HCM), which would need a rebuilt heart (2026-12-26). Not to be
-  reopened: the tall R in III of the left posterior fascicular block (19 mm since `claude/redesign-1` round 13, 29 mm on the live site).
+  reopened: the tall R in III of the left posterior fascicular block (19 mm since `claude/redesign-1` round 13, 29 mm before).
 
 ## Where things are
 
@@ -244,10 +244,10 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
   each branch's stand-off from the drawn surface. Every artery is lifted back onto it when the walls are thickened (LVH,
   RVH, right heart strain) and only then (round 10); the LAD and PDA, in the groove between the ventricles, are stepped
   out of it (`grooveLift`, round 11).
-- **One better live heart** (rounds 13–14, on `claude/redesign-1` since 2026-12-26, not on the live site): scorecard **66/66**, blind
+- **One better live heart** (rounds 13–14 of `claude/redesign-1`, live since Round 83): scorecard **66/66**, blind
   reader **57/57** (62/66 and 55/57 before), RBBB −27°, LPFB +93° with R in III 19 mm. One heart for everything, in the simulator and in
   Training: no block presets left (round 14: the heart tilted 2°, the author's idea, put LPFB clear of +90°). The page's axis is read as Training
-  reads it (R − S in I and aVF; LAFB −50°, the live site says about −42°). If the course's strips are
+  reads it (R − S in I and aVF; LAFB −50°). If the course's strips are
   ever redrawn, the label "V3 · 4 mm" (12.2) becomes untrue (5.6 mm); the course shows its stored strips. Block presets are ruled
   out by the author. Search tools and the hearts found: `tools/research/`.
 - **Different onsets per occlusion**: tested, not built (`tools/research/onsets.patch`); the author asked on 2026-12-26 whether it
