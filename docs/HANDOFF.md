@@ -34,7 +34,7 @@ author; this file is the current state. Other documents, only when the task need
   For later: a letter-size PDF of the ECG.
 - **Next idea, not approved yet:** challenges in the Learn tab ("Cause complete heart block": the app checks the heart and says
   when it is done). Mock it up and ask first. Also raised, not decided: a link from Learn to the course.
-- **The author's own steps:** try Round 81 on a real phone (only simulated taps so far); new store builds (1.2.0, `docs/APP.md`),
+- **The author's own steps:** try Round 81 on a real phone (only simulated taps so far); new store builds (1.2.0; the Android bundle is built, run 88 of the Android workflow: `docs/APP.md`),
   which bring the Rhythm Devices Module, the reminders and the new layout; the `devices` product in App Store Connect; a
   capture test on a phone of the faster engine.
 - **The author's rules for the main screen (2026-12-24):** nothing on it that is not part of the model; no text boxes at the
