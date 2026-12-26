@@ -53,6 +53,7 @@ html = html.replace('/*__ENGINE__*/', (src / 'engine.js').read_text(), 1)
 dev = (src / 'device.js').read_text()   # (the pacemaker, src/device.js: on the page, and in the simulation worker after the engine)
 assert '</script' not in dev
 html = html.replace('/*__DEVICE__*/', dev, 1)
+html = html.replace('/*__QUICK__*/', (src / 'quickparse.js').read_text(), 1)   # (the desktop's text bar: what is typed, read)
 prog = (src / 'programmer.js').read_text()   # (the pacemaker programmer, src/programmer.js: the app's, or ?prog)
 assert '</script' not in prog
 html = html.replace('/*__PROGRAMMER__*/', prog, 1)
@@ -121,6 +122,8 @@ self.onmessage = (e) => {
 ''')
 t = with_logo((src / 'training.html').read_text()).replace('{{AUTHOR}}', htmlmod.escape(site['author'])).replace('{{VERSION}}', datetime.date.today().isoformat() + (f' ({rev})' if rev else ''))
 t = t.replace('{{CONTACT_HIDDEN}}', '' if cf else ' hidden')
+import base64
+t = t.replace('{{HEART_CARD}}', 'data:image/webp;base64,' + base64.b64encode((src / 'heart_card.webp').read_bytes()).decode())   # (home's simulator button)
 t = t.replace('{{PREMIUM}}', '1' if site.get('premium') else '0')   # (premium for everyone: docs/APP.md)
 t = t.replace('{{REPORT_FORM}}', htmlmod.escape(site.get('reportForm', '').strip()))   # (Google Form prefill link: problem reports)
 for key, text in (('/*__INAPP__*/', inapp), ('/*__VOCAB__*/', json.dumps((src / 'training_vocab.txt').read_text())),

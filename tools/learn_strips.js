@@ -173,23 +173,22 @@ const coupling = (bpm) => Math.round(0.65 * 60000 / bpm);   // (a PAC 65% of the
 // conducted beat }, or vat [{ t, n, cyc }]: n PVCs (cyc ms apart) after the first conducted beat past t; each PVC
 // max(400 ms, 55% of the RR, the QT + 40) after that beat's QRS, as Training times them; torsades, VF, RBBB)
 // (units 7-9: blk [[site, type, opts]]: conduction blocks; esc { junctional, ventricular }: escape rates; ap: the accessory
-// pathway; pauseAt { at, ms, escape }: one sinus pause; pre: a block preset of the engine (LH.BLOCK_PRESETS, Training's
-// RBBB and LPFB hearts))
+// pathway; pauseAt { at, ms, escape }: one sinus pause)
 // (units 10-11: hyp 'lvh' | 'rvh': the app's hypertrophied heart (its own anatomy, as the simulator rebuilds it); atria
 // { ra, la }: atrial enlargement; isch { occl: [site], narrow: [site], sev, h }: occlusions or narrowings at Training's sites
 // (MI_SITES), h hours after onset; wellens 'A' | 'B'; elec [key, level])
 const PRE = {};
-const modelFor = (pre, hyp, inj) => {
+const modelFor = (hyp, inj) => {
   // (unit 12: inj, the LAD's injury current × inj: the tombstone strips; the model's own LAD injury (occlusionInj 1) draws a
   // flat-topped dome at most, its R wave still apart from the ST segment)
   if (inj) return PRE[`inj${inj}`] || (PRE[`inj${inj}`] = new LH.Model(A, { ...ho.params, occlusionInj: { ...LH.DEFAULTS.occlusionInj, LAD: inj } }));
   if (hyp) { if (!PRE[hyp]) { const h = LH.hypertrophyOptions({ [hyp]: true }); PRE[hyp] = new LH.Model(new LH.Anatomy(JSON.parse(fs.readFileSync(path.join(root, 'src/anatomy.json'))), h.anatomy), h.params); } return PRE[hyp]; }
-  return pre ? PRE[pre] || (PRE[pre] = new LH.Model(A, { ...ho.params, ...LH.BLOCK_PRESETS[pre] })) : M;
+  return M;
 };
 const BR = Object.assign({}, M.coronary.branches, M.coronary.sites || {});
 const MI = { pLAD: BR.LAD[0], mLAD: BR.LAD[Math.round(BR.LAD.length * 0.22)], pRCA: BR.RCA[0], mRCA: BR.RCA[Math.round(BR.RCA.length * 0.45)], pLCx: BR.LCx[0], dLCx: BR.LCx[Math.round(BR.LCx.length * 0.6)], OM1: BR.OM1[0] };
-function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt, lbbb, rbbb, vpat, vat, tdp, vf, blk, esc, ap, pauseAt, pre, hyp, atria, isch, wellens, elec, inj, peri, brugada, nsstt } = {}) {
-  const S = new LH.Sim(modelFor(pre, hyp, inj), { seed: 1 }), rec = L.map(() => []);
+function rhythm(bpm, { arr, junctional, af, flutter, variable, ect, mat, pac, induce, vt, lbbb, rbbb, vpat, vat, tdp, vf, blk, esc, ap, pauseAt, hyp, atria, isch, wellens, elec, inj, peri, brugada, nsstt } = {}) {
+  const S = new LH.Sim(modelFor(hyp, inj), { seed: 1 }), rec = L.map(() => []);
   if (atria) S.setAtrialEnlargement(atria);
   if (isch) { for (const k of isch.occl || []) S.addOcclusion(MI[k]); for (const k of isch.narrow || []) S.addStenosis(MI[k], { sev: isch.sev || 1 }); S.setIschemiaTime(isch.h); }
   if (wellens) { if (typeof wellens === 'string') S.setWellens(wellens); else S.setWellens(wellens.type, MI[wellens.site], wellens.k); }   // (unit 11: T wave inversion below any of Training's sites)
@@ -370,9 +369,9 @@ const U7RUN = {
   avb1: [80, { blk: [['AVN', 'first']] }], wenck72: [72, { blk: [['AVN', 'wenckebach']] }], mob2: [80, { blk: [['HIS', 'mobitz2', { n: 4 }]] }],
   chbj45: [80, { blk: [['AVN', 'complete']], esc: { junctional: 45 } }], chbv35: [80, { blk: [['HIS', 'complete']], esc: { junctional: 0, ventricular: 35 } }],
   wpw80: [80, { ap: true }],
-  lbbb80: [80, { lbbb: true }], rbbbP80: [80, { rbbb: true, pre: 'rbbb' }], lafb80: [80, { blk: [['LAF', 'complete']] }],
-  lpfbP80: [80, { blk: [['LPF', 'complete']], pre: 'lpfb' }], bifP80: [80, { rbbb: true, blk: [['LAF', 'complete']], pre: 'rbbb' }],
-  afrbbbP: [80, { af: true, rbbb: true, pre: 'rbbb' }], aflbbb80: [80, { af: true, lbbb: true }],
+  lbbb80: [80, { lbbb: true }], rbbbP80: [80, { rbbb: true }], lafb80: [80, { blk: [['LAF', 'complete']] }],
+  lpfbP80: [80, { blk: [['LPF', 'complete']] }], bifP80: [80, { rbbb: true, blk: [['LAF', 'complete']] }],
+  afrbbbP: [80, { af: true, rbbb: true }], aflbbb80: [80, { af: true, lbbb: true }],
 };
 {
   // (the axis as a reader takes it: the net deflection, R minus S, in I and aVF)
