@@ -178,7 +178,7 @@
     brodyFade: 0.36127,        // >0: the enhancement falls off as exp(−depth/brodyFade) from the cavity (depth = transmural UVC, 0 endo … 1 epi); 0 = uniform
     heartPitch: -15,          // degrees about the left–right axis (+ tips the anterior wall upward)
     heartYaw: 12,           // degrees about the vertical axis (+ = apex swung from anterior toward the left)
-    heartRotation: 17,    // degrees about the AP axis (+ = more vertical heart)
+    heartRotation: 19,    // degrees about the AP axis (+ = more vertical heart); 17 → 19 in claude/redesign-1 round 14: LPFB's axis clear of +90°. src/torso_limb.json is solved for it
     apexX: 72, apexY: -34.83,  // apex position in the chest (mm from midline / from V4 level)
     chestGap: 15,          // closest heart–anterior chest wall distance (mm)
     apexPurkMul: 1.6779, apexPurkZ: 0.228,   // Purkinje links below apexPurkZ (apicobasal UVC) conduct apexPurkMul× faster (1 = off)
@@ -298,9 +298,9 @@
     // × short on the K-ATP shortening and × drop on the plateau's fall (taller T, no more ST), and in the free wall more
     // shortening outside than inside (× endo at the endocardium to × epi at the epicardium; more K-ATP current there). Not
     // that gradient in the septum (rotational UVC within septPhi), whose far side is the RV's. Full until hours[0], gone
-    // hours[1] later: the STEMI at 1 h is unchanged. Other arteries keep theirs (inferior T already tall). short 1.43 → 1.3 and
-    // drop 0.4 → 0.1 with the round 13 heart, whose ST is higher: without it 15 min read as a STEMI, not hyperacute T waves
-    ischEarlyLAD: { short: 1.3, drop: 0.1, endo: 0.1, epi: 1.1, septPhi: [-1.2, 1.4], hours: [0.4, 0.4] },
+    // hours[1] later: the STEMI at 1 h is unchanged. Other arteries keep theirs (inferior T already tall). short 1.43 → 1.3,
+    // drop 0.4 → 0 and endo 0.1 → 0 with the heart of rounds 13–14, whose ST is higher (15 min read as a STEMI: V3 is ≥ 1.5 mm)
+    ischEarlyLAD: { short: 1.3, drop: 0, endo: 0, epi: 1.1, septPhi: [-1.2, 1.4], hours: [0.4, 0.4] },
     ischPlateauDrop: 0.25, ischKatpFloor: 0.7,    // minutes (with the K-ATP shortening): extra fall of the plateau over the APD in the ischaemic zone (a broad T rising from the ST)
     subendoQRS: 0.3,       // (Round 68: 1 → 0.3, left-main narrowing had swung the QRS axis by 60–80°) share of the occlusion's QRS effects (amplitude drop, slowing) in subendocardial ischaemia
     ischSubendoGain: 1.6, subendoInj: 0.6, subendoRVGain: 0.5, subendoSpanPhi: 1.6, subendoSpanZ: 0.5,  // demand ischaemia: the inner wall is the most severely injured
@@ -3811,16 +3811,7 @@
     };
   }
 
-  // Block presets: extra engine settings that make one conduction block read as in the textbook where the live model
-  // falls short (docs/COURSE_PLAN.md, Model accuracy). They change conduction and source strength only, never the heart's
-  // position, and are used only for Training's LPFB (alone or with RBBB) and the simulator links made from it (lp=).
-  //   lpfb: the live heart's LPFB axis sits at the +90° line (89–91°), so most LPFB questions would not be asked; with these
-  //         settings it is clearly past it. (An rbbb preset went in claude/redesign-1 round 13: the live heart's RBBB is right.)
-  const BLOCK_PRESETS = {
-    lpfb: { lpfTerrLo: -2.9, lpfTerrHi: 1.2, purkCrossSlow: 10, lsfTie: 'LPF', lsfTieDelay: 3, septalTerrHalf: 0.2, lpfApexZ: 0.2, lvSourceGain: 0.6, lpfPhi: -1.8, lpfZ: 0.4, fascConnectFrac: 0.35, cvVentLong: 0.45, rvSourceGain: 0.7, purkCrossFastPhi: null },
-  };
-
-  const api = { hypertrophyOptions, BLOCK_PRESETS, VT_EXITS, Anatomy, Model, Sim, DEFAULTS, LAB, KIND, SEG, SEG_NAME, PHASE, LEADS, rng, setDefaultTorso, setDefaultTorso2, lvThickenWeight, rvThickenWeight };
+  const api = { hypertrophyOptions, VT_EXITS, Anatomy, Model, Sim, DEFAULTS, LAB, KIND, SEG, SEG_NAME, PHASE, LEADS, rng, setDefaultTorso, setDefaultTorso2, lvThickenWeight, rvThickenWeight };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ECGStudio = api;
 })(typeof window !== 'undefined' ? window : globalThis);

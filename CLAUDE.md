@@ -50,7 +50,7 @@ Run the relevant checks before and after an engine change and compare. Baselines
 - `node tools/scorecard.js ['{params}'] [scenarios]`: textbook scorecard, 66 checks over normal, the blocks, LVH/RVH and
   infarcts. **66/66**.
 - `ISCH_MS=3600 node tools/fullcheck.js '{}'`: ischaemia lead groups (ST at 1 h, Q at 30 days) for seven occlusion sites,
-  axes and QRS shape. **iErr 1** (lead groups off target), **axErr 5.87** (axes: N 22°, LAFB −49°, LPFB 91°, LBBB 83°).
+  axes and QRS shape. **iErr 2** (lead groups off target), **axErr 6.47** (axes: N 24°, LAFB −47°, LPFB 92°, LBBB 85°).
 - `node tools/ischaudit.js [sites] [hours]`: ST/Q/T per lead for every occlusion site and time (`MP='{...}'` overrides
   parameters; the marginal branches `OM1,OM2,AM` only when named).
 - Quick checks: `node tools/evalecg.js` (intervals, axis, per-lead R/S/T/P), `node tools/fascsearch.js '[{}]'`,
@@ -84,18 +84,17 @@ layout or tutorial change: `node tools/phonecheck.js "iPhone 13" x a` (and `b`),
 
 Both are wanted: textbook-accurate axes and amplitudes, and accurate ischaemia lead localisation and time course. Check both
 kinds of regression when tuning. Known limitations:
-- Limb leads and the V3–V6 ST-T come from a solved torso (`src/torso_limb.json`, solved for heartRotation 17, heartPitch
-  −15, heartYaw 12; Round 69): changing the heart's orientation needs a re-solved field (`tools/export_heart_torso.js` +
+- Limb leads and the V3–V6 ST-T come from a solved torso (`src/torso_limb.json`, solved for heartRotation 19, heartPitch
+  −15, heartYaw 12; `claude/redesign-1` round 14): changing the heart's orientation needs a re-solved field (`tools/export_heart_torso.js` +
   `ANISO=1 tools/torso_v2.py`, ~1 min).
 - Chest leads: the QRS is a heart-vector + near-field blend (with a cavity window over a scar); the ST-T comes from the solved
   torso in V5–V6, 75% in V4, 50% in V3 (`chestTorsoTLead`). V1–V2 ST-T stay on the blend (the torso field breaks Brugada's
   coved ST). A torso QRS loses R progression and the infarct Q waves.
-- Axes: normal about +20–40° (+33° as the page reads it); LAFB −50 to −57° with a small r in V1–V4; RBBB −28°; LPFB at the +90°
-  line (89–91°, R III 19 mm), so Training's LPFB alone uses a block preset (`LH.BLOCK_PRESETS.lpfb`, `rec.pre`, links `lp=`) whose
-  axis is clearly past it; everything else, Training's RBBB included, is the one live heart (the author: no block presets in the simulator).
+- Axes: normal about +20–40° (+36° as the page reads it); LAFB −50 to −57° with a small r in V1–V4; RBBB −27°; LPFB +93° (90–93° in
+  Training, R III 19 mm). One heart for everything, in the simulator and in Training: no block presets (the author; old `lp=` links are ignored).
 - LBBB: R in I only 3.3 mm and a 0.6 mm q in V5.
 - Infarcts: an old apical (distal-LAD) infarct also shows inferior Q (wrap-around LAD); there is no V4R lead (an
-  acute marginal, RV branch, occlusion raises V1–V2 since Round 76); proximal LCx at 30 days adds inferior Q (II); an old very distal LAD infarct's Q waves in V4 and V6 are at the threshold; Training's hyperacute
+  acute marginal, RV branch, occlusion raises V1–V2 since Round 76); proximal LCx at 30 days adds inferior Q (II); an old distal LAD infarct has no Q in V2 (r 1.2 mm; V3–V5 have it), a very distal one's Q waves in V4 and V6 are at the threshold; Training's hyperacute
   LAD T is often not tall enough at fast rates and in AF.
 - VT and VF slow the simulation on slower machines.
 

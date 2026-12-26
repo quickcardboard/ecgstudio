@@ -118,7 +118,7 @@
     setLoading(ui.struct.lvh || ui.struct.rvh ? 'Growing the hypertrophied wall…' : ui.struct.rvs ? 'Loading the right ventricle…' : 'Reading anatomy…'); await tick();
     A = new LH.Anatomy(JSON.parse($('anatomy-data').textContent), ho.anatomy);
     setLoading('Building tissue graph and conduction system…'); await tick();
-    M = new LH.Model(A, heartParams(ho));
+    M = new LH.Model(A, ho.params);
     setLoading('Tuning repolarization to the sinus beat…'); await tick();
     newSim(keepEcg);
   }
@@ -126,10 +126,7 @@
   // once built, so switching back to it is immediate.
   const heartCache = new Map();
   const G3_FIXED = new Set(['renderer', 'scene', 'camera', 'world', 'outer', 'inner', 'controls', 'planeDirty']);
-  const heartKey = () => CONDITIONS.filter((c) => c.rebuild).map((c) => +!!ui.struct[c.id]).join('') + (ui.preset ? `/${ui.preset}` : '');
-  // a block preset of the engine (LH.BLOCK_PRESETS), from a Training link (lp=lpfb): the heart Training drew that block with;
-  // Reset returns to the live model (old lp=rbbb links open on the live heart, whose RBBB no longer needs one)
-  const heartParams = (ho) => ({ ...ho.params, ...((ui.preset && LH.BLOCK_PRESETS[ui.preset]) || {}) });
+  const heartKey = () => CONDITIONS.filter((c) => c.rebuild).map((c) => +!!ui.struct[c.id]).join('');
   function storeHeart(key) {
     if (heartCache.has(key)) return;
     const fields = {}; for (const k of Object.keys(g3)) if (!G3_FIXED.has(k)) fields[k] = g3[k];
@@ -231,7 +228,7 @@
     sim.beatEnds = (vb) => vb.ends || ends.call(sim, vb);
     const ho = LH.hypertrophyOptions(ui.struct);
     SIMW.simId++; SIMW.pending = 0; SIMW.carry = 0;
-    SIMW.w.postMessage({ type: 'heart', key: heartKey(), anatomy: ho.anatomy, params: heartParams(ho) });
+    SIMW.w.postMessage({ type: 'heart', key: heartKey(), anatomy: ho.anatomy, params: ho.params });
     SIMW.w.postMessage({ type: 'sim', simId: SIMW.simId, opts: { seed: 1 } });
   }
   function onSimMessage(e) {
@@ -3863,7 +3860,6 @@
     const st = STRUCT_KEYS.filter((k) => ui.struct[k]);
     if (st.length) q.set('s', st.join(','));
     for (const c of CONDITIONS) if (c.options && ui.struct[c.id]) q.set(c.id, ui.struct[c.id]);
-    if (ui.preset) q.set('lp', ui.preset);
     return `${INAPP ? window.ECGInApp.site : location.origin + location.pathname}#${q.toString()}`;
   }
   // Parse (and validate: links come from anywhere) the scenario in the address,
@@ -3876,8 +3872,8 @@
     for (const k of (q.get('s') || '').split(',')) if (STRUCT_KEYS.includes(k)) ui.struct[k] = true;
     for (const c of CONDITIONS) { const v = q.get(c.id); if (c.options && c.options.some((o) => o[0] === v)) ui.struct[c.id] = v; }
     if (ui.struct.rvh) ui.struct.rvs = false;
-    if (q.get('ap')) ui.struct.ap = true;
-    if (LH.BLOCK_PRESETS && Object.prototype.hasOwnProperty.call(LH.BLOCK_PRESETS, q.get('lp'))) ui.preset = q.get('lp');                                // links made when WPW had a site option (ap=left-lateral)
+    if (q.get('ap')) ui.struct.ap = true;   // links made when WPW had a site option (ap=left-lateral)
+    // (lp=, in Training's links until claude/redesign-1 round 14, named a heart of its own for RBBB or LPFB: ignored)
     const a = q.get('a'), v = +q.get('v'), h = +q.get('h');
     return {
       arr: ARR_TYPES.includes(a) ? a : null, dfx: Object.prototype.hasOwnProperty.call(DEV_FX, q.get('dfx')) ? q.get('dfx') : null, ect: Object.prototype.hasOwnProperty.call(ECT, q.get('ec')) ? q.get('ec') : null, vx: q.get('vx') === 'scar' || Object.prototype.hasOwnProperty.call(LH.VT_EXITS, q.get('vx')) ? q.get('vx') : null, vRate: v >= 30 && v <= 180 ? Math.round(v) : null, fVar: (q.get('fv') || '').split('-').map(Number).filter((x) => x >= 2 && x <= 6), sar: (q.get('sar') || '').split('-').map(Number),
@@ -5370,9 +5366,9 @@ body.only .chips { margin-top: 0; }
     S.setSinusArrhythmia(null);
     ui.rate = 72; $('rate').value = 72;
     ui.esc = { ...ESC_DEF }; applyEscape();
-    const prev = heartKey(), rebuild = !!ui.preset || CONDITIONS.some((c) => c.rebuild && ui.struct[c.id]);
+    const prev = heartKey(), rebuild = CONDITIONS.some((c) => c.rebuild && ui.struct[c.id]);
     for (const c of CONDITIONS) ui.struct[c.id] = c.options ? '' : false;
-    ui.preset = null; ui.ect = null; ui.devFx = null; if (ui.act) ui.act = 0;
+    ui.ect = null; ui.devFx = null; if (ui.act) ui.act = 0;
     if (ui.device) { ui.device = null; buildDevice3D(); renderDevices(); }   // (Reset: no device)
     placeAPMarker(); showCatalog(false); renderConditions();
     if (rebuild) await rebuildHeart(prev); else newSim();
