@@ -7366,3 +7366,10 @@ nominal values", then "Move the atrial lead and test crt scenarios".
 
 `claude/redesign-1` round 16 (the atrial lead higher on the appendage, CRT at the nominal 100/130, `tools/crtcheck.js`), after the author saw the
 result: "Go live and build". Then `app-1` and a new Android release build (1.2.0, run 90), which replaces run 88.
+
+## claude/redesign-1 round 17: app version 1.3.0; the app page says the devices are on Android (2026-12-26)
+
+- The author: 1.2.0, with the Rhythm Devices Module, is live on Google Play and has waited for Apple's approval since Wednesday (2026-12-23). The notes
+  still had it as not submitted, so the Android runs 88 and 90 were built as 1.2.0. The next release is **1.3.0** (`app/package.json`).
+- The app page (`/training`): the module's label says "On Android, iOS soon" instead of "In the next update"
+  (`DEVICES_ANDROID`, `DEVICES_IOS` in `tools/learn_pages.py`); no label once both are True.

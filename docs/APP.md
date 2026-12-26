@@ -6,14 +6,16 @@ shaped them are in `docs/archive/APP_PLAN.md`, `docs/archive/PREMIUM_PLAN.md`, `
 
 ## State (2026-11-28)
 
-- **Android:** version 1.1.0 (2026-12-08: the course, Round 70) built for Google Play; earlier 1.0.0–1.0.2. Training is a one-time purchase ($9.99, product id `training`); `"premium": true`
+- **Android:** 1.2.0 on Google Play; 1.1.0 (2026-12-08: the course, Round 70) and 1.0.0–1.0.2 before it. Training is a one-time purchase ($9.99, product id `training`); `"premium": true`
   in `site.json` locks it everywhere except where Google Play says it is owned.
 - **iOS:** Xcode project in `app/ios` (Capacitor iOS, App Store purchases through the same plugin, the real icon and launch
   screen, App Store signing for Release). Built on the author's Mac;
   1.1.0 is on the App Store (approved December 2026): https://apps.apple.com/us/app/ecg-studio/id6840268108.
-  Next release: 1.2.0 (set in `app/package.json`), with the Rhythm Devices Module; release bundle built 2026-12-26
-  (Android app run 90, version code 90, from Round 84; run 88 has the old atrial lead site); not submitted, as far as these notes know.
-  The App Store Connect product `devices` is still to be created before a release with the Rhythm Devices Module.
+- **1.2.0 (the Rhythm Devices Module; the author, 2026-12-26): live on Google Play; submitted to Apple on Wednesday 2026-12-23, waiting for
+  approval.** Once approved: `DEVICES_IOS = True` in `tools/learn_pages.py` (the app page's label).
+- **Next release: 1.3.0** (set in `app/package.json`): the new heart, the new layout and tutorials, reminders, CRT at the nominal 100/130:
+  everything since Android run 78 (2026-12-22, a9861a2), the 1.2.0 build. Runs 88 and 90 (2026-12-26) hold these changes but say 1.2.0: do
+  not upload them.
 - **Website:** the simulator is free at ecgstudio.app. `ecgstudio.app/training` is the app's page (what the app adds, the
   Google Play link). Training on the web is at `ecgstudio.app/app/training.html` (unlinked; locked: its unlock button
   opens the store page). `ecgstudio.app/app/` is the app shell as a web page (`noindex`), the app's exact look in a browser.
@@ -83,7 +85,7 @@ within minutes), so Play needs no exact-alarm declaration; the status-bar icon i
   when it starts). Not on the website: `index.html` there has devices at nominal settings and lead positions only; `?prog`
   and `?clinic` work on the website only with the author's preview `?key=` (and always in the app, on raw.githack
   previews and local files). Created in the Play Console on 2026-12-19 (id
-  `devices`, purchase option `buy`, $9.99); App Store Connect still to do (a Non-Consumable, id `devices`). The page shows
+  `devices`, purchase option `buy`, $9.99); App Store Connect: a Non-Consumable, id `devices` (not confirmed in these notes that it was created and submitted with 1.2.0). The page shows
   $9.99 until the store's price arrives.
 - **The course in the app:** a module without a tab (`course`, `simulator.html?learn&app`), opened from the course card on
   Training's home (`go` with `cmd: 'continue' | 'home'`); it covers the tabs; its × on its list, and Android back there,

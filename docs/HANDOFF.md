@@ -33,8 +33,8 @@ author; this file is the current state. Other documents, only when the task need
   For later: a letter-size PDF of the ECG.
 - **Next idea, not approved yet:** challenges in the Learn tab ("Cause complete heart block": the app checks the heart and says
   when it is done). Mock it up and ask first. Also raised, not decided: a link from Learn to the course.
-- **The author's own steps:** try Round 81 on a real phone (only simulated taps so far); new store builds (1.2.0; the Android bundle is built, run 90 of the Android workflow, not 88: Round 84: `docs/APP.md`),
-  which bring the Rhythm Devices Module, the reminders and the new layout; the `devices` product in App Store Connect; a
+- **The author's own steps:** try Round 81 on a real phone (only simulated taps so far); new store builds (1.3.0, `docs/APP.md`; 1.2.0 with the Rhythm
+  Devices Module is live on Android and waits for Apple since 2026-12-23), which bring the new heart, the reminders and the new layout; a
   capture test on a phone of the faster engine.
 - **The author's rules for the main screen (2026-12-24):** nothing on it that is not part of the model; no text boxes at the
   bottom of a tutorial; pictures over words for the cut and whole heart; no subtitles under Tutorial and Help.
@@ -91,8 +91,8 @@ author; this file is the current state. Other documents, only when the task need
   `claude/pacemaker`, its history in `docs/PACEMAKER_PLAN.md` and the `claude/pacemaker round N` sections of
   `docs/DEVELOPMENT.md`). The website: devices at nominal settings with lead positions only, no programmer or Device
   clinic. The app: the programmer and the Device clinic (Brady and Tachy clinics), sold as the Rhythm Devices Module
-  (store product `devices`; one free Brady visit a day). The `devices` product exists in the Play Console; App Store
-  Connect still to do, and the app versions with the module not yet released. The author's preview on the web:
+  (store product `devices`; one free Brady visit a day). Released with app 1.2.0: on Google Play, and waiting for Apple's
+  approval since 2026-12-23. The author's preview on the web:
   `?key=<word>` (`src/previewkey.js`). Open: the simulation slows on phones at fast heart rates (capture tests): the
   engine is ~20% faster at 150/min since Round 73 (identical output), to be tried on the phone; the biventricular QRS narrows
   15–36 ms on the lateral and posterolateral veins since Round 77 (`hfSeptalDelay`, heart failure only). Checks: `tools/devicecheck.js` 16/16, `tools/icdcheck.js` 10/10,
@@ -106,7 +106,7 @@ author; this file is the current state. Other documents, only when the task need
 - **Tutorials, Help and About** (Round 80, 2026-12-24): a 6-step first tutorial with two challenges, a short lesson at the first tap on each section, a 6-step Training tutorial; the full ones in Help (the simulator's 13 steps on phones, 14 on the desktop; Training's); "Show me" buttons in Help, "1 Rhythm / 2 Findings" on the answer box, 4-chamber as the first view button.
 - **View controls on the heart, Learn tab** (Round 81, 2026-12-24): phones and tablets have a whole/cut heart switch, View (angles) and Reset on the heart (its Undo removed the same day: no pop-up messages after Reset, the author), no cut slider; a three-card lesson at the first use of the speed; no Shock on the heart in WAP, MAT or an ectopic atrial rhythm; Learn is the middle tab; Labels, Leads and Legend in •••. Idea still open: challenges ("cause it yourself") in Learn.
 - **Desktop tutorial** (2026-12-22, branch `claude/gracious-knuth-iadqwl` round 3): the website offers the interactive tour to first-time desktop visitors, with a pacemaker step; merged (PR #75).
-- **App page** (2026-12-22, branch `claude/gracious-knuth-iadqwl` round 4): `/training` covers the course, Training and the Rhythm Devices Module with new screenshots ("In the next update" until 1.2.0: `DEVICES_IN_STORES`); merged (PR #75).
+- **App page** (2026-12-22, branch `claude/gracious-knuth-iadqwl` round 4): `/training` covers the course, Training and the Rhythm Devices Module with new screenshots ("On Android, iOS soon" until Apple approves 1.2.0: `DEVICES_IOS`); merged (PR #75).
 - **Reminders** (2026-12-23, branch `claude/gracious-knuth-iadqwl` round 7): the app's local notifications (`@capacitor/local-notifications`): the daily ECG, and the course every other day, at a time the user picks; offered once after a daily ECG and once under the course's card; ⋯ → Reminders. Goes out with the next store builds (not on the website). Not yet tried on a real phone.
 - **WebGL context loss** (2026-12-05, round 20): the page says the 3D view stopped and reloads where the student was; a
   Pixel 8 lost the course's heart repeatedly (cause not found; Chrome then blocks 3D for the site until it restarts).
