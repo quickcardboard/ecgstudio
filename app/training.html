@@ -6,7 +6,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-26 (c4d0465)">
+<meta name="version" content="2026-12-26 (d30db37)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -947,9 +947,9 @@ body.fsforced #fsClose { display: none; }
   // ---------------------------------------------------------------------------
   const DEFAULTS = {
     // Conduction velocities, m/s (== mm/ms)
-    cvVentLong: 0.6,       // ventricular myocardium along fibres (published 0.50–0.65 m/s)
-    cvVentTrans: 0.26,     // across fibres in the sheet plane (sheet-normal; transmural when cvVentSheet is 0)
-    cvVentSheet: 0.4,      // transmural (sheet) speed (published 0.25–0.60 m/s); 0 = same as cvVentTrans
+    cvVentLong: 0.48232,       // ventricular myocardium along fibres (published 0.50–0.65 m/s)
+    cvVentTrans: 0.29846,     // across fibres in the sheet plane (sheet-normal; transmural when cvVentSheet is 0)
+    cvVentSheet: 0.40157,      // transmural (sheet) speed (published 0.25–0.60 m/s); 0 = same as cvVentTrans
     cvAtrial: 0.80,        // working atrial myocardium (isotropic)
     cvBachmann: 1.60,      // Bachmann's bundle
     cvCrista: 1.20,        // crista terminalis
@@ -958,7 +958,7 @@ body.fsforced #fsClose { display: none; }
     cvHis: 1.50,
     cvBundle: 3.03,        // bundle branches and fascicles
     // Spec: conduction system ~3x faster than ventricular myocardium
-    cvPurkinje: 2.1,
+    cvPurkinje: 2.2736,
     avnSegDelay: 17,       // ms per AV-node segment (5 segments ≈ 85 ms AH)
     avnSegments: 5,
     slowPathSegments: 4, slowPathSegDelay: 50, slowPathErpExtra: 20, slowPathCvK: 1,   // dual AV-node pathways (AVNRT)
@@ -974,10 +974,10 @@ body.fsforced #fsClose { display: none; }
     hisSevReff: [300, 1300], hisSevDrop: 0.35, hisSevComplete: 0.97,
     avnToneExp: 0.45,      // AV-nodal delay ∝ (72/rate)^exp (autonomic coupling)
     avnToneExpTachy: 0.9, avnToneTachyMax: 150,   // above 72/min, the fast pathway's conduction (not its refractoriness): PR ~145 → ~125 ms at 150/min, no shorter above
-    rbbSeptalFrac: 0.3,   // distal fraction of septal RBB giving off RV septal Purkinje (right septal face ~10 ms after the left, Durrer)
-    rbbSeptalDelay: 25,    // ms extra delay into the RV septal Purkinje
+    rbbSeptalFrac: 0.174,   // distal fraction of septal RBB giving off RV septal Purkinje (right septal face ~10 ms after the left, Durrer)
+    rbbSeptalDelay: 24.438,    // ms extra delay into the RV septal Purkinje
 
-    lafPhi: 1.8, lafZ: 0.7, lpfPhi: -1.8, lpfZ: 0.25, lsfPhi: 0.3, lsfZ: 0.35,
+    lafPhi: 1.548, lafZ: 0.7, lpfPhi: -2.052, lpfZ: 0.25, lsfPhi: 0.3, lsfZ: 0.35,
     fascDelayMul: 2,       // conduction-time factor of a fascicle under a 'delay' block (incomplete fascicular block)
     fascApexZ: 0,          // >0: LAF and LPF continue from their terminals toward the apex (to this apicobasal UVC), giving off Purkinje branches in their own territories (0 = off)
     fascApexFrom: 1,       // where along the fascicle the extension branches off (1 = terminal, 0.3 = a third of the way)
@@ -985,34 +985,34 @@ body.fsforced #fsClose { display: none; }
     septalFascicle: true,   // left septal fascicle (Durrer's mid-septal root)
     lsfTie: 'LPF',          // the division whose block also blocks the septal fascicle (null: neither)
     ventEscapeFrac: 0.3,    // where along the LPF the ventricular escape focus sits (0 origin … 1 terminal); null: in the muscle under the idioventricular Purkinje node (a wide escape)
-    lsfTieDelay: 4,         // >0: that block slows the septal fascicle by this conduction-time factor instead of cutting it (3 until round 12)
+    lsfTieDelay: 5.8379,         // >0: that block slows the septal fascicle by this conduction-time factor instead of cutting it (3 until round 12)
     fascConnectFrac: 0.25,  // distal fraction of LAF/LPF giving off Purkinje branches (0.35 until claude/redesign-1 round 12)
     lbbSplitZ: 0.84, lbbSplitPhi: 0.0,  // where the LBB divides (apicobasal / rotational UVC)
-    septalTerrHalf: 0.45,    // half-width (rad) of the mid-septal Purkinje territory
+    septalTerrHalf: 0.52,    // half-width (rad) of the mid-septal Purkinje territory
     lbbSeptalFrac: 0,           // distal fraction of the LBB trunk giving off septal Purkinje
-    lpfApexZ: 0.35,            // apical cap (apicobasal UVC below this) belongs to the LPF territory
-    lpfTerrLo: -1.54, lpfTerrHi: 0.56,  // LPF territory in rotational UVC (inferior/posterior wall)
-    purkCrossApexZ: 0,      // cross-territory links below this apicobasal level are unslowed
-    purkCrossSlow: 6,       // conduction-time factor on Purkinje links between fascicle territories
-    purkCrossFastPhi: [[0.7, 0.3], [-1.8, 0.05]],  // [[phi, halfWidth], …]: bands of rotational UVC where links between territories are not slowed
+    lpfApexZ: 0.26,            // apical cap (apicobasal UVC below this) belongs to the LPF territory
+    lpfTerrLo: -2.053, lpfTerrHi: 0.686,  // LPF territory in rotational UVC (inferior/posterior wall)
+    purkCrossApexZ: 0.144,      // cross-territory links below this apicobasal level are unslowed
+    purkCrossSlow: 4.7389,       // conduction-time factor on Purkinje links between fascicle territories
+    purkCrossFastPhi: [[0.7, 0.22], [-1.962, 0.05]],  // [[phi, halfWidth], …]: bands of rotational UVC where links between territories are not slowed
     ventSourceGain: 1.6,        // ventricular source strength relative to atrial (restores QRS:P ratio with anisotropy)
-    precordialGain: 1,        // overall chest-lead gain
-    sigmaRatio: 10,          // intracellular conductivity along:across fibres (1 = isotropic sources)
-    brody: 1,               // radial source enhancement by intracavitary blood (Brody effect)
-    brodyFade: 0.25,        // >0: the enhancement falls off as exp(−depth/brodyFade) from the cavity (depth = transmural UVC, 0 endo … 1 epi); 0 = uniform
+    precordialGain: 1.56,        // overall chest-lead gain
+    sigmaRatio: 10.796,          // intracellular conductivity along:across fibres (1 = isotropic sources)
+    brody: 0.62249,               // radial source enhancement by intracavitary blood (Brody effect)
+    brodyFade: 0.36127,        // >0: the enhancement falls off as exp(−depth/brodyFade) from the cavity (depth = transmural UVC, 0 endo … 1 epi); 0 = uniform
     heartPitch: -15,          // degrees about the left–right axis (+ tips the anterior wall upward)
     heartYaw: 12,           // degrees about the vertical axis (+ = apex swung from anterior toward the left)
     heartRotation: 17,    // degrees about the AP axis (+ = more vertical heart)
     apexX: 72, apexY: -34.83,  // apex position in the chest (mm from midline / from V4 level)
     chestGap: 15,          // closest heart–anterior chest wall distance (mm)
-    apexPurkMul: 1, apexPurkZ: 0.3,   // Purkinje links below apexPurkZ (apicobasal UVC) conduct apexPurkMul× faster (1 = off)
+    apexPurkMul: 1.6779, apexPurkZ: 0.228,   // Purkinje links below apexPurkZ (apicobasal UVC) conduct apexPurkMul× faster (1 = off)
     apexPurkSameTerr: false,   // true: the apical speed-up only on links within one fascicle's territory (cross-territory links keep purkCrossSlow)
     apexPurkPhi: 0,        // >0: only where |rotational UVC| < apexPurkPhi (paraseptal), except the apical cap (zuvc < 0.25)
-    purkLinkR: 3.2,        // Purkinje node link radius (× node spacing)
+    purkLinkR: 3.389,        // Purkinje node link radius (× node spacing)
     purkZmaxLV: 0.94, purkZmaxRV: 0.93,   // basal limit of Purkinje networks (apicobasal UVC)
-    pmjAntero: 2,          // Purkinje -> muscle junction delay (ms)
-    pmjRetro: 20,          // muscle -> Purkinje (retrograde) junction delay (ms)
-    pmjRetroRV: 35,        // retrograde PMJ delay in the RV (thin wall, sparse junctions)
+    pmjAntero: 1.9588,          // Purkinje -> muscle junction delay (ms)
+    pmjRetro: 26.446,          // muscle -> Purkinje (retrograde) junction delay (ms)
+    pmjRetroRV: 37.555,        // retrograde PMJ delay in the RV (thin wall, sparse junctions)
 // heart failure: the wave of LBBB waits this long (ms) where it passes from the right side (the RV and the right half of
     // the septum, rotational UVC hfSeptalPhi) to the rest of the LV, above the apex (apicobasal UVC hfSeptalApexZ): the slow
     // septal crossing of CRT candidates (LV inner wall first reached at 32 ms, 26 without). One way, right to left.
@@ -1023,10 +1023,10 @@ body.fsforced #fsClose { display: none; }
     apdVent: 295,          // modulated by transmural / apicobasal gradients below
     atrialFrontalRot: 45,   // degrees the atrial sources are turned back (frontal plane) against the ventricular rotation
     atrialSourceGain: 0.31, // atrial source strength (P-wave size; the atria sit high and close to the limb-lead fields)
-    rvCvMul: 0.8,           // RV myocardial conduction speed factor (RVH option)
-    lvStrain: 0, rvStrain: 0, lvSourceGain: 1, rvSourceGain: 1,   // 0–1, set with hypertrophy (reverses the transmural gradient)
-    apdVentEndoExtra: 40,  // endocardium longer than epicardium (upright T waves); Round 67: 85 → 40 (repolarisation refit)
-    apdVentApexExtra: -15, // apicobasal APD gradient (+: apex longer); Round 67: 20 → −15 (base longer than apex, as measured)
+    rvCvMul: 0.7383,           // RV myocardial conduction speed factor (RVH option)
+    lvStrain: 0, rvStrain: 0, lvSourceGain: 1, rvSourceGain: 0.84569,   // 0–1, set with hypertrophy (reverses the transmural gradient)
+    apdVentEndoExtra: 47.684,  // endocardium longer than epicardium (upright T waves); Round 67: 85 → 40 (repolarisation refit)
+    apdVentApexExtra: -15.453, // apicobasal APD gradient (+: apex longer); Round 67: 20 → −15 (base longer than apex, as measured)
     apdRVoffset: 0,        // RV and LV action potentials of similar length (a longer RV APD gave a dip before the T wave)
     apdAtrial: 190, apdMinAtrial: 135, flutterApdMin: 185,
     taSyncApd: [150, 137], repWAtrialFast: 120,   // the Ta wave at fast rates: atrial APD range over which it grows compact (see _activate)
@@ -1040,7 +1040,7 @@ body.fsforced #fsClose { display: none; }
     cvRestK: 0.6, cvRestTau: 30,
     avnCvRestK: 2.4, avnCvRestTau: 150,  // AV-node decremental conduction (2.4: AVNRT ~175 bpm, orthodromic AVRT > 200 bpm)
     avnErpExtra: 180,      // post-repolarisation refractoriness of AV node (ms)
-    electrotonicK: 1.0,    // APD shortening per ms of later activation (cardiac memory); Round 67: 1.4 → 1.0
+    electrotonicK: 0.92463,    // APD shortening per ms of later activation (cardiac memory); Round 67: 1.4 → 1.0
     erpFrac: 0.92,         // ERP as fraction of APD (myocardium)
 
     // Transmembrane potential shape
@@ -1113,17 +1113,18 @@ body.fsforced #fsClose { display: none; }
     laeGain: 2.0, laeSlow: 0.85, laeAvnMul: 1.35, laeBachmannSlow: 1, laeInteratrialSlow: 1, laeInteratrialMm: 10, laeInteratrialEdgeSlow: 28,
 
     // Ischaemia (see Sim._ischemicState)
-    ischBorderMm: 9,       // border-zone width over which severity rises to the core value
+    ischBorderMm: 5.02,       // border-zone width over which severity rises to the core value
     ischKatpH: 0.15,       // hours for K-ATP APD shortening to develop (hyperacute T)
     ischInjuryOnset: 0.15, // hours before the injury current starts (the first minutes show hyperacute T only)
     ischInjuryH: 0.6,      // hours for the injury current (resting depolarisation) to develop
-    ischApdShort: 0.35, ischApdLate: 0.8, ischLateH: 3,   // (ischApdLate 0.9 → 0.8 in round 12: the old inferior infarct's T in III was 0.3 mm past the textbook limit)
+    ischApdShort: 0.35, ischApdLate: 0.82685, ischLateH: 3,   // (ischApdLate 0.9 → 0.8 in round 12: the old inferior infarct's T in III was 0.3 mm past the textbook limit)
     // the first minutes of an LAD occlusion (Round 78: the hyperacute T of a proximal LAD was under 10 mm in every chest lead):
     // × short on the K-ATP shortening and × drop on the plateau's fall (taller T, no more ST), and in the free wall more
     // shortening outside than inside (× endo at the endocardium to × epi at the epicardium; more K-ATP current there). Not
     // that gradient in the septum (rotational UVC within septPhi), whose far side is the RV's. Full until hours[0], gone
-    // hours[1] later: the STEMI at 1 h is unchanged. Other arteries keep theirs (inferior T already tall)
-    ischEarlyLAD: { short: 1.43, drop: 0.4, endo: 0.1, epi: 1.1, septPhi: [-1.2, 1.4], hours: [0.4, 0.4] },
+    // hours[1] later: the STEMI at 1 h is unchanged. Other arteries keep theirs (inferior T already tall). short 1.43 → 1.3 and
+    // drop 0.4 → 0.1 with the round 13 heart, whose ST is higher: without it 15 min read as a STEMI, not hyperacute T waves
+    ischEarlyLAD: { short: 1.3, drop: 0.1, endo: 0.1, epi: 1.1, septPhi: [-1.2, 1.4], hours: [0.4, 0.4] },
     ischPlateauDrop: 0.25, ischKatpFloor: 0.7,    // minutes (with the K-ATP shortening): extra fall of the plateau over the APD in the ischaemic zone (a broad T rising from the ST)
     subendoQRS: 0.3,       // (Round 68: 1 → 0.3, left-main narrowing had swung the QRS axis by 60–80°) share of the occlusion's QRS effects (amplitude drop, slowing) in subendocardial ischaemia
     ischSubendoGain: 1.6, subendoInj: 0.6, subendoRVGain: 0.5, subendoSpanPhi: 1.6, subendoSpanZ: 0.5,  // demand ischaemia: the inner wall is the most severely injured
@@ -1157,8 +1158,8 @@ body.fsforced #fsClose { display: none; }
     // the inferior limb leads squarely in this torso: at full strength an RCA STEMI gave 12–15 mm in III. The scale
     // keeps III at most ~5–6 mm, aVF ~4–5, II ~3–4 at 1 h (and less R loss in the injured wall). It applies to LV
     // muscle only (the RV keeps its V1 elevation). Necrosis, Q waves and the time course are unchanged.
-    occlusionInj: { LAD: 1, LCx: 2, RCA: 0.65, LM: 1 },
-    occlusionInjRV: 0.8,
+    occlusionInj: { LAD: 1.1538, LCx: 1.5194, RCA: 0.68989, LM: 1 },
+    occlusionInjRV: 0.55172,
     // an isolated acute marginal (RV branch) occlusion (Round 76): the RV within spareLadMm of the LAD is spared (the LAD's own RV
     // branches feed it: its injury put the ST elevation in V3–V4), and the rest has inj × the injury current: V1–V2 (never
     // more: from 2.3 the sinus beats stop at 130/min; 1 in an acutely strained RV, which stops at 1.8)
@@ -1166,7 +1167,7 @@ body.fsforced #fsClose { display: none; }
     ischHypComp: 1,        // hypertrophy: the injury current divided by (source gain)^ischHypComp (1: as in a normal heart)
     // BANDAGE, not a fix (with cavityWindowT): the late T inversion (APD prolongation in and around the infarct, from ~6 h)
     // per artery family; see cavityWindowT and docs/DEVELOPMENT.md Round 47
-    occlusionLate: { LAD: 1, LCx: 1, RCA: 0.1, LM: 1 },   // (Round 50: RCA 0.1, the inferior wall faces the limb leads squarely: III −17 to −23 mm)   // (× occlusionInj in RV muscle: ~0.6)
+    occlusionLate: { LAD: 0.9405, LCx: 1.0859, RCA: 0.037488, LM: 1 },   // (Round 50: RCA 0.1, the inferior wall faces the limb leads squarely: III −17 to −23 mm)   // (× occlusionInj in RV muscle: ~0.6)
     // non-specific ST-T changes (Sim.setNonspecificSTT): the transmural repolarisation gradient that makes the
     // T wave upright is reduced in patches that follow no artery (a smooth pattern from the Sim's seed), by up
     // to nssttGrad of it, and the plateau sags a little (nssttSag): flat or slightly inverted T waves and
@@ -1174,10 +1175,10 @@ body.fsforced #fsClose { display: none; }
     nssttGrad: 1.5, nssttSag: 0.06, nssttPatch: 0.4,   // (Round 68: nssttGrad 1 → 1.5, the T is less transmural since Round 67) (testers: T waves must look flat, ±0.5 mm, in the leads called flat)
     ischTRecover: 0.35,    // fraction of the late T-wave inversion that recovers by ~1 month (it often persists)
     ischDvRest: 22,        // mV resting depolarisation at full injury (and in dead cells)
-    ischAmpDrop: 0.55, ischCvSlow: 0.15,
+    ischAmpDrop: 0.6572, ischCvSlow: 0.10291,
     cavityWindowT: 1,      // the cavity window's share during the ST-T (full during the QRS); was 0.25 (a bandage, Round 47) until V3 took half its ST-T from the solved torso (Round 67)
-    cavityWindow: 0.8,    // >0: a chest electrode over a transmural scar sees the LV cavity potential through it (Wilson): V += k·Ω·(φ_cavity − V), Ω = scar share of the electrode's view of the LV epicardium
-    scarWindow: 0.8,       // old scar as an electrical window: its would-be activation counted inverted (0 = silent scar)
+    cavityWindow: 0.71875,    // >0: a chest electrode over a transmural scar sees the LV cavity potential through it (Wilson): V += k·Ω·(φ_cavity − V), Ω = scar share of the electrode's view of the LV epicardium
+    scarWindow: 0.77227,       // old scar as an electrical window: its would-be activation counted inverted (0 = silent scar)
     scarRefractory: 200,   // ms between phantom activations of a scar cell
     ladProxFreeWallPhi: 2.0,
     apexTipZ: 0.06,           // apical tip (apicobasal UVC below this) is LAD; the apical inferior wall above it is PDA  // proximal-LAD nodes lateral of this (rotational UVC) supply no free wall
@@ -1190,13 +1191,13 @@ body.fsforced #fsClose { display: none; }
                                   // first septal perforator (S1: the septum of the first s1Bands perforator bands) and the first diagonal
     extraBranches: ['S1', 'D1'],   // side branches drawn and offered in the simulator besides the main vessels (D2, PLV: possible, weaker patterns)    // septal perforators supply up to this far (apicobasal fraction) above their LAD origin
     ischDeadS: 0.38,       // severity above which a cell dies once the necrosis front reaches it
-    occlusionDeadS: null, occlusionBorderMm: { LAD: 18 }, occlusionScarWindow: { RCA: 0, LCx: 1 },   // occlusionScarWindow: per family, the scar window instead of scarWindow
-    occlusionMarginMm: { RCA: 2 },   // per family: the rim of the territory (mm from its edge) that survives (scar only; the acute injury is unchanged)  // per artery family, e.g. { RCA: 0.6 }: a higher threshold leaves more of the territory alive (smaller infarct)
-    ischFrontMax: 1.05,    // how far through the LV wall necrosis reaches (<1 leaves a surviving epicardial rim)
+    occlusionDeadS: null, occlusionBorderMm: { LAD: 15.59 }, occlusionScarWindow: { RCA: 0.39004, LCx: 0.94821 },   // occlusionScarWindow: per family, the scar window instead of scarWindow
+    occlusionMarginMm: { RCA: 1.116 },   // per family: the rim of the territory (mm from its edge) that survives (scar only; the acute injury is unchanged)  // per artery family, e.g. { RCA: 0.6 }: a higher threshold leaves more of the territory alive (smaller infarct)
+    ischFrontMax: 1.0653,    // how far through the LV wall necrosis reaches (<1 leaves a surviving epicardial rim)
     pericardDepth: 0.7, pericardDv: 14, pericardAmpDrop: 0.35, pericardSag: -0.55, pericardNotch: 0, pericardNotchMin: 10, pericardNotchMs: 80, pericardApd: 0, pericardRepW: 1.4, pericardKeepEnd: 1, pericardAtrialDv: 20, pericardAtrialDecline: 0.5,   // pericarditis: outer 30% of the LV wall, RV and atrial epicardium
     brugadaMm: 32, brugadaDomeLoss: 0.8, brugadaApdLong: 0.5,                       // Brugada: RVOT epicardium within 32 mm of the pulmonary valve
     ischBlockInj: 0.7,     // injury level above which living ischaemic muscle (after 2 h) no longer conducts
-    ischHaloMm: 10, ischHaloLate: 0.45,   // zone of ischaemia around the infarct: width (mm) and late APD prolongation (T inversion)
+    ischHaloMm: 9.2795, ischHaloLate: 0.34176,   // zone of ischaemia around the infarct: width (mm) and late APD prolongation (T inversion)
     ischNecrosisH: 5.6,    // hours for necrosis to advance from endocardium to epicardium
     ischUncouple: 0.7,     // fraction of necrotic/living coupling lost early on (all of it once the scar forms)
     ischSanSlow: 0.25, ischAvnSlow: 1.2, ischAvnErp: 0.6,
@@ -1215,18 +1216,18 @@ body.fsforced #fsClose { display: none; }
     sinusPauseMin: 2000, sinusPauseMax: 3000, sinusPauseGapMin: 2000, sinusPauseGapMax: 4000,
 
     // ECG
-    ecgGain: 0.0123,      // converts Σ W·Vm into mV (calibrated once on sinus rhythm; rescaled for the rebuild-1 heart and torso-field limb leads)
-    precordialDipoleW: 0.4,
-    atrialLimbGain: 1.897,      // atrial sources in the solved-torso limb leads: keeps the P-wave calibration made with the cylinder field (P in II 0.23 mV)
+    ecgGain: 0.0091333,      // converts Σ W·Vm into mV (calibrated once on sinus rhythm; rescaled for the rebuild-1 heart and torso-field limb leads)
+    precordialDipoleW: 0.32099,
+    atrialLimbGain: 2.55473,      // atrial sources in the solved-torso limb leads: keeps the P-wave calibration made with the cylinder field (P in II 0.23 mV)
     limbTorso2: true,          // limb leads I, II from the solved torso (src/torso_limb.json: shoulder/axilla and hip contact patches) instead of the cylinder field
     fullTorso: false,          // with chestTorso: every lead from the solved torso's electrode potentials (limb LA−RA, LL−RA; chest V − WCT), no heart-vector blend
-    chestTorsoT: 1, chestTorsoT0: 40, chestTorsoTRamp: 80, chestTorsoTGain: 1.4, chestTorsoTCav: 0, chestTorsoTLead: [0, 0, 0.5, 0.75, 1, 1],   // ST-T of the chest leads from the solved torso (see the chest leads in Sim)
+    chestTorsoT: 1, chestTorsoT0: 40, chestTorsoTRamp: 80, chestTorsoTGain: 1.6861, chestTorsoTCav: 0, chestTorsoTLead: [0, 0, 0.5, 0.75, 1, 1],   // ST-T of the chest leads from the solved torso (see the chest leads in Sim)
     chestTorso: false,          // electrodes' local field from the solved torso (src/torso_v2.json) instead of point sources     // share of the precordial signal from the heart-vector projection
-    precordialDipoleGain: 2.2,  // precordial lead-vector length relative to the limb leads
-    leadDistExp: 1.5,           // lead-vector length ∝ (mean distance / distance)^exp
-    dowerChest: 0.8,            // chest dipole directions blended this far toward Dower's measured lead vectors (Frank torso)
+    precordialDipoleGain: 2.2073,  // precordial lead-vector length relative to the limb leads
+    leadDistExp: 1.0015,           // lead-vector length ∝ (mean distance / distance)^exp
+    dowerChest: 0.60054,            // chest dipole directions blended this far toward Dower's measured lead vectors (Frank torso)
     chestLeadY: 0,              // all chest electrodes this much higher (mm; negative = lower)
-    v12Y: 24,                   // V1/V2 this much (mm) higher above V4-V6 (4th ICS at the sternal edge; ribs slope down laterally)
+    v12Y: 19.294,                   // V1/V2 this much (mm) higher above V4-V6 (4th ICS at the sternal edge; ribs slope down laterally)
     ecgHighpass: 0.05,          // Hz, diagnostic-ECG high-pass (baseline restoration)
     ecgLowpass: 40,             // Hz, ECG machine low-pass (0 = off; diagnostic carts use up to 150)
     torsoUniform: 0,            // share of the heart-averaged torso lead vector in place of the per-cell field
@@ -4624,25 +4625,22 @@ body.fsforced #fsClose { display: none; }
   function hypertrophyOptions({ lvh = false, rvh = false, rvs = false } = {}) {
     if (rvs && !rvh) return {
       anatomy: { lvWallLayers: lvh ? 6 : 2, rvWallLayers: 4, rvThickPhiC: 0.6, rvThickPhiW: 0.8 },
-      params: { lvStrain: lvh ? 1 : 0, lvSourceGain: lvh ? 1.5 : 1, rvStrain: 3, rvSourceGain: 0.7, rvCvMul: DEFAULTS.rvCvMul, apdRVoffset: DEFAULTS.apdRVoffset - 40 },
+      params: { lvStrain: lvh ? 1 : 0, lvSourceGain: lvh ? 1.5 : 1, rvStrain: 3, rvSourceGain: 0.7 * DEFAULTS.rvSourceGain, rvCvMul: DEFAULTS.rvCvMul, apdRVoffset: DEFAULTS.apdRVoffset - 40 },
     };
     return {
       // RVH: free-wall hypertrophy (thickening centred on the free wall, sparing the septal insertions),
       // slower conduction in the hypertrophied RV muscle, stronger sources and a strain gradient
       anatomy: { lvWallLayers: lvh ? 6 : 2, rvWallLayers: rvh ? 6 : 0, ...(rvh ? { rvThickPhiC: 0.0, rvThickPhiW: 0.8 } : {}) },   // (centre 0.4 → 0.0 rad: the 0.4 heart had an inferior Q of 41 ms, 10.7 mm in III)
-      params: { lvStrain: lvh ? 1 : 0, lvSourceGain: lvh ? 1.5 : 1, rvStrain: rvh ? 0.7 : 0, rvSourceGain: rvh ? 1.8 : 1, rvCvMul: (rvh ? 0.8 : 1) * DEFAULTS.rvCvMul },   // (relative to the default RV muscle speed)
+      params: { lvStrain: lvh ? 1 : 0, lvSourceGain: lvh ? 1.5 : 1, rvStrain: rvh ? 0.7 : 0, rvSourceGain: (rvh ? 1.8 : 1) * DEFAULTS.rvSourceGain, rvCvMul: (rvh ? 0.8 : 1) * DEFAULTS.rvCvMul },   // (relative to the default RV muscle speed)
     };
   }
 
   // Block presets: extra engine settings that make one conduction block read as in the textbook where the live model
-  // falls short (the course's lesson presets; docs/COURSE_PLAN.md, Model accuracy). They change conduction and source
-  // strength only, never the heart's position, and are used only for the block they are named after: Training's RBBB
-  // (alone or with LAFB) and LPFB (alone or with RBBB) scenarios and the simulator links made from them (lp=).
-  //   rbbb: RBBB axis −51° → −19° (no QS in aVF), V1 r 4.1 / R′ 6.2 mm; with LAFB −60° (the live model's RBBB alone
-  //         already reads −51°, so RBBB + LAFB could not be told apart). Its normal beat: axis 63°.
-  //   lpfb: LPFB axis 92° → 100°, R III 31 → 20 mm, a clear rS in I. Its normal beat: axis 29°, low voltage.
+  // falls short (docs/COURSE_PLAN.md, Model accuracy). They change conduction and source strength only, never the heart's
+  // position, and are used only for Training's LPFB (alone or with RBBB) and the simulator links made from it (lp=).
+  //   lpfb: the live heart's LPFB axis sits at the +90° line (89–91°), so most LPFB questions would not be asked; with these
+  //         settings it is clearly past it. (An rbbb preset went in claude/redesign-1 round 13: the live heart's RBBB is right.)
   const BLOCK_PRESETS = {
-    rbbb: { rvSourceGain: 0.9, pmjRetroRV: 50, purkZmaxRV: 0.8, septalTerrHalf: 0.85, lsfPhi: 1.1, lsfZ: 0.25, rvCvMul: 1, cvVentTrans: 0.34, cvVentSheet: 0.25, precordialDipoleW: 0.6, dowerChest: 0, rbbSeptalFrac: 0 },
     lpfb: { lpfTerrLo: -2.9, lpfTerrHi: 1.2, purkCrossSlow: 10, lsfTie: 'LPF', lsfTieDelay: 3, septalTerrHalf: 0.2, lpfApexZ: 0.2, lvSourceGain: 0.6, lpfPhi: -1.8, lpfZ: 0.4, fascConnectFrac: 0.35, cvVentLong: 0.45, rvSourceGain: 0.7, purkCrossFastPhi: null },
   };
 
@@ -6135,11 +6133,11 @@ return module.exports; })();
   //   (the infarct moves the axis: see siteOk)
   const QRS = ['lbbb', 'rbbb', 'lafb', 'lpfb', 'lvh', 'rvh', 'rvs', 'brugada', 'wpw'];
   // (2026-11-18: RBBB + LAFB was out: the live model's RBBB alone reads about −51° (its late RV forces point up), so it could
-  // not be told from RBBB + LAFB (about −63°). Back with the rbbb block preset (RBBB alone −19°, with LAFB −60°): see preOf)
+  // not be told from RBBB + LAFB (about −63°). Since claude/redesign-1 round 13 the live heart's RBBB is −28°, with LAFB −64°)
   const BIFASC = [['rbbb', 'lpfb'], ['rbbb', 'lafb']];   // (LAFB + Brugada passed the checks but looks too much like pericarditis or an acute MI by eye: out, the author 2026-11-23)
-  // the engine's block preset for a scenario (LH.BLOCK_PRESETS: the course's lesson presets): LPFB (alone or with RBBB)
-  // takes lpfb, RBBB (alone or with LAFB) rbbb; everything else the live model
-  const preOf = (ks) => (ks.includes('lpfb') ? 'lpfb' : ks.includes('rbbb') ? 'rbbb' : null);
+  // the engine's block preset for a scenario (LH.BLOCK_PRESETS): LPFB (alone or with RBBB) takes lpfb, whose axis is clearly
+  // past +90°; everything else the live model
+  const preOf = (ks) => (ks.includes('lpfb') ? 'lpfb' : null);
   const VENT_ECT = ['pvc', 'couplet', 'nsvt'], AF_FL = ['af', 'flutter', 'flutterVar'];
   function compatible(rh, list, k) {
     const a = ABN[k], R = RHYTHMS[rh], all = [...list, k], has = (x) => all.includes(x);
@@ -6973,7 +6971,7 @@ return module.exports; })();
       const wideEsc = R.wide || (rec.avs && rec.avs.site === 'HIS' && rec.avs.s >= 0.97);   // (a ventricular escape: its QRS shape is not a finding)
       let recentSte = false;   // (a recent infarct whose ST elevation still meets the STEMI criteria)
       if (rhythm === 'sinusTachy' && !rec.abn.some((a) => a.k === 'avb1')) neutral.add('avb1');   // (the author: the P on the T looked like a long PR)
-      if (rec.abn.some((a) => a.k === 'rbbb') && !rec.abn.some((a) => a.k === 'lafb' || a.k === 'lpfb') && rec.pre !== 'rbbb') { neutral.add('lafb'); neutral.add('bifascicular'); }   // (the live model's RBBB has its own left axis; not with the rbbb preset)
+      if (rec.abn.some((a) => a.k === 'rbbb') && !rec.abn.some((a) => a.k === 'lafb' || a.k === 'lpfb') && b.f.axis === 'LAD') { neutral.add('lafb'); neutral.add('bifascicular'); }   // (RBBB alone past −30°: naming LAFB is neither right nor wrong)
       if (wideEsc) ['lad', 'rad', 'ead', 'lbbb', 'rbbb', 'ivcd'].forEach((x) => neutral.add(x));
       if (rec.abn.some((a) => a.k === 'wpw')) ['rbbb', 'lbbb', 'ivcd'].forEach((x) => neutral.add(x));   // (pre-excitation: a left-lateral pathway's tall R in V1 looks like RBBB; reading batch 1, ECG 13)   // (a ventricular escape's own QRS shape and axis: describing it is neither right nor wrong)
       const mark = (id, leads) => { for (const l of leads) { hl.add(l); (hlBy[id] = hlBy[id] || []).includes(l) || hlBy[id].push(l); } };   // (each finding's own leads: the result chips show them)

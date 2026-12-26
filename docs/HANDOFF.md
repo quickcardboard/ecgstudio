@@ -40,7 +40,7 @@ author; this file is the current state. Other documents, only when the task need
 - **The author's rules for the main screen (2026-12-24):** nothing on it that is not part of the model; no text boxes at the
   bottom of a tutorial; pictures over words for the cut and whole heart; no subtitles under Tutorial and Help.
 - **Set aside by the author:** a V4R lead; a thickened septum (HCM), which would need a rebuilt heart (2026-12-26). Not to be
-  reopened: the tall R in III of the left posterior fascicular block.
+  reopened: the tall R in III of the left posterior fascicular block (19 mm since `claude/redesign-1` round 13, 29 mm on the live site).
 
 ## Where things are
 
@@ -244,12 +244,11 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
   each branch's stand-off from the drawn surface. Every artery is lifted back onto it when the walls are thickened (LVH,
   RVH, right heart strain) and only then (round 10); the LAD and PDA, in the groove between the ventricles, are stepped
   out of it (`grooveLift`, round 11).
-- **Scorecard, open for the author** (round 11): the simulator using block settings of its own for RBBB and LPFB, as
-  Training does, would score 65/66. LPFB with a proximal LCx occlusion must stay on the live model (conduction stops).
-- **A better live heart** (round 12): `fascConnectFrac` 0.25, `lsfTieDelay` 4, `ischApdLate` 0.8 and a full
-  electrical window for an old circumflex scar. Scorecard 61 → **62/66**, axErr 5.67 → **4.60**, normal axis +18° →
-  **+29°** (the page reads +36°), LPFB now reads as right axis deviation; the blind reader and the ischaemia lead
-  groups are unchanged, Training's answer keys clean (43 items). Four misses left: LPFB R III and II/aVF, RBBB axis and
-  inferior q. **Open:** single hearts that close all four exist but lose reads; whether one can keep both is untested (about
-  190 hearts tried). Block presets in the simulator are ruled out by the author. Search tools: `tools/research/`.
+- **One better live heart** (round 13, adopted on `claude/redesign-1` 2026-12-26, not on the live site): scorecard **66/66**, blind
+  reader **57/57** (62/66 and 55/57 before), RBBB −28°, LPFB's R in III 19 mm. The simulator and Training use the same heart; the
+  only block preset left is Training's LPFB (its axis is at the +90° line on the live heart). Before the course's strips are ever
+  redrawn: 7 no longer meet their lesson's text (the course shows its stored strips, so nothing is wrong now). Block presets in the simulator are ruled
+  out by the author. Search tools and the hearts found: `tools/research/`.
+- **Different onsets per occlusion**: tested, not built (`tools/research/onsets.patch`); the author asked on 2026-12-26 whether it
+  affects accuracy (it does not for what is checked now).
 

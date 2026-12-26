@@ -7167,17 +7167,17 @@ The author asked whether giving each occlusion its own time since onset would af
   rules (`vulnerable`, `scarSubstrate`), the necrosis colours and the share link (`h=`); an old anterior + new inferior infarct
   reads a false RVH; the pairs should join the regular checks.
 
-## claude/redesign-1: the search's best heart, "heart H" — checked, not adopted (2026-12-26)
+## claude/redesign-1: the search's best heart, "heart H" — checked (adopted in round 13) (2026-12-26)
 
 The extra search round (wider margins, S in V2–V3 held near today's; `modelsearch-state5.json`) gave 50 hearts at 66/66. Heart H
 (`tools/research/heartH.json`) is the pick: among the steadiest to small errors (1.25 checks lost per random draw; today's heart
 7.75) and the closest to today's chest leads (S V3 21.2 mm, today 20.7; heart G had 23.7). Validated in a separate checkout
-(`tools/research/adopt.js`, `tools/research/heartH.patch`), one heart for everything:
+(`tools/research/adopt.js`), one heart for everything:
 
 | | today | heart H |
 |---|---|---|
 | scorecard | 62/66 | **66/66** |
-| blind reader | 57/57 | 57/57 |
+| blind reader | 55/57 | **57/57** |
 | fullcheck | iErr 1, axErr 4.60 | iErr 1, axErr 5.87 |
 | axes as the page reads them (N, LAFB, LPFB, RBBB) | 33, −58, 93, **−53** | 33, −55, 91, **−28** |
 | LPFB R in III | 29.5 mm | 19.3 mm |
@@ -7187,7 +7187,7 @@ The extra search round (wider margins, S in V2–V3 held near today's; `modelsea
 - Training: 240 items, 182 with ST to read, 0 key errors (2 flags looked at: flutter waves, the same today; ST depression inside an
   LBBB, credited if named). VT drawn 9 times. **The RBBB block setting is no longer needed** (RBBB alone −28°, with LAFB −64°);
   **LPFB keeps its setting**: on the plain heart the axis sits at 89–91° and only 3 of 7 LPFB questions were asked, with it 19 of 20.
-- The page's reading needs two changes with it (in the patch): a new Q wave must be 5 ms longer or 1 mm deeper than the healthy
+- The page's reading needs two changes with it: a new Q wave must be 5 ms longer or 1 mm deeper than the healthy
   beat's (else "Q in aVF" at 1 h of an RCA occlusion: 32 ms against 30), and hypertrophy is called after an infarct only if the
   healthy beat had it (old proximal RCA read LVH, 35.1 mm at a 35 mm limit, today 34.6; the RVH read with an old proximal LCx is
   on the live site already and goes too).
@@ -7195,3 +7195,27 @@ The extra search round (wider margins, S in V2–V3 held near today's; `modelsea
   old Q waves are at the threshold in V4 and V6.
 - If adopted: DEFAULTS, `hypertrophyOptions` (`rvSourceGain` times the default), the patch, `seo_shots`, CLAUDE.md's baselines, old
   `lp=rbbb` links ignored, the ICD test's seed.
+
+## claude/redesign-1 round 13: the new live heart is in the simulator — scorecard 66/66, reader 57/57 (2026-12-26)
+
+Heart H (the section above) adopted, as the author approved ("Yes", after the before/after ECGs). On `claude/redesign-1` only; the
+live site keeps its heart until the redesign goes live. The VT fix (Round 82) went live by itself in pull request 85.
+
+- **Engine:** 55 values in `DEFAULTS` (conduction speeds, the fascicles' territories and slow links, the chest-lead blend, the sizes
+  and borders of the ischaemic zones); `hypertrophyOptions` scales the RV's source by the default (`rvSourceGain` is no longer 1).
+- **Training:** RBBB is drawn on the live heart (the `rbbb` preset is gone; old `lp=rbbb` links open on the live heart). LPFB keeps
+  its preset. Naming LAFB on an RBBB alone is wrong, as before, unless its axis reads past −30° (then neither right nor wrong).
+- **The page's reading:** a new Q wave must be 5 ms longer or 1 mm deeper than the healthy beat's; after an occlusion, LVH and RVH
+  are called only if the healthy beat had them (an old proximal LCx infarct read RVH before, on the live site too).
+- **ICD check:** the 45 J case has seed 2 (each 40 J shock works 1 time in 3; the first seed now misses six times running).
+- **Found while adopting:** 15 min of an LAD occlusion read as an anterior STEMI (V3 at J+40 2.3 mm in a proximal LAD, 1.3 before), not
+  as the hyperacute T waves of Round 78. `ischEarlyLAD` short 1.43 → 1.3, drop 0.4 → 0.1: V3 ST 1.4, T 10.3 mm (10.3 before), V4 T
+  8.7 (9.1). 15 and 30 min read "Hyperacute T waves" (proximal, mid, distal LAD), 45 min and 1 h a STEMI; it has no effect after 0.8 h,
+  so `heartH.json` and its checks at 1 h and later stand.
+- **Redrawn:** the 37 ECG library pictures and their readings (`seo_shots`).
+- **Not redrawn:** the course's lesson strips and final test and the device clinic's stored episodes keep the tracings of the
+  heart they were recorded on. `tools/learn_strips.js` on the new heart: 7 strips no longer meet their lesson's text (u6 tdp;
+  u10 narLAD, oldRCA; u12 ste02, ste04, ste05; u13 hypoK), so it writes nothing; not run on the round 12 heart, so some may be older.
+- **Checked** on the final engine: reader 57/57, scorecard 66/66, fullcheck iErr 1 / axErr 5.87. Before the `ischEarlyLAD` change:
+  devicecheck 16/16, the ICD case, 168 text bar checks, 18 RBBB Training items (0 key errors), phonecheck on iPhone 13 (22 ok), the
+  tutorials on the desktop, iPad Mini and in Training. The 240-item answer-key audit was run on heart H before it was adopted.
