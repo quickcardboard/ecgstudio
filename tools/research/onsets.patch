@@ -1,0 +1,89 @@
+--- a/src/engine.js
++++ b/src/engine.js
+@@ -13,6 +13,7 @@
+  * read directly in m/s.
+  * Body frame: +X patient left, +Y superior, +Z anterior.
+  * ========================================================================== */
++const NAIVE = typeof process !== 'undefined' && process.env.NAIVE === '1';
+ (function (root) {
+   'use strict';
+ 
+@@ -2528,6 +2529,7 @@
+     removeInsult(id) { this.insults = this.insults.filter((x) => x.id !== id); this._applyIschemia(); }
+     clearIschemia() { this.insults = []; this._applyIschemia(); }
+     setIschemiaTime(h) { this.ischemiaHours = h; this._applyIschemia(); }
++    setOnset(id, h) { const x = this.insults.find((y) => y.id === id); if (x) { x.h = h; this._applyIschemia(); } }
+ 
+     // severity: distance (mm) into the affected region from its edge, smoothed
+     _makeInsult(kind, aff, borderMm) {
+@@ -2671,16 +2673,16 @@
+         const c = ins.cells[q], rv = A.label[c] === LAB.RV, tm = rv ? (ins.kind === 'subendo' ? (A.epi[c] ? 1 : 0.05) : 0.5) : A.tm[c] < 0 ? 0.5 : A.tm[c];
+         const hg = P.ischHypComp ? Math.pow(rv ? P.rvSourceGain : P.lvSourceGain, -P.ischHypComp) : 1;   // (hypertrophy: its source gain would multiply the injury current too)
+         const salv = ins.marginMm > 0 && (ins._depth || (ins._depth = this._territoryDepth(ins.cells))).hops[q] * A.h < ins.marginMm;   // (occlusionMarginMm: the salvaged rim)
+-        const st = this._ischemicState(ins.sev[q], tm, h, ins.kind, rv && ins.injRV ? (P.rvStrain > 1 ? 1 : ins.injRV * Math.min(1, hg)) : (ins.injScale === undefined ? 1 : rv ? Math.min(1, ins.injScale * this.P.occlusionInjRV) : ins.injScale) * hg, ins.lateScale === undefined ? 1 : ins.lateScale, hg, salv ? Infinity : ins.deadS === undefined ? this.P.ischDeadS : ins.deadS, lad ? (!rv && (A.phi[c] < P.ischEarlyLAD.septPhi[0] || A.phi[c] > P.ischEarlyLAD.septPhi[1]) ? 2 : 1) : 0);   // (RV muscle less reduced: the V1 elevation of RV involvement)
++        const st = this._ischemicState(ins.sev[q], tm, ins.h === undefined ? h : ins.h, ins.kind, rv && ins.injRV ? (P.rvStrain > 1 ? 1 : ins.injRV * Math.min(1, hg)) : (ins.injScale === undefined ? 1 : rv ? Math.min(1, ins.injScale * this.P.occlusionInjRV) : ins.injScale) * hg, ins.lateScale === undefined ? 1 : ins.lateScale, hg, salv ? Infinity : ins.deadS === undefined ? this.P.ischDeadS : ins.deadS, lad ? (!rv && (A.phi[c] < P.ischEarlyLAD.septPhi[0] || A.phi[c] > P.ischEarlyLAD.septPhi[1]) ? 2 : 1) : 0);   // (RV muscle less reduced: the V1 elevation of RV involvement)
+         if (!st) continue;
+-        st.scarK = ins.scarK;   // (occlusionScarWindow: this artery's scar window)
++        st.h = ins.h === undefined ? h : ins.h; st.scarK = ins.scarK;   // (occlusionScarWindow: this artery's scar window)
+         const prev = best.get(c);
+-        if (!prev || st.vRest > prev.vRest || st.dead) best.set(c, st);
++        if (NAIVE ? !prev || st.vRest > prev.vRest || st.dead : !prev || (!prev.dead && (st.vRest > prev.vRest || st.dead)) || (prev.dead && st.dead && st.h > prev.h)) best.set(c, st);
+       }
+       // Living ischaemic muscle cut off from healthy tissue by necrosis cannot
+       // be activated and does not survive: it joins the infarct (otherwise it
+       // would sit at rest beside depolarised tissue as a permanent injury current).
+-      if (h > 0.4) {
++      if (this.insults.some((x) => (x.h === undefined ? h : x.h) > 0.4)) {
+         const reach = new Uint8Array(M.nCells), q = [];
+         for (let c = 0; c < M.nVox; c++) if (M.kind[c] === KIND.VENT && !best.has(c)) { reach[c] = 1; q.push(c); }
+         for (let qi = 0; qi < q.length; qi++) {
+@@ -2691,7 +2693,7 @@
+             reach[w] = 1; q.push(w);
+           }
+         }
+-        for (const [c, st] of best) if (!st.dead && !reach[c] && M.kind[c] === KIND.VENT) { st.dead = true; st.vRest = P.vRest; st.amp = 0; }
++        for (const [c, st] of best) if (!st.dead && st.h > 0.4 && !reach[c] && M.kind[c] === KIND.VENT) { st.dead = true; st.vRest = P.vRest; st.amp = 0; }
+       }
+       let nDead = 0;
+       const ph = this.phantom = new Uint8Array(M.nCells), phK = this.phantomK = new Float32Array(M.nCells);
+@@ -2706,20 +2708,21 @@
+       this.nDead = nDead;
+       // zone of ischaemia around the infarct: late APD prolongation (T inversion), same time course
+       const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+-      const lateF = sm((h - P.ischLateH) / 3) * (1 + 0.8 * sm((h - 12) / 30)) * (1 - P.ischTRecover * sm((h - 200) / 400));
+-      if (lateF > 0) for (const ins of this.insults) if (ins.halo) for (let q = 0; q < ins.halo.length; q++) {
++      const lateOf = (h) => sm((h - P.ischLateH) / 3) * (1 + 0.8 * sm((h - 12) / 30)) * (1 - P.ischTRecover * sm((h - 200) / 400));
++      for (const ins of this.insults) for (let lateF = ins.halo ? lateOf(ins.h === undefined ? h : ins.h) : 0, q = 0; lateF > 0 && q < ins.halo.length; q++) {
+         const c = ins.halo[q]; if (best.has(c)) continue;
+         const f = 1 + P.ischHaloLate * ins.haloW[q] * lateF * (ins.lateScale === undefined ? 1 : ins.lateScale);
+         if (this.apdMax0[c] * f > this.apdMax[c]) { this.apdMax[c] = this.apdMax0[c] * f; this._ischCells.add(c); }
+       }
++      this._cellH = new Map(Array.from(best, ([c, st]) => [c, st.h]));
+       this._uncoupleDead();
+       this._buildPhantom();
+       this._buildCavityWindow();
+       // nodal arteries: proximal RCA occlusion slows the sinus node and the AV node
+       // (nodal ischaemia recovers over the first days)
+-      const nodalT = Math.min(1, h / 0.5) * (1 - Math.min(1, Math.max(0, (h - 48) / 96)));
+-      const inj = this.insults.some((x) => x.nodal && x.nodal.san) ? nodalT : 0;
+-      const avn = this.insults.some((x) => x.nodal && x.nodal.avn) ? nodalT : 0;
++      const nodalT = (k) => Math.max(0, ...this.insults.filter((x) => x.nodal && x.nodal[k]).map((x) => { const g = x.h === undefined ? h : x.h; return Math.min(1, g / 0.5) * (1 - Math.min(1, Math.max(0, (g - 48) / 96))); }));
++      const inj = nodalT('san');
++      const avn = nodalT('avn');
+       this._sanIschemia = inj; this._avnIschemia = avn;
+       this.setRate(this.sinusBpm);
+       this.invalidateBaseline(); this._rebuildPlateauSums(); this._hpReset = true;
+@@ -2734,11 +2737,12 @@
+     _uncoupleDead() {
+       // coupling loss grows as the necrotic zone turns to scar (complete by ~2 days)
+       const h = this.ischemiaHours, sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+-      const M = this.M, A = M.A, NE = M.NE, u = 1 - (1 - this.P.ischUncouple) * stResidual(h);
++      const M = this.M, A = M.A, NE = M.NE, uOf = (g) => 1 - (1 - this.P.ischUncouple) * stResidual(g);
+       if (!this.nDead) { this.W = M.W; return; }
+       const W = this.W = M.W.slice(), cc = new Float64Array(NE);
+       for (const c of this._ischCells) {
+         if (!this.blocked[c]) continue;
++        const u = uOf(this._cellH ? this._cellH.get(c) ?? h : h);
+         const i = A.ii[c], j = A.jj[c], k = A.kk[c];
+         for (let a = 0; a < 3; a++) for (const sg of [1, -1]) {
+           const w = A.at(i + sg * (a === 0), j + sg * (a === 1), k + sg * (a === 2));

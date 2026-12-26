@@ -1,4 +1,4 @@
-// The touch layout's own controls, with real taps: the heart switch, View, Learn, the ••• switches (part a); Reset and Undo of a
+// The touch layout's own controls, with real taps: the heart switch, View, Learn, the ••• switches (part a); Reset of a
 // paced heart with an occlusion and AV block, and the crowded case with Shock (part b). Prints ok or FAIL per check.
 //   node tools/phonecheck.js <device|WxH phone> <prefix> a|b [site]      (SHOTS=<folder> for the screenshots)
 const {chromium,devices}=require('playwright');(async()=>{const [,,dev,pre,part,site]=process.argv,W=/^\d+x/.test(dev)&&dev.split('x').map(Number),S=(process.env.SHOTS||require('fs').mkdtempSync(require('os').tmpdir()+'/ecg-shots-'))+'/';
@@ -21,9 +21,9 @@ await T('#lHelp');ok('help',await ev(()=>!document.getElementById('guide').hidde
 await T('#mMore');await T('.msw[data-for=ovLabels]');await shot('6');ok('labels on',await ev(()=>document.getElementById('ovLabels').checked&&document.querySelector('.msw').getAttribute('aria-checked')==='true'));await T('.msw[data-for=ovLabels]');await T('.msw[data-for=ovLegend]');await T('#mMore');await shot('7');await T('#mMore');await T('.msw[data-for=ovLegend]');await T('#mMore');
 }else{// a complicated heart
 await ev(()=>{const A=ECGStudioApp,T=A.tour;T.outside();T.addDevice('dual');T.occlude(T.arterySpot().node);T.block('AVN');T.closeAll()});await p.waitForTimeout(7000);const st=()=>ev(()=>({ins:ECGStudioApp.sim.insults.map(v=>v.node+v.kind)+'',b:JSON.stringify(ECGStudioApp.sim.blocks),dev:JSON.stringify(ECGStudioApp.deviceState),h:document.getElementById('ischTime').value,head:document.getElementById('mFind').textContent+' | '+document.getElementById('rhythm').textContent}));
-await shot('8');const a=await st();console.log(a.head);await T('#mReset');await p.waitForTimeout(500);await shot('9');const z=await st();ok('reset',z.ins===''&&z.b==='{}'&&z.dev==='null');await T('#toast button');await p.waitForTimeout(7000);const d=await st();ok('undo',['ins','b','dev','h'].every(k=>a[k]===d[k])||[a,d]);console.log(d.head);
+await shot('8');const a=await st();console.log(a.head);await T('#mReset');await p.waitForTimeout(500);await shot('9');const z=await st();ok('reset',z.ins===''&&z.b==='{}'&&z.dev==='null');ok('no message',await ev(()=>document.getElementById('toast').hidden));
 await ev(()=>{ECGStudioApp.tour.startVT()});await p.waitForTimeout(1500);await shot('A');ok('crowded',(await boxes()).length===0||await boxes());
 await T('#mView');await p.waitForTimeout(300);ok('crowded row',(await boxes()).length===0||await boxes());await shot('B');await T('#mCamsX');
-await T('#mReset');await p.waitForTimeout(400);await T('#mReset');await p.waitForTimeout(300);ok('nothing to undo',await ev(()=>!document.querySelector('#toast button')));
+await T('#mReset');await p.waitForTimeout(500);ok('reset of VT',await ev(()=>!ECGStudioApp.tour.arrhythmia&&document.getElementById('toast').hidden));
 }
 await b.close()})()
