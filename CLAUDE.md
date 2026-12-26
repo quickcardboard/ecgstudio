@@ -60,8 +60,8 @@ Run the relevant checks before and after an engine change and compare. Baselines
 - `node tools/keyaudit_gen.js out.json N seedBase ischemia|-` (four in parallel, ~1 min per item) then
   `node tools/keyaudit_check.js out*.json`: Training answer-key self-test. Flags clearly visible ST/Q/T changes a key would
   mark wrong, named leads that do not clearly show their change, and unasked ischaemia still on the ECG. Baseline on
-  2026-12-26, 240 items: 0 errors in 182 readable items (paced, VT/VF and AVNRT items are not measured); 2 flags that are not
-  errors (flutter waves as ST elevation, ST depression inside an LBBB).
+  2026-12-26, 240 items: 0 errors in 223 readable items (paced, VT/VF and AVNRT items are not measured); 1 flag that is not an
+  error (ST depression inside an LBBB; flutter waves can be flagged as ST elevation).
 - Training: build items with the generator directly (`require('./src/training_gen.js')(LH, { read, readRhythm },
   anatomy)`, then `G.setAsIs(true)`, `G.make({...})` or `G.build(recipe)`).
 
@@ -90,8 +90,8 @@ kinds of regression when tuning. Known limitations:
 - Chest leads: the QRS is a heart-vector + near-field blend (with a cavity window over a scar); the ST-T comes from the solved
   torso in V5–V6, 75% in V4, 50% in V3 (`chestTorsoTLead`). V1–V2 ST-T stay on the blend (the torso field breaks Brugada's
   coved ST). A torso QRS loses R progression and the infarct Q waves.
-- Axes: normal about +20–40° (+36° as the page reads it); LAFB −50 to −57° with a small r in V1–V4; RBBB −27°; LPFB +93° (90–93° in
-  Training, R III 19 mm). One heart for everything, in the simulator and in Training: no block presets (the author; old `lp=` links are ignored).
+- Axes (page: R − S in I and aVF, as the reader and Training): normal +40° on the page (reader +36°); LAFB −50° (−54°) with a small r in
+  V1–V4; RBBB −6° (first 60 ms; −27° whole QRS); LPFB +92° (+93°; 90–93° in Training, R III 19 mm). One heart for everything, in the simulator and in Training: no block presets (the author; old `lp=` links are ignored).
 - LBBB: R in I only 3.3 mm and a 0.6 mm q in V5.
 - Infarcts: an old apical (distal-LAD) infarct also shows inferior Q (wrap-around LAD); there is no V4R lead (an
   acute marginal, RV branch, occlusion raises V1–V2 since Round 76); proximal LCx at 30 days adds inferior Q (II); an old distal LAD infarct has no Q in V2 (r 1.2 mm; V3–V5 have it), a very distal one's Q waves in V4 and V6 are at the threshold; Training's hyperacute

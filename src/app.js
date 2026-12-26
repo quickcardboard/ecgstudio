@@ -2815,17 +2815,15 @@
     // T wave extended to the baseline, in II and V5 (the later end counts);
     // falls back to the end of repolarisation when the T wave is flat
     const qtT = qtTangent(vb, E), QT = qtT || E.repEnd + 20 - vb.on, QTc = QT / Math.cbrt(Math.max(lastRR, 300) / 1000);   // Fridericia (Bazett over-corrects at fast rates)
-    // QRS axis from net areas in I and aVF. With RBBB the delayed terminal RV
-    // forces are excluded (clinical convention: first 60 ms of the QRS).
+    // QRS axis as read off paper, and as Training and the blind reader take it: R minus S in I and aVF, against the level at
+    // the QRS onset, aVF scaled by 2/√3 (its lead vector is shorter). (Until claude/redesign-1 round 14: areas, unscaled,
+    // which read LAFB as −34° and RBBB + LPFB as a normal axis.) With RBBB the delayed terminal RV forces are excluded
+    // (clinical convention: first 60 ms of the QRS).
     const B = S.blocks;
     const escapeOnly = B.RBB && (B.LBB || (B.LAF && B.LPF)) || (B.HIS && B.HIS.type === 'complete') || (B.AVN && B.AVN.type === 'complete');
     const axisWin = B.RBB && !B.LBB && !escapeOnly && QRS >= 110 ? 60 : QRS;
-    // (QRS areas against the level at QRS onset, so a P or atrial T wave running into the QRS does not tilt them)
-    // baseline: straight line from QRS onset to J point (removes the slow atrial T wave underneath)
-    let aI = 0, aF = 0; const t0 = Math.floor(vb.on), tJ = Math.ceil(E.last + 6), b = (k, t) => ecg.buf[k][bufIdx(t)];
-    const lin = (k, t) => b(k, t0) + (b(k, tJ) - b(k, t0)) * (t - t0) / (tJ - t0);
-    for (let t = t0; t <= Math.ceil(vb.on + axisWin); t++) { aI += b(0, t) - lin(0, t); aF += b(5, t) - lin(5, t); }
-    let axis = Math.round(Math.atan2(aF, aI) * 180 / Math.PI);
+    const t0 = Math.floor(vb.on), net = (k) => { const z = ecg.buf[k][bufIdx(t0)]; let hi = 0, lo = 0; for (let t = t0; t <= Math.ceil(vb.on + axisWin); t++) { const y = ecg.buf[k][bufIdx(t)] - z; hi = Math.max(hi, y); lo = Math.min(lo, y); } return hi + lo; };
+    let axis = Math.round(Math.atan2(net(5) * 2 / Math.sqrt(3), net(0)) * 180 / Math.PI);
     // Isolated RBBB leaves the LV forces, and so the frontal axis, unchanged;
     // in this model the missing early RV forces still tilt the first 60 ms,
     // so the axis shown is that of the heart's own conducted (LV) beat.

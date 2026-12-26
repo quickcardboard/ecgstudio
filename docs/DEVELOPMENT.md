@@ -7244,3 +7244,34 @@ live site keeps its heart until the redesign goes live. The VT fix (Round 82) we
 - The page's reading of 30 scenarios at 19°: right in all; V2 missing from that infarct's list, and T inversion no longer named in I (old proximal
   LCx) and V3 (old left main). Reader: LPFB 91 → 93°, normal 32 → 36°, LAFB −55 → −54°, RBBB −28 → −27°. Training: 20 readable items, 0 key errors.
 - Not done at 19°: how steady it is to small errors, the ICD and device checks, the 240-item audit, the library pictures.
+
+## claude/redesign-1 round 14: the heart tilted 2°, no block presets, and the page's axis read as on paper (2026-12-26)
+
+The author asked whether a 2° tilt would do for LPFB; tested (section above), then adopted ("Yes").
+
+- **The tilt:** `heartRotation` 17 → 19 for everything; `src/torso_limb.json` re-solved for it (`export_heart_torso.js`, `ANISO=1 torso_v2.py`, 3 mm).
+- **No block presets:** `LH.BLOCK_PRESETS`, the recipes' `pre` and the links' `lp=` are gone. Training's LPFB comes from the one live heart: 18 of
+  20 asked (19 of 20 with the preset). Old `lp=` links and stored recipes open on the live heart.
+- **The page's axis (chips, PNG header):** R minus S in I and aVF from the QRS onset level, aVF × 2/√3, as Training and the blind reader read it. It
+  was the ratio of the QRS areas, unscaled, on the live site too. The page had said "+90° · normal axis" for LPFB even after the tilt.
+
+| page's axis, tilted heart | normal | LPFB | LAFB | RBBB + LPFB | RBBB + LAFB | LBBB | RVH | LVH |
+|---|---|---|---|---|---|---|---|---|
+| by areas (before) | 33 | 90 | −34 | 80 | −51 | 85 | 129 | 27 |
+| R minus S (now) | 40 | **92** | **−50** | **93** | −59 | 80 | 133 | 18 |
+
+  LPFB and RBBB + LPFB now read as right axis deviation; no other scenario changed category (also old RCA, LCx and LAD infarcts, right
+  heart strain, sinus at 150). "As the page reads it" in the sections above (rounds 12 and 13) means the blind reader's axis, not the page's own.
+- **Hyperacute T, again:** 15 min of a mid-LAD occlusion read as a STEMI on the tilted heart (V3's ST at 1.5 mm, the line itself). `ischEarlyLAD` short
+  1.3, drop 0.1 → 0, endo 0.1 → 0: V3 ST 1.2–1.3 mm, T 11–12 mm. 15 and 30 min read hyperacute (proximal, mid; distal at 15), 45 min and
+  1 h a STEMI. Smaller `short` (1.22–1.25) lost a Training question at 114/min (T area against the QRS, V3 59 ms, limit 60).
+- **Steadiness** (200 draws of small random errors on every measure): 1.9 checks lost per draw, 1.25 before the tilt, 7.75 on the round 12
+  heart. Most often LBBB's R in I (30%), pericarditis and an old PDA infarct (25%); LPFB itself no longer fails (12% before).
+- **Checks:** reader 57/57, scorecard 66/66, fullcheck iErr 2 (V2's Q in an old distal LAD infarct, r 1.2 mm; aVL's in an old proximal LCx, as
+  before) / axErr 6.47; ICD check 10/10; devicecheck 16/16; 168 text bar checks; blocks, WPW, P waves, ST, hypertrophy practically
+  unchanged; phonecheck (16 ok), the desktop and Training tutorials. Training's answer keys: 240 items (160 of them ischaemia), 223
+  readable, 0 errors; 1 flag that is not one (ST depression of a multivessel narrowing inside an LBBB: not asked, credited if named).
+- **Redrawn:** the 37 ECG library pictures and readings.
+- **The course's strips:** on this heart 5 of the round 13 list still fail their check (u12 ste04 passes now); the one untrue label is still "V3 · 4 mm"
+  (5.5 mm).
+

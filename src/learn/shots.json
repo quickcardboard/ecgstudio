@@ -7,7 +7,7 @@
    "PR 136 ms",
    "QRS 90 ms",
    "QT/QTcF 374/397 ms",
-   "Axis +33° · normal axis"
+   "Axis +40° · normal axis"
   ],
   "findings": []
  },
@@ -19,7 +19,7 @@
    "PR 136 ms",
    "QRS 81 ms",
    "QT/QTcF 365/387 ms",
-   "Axis +56° · normal axis"
+   "Axis -15° · normal axis"
   ],
   "findings": [
    "Acute anterolateral STEMI: ST elevation in I, aVL, V1–V5",
@@ -36,7 +36,7 @@
    "Atrial fibrillatory",
    "QRS 90 ms",
    "QT/QTcF 299/412 ms",
-   "Axis +38° · normal axis"
+   "Axis +47° · normal axis"
   ],
   "findings": []
  },
@@ -45,10 +45,10 @@
   "rhythm": "Atrial flutter with 2:1 AV conduction",
   "chips": [
    "Rate 164 bpm",
-   "Atrial 308/min",
+   "Atrial 311/min",
    "QRS 90 ms",
    "QT/QTcF 318/445 ms",
-   "Axis +43° · normal axis"
+   "Axis +39° · normal axis"
   ],
   "findings": []
  },
@@ -56,11 +56,11 @@
   "hash": "r=118&a=mat",
   "rhythm": "Multifocal atrial tachycardia",
   "chips": [
-   "Rate 121 bpm",
+   "Rate 122 bpm",
    "PR 126–202 ms",
    "QRS 90 ms",
    "QT/QTcF 312/419 ms",
-   "Axis +33° · normal axis"
+   "Axis +41° · normal axis"
   ],
   "findings": []
  },
@@ -72,7 +72,7 @@
    "PR 314 ms",
    "QRS 90 ms",
    "QT/QTcF 298/425 ms",
-   "Axis +40° · normal axis"
+   "Axis +45° · normal axis"
   ],
   "findings": []
  },
@@ -84,7 +84,7 @@
    "RP 48 ms (retrograde P)",
    "QRS 90 ms",
    "QT/QTcF 220/328 ms",
-   "Axis +25° · normal axis"
+   "Axis +49° · normal axis"
   ],
   "findings": []
  },
@@ -93,9 +93,9 @@
   "rhythm": "Monomorphic ventricular tachycardia",
   "chips": [
    "Rate 182 bpm",
-   "QRS 141 ms",
-   "QT/QTcF 259/374 ms",
-   "Axis +77° · normal axis"
+   "QRS 162 ms",
+   "QT/QTcF 278/402 ms",
+   "Axis +119° · right axis deviation"
   ],
   "findings": []
  },
@@ -124,7 +124,7 @@
    "PR 252 ms",
    "QRS 90 ms",
    "QT/QTcF 385/409 ms",
-   "Axis +35° · normal axis"
+   "Axis +44° · normal axis"
   ],
   "findings": []
  },
@@ -137,7 +137,7 @@
    "PR 191–438 ms",
    "QRS 90 ms",
    "QT/QTcF 389/400 ms",
-   "Axis +37° · normal axis"
+   "Axis +45° · normal axis"
   ],
   "findings": []
  },
@@ -150,7 +150,7 @@
    "PR 136 ms",
    "QRS 90 ms",
    "QT/QTcF 367/390 ms",
-   "Axis +33° · normal axis"
+   "Axis +40° · normal axis"
   ],
   "findings": []
  },
@@ -163,7 +163,7 @@
    "PR 134 ms",
    "QRS 90 ms",
    "QT/QTcF 419/354 ms",
-   "Axis +34° · normal axis"
+   "Axis +41° · normal axis"
   ],
   "findings": []
  },
@@ -175,8 +175,8 @@
    "Atrial 72 bpm",
    "PR dissociated",
    "QRS 90 ms",
-   "QT/QTcF 405/376 ms",
-   "Axis +33° · normal axis"
+   "QT/QTcF 401/373 ms",
+   "Axis +42° · normal axis"
   ],
   "findings": []
  },
@@ -188,7 +188,7 @@
    "PR 145 ms",
    "QRS 133 ms",
    "QT/QTcF 417/443 ms",
-   "Axis +85° · normal axis"
+   "Axis +80° · normal axis"
   ],
   "findings": []
  },
@@ -200,7 +200,7 @@
    "PR 136 ms",
    "QRS 139 ms",
    "QT/QTcF 390/414 ms",
-   "Axis (first 60 ms) -13° · normal axis"
+   "Axis (first 60 ms) -6° · normal axis"
   ],
   "findings": []
  },
@@ -212,7 +212,7 @@
    "PR 136 ms",
    "QRS 90 ms",
    "QT/QTcF 377/401 ms",
-   "Axis -34° · left axis deviation"
+   "Axis -50° · left axis deviation"
   ],
   "findings": []
  },
@@ -224,7 +224,7 @@
    "PR 140 ms",
    "QRS 86 ms",
    "QT/QTcF 370/393 ms",
-   "Axis +90° · normal axis"
+   "Axis +92° · right axis deviation"
   ],
   "findings": []
  },
@@ -232,11 +232,11 @@
   "hash": "r=72&b=SAN.sa-exit",
   "rhythm": "Sinus rhythm with 2nd-degree SA exit block (3:2)",
   "chips": [
-   "Rate 48 bpm",
+   "Rate 50 bpm",
    "PR 136 ms",
    "QRS 90 ms",
    "QT/QTcF 368/390 ms",
-   "Axis +33° · normal axis"
+   "Axis +40° · normal axis"
   ],
   "findings": []
  },
@@ -248,7 +248,7 @@
    "PR 223 ms",
    "QRS 83 ms",
    "QT/QTcF 358/381 ms",
-   "Axis 0° · normal axis"
+   "Axis +71° · normal axis"
   ],
   "findings": [
    "Acute inferior STEMI: ST elevation in II, III, aVF",
@@ -265,7 +265,7 @@
    "PR 136 ms",
    "QRS 82 ms",
    "QT/QTcF 373/396 ms",
-   "Axis +115° · right axis deviation"
+   "Axis +77° · normal axis"
   ],
   "findings": [
    "Acute lateral STEMI: ST elevation in I, aVL, V5, V6",
@@ -281,7 +281,7 @@
    "PR 136 ms",
    "QRS 81 ms",
    "QT/QTcF 374/397 ms",
-   "Axis +35° · normal axis"
+   "Axis +40° · normal axis"
   ],
   "findings": [
    "Hyperacute T waves in V2–V5"
@@ -295,7 +295,7 @@
    "PR 136 ms",
    "QRS 80 ms",
    "QT/QTcF 373/396 ms",
-   "Axis -32° · left axis deviation"
+   "Axis -37° · left axis deviation"
   ],
   "findings": [
    "Old inferior infarct: Q waves in II, III, aVF"
@@ -309,7 +309,7 @@
    "PR 136 ms",
    "QRS 90 ms",
    "QT/QTcF 491/521 ms",
-   "Axis +33° · normal axis"
+   "Axis +41° · normal axis"
   ],
   "findings": [
    "Wellens pattern type B"
@@ -323,7 +323,7 @@
    "PR 136 ms",
    "QRS 92 ms",
    "QT/QTcF 373/396 ms",
-   "Axis +26° · normal axis"
+   "Axis +18° · normal axis"
   ],
   "findings": [
    "Left ventricular hypertrophy with strain"
@@ -337,7 +337,7 @@
    "PR 136 ms",
    "QRS 110 ms",
    "QT/QTcF 386/410 ms",
-   "Axis +129° · right axis deviation"
+   "Axis +133° · right axis deviation"
   ],
   "findings": [
    "Right ventricular hypertrophy with strain"
@@ -351,7 +351,7 @@
    "PR 76 ms",
    "QRS 150 ms",
    "QT/QTcF 431/458 ms",
-   "Axis +93° · right axis deviation"
+   "Axis +105° · right axis deviation"
   ],
   "findings": [
    "WPW pattern"
@@ -365,7 +365,7 @@
    "PR 136 ms",
    "QRS 90 ms",
    "QT/QTcF 371/394 ms",
-   "Axis +9° · normal axis"
+   "Axis +20° · normal axis"
   ],
   "findings": [
    "Acute pericarditis"
@@ -379,7 +379,7 @@
    "PR 136 ms",
    "QRS 90 ms",
    "QT/QTcF 382/406 ms",
-   "Axis +36° · normal axis"
+   "Axis +44° · normal axis"
   ],
   "findings": [
    "Brugada type 1 pattern"
@@ -393,7 +393,7 @@
    "PR 136 ms",
    "QRS 90 ms",
    "QT/QTcF 300/319 ms",
-   "Axis +33° · normal axis"
+   "Axis +40° · normal axis"
   ],
   "findings": [
    "Hyperkalemia pattern"
@@ -407,7 +407,7 @@
    "PR 136 ms",
    "QRS 90 ms",
    "QT/QTcF 391/416 ms",
-   "Axis +33° · normal axis"
+   "Axis +40° · normal axis"
   ],
   "findings": [
    "Hypokalemia pattern"
@@ -421,7 +421,7 @@
    "PR 136 ms",
    "QRS 90 ms",
    "QT/QTcF 464/493 ms",
-   "Axis +33° · normal axis"
+   "Axis +40° · normal axis"
   ],
   "findings": [
    "Hypocalcemia pattern"
@@ -435,7 +435,7 @@
    "PR 136 ms",
    "QRS 90 ms",
    "QT/QTcF 318/338 ms",
-   "Axis +33° · normal axis"
+   "Axis +40° · normal axis"
   ],
   "findings": [
    "Hypercalcemia pattern"
@@ -449,7 +449,7 @@
    "PR 162 ms",
    "QRS 100 ms",
    "QT/QTcF 492/447 ms",
-   "Axis +16° · normal axis"
+   "Axis +29° · normal axis"
   ],
   "findings": [
    "Hypothermia pattern (Osborn waves)"
@@ -463,7 +463,7 @@
    "PR 130 ms",
    "QRS 90 ms",
    "QT/QTcF 374/397 ms",
-   "Axis +31° · normal axis"
+   "Axis +38° · normal axis"
   ],
   "findings": [
    "Right atrial enlargement"
@@ -477,7 +477,7 @@
    "PR 161 ms",
    "QRS 90 ms",
    "QT/QTcF 374/397 ms",
-   "Axis +36° · normal axis"
+   "Axis +42° · normal axis"
   ],
   "findings": [
    "Left atrial enlargement"
