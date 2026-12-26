@@ -7138,3 +7138,16 @@ candidate that loses a read or a check.
 `stcheck`, parsecheck, and the pages on desktop 1440×900 and 1280×720, iPhone 13 upright and sideways, iPad Mini, the app
 shell and Training — no page errors. The 37 ECG library pages were re-rendered (`tools/seo_shots.js`), since their images
 and reads come from the live model.
+
+## Round 82: Training's VT questions were missing (2026-12-26)
+
+- **The fault:** no ventricular tachycardia question had appeared in Training since VT got its exit sites (2002d25, 2026-12-18).
+  `sample()` in `src/training_gen.js` is outside `TrainGen` and used the engine (`LH.VT_EXITS`), which it cannot see: each draw of
+  VT threw, the page logged `training generator` to the console and asked for another ECG (83 of 3000 draws). The daily ECG is one
+  draw per date, so on a date that draws VT it said "Could not prepare that ECG" (first ones: 2027-01-10 and 2027-01-24).
+- **The fix:** `TrainGen` hands the exit sites to `sample()` (`VT_SITES`). VT is drawn at its weight again (173 of 6000).
+- **One site left out of Training:** the outflow tract (`lvot`). Its activation takes 131 ms but the QRS looks about 90 ms wide on
+  paper, so "SVT" would be a fair answer. The other seven stay (rvapex, rvot, septal, lateral, antlat, infbasal, apical); the
+  simulator still offers all eight.
+- Checked: one question per site builds with the key VT and nothing else; the page itself with the clock on 2027-01-10 (before: the
+  message; after: a VT question, marked right, console clean); parse check clean. The heart and the other questions are unchanged.
