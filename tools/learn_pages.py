@@ -58,7 +58,7 @@ iframe { display: block; width: 100%; height: 1100px; border: 1px solid var(--li
 .apppage .hero h1 { font-size: 40px; }
 .apppage h2 { font-size: 28px; margin: 0 0 10px; }
 .apppage .kicker { margin: 0 0 6px; font: 600 13px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.apppage .soon { margin-left: 8px; padding: 3px 8px; border-radius: 10px; background: var(--soft); font-size: 11px; letter-spacing: 0.04em; }
+.apppage .soon { display: inline-block; white-space: nowrap; padding: 3px 8px; border-radius: 10px; background: var(--soft); font-size: 11px; letter-spacing: 0.04em; }
 .apppage ul.feat { padding-left: 20px; margin: 0; } .apppage ul.feat li { margin: 6px 0; }
 .apppage .closer { display: block; text-align: center; margin-bottom: 24px; }
 .apppage .closer .stores { justify-content: center; }
@@ -292,7 +292,7 @@ confused with, and a 12-lead ECG computed by the ECG Studio heart model. Open an
 
 PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app'
 APPLE_URL = 'https://apps.apple.com/us/app/ecg-studio/id6840268108'   # (the same two links as src/inapp.js)
-DEVICES_IN_STORES = False   # (the Rhythm Devices Module: True once the app version with it, 1.2.0, is out; until then "In the next update")
+DEVICES_ANDROID, DEVICES_IOS = True, False   # (the Rhythm Devices Module, app 1.2.0: on Google Play since December 2026; iOS: True once Apple has approved it)
 
 
 def app_page(root, logo, author, contact):
@@ -308,7 +308,7 @@ def app_page(root, logo, author, contact):
               f'<a href="{PLAY_URL}"><img src="img/badge-google-play.svg" width="162" height="48" alt="Get it on Google Play"></a></div>')
     img = lambda f, alt, cls: (f'<img class="{cls}" src="img/{f}" alt="{esc(alt)}" loading="lazy" decoding="async">') if (out / 'img' / f).exists() else ''
     chip = lambda txt, cls, c='': f'<span class="chip {cls}"{f" style=\"--c:{c}\"" if c else ""}><i></i>{esc(txt)}</span>'
-    soon = '' if DEVICES_IN_STORES else ' <span class="soon">In the next update</span>'
+    soon = '' if DEVICES_ANDROID and DEVICES_IOS else ' <span class="soon">On Android, iOS soon</span>' if DEVICES_ANDROID else ' <span class="soon">In the next update</span>'
     # each feature: its words, and a "stage": the app's own screens, unframed, tilted and overlapping over a coloured glow,
     # with a few floating labels (tools/app_shots.js makes the screens)
     body = f"""<div class="apppage">

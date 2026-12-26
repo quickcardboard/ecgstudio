@@ -88,7 +88,7 @@
     stemiShort: 'Its territory turns purple, and the ST rises in V1–V4: an acute anterior STEMI.',
     inferior: 'Your turn. Cause an inferior heart attack: ST elevation in II, III and aVF.',
     inferiorHint: 'The right coronary artery (RCA) supplies the inferior wall. Double tap it.',
-    inferiorHintWeb: 'The right coronary artery (RCA) supplies the inferior wall. Double-click it.',
+    inferiorHintWeb: 'The right coronary artery (RCA) supplies the inferior wall. Double-click it, or type RCA occlusion in the smart input bar.',
     inferiorNo: (name) => `That was the ${name}. Try another artery.`,
     inferiorDone: 'You did it. The ST rises in II, III and aVF: an inferior STEMI.',
     normal: 'Last one: get the heart back to normal.',
@@ -102,13 +102,15 @@
     quickTitle: 'You’ve got it',
     quickEnd: 'Now explore. Each tab shows you how it works the first time you open it. The full tutorial is in Learn.',
     quickEndTraining: ' Next time, the app opens on Training: the course, ECGs to read, and a button back to this heart.',
-    quickEndWeb: 'Now explore: type at the top, click the heart, or switch the bar to Controls for every option in lists. The full tutorial is in Help.',
-    bar: 'Type what you want on the heart and press Enter. Try AF 140. The up and down arrows move through the suggestions.',
+    quickEndWeb: 'Now explore: type in the smart input bar, click the heart, or switch to Controls for every option in lists. The full tutorial is in Help.',
+    bar: 'This is the smart input bar. Type what you want on the heart and press Enter. Try AF 140. The up and down arrows move through the suggestions.',
     barDone: 'It is on the heart, and the ECG follows.',
     strip: 'What is on this heart is listed here. Click an item to change it.',
-    toControls: 'Prefer to pick from lists? Controls swaps the text bar for tabs, with every rhythm, block, condition and device.',
-    toType: 'The tabs are here in its place. Click Type to bring the text bar back.',
-    stripOpen: 'Move its slider or choose another setting here. The ✕ takes it off the heart.',
+    toControls: 'Prefer to pick from lists? Controls swaps the smart input bar for tabs, with every rhythm, block, condition and device.',
+    toType: 'The tabs are here in its place. Click Type to bring the smart input bar back.',
+    stripOpen: 'Move its slider or choose another setting here.',
+    stripOff: 'Click the ✕ to take it off the heart.',
+    stripGone: 'It is off the heart, and the ECG follows.',
     tipVt: 'Tap the heart muscle three times, quickly, to start VT.',
     tipVtWeb: 'Click the heart muscle three times, quickly, to start VT.',
     tipShock: (t, name) => (t === 'vt' ? 'This is VT: fast, wide beats. Tap Shock to stop it.' : t === 'vf' ? 'A fourth tap starts VF. Tap Shock to stop it.' : `This is ${name}. Tap Shock to stop it.`),
@@ -124,7 +126,7 @@
     tipTimeWeb: 'Drag the time, from onset to one month, and watch the ECG change. Click the marker on the artery to remove it.',
     tipShut: 'To close the panel, tap ✕, or its tab again.',
     tipShutDevices: 'To close the panel, tap ✕, or the pacemaker button again.',
-    tipShutTab: 'To close the panel, tap its tab again.', tipShutTabWeb: 'To close the panel, click its tab again.', tipShutType: 'Done with the tabs? Click Type to bring the text bar back.',
+    tipShutTab: 'To close the panel, tap its tab again.', tipShutTabWeb: 'To close the panel, click its tab again.', tipShutType: 'Done with the tabs? Click Type to bring the smart input bar back.',
     speedSlow: 'Too fast to follow? Tap the speed until it says 1/5×.', speedSlowWeb: 'Too fast to follow? Drag the speed down to 1/5×.',
     speedWatch: 'Watch the beat spread. Blue muscle is activating, green is recovering.',
     speedBack: 'Keep tapping: after 1/20× it returns to 1×, normal speed.', speedBackWeb: 'Drag it back to 1×, normal speed.',
@@ -458,20 +460,33 @@
         return step;
       })(),
       // (the website with a mouse: the text bar, and the strip of what is on the heart: src/app.js, the quick bar)
+      // (they are moved to the start of the tour below)
       ...(T.quick ? [(() => {
         let done = false;
         const step = { id: 'bar', enter() { done = step.moving = false; T.closeAll(); T.type(); if (T.cut) T.outside(); },
           view() {
-            if (done) { later(step, 2500); return { target: { rect: ecg(), noDim: true }, text: TEXT.barDone }; }
+            if (done) { later(step, 2500); return { target: ring('#qChips .qchip', true), text: TEXT.barDone }; }   // (the card clear of the bar and the strip)
             return { target: ring('#qBox', true), text: TEXT.bar, next: () => T.quickAdd('AF 140') };
           } };
         T.on('quick', () => { if (run && run.steps[run.i] === step) done = true; });
         return step;
-      })(), { id: 'strip', view() {
-        if (T.quickOpen) this.was = true;
-        if (this.was) return { target: ring('#qPop', true), text: TEXT.stripOpen, buttons: [{ label: 'Next', primary: true, fn: () => run.next() }] };
-        return { target: ring('#qChips .qchip', true), text: TEXT.strip, next: () => T.openQuick('R') };
-      }, enter() { this.was = false; }, leave() { T.openQuick(null); } }, (() => {   // (the bar's switch, there and back)
+      })(), (() => {   // (an item of the strip: its settings, then its ✕)
+        let phase = 0, key = null;
+        const chips = () => [...document.querySelectorAll('#qChips .qchip')], own = () => chips().filter((c) => c.querySelector('.x'));
+        const on = () => own().some((c) => c.dataset.key === key), at = (x) => `#qChips .qchip[data-key="${key}"]${x}`;
+        const step = { id: 'strip', enter() { phase = 0; key = null; step.moving = false; T.type(); },
+          view() {
+            const c = own()[0]; if (!key && c) key = c.dataset.key;
+            if (key && phase < 3 && !on()) phase = 3;   // (taken off already)
+            if (phase === 0 && T.quickOpen) phase = 1;
+            if (phase === 0) return { target: ring(key ? at('') : '#qChips .qchip', true), text: TEXT.strip, next: () => T.openQuick(key || 'R') };
+            if (phase === 1) return { target: ring('#qPop', true), text: TEXT.stripOpen, buttons: [{ label: 'Next', primary: true, fn: () => { T.openQuick(null); if (key) phase = 2; else run.next(); } }] };
+            if (phase === 2) return { target: ring(at(' .x'), true), text: TEXT.stripOff, next: () => document.querySelector(at(' .x')).click() };
+            later(step, 2000); return { target: ring('#qChips .qchip', true), text: TEXT.stripGone };
+          },
+          leave() { T.openQuick(null); if ((!topic || topic === 'quick') && own().length) T.reset(); } };   // (the tour goes on from a normal heart)
+        return step;
+      })(), (() => {   // (the bar's switch, there and back)
         const step = { id: 'switch', enter() { this.was = step.moving = false; T.type(); }, view() {
           if (!T.typing) { this.was = true; return { target: ring('#btnType', true), text: TEXT.toType, next: () => T.type() }; }
           if (this.was) { later(step, 700); return { target: ring('#qBox', true), text: TEXT.toType }; }
@@ -502,6 +517,8 @@
           } };
       })(),
     ];
+    // ---- the smart input bar right after turning the heart: it is the first thing on the page (the author, 2026-12-26)
+    if (T.quick) { const own = steps.filter((x) => TOPICS.bar.includes(x.id)); for (const x of own) steps.splice(steps.indexOf(x), 1); steps.splice(steps.findIndex((x) => x.id === 'straighten') + 1, 0, ...own); }
     // ---- the gestures of the Rhythm section: three quick taps start VT, Shock stops it (also in the full tutorial)
     const GOT = (label = 'Got it') => [{ label, primary: true, fn: () => run.next() }];
     const muscle = dirSpot(() => T.muscleSpot());
@@ -567,7 +584,7 @@
           return m ? { target: { x: m.x, y: m.y, r: 24 }, text: W('normalHint'), next: () => T.clearIschemia() }
             : { target: ring(T.phone ? '#mReset' : '#btnReset'), text: W('normalHintAway'), next: () => T.reset() };
         } });
-      const own = [by('welcome'), by('rotate'), by('artery'), by('unblock'), inf, norm].concat(T.quick ? [by('bar'), by('strip')] : []);
+      const own = [by('welcome'), by('rotate'), ...(T.quick ? [by('bar'), by('strip')] : []), by('artery'), by('unblock'), inf, norm];
       own.forEach((x, i) => { x.n = `${i + 1} / ${own.length}`; });
       own.push({ view: () => ({ modal: true, title: TEXT.quickTitle, text: web ? TEXT.quickEndWeb : TEXT.quickEnd + (INAPP ? TEXT.quickEndTraining : ''), noSkip: true, buttons: GOT('Done') }) });
       return own;
