@@ -246,8 +246,9 @@ The author asked: remember what has been tried before suggesting full rebuilds. 
   out of it (`grooveLift`, round 11).
 - **One better live heart** (round 13, adopted on `claude/redesign-1` 2026-12-26, not on the live site): scorecard **66/66**, blind
   reader **57/57** (62/66 and 55/57 before), RBBB −28°, LPFB's R in III 19 mm. The simulator and Training use the same heart; the
-  only block preset left is Training's LPFB (its axis is at the +90° line on the live heart). Before the course's strips are ever
-  redrawn: 7 no longer meet their lesson's text (the course shows its stored strips, so nothing is wrong now). Block presets in the simulator are ruled
+  only block preset left is Training's LPFB (its axis is at the +90° line on the live heart). If the course's strips are ever
+  redrawn, the label "V3 · 4 mm" (12.2) becomes untrue (5.6 mm); the course shows its stored strips, so nothing is wrong now. **Open:** a 2° tilt of
+  the whole heart would make Training's LPFB setting unnecessary, at the cost of one borderline Q wave (tested 2026-12-26, the author to decide). Block presets in the simulator are ruled
   out by the author. Search tools and the hearts found: `tools/research/`.
 - **Different onsets per occlusion**: tested, not built (`tools/research/onsets.patch`); the author asked on 2026-12-26 whether it
   affects accuracy (it does not for what is checked now).

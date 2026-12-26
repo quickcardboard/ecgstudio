@@ -7214,8 +7214,33 @@ live site keeps its heart until the redesign goes live. The VT fix (Round 82) we
   so `heartH.json` and its checks at 1 h and later stand.
 - **Redrawn:** the 37 ECG library pictures and their readings (`seo_shots`).
 - **Not redrawn:** the course's lesson strips and final test and the device clinic's stored episodes keep the tracings of the
-  heart they were recorded on. `tools/learn_strips.js` on the new heart: 7 strips no longer meet their lesson's text (u6 tdp;
-  u10 narLAD, oldRCA; u12 ste02, ste04, ste05; u13 hypoK), so it writes nothing; not run on the round 12 heart, so some may be older.
+  heart they were recorded on. `tools/learn_strips.js` on the new heart fails 6 of its checks, so it writes nothing (they pass
+  on the live site's heart): see "the course's strips" below.
 - **Checked** on the final engine: reader 57/57, scorecard 66/66, fullcheck iErr 1 / axErr 5.87. Before the `ischEarlyLAD` change:
   devicecheck 16/16, the ICD case, 168 text bar checks, 18 RBBB Training items (0 key errors), phonecheck on iPhone 13 (22 ok), the
   tutorials on the desktop, iPad Mini and in Training. The 240-item answer-key audit was run on heart H before it was adopted.
+
+## claude/redesign-1: the course's strips on the new heart, and a 2° tilt for the LPFB axis — tested, not adopted (2026-12-26)
+
+**The course's strips** (redrawn in a copy, against the stored ones). Six checks fail; one label would be untrue:
+
+- u12 ste05 (`V3-4mm`): "V3 · 4 mm" (12.2) would show 5.6 mm at the J point. The same strip is "V3 · straight" (12.3), still so.
+- Still what the lesson says: u6 tdp (it twists as before; the check merges several beats into one 2.6 s "QRS"), u10 narLAD (V4 still slopes
+  down, T upright), u12 ste04 (`V3-3mm`, 3.6 mm: still the right answer, the size is not written), u13 hypoK (T 2.0 mm, U 0.5 mm in V2).
+- u10 oldRCA is in no lesson (T in aVF −0.7 mm; the check wants −2). u12 ste02 passes since `ischEarlyLAD` was re-tuned.
+
+**`heartRotation` 17 → 19 for the whole heart**, the torso re-solved (3 mm, `ANISO=1`; the same solve at 17 gives today's fullcheck exactly;
+`chestScale` 1.8780, today's convention):
+
+| | 17° (now) | 18° | 19° |
+|---|---|---|---|
+| scorecard / blind reader | 66/66, 57/57 | 66/66, 57/57 | 66/66, 57/57 |
+| fullcheck iErr / axErr | 1 / 5.87 | 4 / 6.47 | 2 / 6.47 |
+| LPFB axis, fullcheck | 91° | 91° | 92° |
+| Training's LPFB without its preset, asked | 4 of 6 | 5 of 6 | 18 of 20 |
+
+- 19° loses one lead: V2's Q in an old distal LAD infarct (its r is 1.2 mm, 0.9 now; the limit is 1 mm). 18° loses that and gains Q waves in II and
+  aVF in an old proximal LCx infarct: these Q waves sit at the threshold, so a small move either way can flip them.
+- The page's reading of 30 scenarios at 19°: right in all; V2 missing from that infarct's list, and T inversion no longer named in I (old proximal
+  LCx) and V3 (old left main). Reader: LPFB 91 → 93°, normal 32 → 36°, LAFB −55 → −54°, RBBB −28 → −27°. Training: 20 readable items, 0 key errors.
+- Not done at 19°: how steady it is to small errors, the ICD and device checks, the 240-item audit, the library pictures.
