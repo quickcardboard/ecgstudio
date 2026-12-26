@@ -415,7 +415,7 @@
     // VT: its exit site (claude/pacemaker round 59, engine VT_EXITS), a named site at random, so VT items show the range of
     // shapes (RBBB- or LBBB-like, any axis) instead of one. (VT items carry no other finding, so no scar exit: an old infarct's
     // Q waves cannot be read during VT; rec.vx 'scar' with rec.vxu in [0, 1) picks a border cell if a recipe asks for it)
-    if (R.vt && LH.VT_EXITS) { const ks = Object.keys(LH.VT_EXITS); rec.vx = ks[Math.floor(rand() * ks.length)]; }
+    if (R.vt && VT_SITES.length) rec.vx = VT_SITES[Math.floor(rand() * VT_SITES.length)];   // (VT_SITES, not the engine: sample() is outside TrainGen and cannot see LH)
     if (R.pace) rec.low = Math.round(R.low[0] + rand() * (R.low[1] - R.low[0]));   // (the pacemaker's lower rate)
     if (rhythm === 'sinusArr') rec.sa = [+(0.15 + 0.07 * rand()).toFixed(2), Math.round(4000 + 2000 * rand())];
     if (abn.some((a) => a.k === 'sinusPause')) rec.pauseEscape = rand() < 0.5;
@@ -426,7 +426,9 @@
 
   // ---------------------------------------------------------------- simulation
   const PACE = typeof ECGDevice !== 'undefined' ? ECGDevice : typeof require === 'function' ? require('./device.js') : null;   // (src/device.js)
+  let VT_SITES = [];   // the engine's named VT exit sites (VT_EXITS), set when the generator is made
   function TrainGen(LH, readers, JA) {
+    VT_SITES = Object.keys(LH.VT_EXITS || {}).filter((k) => k !== 'lvot');   // (the outflow tract's QRS looks narrow on paper, ~90 ms: not a fair "broad-complex" question)
     const { read, readRhythm } = readers;
     const models = {};
     // (pre: a block preset of the engine, LH.BLOCK_PRESETS; rec.pre)
