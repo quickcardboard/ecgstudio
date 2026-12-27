@@ -10,12 +10,11 @@ shaped them are in `docs/archive/APP_PLAN.md`, `docs/archive/PREMIUM_PLAN.md`, `
   in `site.json` locks it everywhere except where Google Play says it is owned.
 - **iOS:** Xcode project in `app/ios` (Capacitor iOS, App Store purchases through the same plugin, the real icon and launch
   screen, App Store signing for Release). Built on the author's Mac;
-  1.1.0 is on the App Store (approved December 2026): https://apps.apple.com/us/app/ecg-studio/id6840268108.
-- **1.2.0 (the Rhythm Devices Module; the author, 2026-12-26): live on Google Play; submitted to Apple on Wednesday 2026-12-23, waiting for
-  approval.** Once approved: `DEVICES_IOS = True` in `tools/learn_pages.py` (the app page's label).
+  1.2.0 is on the App Store (1.1.0 before it): https://apps.apple.com/us/app/ecg-studio/id6840268108.
+- **1.2.0 (the Rhythm Devices Module): live on Google Play and the App Store** (the author, 2026-12-27).
 - **Next release: 1.2.1** (the author's number; set in `app/package.json`; Android run 94, version code 94, from Round 86; run 92 is the same but for the extreme axis label): the new heart, the new
   layout and tutorials, reminders, CRT at the nominal 100/130: everything since Android run 78 (2026-12-22, a9861a2), the 1.2.0 build. Runs 88
-  and 90 (2026-12-26) say 1.2.0: do not upload them. To Apple only once 1.2.0 is approved.
+  and 90 (2026-12-26) say 1.2.0: do not upload them.
 - **Website:** the simulator is free at ecgstudio.app. `ecgstudio.app/training` is the app's page (what the app adds, the
   Google Play link). Training on the web is at `ecgstudio.app/app/training.html` (unlinked; locked: its unlock button
   opens the store page). `ecgstudio.app/app/` is the app shell as a web page (`noindex`), the app's exact look in a browser.
