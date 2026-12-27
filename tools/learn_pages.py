@@ -292,7 +292,7 @@ confused with, and a 12-lead ECG computed by the ECG Studio heart model. Open an
 
 PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ecgstudio.app'
 APPLE_URL = 'https://apps.apple.com/us/app/ecg-studio/id6840268108'   # (the same two links as src/inapp.js)
-DEVICES_ANDROID, DEVICES_IOS = True, False   # (the Rhythm Devices Module, app 1.2.0: on Google Play since December 2026; iOS: True once Apple has approved it)
+DEVICES_ANDROID, DEVICES_IOS = True, True   # (the Rhythm Devices Module, app 1.2.0: on Google Play and the App Store since December 2026)
 
 
 def app_page(root, logo, author, contact):

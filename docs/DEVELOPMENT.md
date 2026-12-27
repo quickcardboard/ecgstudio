@@ -7408,3 +7408,8 @@ Only the label changed. Read again on the page, as before: normal +40Â°, LAFB âˆ
 
 `claude/redesign-1` round 19, after the author saw it on the preview: "Go live and rebuild the Android package". Then the Android release build
 (1.2.1, run 94, instead of run 92) and `app-1`.
+
+## Round 87: 1.2.0 is on the App Store (2026-12-27)
+
+- The app page (`/training`) no longer says "On Android, iOS soon" beside the Rhythm Devices Module (`DEVICES_IOS` in
+  `tools/learn_pages.py`): 1.2.0 is live in both stores.
