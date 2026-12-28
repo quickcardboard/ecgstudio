@@ -53,6 +53,9 @@ html = html.replace('/*__ENGINE__*/', (src / 'engine.js').read_text(), 1)
 dev = (src / 'device.js').read_text()   # (the pacemaker, src/device.js: on the page, and in the simulation worker after the engine)
 assert '</script' not in dev
 html = html.replace('/*__DEVICE__*/', dev, 1)
+nb = (src / 'normalbeat.js').read_text()   # (Compare with normal: src/normal_beats.json, recorded by tools/normalbeats.js)
+assert '</script' not in nb
+html = html.replace('/*__NORMALBEAT__*/', nb, 1).replace('/*__NORMALBEATS__*/', (src / 'normal_beats.json').read_text(), 1)
 html = html.replace('/*__QUICK__*/', (src / 'quickparse.js').read_text(), 1)   # (the desktop's text bar: what is typed, read)
 prog = (src / 'programmer.js').read_text()   # (the pacemaker programmer, src/programmer.js: the app's, or ?prog)
 assert '</script' not in prog

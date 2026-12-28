@@ -7413,3 +7413,29 @@ Only the label changed. Read again on the page, as before: normal +40°, LAFB �
 
 - The app page (`/training`) no longer says "On Android, iOS soon" beside the Rhythm Devices Module (`DEVICES_IOS` in
   `tools/learn_pages.py`): 1.2.0 is live in both stores.
+
+## claude/redesign-1 round 20: Compare with normal; the saved picture in 16:9; no Learn tab on computers (2026-12-27)
+
+The author: "let's build a compare with normal toggle in the ECG view, where it overlays the current ecg onto a rhythm matched normal", then "Can we just
+pre-record the normal PQRST and overlay it on the ECG? then are not simulating 2 hearts".
+
+- **Compare with normal** (the ECG's header, computers): a normal heart's trace in blue under the black one, so blue shows only where the two part. A
+  recording, not a second heart (`tools/normalbeats.js` → `src/normal_beats.json`, 117 KB): the P wave at 14 rates and the QRS-T at 14 cycle lengths, apart,
+  from the app's healthy heart; `src/normalbeat.js` lays them on the page from the simulation's beat logs.
+  - Rhythms led by P waves (sinus, atrial, AV and SA block, PVCs): a normal P at each P, its QRS a normal PR later. A long PR, a dropped beat, the
+    beat hidden in a PVC and a delta wave show. QRS onsets within 20 ms are put together.
+  - No P, or beats from below (AF, flutter, AVNRT, AVRT, VT, escape in sinus arrest, ventricular pacing): a normal beat at each QRS, onsets together.
+  - VF and torsades: none, and the key says so. The QT follows the rest before each beat; the baseline follows the ECG's own (its 0.05 Hz filter).
+  - Kept all the time (0.03 ms a frame), so the button fills the page at once, also when paused. Also in the pop-out and the saved picture, with its key.
+  - Not on phones and tablets, nor in share links.
+- **`tools/normalcheck.js`:** on the healthy heart, sinus 40–170/min, a rate change and sinus arrhythmia, the blue lies on the black: typically 0.04–0.16 mm, 0.6 at most;
+  PACs, AF, flutter and atrial tachycardia 0.2–0.6 mm over the QRS-T (their own P, f and F waves).
+- **The saved picture** ("too square", the author): always 16:9, 2560 × 1440, on phones too, with larger type; findings run on in lines instead of one each. It took the
+  shape of the ECG pane (1376 × 1562 at 1440×900). The library's images change shape when `tools/seo_shots.js` is next run.
+- **No Learn tab on the website on a computer** (the author: "it is meant for educators anyways"), and its line in Help → Control tabs. The app keeps it;
+  phones and tablets too, where it holds the tutorial and Help. The explanations stay in the code.
+- **The pacemaker's box** (the author's screenshot): its row Working / No capture / Undersensing / Oversensing ran out of the box and is gone. The faults are typed, and
+  each has its own chip with a ✕.
+- **The ECG's line** had gaps a pixel wide at the seams between frames (the live site too): each frame now starts two pixels earlier.
+- **Checked:** pop-out, paused, Reset, the heart rebuilt (LVH), VF and after the shock, `?noworker`, `?learn`, `?clinic`, the app's page; `phonecheck.js` a and b,
+  `barcheck.js` (three sizes), quick and full tutorials at 1440×900; the boxes of 23 chips. The engine is unchanged.
