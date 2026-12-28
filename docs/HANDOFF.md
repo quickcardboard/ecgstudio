@@ -17,7 +17,7 @@ author; this file is the current state. Other documents, only when the task need
 
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
   left out there because its QRS looks narrow.
-- Everything built is **live** (last: Round 90, five more conditions in Training, 2026-12-28; app 1.2.1 has Round 86); nothing
+- Everything built is **live** (last: Round 91, a bifascicular block is the whole answer in Training, 2026-12-28; app 1.2.1 has Round 86); nothing
   is half done. The author sees each change on a preview link first, and is asked before it goes live.
 - **Live with Round 90** (2026-12-28): Training asks long QT, early repolarization, digoxin effect, pericardial effusion and LBBB with
   heart failure. On the website; the app gets them with its next build.

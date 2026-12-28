@@ -7480,3 +7480,9 @@ rating of 1700 in Conditions, before that credited when named and free to leave 
 ## Round 90: five more conditions in Training go live (2026-12-28)
 
 `claude/zealous-volta-oms8gc` round 1, after the author's go-ahead. No change since that round. On the website's Training; no new app build.
+
+## Round 91: "bifascicular block" is the whole answer in Training (2026-12-28)
+
+For an RBBB with an LAFB, "bifascicular block" scored 70%: it was taken for the RBBB only and the LAFB was listed as missed. It now answers both blocks (`score` in
+`src/training.js`: `two`, `both`), also with an LPFB, and the result names the two. An RBBB alone is as before (a bifascicular block is accepted for it, its axis being left).
+Checked: 13 answers to RBBB with LAFB, with LPFB and alone; one played on the page (`bifascicular` typed: 100%, both blocks in green); parse check 0 errors. No new app build.
