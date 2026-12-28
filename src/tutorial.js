@@ -10,6 +10,7 @@
 // First open: a short version (start('quick'): turn the heart, block the LAD, then two challenges without a ring). The first
 // tap on each section (Rhythm, Blocks, Ischemia, Conditions, Devices; the speed; on phones the cut heart and View) opens its own short lesson
 // (start('tip:blocks')). Help → Full tutorial runs the full one. Training likewise: short at first, full from its Help.
+// (The website on a computer: the speed's only, the author 2026-12-28.)
 // Help's "Show me" buttons run one part alone (TOPICS: start('views'), ..., or a section's lesson).
 (function () {
   'use strict';
@@ -654,6 +655,7 @@
   function initTips() {
     if (!$('pane3d') || /(^|[?&])(learn|clinic)\b/.test(location.search.slice(1))) return;
     window.ECGStudioApp.tour.on('tab', (t) => {
+      if (t !== 'speed' && webDesktop()) return;   // (the website on a computer: no lesson over a tab, the author 2026-12-28; Help's Show me has them)
       const a = tips(); if (run || !a || a.includes(t) || !['rhythm', 'blocks', 'cut', 'view', 'speed', 'ischemia', 'conditions', 'devices'].includes(t)) return;
       const T = window.ECGStudioApp.tour;
       setTimeout(() => { if (!run && (t === 'speed' ? T.speed < 1 : t === 'cut' ? T.cut > 0 : t === 'view' ? T.cams : T.phone ? T.sheet === t : document.querySelector(`#tabs [data-tab="${t}"]`).getAttribute('aria-selected') === 'true')) startSim(`tip:${t}`); }, 400);

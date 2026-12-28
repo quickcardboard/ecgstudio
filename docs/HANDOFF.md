@@ -17,8 +17,11 @@ author; this file is the current state. Other documents, only when the task need
 
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
   left out there because its QRS looks narrow.
-- Everything built is **live** (last: Round 92, Training and the course off the website, 2026-12-28; app 1.2.1 has Round 86); nothing
+- Everything built is **live** (last: Round 93, fewer buttons, 2026-12-28; app 1.2.1 has Round 86); nothing
   is half done. The author sees each change on a preview link first, and is asked before it goes live.
+- **Live with Round 93** (2026-12-28, the author asked what to take away): no lesson over a tab on a computer, the rhythm strips chosen at the strip's lead name (up to three),
+  no colour legend anywhere (the colours are in Help), "Drag to rotate" gone after the first drag; ECG training: the rating on one line, one Unlock line instead of the locks.
+  Contact stays in the header (the author). The app gets these with its next build.
 - **Live with Round 90** (2026-12-28): Training asks long QT, early repolarization, digoxin effect, pericardial effusion and LBBB with
   heart failure. On the website; the app gets them with its next build.
 - **Live with Round 89** (2026-12-27): Compare with normal (a recorded normal beat in blue under the ECG; an icon button, computers only), saved pictures in
