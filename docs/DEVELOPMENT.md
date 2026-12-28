@@ -7531,3 +7531,14 @@ The author wants every engine change in every product without updating each by h
 - **Older than the heart of Round 83:** the course's strips and final test (2026-12-08), the programmer's stored episodes, ICD episodes and paced QRS table (2026-12-22). Recording them again can change
   what a lesson or a case says (`learn_strips.js` stopped at six strips on 2026-12-26, one with wrong wording), so it waits for the author.
 - CLAUDE.md has the rule: what to do after an engine change, for every product.
+
+## Round 96: extra beats with a bundle branch block, and two kinds of them on one ECG (2026-12-28)
+
+The author, on early atrial beats with a bundle branch block: compare them with the sinus beats to tell them from PVCs. In the generator (`src/training_gen.js`), so in Training (the app's next build).
+
+- **PACs, atrial couplets, bigeminy, trigeminy and runs of SVT now come with LBBB, RBBB and WPW.** The rules allowed them, but the check wanted a narrow QRS, so every such ECG was thrown away. An early beat now
+  counts as atrial when its QRS is the sinus beats' own (`likeSinus`: the 12 leads over the QRS against the mean sinus beat, and no more than 30 ms wider). Its line then says "with the same QRS as the sinus beats".
+- `compatible(…, mix)` and two kinds of extra beats in `simulate`: atrial and ventricular ones on one ECG, each at its own times. Not drawn in Training.
+- `build(rec, { loose: true })`: for ECGs with several findings whose key a person looks at. A rhythm the blind reader takes for another behind them is kept, and the twins are not made (a third of the time). Training does not use it.
+- Checked: 12 items with extra beats that Training could make before are the same to the sample, key and lines; 24 new mixes, up to five findings, read as planned.
+
