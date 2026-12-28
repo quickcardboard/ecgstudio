@@ -316,7 +316,7 @@
   const BIFASC = [['rbbb', 'lpfb'], ['rbbb', 'lafb']];   // (LAFB + Brugada passed the checks but looks too much like pericarditis or an acute MI by eye: out, the author 2026-11-23)
   const HF_SHARE = 0.3;   // (heart failure: no ECG change of its own (0.3 mm at most); it shows as a very wide LBBB, so this share of the LBBBs has it: a.hf)
   const VENT_ECT = ['pvc', 'couplet', 'nsvt'], ATR_ECT = ['pac', 'acouplet', 'arun'], ATRIAL = [...ATR_ECT, 'abig', 'atrig'], AF_FL = ['af', 'flutter', 'flutterVar'];
-  // mix: also atrial and ventricular extra beats on one ECG (Round 96; the author's classroom, not drawn in Training)
+  // mix: also atrial and ventricular extra beats on one ECG (Round 96; for quizzes whose keys a teacher can change, not drawn in Training)
   const bothEct = (x, y) => (ATR_ECT.includes(x) && VENT_ECT.includes(y)) || (VENT_ECT.includes(x) && ATR_ECT.includes(y));
   function compatible(rh, list, k, mix = false) {
     const a = ABN[k], R = RHYTHMS[rh], all = [...list, k], has = (x) => all.includes(x);
@@ -1072,7 +1072,7 @@
       const fail = (why, stage) => ({ ok: false, why, stage });
       const asIs = AS_IS && !opts.strict, loose = asIs && !!opts.loose, dropped = new Map(), asIsNotes = [], asQ = new Set();
       // (as is: an abnormality that did not come out is not asked; null tells the caller to carry on)
-      // (loose: several findings on one ECG for the author's classroom, where the teacher looks at each ECG and can change its key: a rhythm
+      // (loose: several findings on one ECG for quizzes, where the teacher looks at each ECG and can change its key: a rhythm
       // the blind reader takes for another behind them is kept, and what each finding adds is not measured on a twin without it)
       const seenIsch = [];   // (as is: ischaemic findings under their criteria whose changes still show)
       const dropOr = (a, why, stage) => { if (!asIs) return fail(why, stage); dropped.set(a, why); optional.add(ABN[a.k].id || a.k); return null; };
