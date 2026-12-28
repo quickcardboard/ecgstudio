@@ -35,6 +35,9 @@ first); the full history is `docs/DEVELOPMENT.md` (search it, do not read it thr
 - `src/simworker.js`: the engine steps in a worker; `app.js` keeps a replica Sim that never steps (commands named
   `set…/add…/start…/stop…/shock/give…/stimulate…` run on it and are forwarded; each snapshot is written back). `?noworker`
   steps on the page.
+- `src/normalbeat.js`: the ECG's "Compare with normal": a recorded normal beat (`src/normal_beats.json`, made by `tools/normalbeats.js`)
+  laid under each beat; no second heart. After a change to the normal ECG: `node tools/normalcheck.js 0/3` (1/3, 2/3), and record again
+  if a healthy row is marked.
 - `src/training_gen.js`: Training's generator (rhythms `RHYTHMS`, abnormalities `ABN`, answer keys read "as is");
   `src/training.js`: Training's page (`window.ECGTraining`: `st`, `score`, `startMode`, `gen`, `BY_ID`).
 - `src/tutorial.js`: the interactive tutorial (both pages). `src/loader.js`: the loading heart. `src/shell.html`,

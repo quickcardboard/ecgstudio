@@ -198,6 +198,8 @@ body.qbar:not(.m) #condSum { display: none; }
 #controls.collapsed { display: none; }
 #controls .body { padding-top: 12px; }
 #controls.wide { width: 360px; }
+/* (the website on a computer is for educators: no Learn tab; the app keeps it, and phones and tablets have their own row, #mTabs) */
+html:not(.inapp) #tabs .applearn { display: none; }
 .learn { font-size: 12.5px; line-height: 1.45; color: var(--viewport-fg); }
 .learn h4 { margin: 12px 0 4px; font: 600 11.5px/1.2 var(--font-display); letter-spacing: 0.07em; text-transform: uppercase; color: var(--panel-muted); }
 .learn h4:first-child { margin-top: 0; }
@@ -415,6 +417,12 @@ body.m .vsum { display: none; }
 #ecgWrap { position: relative; flex: 1; min-height: 0; background: var(--paper); }
 #cecg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .calnote { position: absolute; right: 8px; bottom: 6px; font: 500 11px/1 var(--font-data); color: #8a5a66; background: rgba(255,255,255,0.85); padding: 3px 5px; border-radius: 3px; }
+body:not(.m) #paneEcg { container: ecghead / inline-size; } @container ecghead (max-width: 520px) { .pane-head .title .scale { display: none; } }   /* (one line of buttons in a narrow pane) */
+.cmpkey { right: auto; left: 8px; color: #2559b0; } .cmpkey[hidden] { display: none; } .cmpkey b { font-weight: 500; } .cmpkey.none i { display: none; }
+.cmpkey i { display: inline-block; width: 15px; height: 2px; margin-right: 6px; vertical-align: 3px; background: #2f6fd6; }
+#btnCompare { display: inline-flex; align-items: center; justify-content: center; align-self: stretch; padding: 0 7px; } #btnCompare[hidden] { display: none; }
+#btnCompare svg { width: 24px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; } #btnCompare .n { stroke: #2f6fd6; stroke-width: 1.8; }
+#btnCompare[aria-pressed="true"] { background: #2f6fd6; border-color: #2f6fd6; color: #fff; } #btnCompare[aria-pressed="true"] .n { stroke: #a9c8ff; }
 
 /* modal + loading */
 .overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(5, 10, 15, 0.55); padding-left: max(16px, var(--sa-l)); padding-right: max(16px, var(--sa-r)); }
@@ -779,7 +787,7 @@ body.upr .upright-sim { display: flex; }
           <button type="button" role="tab" data-tab="ischemia" aria-selected="false">Ischemia</button>
           <button type="button" role="tab" data-tab="conditions" aria-selected="false">Conditions</button>
           <button type="button" role="tab" data-tab="devices" aria-selected="false">Devices</button>
-          <button type="button" role="tab" data-tab="learn" aria-selected="false">Learn</button>
+          <button type="button" role="tab" data-tab="learn" aria-selected="false" class="applearn">Learn</button>
         </div>
         <div class="qswitch" role="group" aria-label="Type, or choose from lists">
           <button type="button" id="btnType" aria-pressed="true" title="Type what to put on the heart"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2.2"/><path d="M6.4 9.8h.01M10.1 9.8h.01M13.9 9.8h.01M17.6 9.8h.01M8 14.7h8"/></svg><span>Type</span></button>
@@ -967,8 +975,9 @@ body.upr .upright-sim { display: flex; }
 
     <section class="pane" id="paneEcg" aria-label="12-lead ECG">
       <div class="pane-head">
-        <span class="title">12-lead ECG · 25 mm/s · 10 mm/mV</span>
+        <span class="title">12-lead ECG<span class="scale"> · 25 mm/s · 10 mm/mV</span></span>
         <span class="spacer"></span>
+        <button id="btnCompare" type="button" aria-pressed="false" aria-label="Compare with normal" title="Compare with normal"><svg viewBox="0 0 26 16" aria-hidden="true"><path class="n" d="M1 11h5l1.6 2L10 5.5l2 7.5 1.2-2h2c1.8 0 2-3.6 3.8-3.6S21 11 22.6 11H25"/><path d="M1 11h5l1.4 1.5L10 1.5l2.6 13 1.2-3.5h1.4c1.8 0 2.2 3 3.8 3s2-3 3.6-3H25"/></svg></button>
         <button id="btnSavePng" type="button" title="Download this ECG as a PNG image">Save PNG</button>
         <button id="btnPopout" type="button" title="Show the ECG in a second window (for a second screen), with or without the analysis">Pop out</button>
         <button id="focusEcg" type="button" title="Give the ECG more room">Expand</button>
@@ -980,7 +989,7 @@ body.upr .upright-sim { display: flex; }
         <ul class="findings" id="findings"></ul>
         <div class="strips" id="strips" role="group" aria-label="Rhythm strip leads (up to three)"><span>Rhythm strips:</span></div>
       </div>
-      <div id="ecgWrap"><canvas id="cecg"></canvas><canvas id="cgroup" aria-label="ECG lead group"></canvas><canvas id="cgroup2" aria-hidden="true" hidden></canvas><span class="calnote" id="calnote">II rhythm strip · 10 s</span>
+      <div id="ecgWrap"><canvas id="cecg"></canvas><canvas id="cgroup" aria-label="ECG lead group"></canvas><canvas id="cgroup2" aria-hidden="true" hidden></canvas><span class="calnote cmpkey" id="cmpKey" hidden><i></i><b></b></span><span class="calnote" id="calnote">II rhythm strip · 10 s</span>
         <div class="gbar" id="gbar"><button type="button" id="mSecs" class="msecs" aria-label="Seconds shown: 5. Tap to change">5 s</button><div class="dots" id="mDots" role="tablist" aria-label="Lead group"></div></div>
         <div class="fsbar" id="fsbar"><button type="button" id="fsInterp" aria-pressed="true">Interpretation</button><button type="button" id="fsFlip" aria-label="Rotate the other way">⟲</button><button type="button" id="fsExit" aria-label="Close the full ECG">✕</button></div>
       </div>
@@ -1060,7 +1069,6 @@ body.upr .upright-sim { display: flex; }
         <li><b>Ischemia:</b> click a coronary artery to narrow it there (partial flow: subendocardial ischemia, ST depression and T changes that resolve), or double-click to occlude it (STEMI, then infarction). Use the time slider to see progression of the injury.</li>
         <li><b>Conditions:</b> add conditions such as chamber enlargement, WPW, pericarditis, electrolyte disturbances, hypothermia or Wellens' pattern from the searchable list; remove them from the active list.</li>
         <li><b>Devices:</b> implant a single chamber, dual chamber or CRT pacemaker, or an ICD, at standard settings. Drag a lead tip on the heart to move it, or choose its site. Click the device in the list above the heart to change its mode (DDD, DDDR, VVI…) and lower rate; with a rate-responsive mode, move Patient activity to see the rate rise. The programmer is in the app, with the Rhythm Devices Module: live electrograms, lead tests, diagnostics and settings.</li>
-        <li><b>Learn:</b> a review of the key features of this ECG and common pitfalls.</li>
       </ul>
     </section>
     <section class="hpage" data-page="about" hidden>
@@ -1287,6 +1295,10 @@ THE SOFTWARE.
 </script>
 <script>
 /*__QUICK__*/
+</script>
+<script type="application/json" id="normal-beats">/*__NORMALBEATS__*/</script>
+<script>
+/*__NORMALBEAT__*/
 </script>
 <script id="programmer-js">
 /*__PROGRAMMER__*/

@@ -42,7 +42,7 @@
   let A, M, S;
   const ui = { tab: 'rhythm', cutFrac: 0, strips: ['II'], rateMode: 'sinus', struct: { rae: false, lae: false, lvh: false, rvh: false, rvs: false, ap: false, dual: false, fib: false }, ischH: 0, ischPending: null, cutDepth: 0, action: 'stimulate', labels: false, leads: false, leadSet: 'book', scaleIdx: 5, paused: false, view: 'external', rate: 72, acc: 0, last: 0 };
   const bufIdx = (t) => (((Math.round(t) + ecg.t0) % PAGE) + PAGE) % PAGE;   // sim time → paper sample
-  const ecg = { t0: 0, buf: LH.LEADS.map(() => new Float32Array(PAGE).fill(NaN)) };
+  const ecg = { t0: 0, buf: LH.LEADS.map(() => new Float32Array(PAGE).fill(NaN)), nb: LH.LEADS.map(() => new Float32Array(PAGE).fill(NaN)) };   // (nb: the normal trace of Compare with normal)
   const g3 = {};
   // what happens on the page, for the interactive tutorial (src/tutorial.js): 'ectopic', 'ischemia', 'blocks', 'layout'
   const hub = {}, emit = (type, d) => { for (const fn of hub[type] || []) try { fn(d); } catch (e) { console.error(e); } };
@@ -167,12 +167,13 @@
     for (const c of CONDITIONS) if (c.apply && ui.struct[c.id]) c.apply(ui.struct[c.id]);
     if (ui.ect) applyEctopy();
     if (ui.device) { S.setDevice(devCfg(ui.device)); ui.devRev = (ui.devRev || 0) + 1; }
-    if (!keepEcg) for (const b of ecg.buf) b.fill(NaN);
+    if (!keepEcg) for (const b of ecg.buf.concat(ecg.nb)) b.fill(NaN);
+    if (cmp.beat) { cmp.beat.reset(); cmp.at = 0; cmp.back = 0; cmp.k = 2 * Math.PI * M.P.ecgHighpass / 1000; }
     ecg.full = true;
     if (g3.apMark) placeAPMarker();
     if (g3.slowPath) g3.slowPath.visible = !!ui.struct.dual;   // (Reset: conditions off are not applied)
     const t0 = ecg.t0;
-    S.onSample((t, L) => { const i = (t + t0) % PAGE; for (let k = 0; k < 12; k++) ecg.buf[k][i] = L[k]; if (PG && ui.device) PG.sample(t, L[1]); });
+    S.onSample((t, L) => { const i = (t + t0) % PAGE; for (let k = 0; k < 12; k++) ecg.buf[k][i] = L[k]; if (cmp.beat) cmp.beat.sample(t, L, cmp.k); if (PG && ui.device) PG.sample(t, L[1]); });
     ui.acc = 0; ui.ischPending = null; ui.rhythmFrom = 0; ui.rhythmShown = null;
     ui.acqUntil = ACQ_MS; showAcquiring();
     if (g3.cor) { recolorIschemia(); renderIschList(); }
@@ -336,9 +337,9 @@
     const hidden3D = LEARN && document.body.matches('.lay-home, .lay-E, .lay-S, .lay-K');
     if (!hidden3D && !(PG && PG.open) && (++Q.frame % Q.every === 0 || ui.paused) && now - (g3.lastDraw || 0) >= DRAW_GAP) { g3.lastDraw = now; update3D(); }
     const t2 = performance.now();
-    const fullNow = ecg.full; drawECG(); popFrame(fullNow); drawPhone();
+    compareFrame(); const fullNow = ecg.full; drawECG(); popFrame(fullNow); drawPhone();
     perf.t3d += t2 - t1; perf.tEcg += performance.now() - t2; perf.frames++;
-    if ((interpTimer += dt) > 300) { interpTimer = 0; syncRate(); interpret(); updateFloat(); syncRhythmUI(); drawQuick(); }
+    if ((interpTimer += dt) > 300) { interpTimer = 0; syncRate(); interpret(); compareKey(); updateFloat(); syncRhythmUI(); drawQuick(); }
     requestAnimationFrame(loop);
   }
 
@@ -2719,9 +2720,12 @@
     } else {
       const last = ecg.lastCursor;
       if (cursor === last) return;
-      const a = Math.max(0, last - 3);
-      if (cursor > last) { clearRange(a, cursor + ERASE); drawRange(ctx, a, cursor + 1, cursor); }
-      else { clearRange(a, PAGE); drawRange(ctx, a, PAGE, cursor); clearRange(0, cursor + ERASE); drawRange(ctx, 0, cursor + 1, cursor); }
+      const back = ui.compare ? cmp.back : 0;   // (a normal beat starts at a P or QRS that ended a few ms ago: that much is drawn again)
+      if (back > cursor) { ecg.full = true; drawECG(); return; }
+      const a = Math.max(0, cursor > last ? Math.min(last - 3, cursor - back) : last - 3);
+      const lap = Math.max(0, a - Math.ceil(80 / mm));   // (drawn from two pixels before the wiped slice: it joins the line already there, with no gap at each frame's seam)
+      if (cursor > last) { clearRange(a, cursor + ERASE); drawRange(ctx, lap, cursor + 1, cursor); }
+      else { clearRange(a, PAGE); drawRange(ctx, lap, PAGE, cursor); clearRange(0, cursor + ERASE); drawRange(ctx, 0, cursor + 1, cursor); }
       if (cursor + ERASE > PAGE) clearRange(0, cursor + ERASE - PAGE);
     }
     ecg.lastCursor = cursor;
@@ -2735,16 +2739,50 @@
     if (x1 > x0) ecg.ctx.drawImage(ecg.grid, x0, 0, x1 - x0, ecg.H, x0, 0, x1 - x0, ecg.H);
   }
   function drawRange(ctx, ta, tb, cursor) {
-    ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1.1, 0.32 * ecg.mm); ctx.lineJoin = 'round';
+    if (ui.compare && !isM()) strokeRange(ctx, ta, tb, cursor, ecg.nb, NORMAL_BLUE);   // (under the ECG: blue shows only where the two part)
+    strokeRange(ctx, ta, tb, cursor, ecg.buf, '#111');
+  }
+  function strokeRange(ctx, ta, tb, cursor, buf, colour) {
+    ctx.strokeStyle = colour; ctx.lineWidth = Math.max(1.1, 0.32 * ecg.mm); ctx.lineJoin = 'round';
     ctx.beginPath();
     tb = Math.min(tb, PAGE);
     for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
       const s0 = Math.max(ta, c * 2500), s1 = Math.min(tb, (c + 1) * 2500);
       if (s1 <= s0) continue;
-      trace(ctx, ecg.buf[LH.LEADS.indexOf(LAYOUT[r][c])], s0, s1, xOfT(s0), rowBase(r), cursor);
+      trace(ctx, buf[LH.LEADS.indexOf(LAYOUT[r][c])], s0, s1, xOfT(s0), rowBase(r), cursor);
     }
-    ui.strips.forEach((n, i) => trace(ctx, ecg.buf[LH.LEADS.indexOf(n)], ta, tb, xOfT(ta), rowBase(3 + i), cursor));
+    ui.strips.forEach((n, i) => trace(ctx, buf[LH.LEADS.indexOf(n)], ta, tb, xOfT(ta), rowBase(3 + i), cursor));
     ctx.stroke();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Compare with normal (the ECG's header, on computers; the author, 2026-12-27): a normal heart's beat, recorded and not simulated
+  // (src/normalbeat.js), laid in blue under each beat of the ECG. The normal trace is kept all the time (it costs next to nothing),
+  // so the button fills the whole page at once, also when paused.
+  // ---------------------------------------------------------------------------
+  const NORMAL_BLUE = '#2f6fd6';
+  const cmp = { beat: null, at: 0, back: 0, k: 0 };
+  function initCompare() {
+    const el = $('normal-beats'); if (LEARN || PROG_CLINIC || !window.ECGNormalBeat || !el) { $('btnCompare').hidden = true; return; }
+    cmp.beat = new window.ECGNormalBeat(JSON.parse(el.textContent));
+    $('btnCompare').addEventListener('click', () => {
+      ui.compare = !ui.compare; $('btnCompare').setAttribute('aria-pressed', String(ui.compare)); ecg.full = true; compareKey();
+    });
+  }
+  function compareFrame() {
+    const nb = cmp.beat; if (!nb || !S || nb.t < 0) return;
+    const from = Math.floor(Math.max(Math.min(nb.events(S), cmp.at), nb.t - PAGE + ERASE));   // (whole ms: the trace's samples)
+    cmp.back = nb.t - from + 1; if (cmp.back <= 0) return;
+    nb.render(from, nb.t, ecg.nb, bufIdx); cmp.at = nb.t + 1;
+  }
+  // what the blue line is, beside the rhythm strip's name, in the pop-out and on a saved picture
+  function compareText() {
+    const a = S && S.arrhythmia && !S.arrhythmia.pausedRun ? S.arrhythmia.type : null;
+    return !ui.compare ? '' : a === 'vf' || a === 'tdp' ? `No normal beat to match in ${a === 'vf' ? 'VF' : 'torsades'}` : 'Normal heart, same rhythm';
+  }
+  function compareKey() {
+    const t = compareText(); if (t === cmp.text) return; cmp.text = t;
+    $('cmpKey').hidden = !t; $('cmpKey').lastChild.textContent = t; $('cmpKey').classList.toggle('none', /^No /.test(t));
   }
 
   // ---------------------------------------------------------------------------
@@ -3683,12 +3721,11 @@
       return (e.set ? two('Comes from', 'from', [['j', 'Junction'], ['v', 'Ventricle']], e.low ? 'v' : 'j') + (currentRhythm() === 'sinus' ? two('Sinus node', 'sinus', [['off', 'Stopped'], ['on', 'Working']], e.own ? 'off' : 'on') : '') : '') + (e.low ? mirror('venRate', 'Rate', 'venVal') : mirror('junRate', 'Rate', 'junVal')) + rm('Restore conduction'); }
     if (key[0] === 'I') { const v = insAt(id); return segs('isch', [['narrow', 'Narrowed'], ['occlude', 'Occluded']], v && v.stenosis ? 'narrow' : 'occlude') + mirror('ischTime', S.insults.length > 1 ? 'Time since onset (all arteries)' : 'Time since onset', 'ischVal') + rm(); }
     if (key[0] === 'C' && COND[id].options) return segs('opt', COND[id].options.map((o) => [o[0], esc(o[1])]), ui.struct[id]) + rm();
-    if (key === 'D') {
+    if (key === 'D') {   // (its faults, no capture, undersensing and oversensing, are typed and have a chip of their own: their row ran out of this box)
       const g = devCfg(ui.device), modes = window.ECGQuickParse.MODES[ui.device.type];
       return `<select data-devtype aria-label="Device">${Object.keys(DEV_TYPES).map((t) => `<option value="${t}"${t === ui.device.type ? ' selected' : ''}>${DEV_TYPES[t].name}</option>`).join('')}</select>`
         + `<label><span class="lab">Mode</span><select data-mode>${modes.map((m) => `<option${m === g.mode ? ' selected' : ''}>${m}</option>`).join('')}</select></label>`
         + `<div><div class="row"><span class="lab">Lower rate</span><span class="val" data-lrv>${g.lowerRate || 60} bpm</span></div><input type="range" data-lower min="30" max="120" step="5" value="${g.lowerRate || 60}" aria-label="Lower rate"></div>`
-        + segs('fx', [['', 'Working'], ...Object.entries(DEV_FX).map(([k, v]) => [k, v[0]])], ui.devFx || '')
         + (/R$/.test(g.mode) ? `<div><div class="row"><span class="lab">Patient activity</span><span class="val" data-actv>${actText()}</span></div><input type="range" data-act min="0" max="100" step="10" value="${Math.round((ui.act || 0) * 100)}" aria-label="Patient activity, for the rate response"></div>` : '') + rm();
     }
     return rm();
@@ -3805,7 +3842,6 @@
       else if (d.isch) { const v = insAt(id); if (v && !!v.stenosis !== (d.isch === 'narrow')) putIschemia(v.node, d.isch === 'narrow', ui.ischH); }
       else if (d.opt) setCondition(id, d.opt);
       else if (d.ect || d.every) setEct((d.ect || ui.ect[0]) + (d.every || ui.ect[1]));
-      else if ('fx' in d) setDevFx(d.fx);
       else if ('fvar' in d) setFlutterVar(d.fvar === '1');
       else if (d.from || d.sinus) { const e = quickEscape(); if (e) setEscape(d.from ? d.from === 'v' : e.low, d.sinus ? d.sinus === 'on' : !e.own); }
       drawQuick();
@@ -3967,11 +4003,13 @@ button { font: inherit; font-size: 14px; padding: 7px 13px; border-radius: 6px; 
 button:hover { background: #f2f5f7; }
 #wrap { flex: 1; min-height: 0; position: relative; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#key { position: absolute; left: 10px; bottom: 8px; padding: 4px 7px; border-radius: 4px; background: rgba(255,255,255,0.88); color: #2559b0; font-size: 14px; } #key[hidden] { display: none; }
+#key i { display: inline-block; width: 20px; height: 3px; margin-right: 7px; vertical-align: 4px; background: #2f6fd6; } #key.none i { display: none; }
 body.only #rhythm, body.only ul, body.only .ax { display: none; }
 body.only .chip.flag { border-color: #dde3e8; background: #f2f5f7; }
 body.only .chips { margin-top: 0; }
 </style></head><body${only ? ' class="only"' : ''}><header><div id="info"><div id="rhythm"></div><div class="chips" id="chips"></div><ul id="findings"></ul></div>
-<button type="button" id="toggle">${only ? 'Show analysis' : 'Measurements only'}</button></header><div id="wrap"><canvas id="c"></canvas></div></body></html>`);
+<button type="button" id="toggle">${only ? 'Show analysis' : 'Measurements only'}</button></header><div id="wrap"><canvas id="c"></canvas><div id="key" hidden><i></i><span></span></div></div></body></html>`);
     d.close();
     d.getElementById('toggle').addEventListener('click', () => {
       const on = d.body.classList.toggle('only');
@@ -4005,6 +4043,8 @@ body.only .chips { margin-top: 0; }
     if (size !== pop.size || strips !== pop.strips) { pop.size = size; pop.strips = strips; withPop(() => resizeECG({ w, h, dpr })); }
     else if (full) pop.st.full = true;   // (the main paper redrawn in full: a new run, a share link)
     withPop(drawECG);
+    const key = d.getElementById('key'), kt = compareText();
+    if (key.lastChild.textContent !== kt) { key.lastChild.textContent = kt; key.hidden = !kt; key.classList.toggle('none', /^No /.test(kt)); }
     // the analysis, as on the main page (copied when it changes)
     const text = $('rhythm').textContent + '|' + $('chips').innerHTML + '|' + $('findings').innerHTML;
     if (text !== pop.text) {
@@ -4015,40 +4055,56 @@ body.only .chips { margin-top: 0; }
     }
   }
   // The ECG as shown, with the interpretation above it and a "simulated" stamp
-  // The 12-lead sheet: the one on screen, or (phones, where it is shown only
-  // full screen) one drawn offscreen at a fixed size
-  // (always drawn offscreen, at the on-screen size where the sheet is shown, from the last 10 s in time order: the sheet on
+  // The 12-lead sheet of a saved picture, drawn offscreen at the size given
+  // (from the last 10 s in time order: the sheet on
   // screen is a sweep, split at the drawing line with an erase bar ahead of it, so a save mid-sweep cut the strip in two)
-  function sheetCanvas() {
-    const wrap = $('ecgWrap'), shown = ecg.canvas.offsetWidth && wrap.clientWidth;
-    const size = shown ? { w: wrap.clientWidth, h: wrap.clientHeight, dpr: Math.max(2, Math.min(3, window.devicePixelRatio || 1)) } : { w: 1100, h: 540, dpr: 2 };
-    const keep = { canvas: ecg.canvas, ctx: ecg.ctx, grid: ecg.grid, mm: ecg.mm, W: ecg.W, H: ecg.H, ox: ecg.ox, oy: ecg.oy, lastCursor: ecg.lastCursor, buf: ecg.buf }, keepP = Object.assign({}, PAPER);
+  function sheetCanvas(size) {
+    const keep = { canvas: ecg.canvas, ctx: ecg.ctx, grid: ecg.grid, mm: ecg.mm, W: ecg.W, H: ecg.H, ox: ecg.ox, oy: ecg.oy, lastCursor: ecg.lastCursor, buf: ecg.buf, nb: ecg.nb }, keepP = Object.assign({}, PAPER);
     // the ring buffer rotated so index 0 is the oldest sample (the newest is at the sweep's cursor)
     // (the last 10 s in order, oldest first; a page not yet full (under 10 s since a reset or a new scenario) is drawn from the
     // left as on screen: rotated, its blank start pushed the trace to the right edge (the ECG library's VF image))
     const cur = Math.floor((S.t + ecg.t0) % PAGE), full = !Number.isNaN(ecg.buf[0][(cur + 1) % PAGE]);
-    const rot = ecg.buf.map((b) => { const r = new Float32Array(PAGE); for (let i = 0; i < PAGE; i++) r[i] = full ? b[(cur + 1 + i) % PAGE] : (i <= cur ? b[i] : NaN); return r; });
+    const turn = (list) => list.map((b) => { const r = new Float32Array(PAGE); for (let i = 0; i < PAGE; i++) r[i] = full ? b[(cur + 1 + i) % PAGE] : (i <= cur ? b[i] : NaN); return r; });
     const cv = document.createElement('canvas');
-    Object.assign(ecg, { canvas: cv, ctx: cv.getContext('2d'), grid: document.createElement('canvas'), buf: rot, export: true });
+    Object.assign(ecg, { canvas: cv, ctx: cv.getContext('2d'), grid: document.createElement('canvas'), buf: turn(ecg.buf), nb: turn(ecg.nb), export: true });
     try { resizeECG(size); ecg.full = true; drawECG(); }
     finally { Object.assign(ecg, keep, { full: true, export: false }); Object.assign(PAPER, keepP); }
-    return { cv, dpr: size.dpr };
+    return cv;
   }
   function saveEcgPng() {
-    const { cv: src, dpr } = sheetCanvas(), W = src.width;
-    const lines = [$('rhythm').textContent.trim(), [...$('chips').children].map((c) => [...c.childNodes].map((n) => n.textContent.trim()).filter(Boolean).join(' ')).join('   ·   ')]
-      .concat([...$('findings').querySelectorAll('li')].map((li) => '• ' + li.textContent.trim())).filter(Boolean);
-    const lh = 17 * dpr, head = Math.round((26 + lines.length * 17 + 10) * dpr), foot = Math.round(24 * dpr);
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = head + src.height + foot;
-    const g = cv.getContext('2d');
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.height);
-    g.fillStyle = '#121b26'; g.font = `600 ${15 * dpr}px "IBM Plex Sans", system-ui, sans-serif`; g.textBaseline = 'top';
-    g.fillText('ECG Studio · simulated 12-lead ECG · 25 mm/s · 10 mm/mV', 10 * dpr, 8 * dpr);
-    g.font = `${12.5 * dpr}px "IBM Plex Sans", system-ui, sans-serif`;
-    lines.forEach((t, i) => { g.fillStyle = i ? '#3c4a57' : '#121b26'; g.fillText(t, 10 * dpr, 8 * dpr + 22 * dpr + i * lh, W - 20 * dpr); });
-    g.drawImage(src, 0, head);
-    g.fillStyle = '#6b7a87'; g.font = `${11 * dpr}px "IBM Plex Sans", system-ui, sans-serif`;
-    g.fillText(`Simulated by ECG Studio for education; not a patient record. ${new Date().toLocaleString()}`, 10 * dpr, head + src.height + 6 * dpr);
+    // (16:9, 2560 × 1440, whatever the window's shape: it fills a slide or a projector. The type is sized to be read from a seat)
+    const W = 1280, H = 720, dpr = 2, pad = 16, FF = '"IBM Plex Sans", system-ui, sans-serif';
+    const cv = document.createElement('canvas'); cv.width = W * dpr; cv.height = H * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr); g.textBaseline = 'top';
+    // words packed into lines of the sheet's width: an item starts a new line only when it does not fit on this one
+    const pack = (items, gap, font) => {
+      g.font = font; const out = []; let line = '';
+      for (const it of items) {
+        if (line && g.measureText(line + gap + it).width > W - 2 * pad) { out.push(line); line = ''; }
+        line = line ? line + gap + it : it;
+        while (g.measureText(line).width > W - 2 * pad) {
+          let i = line.length; while (i > 0 && g.measureText(line.slice(0, i)).width > W - 2 * pad) i = line.lastIndexOf(' ', i - 1);
+          if (i <= 0) break; out.push(line.slice(0, i)); line = line.slice(i + 1);
+        }
+      }
+      return line ? out.concat(line) : out;
+    };
+    const F1 = `600 21px ${FF}`, F2 = `500 15.5px ${FF}`, F3 = `15.5px ${FF}`;
+    const rows = pack([$('rhythm').textContent.trim()], '', F1).map((t) => [t, F1, '#121b26', 29])
+      .concat(pack([...$('chips').children].map((c) => [...c.childNodes].map((n) => n.textContent.trim()).filter(Boolean).join(' ')), '   ·   ', F2).map((t) => [t, F2, '#3c4a57', 23]))
+      .concat(pack([...$('findings').querySelectorAll('li')].map((li) => '• ' + li.textContent.trim()), '     ', F3).map((t) => [t, F3, '#121b26', 23]));
+    const head = 12 + rows.reduce((s, x) => s + x[3], 0) + 6, foot = 26;
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    let y = 12; for (const [t, f, c, h] of rows) { g.font = f; g.fillStyle = c; g.fillText(t, pad, y); y += h; }
+    g.drawImage(sheetCanvas({ w: W, h: H - head - foot, dpr }), 0, head, W, H - head - foot);
+    const fy = H - foot + 7; g.font = `12px ${FF}`; g.fillStyle = '#5d6c79';
+    g.fillText('ECG Studio · simulated 12-lead ECG, for education; not a patient record · 25 mm/s · 10 mm/mV', pad, fy);
+    g.textAlign = 'right'; g.fillText(new Date().toLocaleString(), W - pad, fy);
+    const key = compareText();
+    if (key) {
+      const x = W - pad - 190; g.fillStyle = '#2559b0'; g.fillText(key, x, fy);
+      if (!/^No /.test(key)) { g.fillStyle = NORMAL_BLUE; g.fillRect(x - g.measureText(key).width - 28, fy + 6, 22, 2); }
+    }
     cv.toBlob(async (blob) => {
       const a = document.createElement('a'), d = new Date(), z = (n) => String(n).padStart(2, '0');
       const name = `ecgstudio-ecg-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.png`;
@@ -4099,6 +4155,7 @@ body.only .chips { margin-top: 0; }
     const ctl = $('controls');
     if (m && ctl.parentNode !== $('app')) $('app').insertBefore(ctl, $('mTabs'));
     if (!m && ctl.parentNode !== $('pane3d')) $('pane3d').insertBefore(ctl, $('blockMenu'));
+    if (!m && was && !INAPP && ui.tab === 'learn') setTab('rhythm', false, true);   // (a tablet turned, a window widened: no Learn tab there)
     if (m && !was) { ui.strips = ['II']; if (g3.renderer) toggleControls(false); }
     if (!m && was) {
       layers.length = 0; ph.fsEcg = ph.fsHeart = false;
@@ -5472,7 +5529,7 @@ body.only .chips { margin-top: 0; }
     }
     $('cutExt').addEventListener('click', () => setCut(0));
     $('cutFull').addEventListener('click', () => setCut(100));
-    initStrips();
+    initStrips(); initCompare();
     g3.controls.addEventListener('change', () => { if (ui.view === 'cutaway') g3.planeDirty = true; });
     if (isM()) toggleControls(false);   // phones: the sheet opens from the tab bar
     initPhone();
