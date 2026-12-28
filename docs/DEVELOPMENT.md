@@ -7439,3 +7439,9 @@ pre-record the normal PQRST and overlay it on the ECG? then are not simulating 2
 - **The ECG's line** had gaps a pixel wide at the seams between frames (the live site too): each frame now starts two pixels earlier.
 - **Checked:** pop-out, paused, Reset, the heart rebuilt (LVH), VF and after the shock, `?noworker`, `?learn`, `?clinic`, the app's page; `phonecheck.js` a and b,
   `barcheck.js` (three sizes), quick and full tutorials at 1440×900; the boxes of 23 chips. The engine is unchanged.
+
+## Round 88: Compare with normal goes live, as an icon; saved pictures in 16:9 (2026-12-27)
+
+`claude/redesign-1` round 20, after the author saw it on the preview: "The changes can go on the live site, but make the compare with normal button smaller, with
+icon only". The button is an icon now (two traces, one in blue; 40 px wide, it was 159), its name on hover and for screen readers; the header keeps its
+"25 mm/s · 10 mm/mV" at 1280×720 again. No new app build.

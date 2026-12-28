@@ -417,10 +417,12 @@ body.m .vsum { display: none; }
 #ecgWrap { position: relative; flex: 1; min-height: 0; background: var(--paper); }
 #cecg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .calnote { position: absolute; right: 8px; bottom: 6px; font: 500 11px/1 var(--font-data); color: #8a5a66; background: rgba(255,255,255,0.85); padding: 3px 5px; border-radius: 3px; }
-body:not(.m) #paneEcg { container: ecghead / inline-size; } @container ecghead (max-width: 645px) { .pane-head .title .scale { display: none; } }   /* (one line of buttons at 1280 px) */
+body:not(.m) #paneEcg { container: ecghead / inline-size; } @container ecghead (max-width: 520px) { .pane-head .title .scale { display: none; } }   /* (one line of buttons in a narrow pane) */
 .cmpkey { right: auto; left: 8px; color: #2559b0; } .cmpkey[hidden] { display: none; } .cmpkey b { font-weight: 500; } .cmpkey.none i { display: none; }
-.cmpkey i, #btnCompare i { display: inline-block; width: 15px; height: 2px; margin-right: 6px; vertical-align: 3px; background: #2f6fd6; }
-#btnCompare[aria-pressed="true"] { background: #2f6fd6; border-color: #2f6fd6; color: #fff; } #btnCompare[aria-pressed="true"] i { background: #fff; }
+.cmpkey i { display: inline-block; width: 15px; height: 2px; margin-right: 6px; vertical-align: 3px; background: #2f6fd6; }
+#btnCompare { display: inline-flex; align-items: center; justify-content: center; align-self: stretch; padding: 0 7px; } #btnCompare[hidden] { display: none; }
+#btnCompare svg { width: 24px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; } #btnCompare .n { stroke: #2f6fd6; stroke-width: 1.8; }
+#btnCompare[aria-pressed="true"] { background: #2f6fd6; border-color: #2f6fd6; color: #fff; } #btnCompare[aria-pressed="true"] .n { stroke: #a9c8ff; }
 
 /* modal + loading */
 .overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(5, 10, 15, 0.55); padding-left: max(16px, var(--sa-l)); padding-right: max(16px, var(--sa-r)); }
@@ -975,7 +977,7 @@ body.upr .upright-sim { display: flex; }
       <div class="pane-head">
         <span class="title">12-lead ECG<span class="scale"> · 25 mm/s · 10 mm/mV</span></span>
         <span class="spacer"></span>
-        <button id="btnCompare" type="button" aria-pressed="false" title="Lay a normal heart's ECG, at the same rhythm, under this one in blue"><i aria-hidden="true"></i>Compare with normal</button>
+        <button id="btnCompare" type="button" aria-pressed="false" aria-label="Compare with normal" title="Compare with normal"><svg viewBox="0 0 26 16" aria-hidden="true"><path class="n" d="M1 11h5l1.6 2L10 5.5l2 7.5 1.2-2h2c1.8 0 2-3.6 3.8-3.6S21 11 22.6 11H25"/><path d="M1 11h5l1.4 1.5L10 1.5l2.6 13 1.2-3.5h1.4c1.8 0 2.2 3 3.8 3s2-3 3.6-3H25"/></svg></button>
         <button id="btnSavePng" type="button" title="Download this ECG as a PNG image">Save PNG</button>
         <button id="btnPopout" type="button" title="Show the ECG in a second window (for a second screen), with or without the analysis">Pop out</button>
         <button id="focusEcg" type="button" title="Give the ECG more room">Expand</button>
