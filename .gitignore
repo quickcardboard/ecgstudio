@@ -2,3 +2,4 @@ index_*.png
 
 # test screenshots at the root (2026-12-19: 18 were committed by mistake)
 /*.png
+__pycache__/

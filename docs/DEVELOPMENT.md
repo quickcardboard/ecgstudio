@@ -7519,3 +7519,15 @@ The author asked for the task "Fix missing VT questions in Training" again. The 
 - **Left in Training:** RV outflow 123 ms, anterolateral 168, inferobasal 192, apical 192, lateral 198. VT comes as often as before, and every other question is unchanged (the same random draws).
 - Checked: 15 VT items, three per site, all with the key VT, no other finding, and read as VT; the daily ECG of 2027-01-10 (a VT) on the built page, answered and marked 100%, console clean; parse check 0 errors.
 - After a change to the heart, measure the VT widths again (`Sim.vtExitCell`, `tools/reader.js`; the note at `VT_SITES`).
+
+## Round 95: one engine, every product (2026-12-28)
+
+The author wants every engine change in every product without updating each by hand. No page changed in this round.
+
+- The simulator, Training's generator, the course, the clinic and the programmer already share `src/engine.js`: one build is all they need. What did not follow were the recordings made from the engine.
+- **`tools/recorded.py`** (new): each recording is stamped with the engine it was made from (`src/recorded.json`; engine, anatomy and torso, for the programmer's episodes also the device; comments do
+  not count). It lists the older ones with how to record them again and what to check, and every build names them. The first stamps come from git: the engine at each recording's last commit.
+- **Up to date:** the normal beat of "Compare with normal", and the ECG library (the engine's one later change moved the pacemaker's atrial lead; no library page has a pacemaker).
+- **Older than the heart of Round 83:** the course's strips and final test (2026-12-08), the programmer's stored episodes, ICD episodes and paced QRS table (2026-12-22). Recording them again can change
+  what a lesson or a case says (`learn_strips.js` stopped at six strips on 2026-12-26, one with wrong wording), so it waits for the author.
+- CLAUDE.md has the rule: what to do after an engine change, for every product.

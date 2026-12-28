@@ -1,0 +1,30 @@
+{
+ "normal": {
+  "engine": "474e57f5e8cc",
+  "date": "2026-12-28"
+ },
+ "library": {
+  "engine": "474e57f5e8cc",
+  "date": "2026-12-28"
+ },
+ "strips": {
+  "engine": "3bfd64b42659",
+  "date": "2026-12-08"
+ },
+ "final": {
+  "engine": "3bfd64b42659",
+  "date": "2026-12-08"
+ },
+ "episodes": {
+  "engine": "5cbf3f96dd26",
+  "date": "2026-12-22"
+ },
+ "icd": {
+  "engine": "b7d497c80687",
+  "date": "2026-12-22"
+ },
+ "lvqrs": {
+  "engine": "144efa606246",
+  "date": "2026-12-22"
+ }
+}
