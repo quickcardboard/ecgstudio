@@ -17,8 +17,10 @@ author; this file is the current state. Other documents, only when the task need
 
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
   left out there because its QRS looks narrow. Round 94 (2026-12-28): the RV apex and septal VT too, for the same reason.
-- Everything built is **live** (last: Round 94, two narrow VT sites out of Training, 2026-12-28; app 1.2.1 has Round 86); nothing
+- Everything built is **live** (last: Round 94, two narrow VT sites out of Training, 2026-12-28; Round 95 is tools and notes only; app 1.2.1 has Round 86); nothing
   is half done. The author sees each change on a preview link first, and is asked before it goes live.
+- **One engine, every product** (the author, 2026-12-28; CLAUDE.md, Round 95): an engine change is done when all products have it. `python3 tools/recorded.py` lists the recordings older than the
+  engine; on 2026-12-28 these are from before the new heart of Round 83: the programmer's stored episodes and its CRT vector test, the course's strips and final test. Recording them again waits for the author.
 - **Live with Round 93** (2026-12-28, the author asked what to take away): no lesson over a tab on a computer, the rhythm strips chosen at the strip's lead name (up to three),
   no colour legend anywhere (the colours are in Help), "Drag to rotate" gone after the first drag; ECG training: the rating on one line, one Unlock line instead of the locks.
   Contact stays in the header (the author). The app gets these with its next build.
