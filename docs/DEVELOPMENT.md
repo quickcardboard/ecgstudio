@@ -7487,10 +7487,10 @@ For an RBBB with an LAFB, "bifascicular block" scored 70%: it was taken for the 
 `src/training.js`: `two`, `both`), also with an LPFB, and the result names the two. An RBBB alone is as before (a bifascicular block is accepted for it, its axis being left).
 Checked: 13 answers to RBBB with LAFB, with LPFB and alone; one played on the page (`bifascicular` typed: 100%, both blocks in green); parse check 0 errors. No new app build.
 
-## claude/zealous-volta-oms8gc round 2: Training off the website (2026-12-28)
+## Round 92: Training and the course off the website (2026-12-28)
 
-The author: Training stays off the website, in the app and in testing only. It was not linked, but `ecgstudio.app/app/` and `/app/training.html` opened for anyone who had
-the address (the daily ECG and two Train ECGs a day). They now go to the app's page (`/training`) unless the browser has the author's preview `?key=` (`src/webgate.js`; the build puts it in
-those two pages only). The course (`index.html?learn`) still opens at its unlinked address: not asked. A change to Training still goes through `milestone-1`: the app is built from it.
-Checked on a stand-in website address: both pages, `www.`, a phone, a wrong key and the old `/app-oldmodel/` go to `/training`; with the preview on, on a branch preview, from a local file and in the
-app's own package (page and shell) Training opens; the home page is unchanged. Parse check 0 errors.
+The author: Training stays off the website, in the app and in testing only; the course too. Neither was linked, but `ecgstudio.app/app/`, `/app/training.html` and `/?learn` opened for anyone
+who had the address. They now go to the app's page (`/training`) unless the browser has the author's preview `?key=` (`src/webgate.js`; the build puts it in the website's pages only). A change to
+Training or the course still goes through `milestone-1`: the app is built from it.
+Checked on a stand-in website address, 20 cases: both Training addresses and the course (alone, a lesson, `www.`, a phone, a wrong key) go to `/training`; with the preview on, on a branch preview,
+from a local file and in the app's own package they open; the simulator, also from a scenario link, is as before. Parse check 0 errors.

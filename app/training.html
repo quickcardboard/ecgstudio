@@ -35,11 +35,12 @@
   } catch (e) { /* no storage */ }
 })();
 
-// Training is in the app and on test addresses only (the author, 2026-12-28): on ecgstudio.app its page and the app shell
-// go to the app's page, unless this browser has the author's preview (?key=, src/previewkey.js, which runs first).
-// tools/build.py puts this in app/training.html and app/index.html only, never in the phone apps' copy (app/www/).
+// Training and the course are in the app and on test addresses only (the author, 2026-12-28): on ecgstudio.app the app shell
+// (/app/), Training's page and the course (?learn) go to the app's page, unless this browser has the author's preview
+// (?key=, src/previewkey.js, which runs first). tools/build.py puts this in the website's pages, never in the phone apps' (app/www/).
 (() => {
   if (!/(^|\.)ecgstudio\.app$/.test(location.hostname)) return;
+  if (!/^\/app\//.test(location.pathname) && !/(^|[?&])learn\b/.test(location.search.slice(1))) return;   // (the simulator: open)
   let own = false; try { own = localStorage.getItem('ecgstudio.premiumPreview') === '1'; } catch (e) { /* no storage */ }
   if (own) return;
   window.stop(); location.replace('/training/');   // (stop: nothing more of this page is read)
@@ -49,7 +50,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-28 (f92eeba)">
+<meta name="version" content="2026-12-28 (1f76332)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">

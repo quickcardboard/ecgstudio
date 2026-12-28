@@ -18,6 +18,10 @@ LOGO_INLINE = re.sub(r'\s(width|height)="\d+"', '', logo_svg, count=2).replace('
 def with_logo(h):
     return h.replace('{{LOGO_URI}}', LOGO_URI).replace('{{LOGO_SVG}}', LOGO_INLINE)
 html = with_logo(html)
+def gated(h):
+    # the website's copies only: Training and the course are not on ecgstudio.app (src/webgate.js; after ?key= is read, before anything else)
+    m = '<meta charset="utf-8">'; assert m in h[:h.index('<title>')]   # (the page's own head: the scripts below may hold the same line)
+    return h.replace(m, m + '\n<script>' + (src / 'previewkey.js').read_text() + '\n' + (src / 'webgate.js').read_text() + '</script>', 1)
 inapp = (src / 'previewkey.js').read_text() + '\n' + (src / 'inapp.js').read_text() + '\n' + (src / 'loader.js').read_text()   # (the author's ?key= preview, app mode, and the loading heart: both pages)
 assert '</script' not in inapp
 html = html.replace('/*__INAPP__*/', inapp, 1)
@@ -80,7 +84,7 @@ for key, f in (('/*__CLINIC__*/', 'clinic.js'), ('/*__LEARN__*/', 'learn.js'), (
     assert '</script' not in txt
     html = html.replace(key, txt, 1)
 if not APP_ONLY:
-    (root / 'index.html').write_text(html)
+    (root / 'index.html').write_text(gated(html))
     print('index.html', round(len(html.encode()) / 1e6, 2), 'MB')
     # ECG library (ecgstudio.app/ecg/), sitemap.xml and llms.txt: tools/learn_pages.py (images: tools/seo_shots.js)
     sys.path.insert(0, str(root / "tools")); sys.dont_write_bytecode = True
@@ -123,10 +127,6 @@ self.onmessage = (e) => {
   }
 };
 ''')
-def gated(h):
-    # the website's copies only: Training is not on ecgstudio.app (src/webgate.js; after ?key= is read, before anything else)
-    m = '<meta charset="utf-8">'; assert h.count(m) == 1
-    return h.replace(m, m + '\n<script>' + (src / 'previewkey.js').read_text() + '\n' + (src / 'webgate.js').read_text() + '</script>', 1)
 t = with_logo((src / 'training.html').read_text()).replace('{{AUTHOR}}', htmlmod.escape(site['author'])).replace('{{VERSION}}', datetime.date.today().isoformat() + (f' ({rev})' if rev else ''))
 t = t.replace('{{CONTACT_HIDDEN}}', '' if cf else ' hidden')
 import base64
