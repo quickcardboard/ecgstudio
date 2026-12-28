@@ -1,7 +1,7 @@
 // Plays the simulator's or Training's tutorial with real taps (a mouse on WxH), prints every card, and saves screenshots.
 //   node tools/tourplay.js <device|WxH> <prefix> quick|full|tips:<a,b>|training [site]
 // Devices are Playwright's names ("iPhone 13", "iPad Mini"); the app shell unless `site`; WxH is the desktop website.
-// tips: rhythm, blocks, cut, view, speed, ischemia, conditions, devices. Screenshots: SHOTS=<folder>, or a new temporary one.
+// tips: rhythm, blocks, cut, view, speed, ischemia, conditions, devices (not on WxH: a computer has no lesson over a tab since Round 93). Screenshots: SHOTS=<folder>, or a new temporary one.
 // Look for "over ring", "TIMEOUT", "ERR"; a tour must print "ended". Up to four at a time.
 const {chromium,devices}=require('playwright');(async()=>{const [,,dev,pre,what,site]=process.argv,W=/^\d+x/.test(dev)&&dev.split('x').map(Number),S=(process.env.SHOTS||require('fs').mkdtempSync(require('os').tmpdir()+'/ecg-shots-'))+'/',TRN=/^training/.test(what);
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),c=await b.newContext(W?{viewport:{width:W[0],height:W[1]}}:{...devices[dev],deviceScaleFactor:1}),p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));

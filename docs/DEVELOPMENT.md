@@ -7494,3 +7494,18 @@ who had the address. They now go to the app's page (`/training`) unless the brow
 Training or the course still goes through `milestone-1`: the app is built from it.
 Checked on a stand-in website address, 20 cases: both Training addresses and the course (alone, a lesson, `www.`, a phone, a wrong key) go to `/training`; with the preview on, on a branch preview,
 from a local file and in the app's own package they open; the simulator, also from a scenario link, is as before. Parse check 0 errors.
+
+## Round 93: fewer buttons (2026-12-28)
+
+The author asked what to take away before more features are added; these are the ones they chose. The website on a computer shows 26 controls (38 before).
+
+- **No lesson over a tab on a computer:** the first click on Rhythm, Blocks, Ischemia, Conditions or Devices no longer opens its short lesson (`initTips` in `src/tutorial.js`, `webDesktop()`).
+  Phones, tablets and the app keep them; so does the speed slider. Help's "Show me" still plays each.
+- **Rhythm strips** are chosen at the strip itself: its lead name is a button on the paper (`stripTags`), which opens the twelve leads laid out as on the paper (`#stripMenu`); it stays open to
+  choose several, up to three (a fourth takes the oldest one's place). The row of twelve buttons is gone. Phones, saved pictures and the pop-out have the names drawn as before.
+- **No colour legend** (never used, the author): the button, the ••• switch and the panel are gone, on phones and in the app too; Help lists the colours (View controls; Control panel on phones). The switch
+  between textbook axes and the model's lead vectors sat in that panel and went with it: the textbook axes stay.
+- **"Drag to rotate · scroll to zoom"** goes after the first drag, for good on that browser (`initDragHint`, `ecgstudio.dragged`).
+- **ECG training:** the rating, title and streak on one line, as on Training's home (the points to the next title and "provisional" are gone); without the purchase one line, "Unlock practice by skill
+  and reviews", instead of Reviews and the four skills with a lock each. Owners see them as before.
+- Contact stays in the header. Checks: a mouse at 1440×900 and 1280×720, phones and tablets by taps, `phonecheck`, `tourplay`, `barcheck`, `coursecheck` 0/3 (113 steps, 0 problems), parse check 0 errors.

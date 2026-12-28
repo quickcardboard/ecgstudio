@@ -45,7 +45,7 @@
 </script>
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-28 (1f76332)">
+<meta name="version" content="2026-12-28 (10428ad)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -610,7 +610,7 @@ body.m #condSearch { display: none; }   /* (phones and tablets: the list only, n
 .viewbar button, .viewbar .tog { padding: 5px 8px; font-size: 12px; background: rgba(255,255,255,0.06); border: 1px solid var(--panel-line); color: var(--viewport-fg); border-radius: 6px; }
 .viewbar button:hover { border-color: var(--panel-muted); }
 .viewbar .tog { padding: 5px 8px; }
-@media (max-width: 1420px) {   /* (laptops: the whole bar fits, Legend included; the slider gives way first) */
+@media (max-width: 1420px) {   /* (laptops: the whole bar fits; the slider gives way first) */
   .viewbar { gap: 8px; }
   .viewbar .vcut { min-width: 130px; gap: 4px; }
   .viewbar button, .viewbar .tog { padding: 5px 7px; }
@@ -618,7 +618,7 @@ body.m #condSearch { display: none; }   /* (phones and tablets: the list only, n
   .viewbar .tog span::before { margin-right: 4px; }
 }
 
-/* legend on the viewport */
+/* the active conditions on the viewport */
 .vinfo { position: absolute; z-index: 2; left: 10px; bottom: calc(var(--vb) + 8px); max-width: calc(100% - 326px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
 .vinfo > * { pointer-events: auto; }
 /* desktop: speed, pause and Reset at the lower right of the heart, as on phones (in the header while the ECG has the full width) */
@@ -632,7 +632,7 @@ body.m #condSearch { display: none; }   /* (phones and tablets: the list only, n
 #pane3d > .simctl input { width: 96px; }
 #pane3d > .simctl button { background: rgba(255,255,255,0.06); border-color: var(--panel-line); color: var(--viewport-fg); }
 #pane3d > .simctl button:hover { border-color: var(--panel-muted); }
-/* a narrow heart pane: the angles and Labels, Leads, Legend go into a pop-up behind View */
+/* a narrow heart pane: the angles, Labels and Leads go into a pop-up behind View */
 #btnViews { display: none; }
 .vmore { display: contents; }
 #pane3d.narrow .viewbar { overflow: visible; }
@@ -654,14 +654,19 @@ body.m .vsum { display: none; }
 /* phones: how many of each are on, on the Blocks, Ischemia and Conditions tabs (neutral, not an alert) */
 .mtabs button { position: relative; }
 .mtabs .badge { position: absolute; top: 5px; left: calc(50% + 7px); min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: var(--fg); color: var(--surface); font: 600 10.5px/16px var(--font-ui); text-align: center; pointer-events: none; }
-.legend { position: static; max-width: 100%; box-sizing: border-box; display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--viewport-fg); background: var(--panel); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--panel-line); }
-.legend .leadset { margin-left: 10px; font: inherit; font-size: 11px; color: var(--viewport-fg); background: transparent; border: 1px solid var(--panel-line); border-radius: 999px; padding: 1px 8px; cursor: pointer; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
-.legend[hidden] { display: none; }
 .rebuild { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--panel); border: 1px solid var(--panel-line); color: var(--viewport-fg); padding: 10px 14px; border-radius: 8px; font-size: 13px; }
-.strips { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
-.strips button { padding: 3px 6px; font: 500 11.5px/1 var(--font-data); }
-.strips button[aria-pressed="true"] { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+/* the rhythm strips' lead names are buttons on the paper; they open the leads, laid out as on the paper (up to three at once) */
+.striptag { position: absolute; z-index: 2; box-sizing: border-box; height: 20px; padding: 0 5px; display: flex; align-items: center; gap: 4px; font: 600 11px/1 var(--font-ui); color: #111; background: rgba(255,255,255,0.6); border: 1px solid #dcb3bd; border-radius: 6px; transform: translateY(-100%); }
+.striptag::after { content: ""; border: 4px solid transparent; border-top-color: currentColor; border-bottom: 0; }
+.striptag:hover, .striptag[aria-expanded="true"] { background: #fff; border-color: #111; }
+.stripmenu { position: absolute; z-index: 5; padding: 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(10,20,30,0.18); font-size: 12px; color: var(--muted); }
+.stripmenu[hidden] { display: none; }
+.stripmenu > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 8px; }
+.stripmenu button { padding: 7px 9px; font: 500 12px/1 var(--font-data); }
+.stripmenu button[aria-pressed="true"] { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+/* Help: the heart's colours */
+.ckey { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; vertical-align: top; }
+.ckey i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .hint { position: absolute; z-index: 2; right: 10px; top: 46px; font-size: 12px; color: var(--panel-muted); }
 
 /* ECG side */
@@ -776,9 +781,9 @@ body.m .mmenu { display: flex; flex-direction: column; position: fixed; z-index:
 body.m #split { flex-direction: column; gap: 6px; padding: 0 8px 6px; }
 body.m #pane3d { flex: 0 0 60%; --vb: 0px; }
 body.m #paneEcg { flex: 1 1 0; }
-body.m #divider, body.m .pane-head, body.m .hint, body.m .strips, body.m .calnote, body.m #cecg { display: none; }
+body.m #divider, body.m .pane-head, body.m .hint, body.m #stripTags, body.m .stripmenu, body.m .calnote, body.m #cecg { display: none; }
 /* the row of buttons along the bottom of the heart: the whole or the cut heart and View on the left; speed, pause and Reset
-   on the right. --hb: its distance from the bottom (above the ischemia time, or the live lead). The legend goes above it.
+   on the right. --hb: its distance from the bottom (above the ischemia time, or the live lead).
    View swaps the row for the four angles (body.cams) */
 body.m { --hb: 8px; }
 body.m .vinfo { left: 8px; bottom: calc(var(--hb) + 48px); max-width: calc(100% - 140px); }
@@ -795,7 +800,6 @@ body.m.cams .mcams { display: flex; position: absolute; z-index: 3; left: 8px; r
 .mcams button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
 .mcams .x { flex: 0 0 42px; }
 @media (max-width: 350px) { .mfloat .mplayrow button { min-width: 40px; padding: 0 9px; } .mheart button { width: 38px; } .mviewbtn { padding: 0 9px; } .mfloat .mplayrow { gap: 5px; } }
-body.m .legend { font-size: 11px; gap: 8px; padding: 5px 8px; }
 body.m .mfloat { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; position: absolute; z-index: 3; right: 8px; bottom: var(--hb); pointer-events: none; }   /* (only its buttons take taps, not the box around them) */
 .mfloat button { pointer-events: auto; }
 .mfrow { display: flex; gap: 8px; }
@@ -865,7 +869,7 @@ body.m .lhome { display: flex; flex-direction: column; gap: 6px; }
 body.m [data-panel="learn"]:not(.explain) .learn, body.m [data-panel="learn"].explain .lhome { display: none; }
 body.m [data-panel="learn"].explain .lback { display: block; align-self: flex-start; padding: 8px 12px; font-size: 13.5px; }
 body.m .learn { font-size: 14px; }
-/* on and off in the ••• menu (Labels, Leads, Legend) */
+/* on and off in the ••• menu (Labels, Leads) */
 .mmenu .msw { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .msw i { flex: none; position: relative; width: 38px; height: 22px; border-radius: 11px; background: var(--line); }
 .msw i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
@@ -926,7 +930,7 @@ body.ecgmax #paneEcg { flex: 1 1 auto; }
   body:not(.m) .viewbar button, body:not(.m) .viewbar .tog { min-height: 38px; padding: 8px 12px; font-size: 13px; }
   body:not(.m) #controls .rlist button, body:not(.m) #controls .rsel { padding: 11px 12px; font-size: 14px; }
   body:not(.m) input[type=range] { height: 32px; }
-  body:not(.m) .strips button { min-height: 34px; min-width: 38px; }
+  body:not(.m) .stripmenu button { min-height: 38px; min-width: 46px; } body:not(.m) .striptag { height: 28px; padding: 0 9px; }
 }
 /* tablets held upright (body.t, 744 px and wider): the phone layout with the full 12-lead sheet and a lead II rhythm strip
    in the ECG pane (the desktop canvas), and a little more room for the ECG */
@@ -1026,7 +1030,6 @@ body.upr .upright-sim { display: flex; }
   <div class="mmenu" id="mMenu" role="menu" hidden>
     <button type="button" role="menuitemcheckbox" class="msw" data-for="ovLabels" aria-checked="false">Labels<i></i></button>
     <button type="button" role="menuitemcheckbox" class="msw" data-for="ovLeads" aria-checked="false">Leads<i></i></button>
-    <button type="button" role="menuitemcheckbox" class="msw" data-for="ovLegend" aria-checked="false">Color legend<i></i></button>
     <hr>
     <button type="button" role="menuitem" id="mShare">Share this scenario</button>
     <button type="button" role="menuitem" id="mPng">Save ECG image</button>
@@ -1064,7 +1067,7 @@ body.upr .upright-sim { display: flex; }
         <button id="focus3d" type="button" title="Give the heart more room">Expand</button>
       </div>
       <div class="qpop" id="qPop" role="dialog" aria-label="Adjust" hidden></div>
-      <div class="hint" id="hint">Drag to rotate · scroll to zoom</div>
+      <div class="hint" id="hint" hidden>Drag to rotate · scroll to zoom</div>
       <button type="button" class="genIcon" id="genIcon" hidden aria-label="Pacemaker"></button>
       <div class="genPop" id="genPop" hidden></div>
 
@@ -1176,17 +1179,6 @@ body.upr .upright-sim { display: flex; }
       <div class="flash" id="flash" hidden><span id="flashText">PVC</span></div>
       <div class="vinfo">
       <button type="button" class="vsum" id="condSum" hidden></button>
-      <div class="legend" id="legend" aria-label="Colour key" hidden>
-        <span><i style="background:var(--rest)"></i>Resting</span>
-        <span><i style="background:var(--dep)"></i>Depolarizing</span>
-        <span><i style="background:var(--rep)"></i>Repolarizing</span>
-        <span id="legendCs" hidden><i style="background:var(--cs)"></i>Conduction system</span>
-        <span id="legendBlock" hidden><i style="background:var(--blocked)"></i>Blocked <i style="background:var(--partial); margin-left:8px"></i>Partial block</span>
-        <span id="legendIsch" hidden><i style="background:var(--ischemic)"></i>Ischemic <i style="background:var(--necrotic); margin-left:8px"></i>Necrotic <i style="background:#ffd84a; margin-left:8px"></i>Occlusion <i style="background:#ff8a2a; margin-left:8px"></i>Narrowing</span>
-        <span id="legendFib" hidden><i style="background:#9e8c78"></i>Atrial fibrosis</span>
-        <span id="legendAP" hidden><i style="background:var(--chest)"></i>Accessory pathway</span>
-        <span id="legendLeads" hidden><i style="background:var(--limb)"></i>Limb leads <i style="background:var(--chest); margin-left:8px"></i>Chest leads <i style="background:#ffffff; margin-left:8px"></i>Heart vector <button type="button" id="leadSetBtn" class="leadset" title="Switch between the textbook lead axes and the lead vectors this model computes with">Textbook axes</button></span>
-      </div>
       </div>
       <div class="simctl" id="simctl" role="group" aria-label="Simulation">
         <label class="tsrow" for="timescale"><span class="lab">Speed</span>
@@ -1209,7 +1201,6 @@ body.upr .upright-sim { display: flex; }
         <div class="vgroup">
           <label class="tog" for="ovLabels"><input type="checkbox" id="ovLabels"><span>Labels</span></label>
           <label class="tog" for="ovLeads"><input type="checkbox" id="ovLeads"><span>Leads</span></label>
-          <label class="tog" for="ovLegend"><input type="checkbox" id="ovLegend"><span>Legend</span></label>
         </div>
         </div>
       </div>
@@ -1252,9 +1243,8 @@ body.upr .upright-sim { display: flex; }
         <div id="rhythm">Acquiring…</div>
         <div class="chips" id="chips"></div>
         <ul class="findings" id="findings"></ul>
-        <div class="strips" id="strips" role="group" aria-label="Rhythm strip leads (up to three)"><span>Rhythm strips:</span></div>
       </div>
-      <div id="ecgWrap"><canvas id="cecg"></canvas><canvas id="cgroup" aria-label="ECG lead group"></canvas><canvas id="cgroup2" aria-hidden="true" hidden></canvas><span class="calnote cmpkey" id="cmpKey" hidden><i></i><b></b></span><span class="calnote" id="calnote">II rhythm strip · 10 s</span>
+      <div id="ecgWrap"><canvas id="cecg"></canvas><canvas id="cgroup" aria-label="ECG lead group"></canvas><canvas id="cgroup2" aria-hidden="true" hidden></canvas><span class="calnote cmpkey" id="cmpKey" hidden><i></i><b></b></span><span class="calnote" id="calnote">II rhythm strip · 10 s</span><div id="stripTags"></div><div class="stripmenu" id="stripMenu" role="group" aria-label="Rhythm strips: up to three leads" hidden><span>Rhythm strips · up to 3</span><div id="strips"></div></div>
         <div class="gbar" id="gbar"><button type="button" id="mSecs" class="msecs" aria-label="Seconds shown: 5. Tap to change">5 s</button><div class="dots" id="mDots" role="tablist" aria-label="Lead group"></div></div>
         <div class="fsbar" id="fsbar"><button type="button" id="fsInterp" aria-pressed="true">Interpretation</button><button type="button" id="fsFlip" aria-label="Rotate the other way">⟲</button><button type="button" id="fsExit" aria-label="Close the full ECG">✕</button></div>
       </div>
@@ -1276,7 +1266,7 @@ body.upr .upright-sim { display: flex; }
       <p>ECG Studio computes the ECG forward from a beating heart. Activation spreads through about 45,600 tissue cells, each with its own action potential, and the twelve leads are calculated from the electrical field those cells produce. Every wave on the paper comes from the simulated tissue.</p>
       <ul>
         <li><b>Left:</b> 3D electrophysiologically animated model of the heart.</li>
-        <li><b>Right:</b> a standard 12-lead layout with up to three 10-s rhythm strips, written by a sweeping cursor.</li>
+        <li><b>Right:</b> a standard 12-lead layout with up to three 10-s rhythm strips, written by a sweeping cursor. Click a strip's lead name to choose the strips.</li>
         <li>Drag the divider to resize the two sides, or press <b>Expand</b> on either side.</li>
         <li class="qb"><b>Smart input bar</b> (above the heart)<b>:</b> type what you want on the heart, such as <b>AF 140</b>, and press Enter. See <button type="button" class="linkbtn" data-goto="bar">Smart input bar</button>. <button type="button" class="showme" data-tour="bar">Show me</button></li>
         <li><b>Heart:</b> drag it to rotate, with the left or right mouse button. Scroll to zoom, and drag with the middle button to move it.</li>
@@ -1322,7 +1312,7 @@ body.upr .upright-sim { display: flex; }
         <li><b>Lost?</b> Click the whole heart, then <b>4-chamber</b>: the whole heart, as it was at the start. <button type="button" class="showme" data-tour="views">Show me</button></li>
         <li><b>Labels:</b> toggles structural labels on and off.</li>
         <li><b>Leads:</b> toggles lead direction references on and off.</li>
-        <li><b>Legend:</b> toggles the colour legend panel.</li>
+        <li><b>Colors:</b> <span class="ckey"><span><i style="background:var(--rest)"></i>resting</span> <span><i style="background:var(--dep)"></i>depolarizing</span> <span><i style="background:var(--rep)"></i>repolarizing</span> <span><i style="background:var(--cs)"></i>conduction system</span> <span><i style="background:var(--blocked)"></i>blocked</span> <span><i style="background:var(--partial)"></i>partial block</span> <span><i style="background:var(--ischemic)"></i>ischemic</span> <span><i style="background:var(--necrotic)"></i>necrotic</span> <span><i style="background:var(--chest)"></i>accessory pathway</span> <span><i style="background:#9e8c78"></i>atrial fibrosis</span></span></li>
       </ul>
     </section>
     <section class="hpage" data-page="tabs" hidden>
@@ -1357,7 +1347,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-28 (1f76332).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-28 (10428ad).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1422,7 +1412,8 @@ body.upr .upright-sim { display: flex; }
       <ul>
         <li><svg class="hicon hearts" viewBox="0 0 32 32" aria-label="whole heart"><use href="#ihWhole"/></svg> and <svg class="hicon hearts" viewBox="0 0 32 32" aria-label="cut heart"><use href="#ihCut"/></svg> show the whole heart and the inside.</li>
         <li><b>View</b> turns the heart: <b>4-chamber</b>, <b>Anterior</b>, <b>Lateral</b> or <b>Apex</b>. It does not open or close it.</li>
-        <li><b>Labels</b>, <b>Leads</b> and <b>Color legend</b> are in the <b>•••</b> menu.</li>
+        <li><b>Labels</b> and <b>Leads</b> are in the <b>•••</b> menu.</li>
+        <li><b>Colors:</b> <span class="ckey"><span><i style="background:var(--rest)"></i>resting</span> <span><i style="background:var(--dep)"></i>depolarizing</span> <span><i style="background:var(--rep)"></i>repolarizing</span> <span><i style="background:var(--cs)"></i>conduction system</span> <span><i style="background:var(--blocked)"></i>blocked</span> <span><i style="background:var(--partial)"></i>partial block</span> <span><i style="background:var(--ischemic)"></i>ischemic</span> <span><i style="background:var(--necrotic)"></i>necrotic</span> <span><i style="background:var(--chest)"></i>accessory pathway</span> <span><i style="background:#9e8c78"></i>atrial fibrosis</span></span></li>
       </ul>
       <h4>Ischemia <button type="button" class="showme" data-tour="tip:ischemia">Show me</button></h4>
       <ul>
@@ -1466,7 +1457,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-28 (1f76332).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-28 (10428ad).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -10360,7 +10351,7 @@ THE SOFTWARE.
 
   function placeAPMarker() {
     const m = g3.apMark; if (!m) return;
-    m.visible = !!(S.ap); $('legendAP').hidden = !S.ap;
+    m.visible = !!(S.ap);
     if (!S.ap) return;
     const a = new THREE.Vector3(...A.p(S.ap.a)), v = new THREE.Vector3(...A.p(S.ap.v)), d = v.clone().sub(a);
     const len = Math.max(4, d.length() + 4);
@@ -10586,7 +10577,6 @@ THE SOFTWARE.
     // atrial fibrosis: patches of fibrotic tissue (the cells whose refractoriness the engine changed most)
     const het = S.atrialFibrosis && S._fibHet;
     if (het) for (let c = 0; c < M.nVox; c++) if (Math.abs(het[c] - 1) > 0.15) for (let d = 0; d < 3; d++) rc[3 * c + d] += (C.fibrosis[d] - rc[3 * c + d]) * 0.8;
-    if ($('legendFib')) $('legendFib').hidden = !het;
     ui.necShown = h;
   }
   function animateNecrosis(now) {
@@ -10619,8 +10609,6 @@ THE SOFTWARE.
       const m = new THREE.Mesh(new THREE.SphereGeometry(2.1, 14, 10), new THREE.MeshPhongMaterial({ color: 0xff8a2a, emissive: 0x5a2a00 }));
       m.position.copy(g3.corPos[x.node]); m.userData.insult = x.id; deepMark(m, x); g3.clots.add(m);
     }
-    const any = S.insults.length > 0;
-    $('legendIsch').hidden = !any;
   }
 
   // Four-chamber cut: plane through the LV apex and both AV-valve centres;
@@ -11103,8 +11091,6 @@ THE SOFTWARE.
     // clip tissue and arteries; the conduction system stays whole so it can be seen (and clicked)
     for (const m of g3.clipMats) { m.clippingPlanes = cut ? [g3.plane] : null; m.needsUpdate = true; }
     g3.cs.visible = cut; g3.stencil.visible = cut; corVisible();
-    $('legendCs').hidden = !cut;
-    $('legendBlock').hidden = !cut || !Object.keys(S.blocks).length;
     updateActionNote(); hideBlockMenu();
     $('hint').textContent = cut ? 'Drag to rotate · the cut always faces you' : DRAG_HINT;
     if (cut) g3.planeDirty = true;
@@ -11326,7 +11312,6 @@ THE SOFTWARE.
   function drawBlockChips() {
     const sites = Object.keys(S.blocks), av = sites.filter((k) => k === 'AVN' || k === 'HIS'), rest = sites.filter((k) => !av.includes(k));
     $('noBlocks').hidden = !!sites.length;
-    $('legendBlock').hidden = !sites.length || ui.view === 'external';
     const chip = (key, cls, text, aria) => `<div class="bchip${cls}"><span>${text}</span><button type="button" data-site="${key}" aria-label="Remove ${aria}">×</button></div>`;
     const avChip = av.length ? chip('AV', av.some((k) => isComplete(S.blocks[k])) ? '' : ' partial', `AV block: ${avDegreeText(av)}`, 'the AV block') : '';
     $('blockList').innerHTML = avChip + rest.map((k) => chip(k, isComplete(S.blocks[k]) ? '' : ' partial', `${SITE_NAME[k]}: ${blockLabel(k)}`, `${SITE_NAME[k]} block`)).join('');
@@ -11376,6 +11361,18 @@ THE SOFTWARE.
   // (the author, 2026-12-01: "Drag to rotate · Two fingers to pan and zoom"; true on a touch screen; with a mouse or a
   // trackpad the wheel zooms and two fingers do not pan)
   const DRAG_HINT = navigator.maxTouchPoints > 0 ? 'Drag to rotate · Two fingers to pan and zoom' : 'Drag to rotate · scroll to zoom';
+  // (gone once the heart has been turned, for good on this browser: the author, 2026-12-28)
+  function initDragHint() {
+    const KEY = 'ecgstudio.dragged', h = $('hint'), c = $('c3d'); let from = null;
+    try { if (localStorage.getItem(KEY)) return; } catch (e) { /* no storage: shown again next time */ }
+    h.hidden = false;
+    c.addEventListener('pointerdown', (e) => { from = e.button === 1 ? null : [e.clientX, e.clientY]; });   // (the middle button moves it)
+    window.addEventListener('pointerup', (e) => {
+      const far = from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 12; from = null;
+      if (!far || h.hidden) return;
+      h.hidden = true; try { localStorage.setItem(KEY, '1'); } catch (err) { /* no storage */ }
+    }, true);
+  }
   function updateActionNote() {
     const note = isM() ? PHONE_NOTE[ui.tab] : { stimulate: 'Click on the heart to stimulate an ectopic beat. Multiple clicks can trigger fibrillation.', block: 'Click on the conduction system to block', ischemia: 'Click a coronary artery to narrow it, double-click to occlude it. Click a marker again to remove it.' }[ui.action];
     $('actionNote').hidden = !note || ui.tab === 'learn';
@@ -11720,22 +11717,44 @@ THE SOFTWARE.
     }
   }
 
-  // rhythm strips: up to three leads, chosen under the interpretation
+  // rhythm strips: up to three leads. Each strip's lead name on the paper is a button (the author, 2026-12-28; a row of twelve
+  // under the interpretation before); it opens the leads, laid out as on the paper, and stays open to choose several
   function initStrips() {
-    const box = $('strips');
-    for (const n of LH.LEADS) {
+    const box = $('strips'), menu = $('stripMenu');
+    for (const n of LAYOUT.flat()) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.lead = n;
-      b.setAttribute('aria-pressed', String(ui.strips.includes(n)));
       b.addEventListener('click', () => {
         const i = ui.strips.indexOf(n);
         if (i >= 0) { if (ui.strips.length > 1) ui.strips.splice(i, 1); }
         else { ui.strips.push(n); if (ui.strips.length > 3) ui.strips.shift(); }
-        for (const x of box.querySelectorAll('button')) x.setAttribute('aria-pressed', String(ui.strips.includes(x.dataset.lead)));
-        $('calnote').textContent = `${ui.strips.join(', ')} rhythm strip${ui.strips.length > 1 ? 's' : ''} · 10 s`;
         resizeECG();
       });
       box.appendChild(b);
     }
+    $('stripTags').addEventListener('click', (e) => {
+      const t = e.target.closest('button'); if (!t) return;
+      if (!menu.hidden) { stripMenu(false); return; }
+      const w = $('ecgWrap').getBoundingClientRect(), r = t.getBoundingClientRect(); menu.hidden = false;
+      menu.style.left = `${Math.round(r.left - w.left)}px`;   // (it keeps its place while the strips under it move)
+      menu.style.top = `${Math.max(6, Math.round(r.top - w.top - menu.offsetHeight - 6))}px`;
+      stripTags();
+    });
+    document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#stripMenu, #stripTags')) stripMenu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { stripMenu(false); const t = $('stripTags').querySelector('button'); if (t) t.focus(); } });
+  }
+  function stripMenu(on) { $('stripMenu').hidden = !on; stripTags(); }
+  // the lead names, at their strips (after each new size or choice of strips; phones and tablets show them drawn: resizeECG)
+  function stripTags() {
+    const box = $('stripTags'), dpr = ecg.canvas.width / $('ecgWrap').clientWidth || 1, open = String(!$('stripMenu').hidden);
+    while (box.children.length > ui.strips.length) box.lastChild.remove();
+    ui.strips.forEach((n, i) => {
+      let b = box.children[i];
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'striptag'; b.title = 'Choose the rhythm strips'; b.setAttribute('aria-controls', 'stripMenu'); box.appendChild(b); }
+      b.textContent = n; b.setAttribute('aria-label', `Rhythm strip ${n}: choose the leads`); b.setAttribute('aria-expanded', open);
+      b.style.left = `${Math.round((ecg.ox + (PAPER.left + 1.2) * ecg.mm) / dpr) - 6}px`; b.style.top = `${Math.round((rowBase(3 + i) - 9.6 * ecg.mm) / dpr)}px`;
+    });
+    for (const x of $('strips').children) x.setAttribute('aria-pressed', String(ui.strips.includes(x.dataset.lead)));
+    $('calnote').textContent = `${ui.strips.join(', ')} rhythm strip${ui.strips.length > 1 ? 's' : ''} · 10 s`;
   }
 
   // AVNRT induction as in the EP lab: a PAC after a sinus beat, each one more
@@ -11994,12 +12013,13 @@ THE SOFTWARE.
       const y = rowBase(r), x = ecg.ox + 1.5 * mm;
       g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1.5 * mm, y); g.lineTo(x + 1.5 * mm, y - 10 * mm); g.lineTo(x + 6.5 * mm, y - 10 * mm); g.lineTo(x + 6.5 * mm, y); g.lineTo(x + 8 * mm, y); g.stroke();
       const names = r < 3 ? LAYOUT[r] : [ui.strips[r - 3]];
-      names.forEach((n, c) => g.fillText(n, ecg.ox + (PAPER.left + c * 62.5 + 1.2) * mm, y - 10.5 * mm));
+      if (r < 3 || o || isM()) names.forEach((n, c) => g.fillText(n, ecg.ox + (PAPER.left + c * 62.5 + 1.2) * mm, y - 10.5 * mm));   // (a strip's name: a button on this page, stripTags)
       if (r < 3) for (let c = 1; c < 4; c++) {
         const x2 = ecg.ox + (PAPER.left + c * 62.5) * mm;
         g.beginPath(); g.moveTo(x2, y - 3 * mm); g.lineTo(x2, y + 3 * mm); g.stroke();
       }
     }
+    if (!o) { if (isM()) $('stripMenu').hidden = true; stripTags(); }
   }
   function rowBase(r) { return ecg.oy + (PAPER.top + PAPER.rowH * r + PAPER.rowH * 0.6) * ecg.mm; }
 
@@ -14571,11 +14591,11 @@ body.only .chips { margin-top: 0; }
     // Expand button and a finger's double tap; a finger's own double tap is handled below, so its dblclick is ignored)
     wrap.addEventListener('pointerdown', (e) => { lastType = e.pointerType; }, true);
     wrap.addEventListener('dblclick', (e) => {
-      if (isM() || lastType === 'touch' || e.target.closest('button')) return;
+      if (isM() || lastType === 'touch' || e.target.closest('button, .stripmenu')) return;
       setEcgMax(!document.body.classList.contains('ecgmax'));
     });
     wrap.addEventListener('pointerdown', (e) => {
-      if ((!isM() && e.pointerType !== 'touch') || e.target.closest('button')) return;
+      if ((!isM() && e.pointerType !== 'touch') || e.target.closest('button, .stripmenu')) return;
       const r = wrap.getBoundingClientRect();
       down = { x: e.clientX, y: e.clientY, t: e.timeStamp, edge: e.clientX - r.left < 24 || r.right - e.clientX < 24, drag: 0 };
       try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
@@ -14696,7 +14716,7 @@ body.only .chips { margin-top: 0; }
     $('lBack').addEventListener('click', () => learnPage(false));
     $('lTour').addEventListener('click', () => { closeLayer('sheet'); setTimeout(() => window.ECGTour && window.ECGTour.start(), 350); });
     $('lHelp').addEventListener('click', () => { showGuide(); swapLayer('sheet', 'help', () => { $('guide').hidden = true; }); });
-    // Labels, Leads, Legend: the page's own switches, in the ••• menu
+    // Labels, Leads: the page's own switches, in the ••• menu
     for (const b of menu.querySelectorAll('.msw')) {
       const c = $(b.dataset.for), sync = () => b.setAttribute('aria-checked', String(c.checked));
       b.addEventListener('click', () => c.click()); c.addEventListener('change', sync); sync();
@@ -14784,17 +14804,10 @@ body.only .chips { margin-top: 0; }
     ts.addEventListener('change', () => emit('tab', 'speed'));   // (its first-use lesson, src/tutorial.js)
     ts.addEventListener('input', () => { ui.scaleIdx = +ts.value; $('tsVal').textContent = SCALE_LABEL[ui.scaleIdx]; });
     $('ovLabels').addEventListener('change', (e) => { ui.labels = e.target.checked; });
-    $('ovLegend').checked = false;   // (the author: the legend is off until asked for) $('legend').hidden = !$('ovLegend').checked;
-    $('ovLegend').addEventListener('change', (e) => { $('legend').hidden = !e.target.checked; });
     $('ovLeads').addEventListener('change', (e) => {
       ui.leads = e.target.checked;
-      $('legendLeads').hidden = !ui.leads;
       // pull back so the chest electrodes fit in view
       if (ui.leads && g3.camera.position.length() < LEADS_DIST - 40) { g3.camera.position.setLength(LEADS_DIST); g3.controls.update(); }
-    });
-    $('leadSetBtn').addEventListener('click', () => {
-      ui.leadSet = ui.leadSet === 'meas' ? 'book' : 'meas';
-      $('leadSetBtn').textContent = ui.leadSet === 'meas' ? 'Model lead vectors' : 'Textbook axes';
     });
     $('btnPause').addEventListener('click', () => setPaused(!ui.paused));
     // Reset: normal sinus rhythm at 72 bpm with no abnormalities
@@ -14838,11 +14851,11 @@ body.only .chips { margin-top: 0; }
         paneHost: () => { const b = document.body; return !b.classList.contains('m') || b.classList.contains('t') ? $('pane3d') : null; },
       });
     }
-    initPicking(); initLeadDrag(); initGenIcon(); renderDevices(); initTrackball(); initTwist(); updateActionNote();
+    initPicking(); initDragHint(); initLeadDrag(); initGenIcon(); renderDevices(); initTrackball(); initTwist(); updateActionNote();
     { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
     for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => { cameraPreset(b.dataset.cam); emit('cam', b.dataset.cam); });
     $('cutDepth').addEventListener('input', (e) => setCut(+e.target.value));
-    { // a pane too narrow for the whole view bar: the angles and Labels, Leads, Legend go into a pop-up behind View
+    { // a pane too narrow for the whole view bar: the angles, Labels and Leads go into a pop-up behind View
       const vb = document.querySelector('.viewbar'), pane = $('pane3d');
       const fit = () => { if (isM()) { pane.classList.remove('narrow'); return; } const was = pane.classList.contains('narrow'); pane.classList.remove('narrow'); const n = vb.scrollWidth > vb.clientWidth + 1; pane.classList.toggle('narrow', n); if (was && !n) showViews(false); };
       new ResizeObserver(fit).observe(vb); fit(); if (document.fonts) document.fonts.ready.then(fit);
@@ -14925,6 +14938,7 @@ body.only .chips { margin-top: 0; }
 // First open: a short version (start('quick'): turn the heart, block the LAD, then two challenges without a ring). The first
 // tap on each section (Rhythm, Blocks, Ischemia, Conditions, Devices; the speed; on phones the cut heart and View) opens its own short lesson
 // (start('tip:blocks')). Help → Full tutorial runs the full one. Training likewise: short at first, full from its Help.
+// (The website on a computer: the speed's only, the author 2026-12-28.)
 // Help's "Show me" buttons run one part alone (TOPICS: start('views'), ..., or a section's lesson).
 (function () {
   'use strict';
@@ -15569,6 +15583,7 @@ body.only .chips { margin-top: 0; }
   function initTips() {
     if (!$('pane3d') || /(^|[?&])(learn|clinic)\b/.test(location.search.slice(1))) return;
     window.ECGStudioApp.tour.on('tab', (t) => {
+      if (t !== 'speed' && webDesktop()) return;   // (the website on a computer: no lesson over a tab, the author 2026-12-28; Help's Show me has them)
       const a = tips(); if (run || !a || a.includes(t) || !['rhythm', 'blocks', 'cut', 'view', 'speed', 'ischemia', 'conditions', 'devices'].includes(t)) return;
       const T = window.ECGStudioApp.tour;
       setTimeout(() => { if (!run && (t === 'speed' ? T.speed < 1 : t === 'cut' ? T.cut > 0 : t === 'view' ? T.cams : T.phone ? T.sheet === t : document.querySelector(`#tabs [data-tab="${t}"]`).getAttribute('aria-selected') === 'true')) startSim(`tip:${t}`); }, 400);
