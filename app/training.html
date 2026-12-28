@@ -50,7 +50,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-28 (6cb061d)">
+<meta name="version" content="2026-12-28 (ea5a5a0)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -6175,8 +6175,10 @@ return module.exports; })();
   // not be told from RBBB + LAFB (about −63°). Since claude/redesign-1 round 13 the live heart's RBBB is −28°, with LAFB −64°)
   const BIFASC = [['rbbb', 'lpfb'], ['rbbb', 'lafb']];   // (LAFB + Brugada passed the checks but looks too much like pericarditis or an acute MI by eye: out, the author 2026-11-23)
   const HF_SHARE = 0.3;   // (heart failure: no ECG change of its own (0.3 mm at most); it shows as a very wide LBBB, so this share of the LBBBs has it: a.hf)
-  const VENT_ECT = ['pvc', 'couplet', 'nsvt'], AF_FL = ['af', 'flutter', 'flutterVar'];
-  function compatible(rh, list, k) {
+  const VENT_ECT = ['pvc', 'couplet', 'nsvt'], ATR_ECT = ['pac', 'acouplet', 'arun'], ATRIAL = [...ATR_ECT, 'abig', 'atrig'], AF_FL = ['af', 'flutter', 'flutterVar'];
+  // mix: also atrial and ventricular extra beats on one ECG (Round 96; for quizzes whose keys a teacher can change, not drawn in Training)
+  const bothEct = (x, y) => (ATR_ECT.includes(x) && VENT_ECT.includes(y)) || (VENT_ECT.includes(x) && ATR_ECT.includes(y));
+  function compatible(rh, list, k, mix = false) {
     const a = ABN[k], R = RHYTHMS[rh], all = [...list, k], has = (x) => all.includes(x);
     if (!R.open) return false;
     if (a.needP && !R.pRhythm) return false;
@@ -6195,7 +6197,7 @@ return module.exports; })();
     if (has('wpw') && all.some((x) => ABN[x].pause || ABN[x].sinusNode)) return false;   // (pauses; ectopic beats allowed with WPW: the author, 2026-11-23)
     for (const j of list) {
       const b = ABN[j];
-      if (b.group === a.group) return false;
+      if (b.group === a.group && !(mix && bothEct(j, k))) return false;
       if ((a.excl || []).includes(b.group) || (b.excl || []).includes(a.group)) return false;
     }
     const q = all.filter((x) => QRS.includes(x));
@@ -6441,13 +6443,13 @@ return module.exports; })();
       S.onSample((t, v) => { if (t0 === null) t0 = t; rec12.push(Array.from(v)); });
       // timed events in the strip: the rhythm's own (a sinus pause) and ectopic beats
       const events = [...(R.at || []), ...rec.abn.flatMap((a) => ABN[a.k].at || [])].map(([t, fn]) => ({ t, fn }));
-      const ect = rec.abn.find((a) => ABN[a.k].ectopy);
+      const ects = rec.abn.filter((a) => ABN[a.k].ectopy);
       let repeat = null, ectCell = null;
-      if (ect) {
-        const er = LH.rng((rec.seed ^ 0xec70) >>> 0), A = M.A, kind = ABN[ect.k].ectopy, rr = 60000 / (R.rate ? rec.rate : 72), afl = AF_FL.includes(rec.rhythm);
+      for (const [nth, ect] of ects.entries()) {   // (a second kind: at its own times, between the first one's)
+        const er = LH.rng((rec.seed ^ (0xec70 + 977 * nth)) >>> 0), A = M.A, kind = ABN[ect.k].ectopy, rr = 60000 / (R.rate ? rec.rate : 72), afl = AF_FL.includes(rec.rhythm);
         const pickCell = (f) => { const pool = []; for (let c = 0; c < M.nVox; c++) if (f(c)) pool.push(c); return pool[Math.floor(er() * pool.length)]; };
-        const cell = ['pac', 'acouplet', 'abig', 'atrig', 'arun'].includes(kind) ? pickCell((c) => M.kind[c] === LH.KIND.ATRIAL && !M.seg[c]) : pickCell((c) => M.kind[c] === LH.KIND.VENT && A.epi[c]);
-        ectCell = cell;
+        const cell = ATRIAL.includes(kind) ? pickCell((c) => M.kind[c] === LH.KIND.ATRIAL && !M.seg[c]) : pickCell((c) => M.kind[c] === LH.KIND.VENT && A.epi[c]);
+        if (ectCell === null || !ATRIAL.includes(kind)) ectCell = cell;   // (the ventricular one: its ventricle is named)
         // a PVC ~0.6 RR after the last QRS (after its T wave, before the next sinus beat conducts); a PAC ~0.65 RR
         // after the last P wave; a couplet: a second PVC 380 ms after the first
         const fire = () => {
@@ -6490,7 +6492,7 @@ return module.exports; })();
         } else if (kind === 'nsvt' || kind === 'arun') {
           // one run of 3–6 PVCs (360–400 ms apart) or 4–7 PACs (380–420 ms apart), 3.6 s into the strip
           const n = kind === 'nsvt' ? 3 + Math.floor(er() * 4) : 4 + Math.floor(er() * 4), cyc = kind === 'nsvt' ? 360 + 40 * er() : 380 + 40 * er();
-          events.push({ t: 3600, fn: () => {
+          events.push({ t: ects.length < 2 ? 3600 : nth ? 5600 : 1600, fn: () => {
             const lv = S.log.vent[S.log.vent.length - 1], next = S.nextSinus();
             if (afl) { const tq = lv.on + Math.max(400, 0.55 * rr, S.qtEnd() + 40); if (S.t + 5 > tq) return false; for (let i = 0; i < n; i++) { S.stimulateAt(cell, tq + i * cyc); stims.push({ t: tq + i * cyc, kind: 'pvc' }); } return; }
             const t1 = kind === 'nsvt' ? Math.max(S.t + 5, lv.on + Math.max(420, 0.6 * rr, S.qtEnd() + 40)) : Math.max(S.t + 5, next - 0.35 * rr, lv.on + S.qtEnd() - 120);   // (the run's first beat off the T)
@@ -6500,7 +6502,7 @@ return module.exports; })();
             if (kind === 'nsvt' && (t1 > next - 40 || (la && la.on > lv.on))) return false;
             for (let i = 0; i < n; i++) { S.stimulateAt(cell, t1 + i * cyc); stims.push({ t: t1 + i * cyc, kind: kind === 'nsvt' ? 'pvc' : 'pac' }); }
           } });
-        } else for (const t of kind === 'couplet' || kind === 'acouplet' ? [3800] : [2600, 6600]) events.push({ t, fn: fire });
+        } else for (const t of kind === 'couplet' || kind === 'acouplet' ? [ects.length < 2 ? 3800 : nth ? 5600 : 1600] : ects.length < 2 ? [2600, 6600] : ects.some((x) => !['pvc', 'pac'].includes(ABN[x.k].ectopy)) ? (nth ? [5600, 7600] : [1400, 3400]) : nth ? [4200, 7400] : [1400, 5800]) events.push({ t, fn: fire });
       }
       for (let t = 0; t < strip; t += 100) {
         for (const e of events) if (!e.done && e.t >= t && e.t < t + 100) { e.done = true; if (e.fn(S, rec) === false && e.t < strip - 2500) { e.done = false; e.t = t + 100; } }
@@ -6530,13 +6532,23 @@ return module.exports; })();
     // the median beat (as clinical programs measure): every complete beat of the strip aligned at its
     // ventricular onset (engine timing), sample by sample the median of each lead
     // the beats an ectopic stimulus produced (a PVC itself; the early beat a PAC conducts)
-    function ectopicBeats(sim) {
+    function ectopicBeats(sim, kind = null) {
       const out = new Set();
-      for (const st of sim.stims || []) {
+      for (const st of (sim.stims || []).filter((x) => !kind || x.kind === kind)) {
         const v = sim.V.find((x) => (st.kind === 'pac' ? x.on > st.t + 60 && x.on < st.t + 350 : x.on >= st.t - 5 && x.on <= st.t + 60));
         if (v) out.add(v);
       }
       return out;
+    }
+    // is a beat's QRS the sinus beats' own, as after an early atrial beat, also with a bundle branch block or pre-excitation
+    // (Round 96)? The 12 leads over the QRS against the mean of the beats that are not ectopic: how alike (1: the same
+    // shape), and how much wider
+    function likeSinus(sim, v) {
+      const ect = ectopicBeats(sim), n = sim.rec12.length, W = 170, own = sim.V.filter((x) => !ect.has(x) && x.on > 20 && x.on + W < n), at = Math.round(v.on); if (!own.length || at < 20 || at + W >= n) return true;
+      const cut = (on) => Array.from({ length: 12 }, (_, k) => { const b = sim.rec12[on - 10][k]; return Array.from({ length: W / 4 }, (_x, i) => sim.rec12[on - 10 + 4 * i][k] - b); }).flat();
+      const all = own.map((x) => cut(Math.round(x.on))), mean = all[0].map((_, i) => all.reduce((t, x) => t + x[i], 0) / all.length), x = cut(at);
+      const dot = (p, q) => p.reduce((t, y, i) => t + y * q[i], 0), dur = own.map((y) => y.last - y.on).sort((p, q) => p - q)[own.length >> 1];
+      return dot(x, mean) / Math.sqrt(dot(x, x) * dot(mean, mean) || 1) > 0.85 && v.last - v.on < dur + 30;
     }
     // electrical alternans: the QRS height (peak to peak) of neighbouring beats, one tall, one short all along the strip; the
     // difference as a share of the mean, in the leads given (0: no steady alternation)
@@ -6918,8 +6930,10 @@ return module.exports; })();
     const AV_KEY = { complete: 'chb', '2:1': 'mobitz2', mobitz1: 'mobitz1', mobitz2: 'mobitz2', 'mixed 2:1': 'mobitz2', high: 'mobitz2' };   // (high grade: complete AV block half, reading batch 2)
     function build(rec, opts = {}) {
       const fail = (why, stage) => ({ ok: false, why, stage });
-      const asIs = AS_IS && !opts.strict, dropped = new Map(), asIsNotes = [], asQ = new Set();
+      const asIs = AS_IS && !opts.strict, loose = asIs && !!opts.loose, dropped = new Map(), asIsNotes = [], asQ = new Set();
       // (as is: an abnormality that did not come out is not asked; null tells the caller to carry on)
+      // (loose: several findings on one ECG for quizzes, where the teacher looks at each ECG and can change its key: a rhythm
+      // the blind reader takes for another behind them is kept, and what each finding adds is not measured on a twin without it)
       const seenIsch = [];   // (as is: ischaemic findings under their criteria whose changes still show)
       const dropOr = (a, why, stage) => { if (!asIs) return fail(why, stage); dropped.set(a, why); optional.add(ABN[a.k].id || a.k); return null; };
       const sim = simulate(rec);
@@ -6980,7 +6994,7 @@ return module.exports; })();
           if (AV_KEY[pat]) rhythm = AV_KEY[pat]; else { rhythm = rate < 60 ? 'sinusBrady' : rate > 100 ? 'sinusTachy' : 'sinus'; avFirst = pat === 'first'; }
         }
         if (pv.share > (rec.rhythm === 'chb' ? 0.65 : 0.2)) { if (!asIs) return fail(`P hidden in ${pv.hidden}/${pv.n} beats`, 'rhythm'); asIsNotes.push(`P hidden in ${pv.hidden}/${pv.n} beats`); }
-      } else if (R.gateRead && rec.focus !== 'la' && !R.read(rr.rhythm)) { if (!asIs || R.strictRead) return fail(`rhythm read as "${rr.rhythm}"`, 'rhythm'); asIsNotes.push(`blind rhythm read: "${rr.rhythm}"`); }   // (a left-atrial focus: its own P check on the median beat, below)
+      } else if (R.gateRead && rec.focus !== 'la' && !R.read(rr.rhythm)) { if (!asIs || (R.strictRead && !loose)) return fail(`rhythm read as "${rr.rhythm}"`, 'rhythm'); asIsNotes.push(`blind rhythm read: "${rr.rhythm}"`); }   // (a left-atrial focus: its own P check on the median beat, below)
       if (tachyHideP) rhythmAlt = ['sinus', 'svt'];
       if (rec.rhythm === 'sinusArr') {
         const span = Math.max(...rrs) - Math.min(...rrs);
@@ -7141,10 +7155,10 @@ return module.exports; })();
       const ectopyLine = (kind, set) => {
         const ev = [...set].sort((x, y) => x.on - y.on), ns = ev.map((v) => V.indexOf(v) + 1).filter((n) => n > 0);
         if (!ns.length) return null;
-        const vent = !['pac', 'acouplet', 'abig', 'atrig', 'arun'].includes(kind), from = sim.ectCell >= 0 && M.A.label[sim.ectCell] === LH.LAB.RV ? 'the right ventricle' : 'the left ventricle';
+        const vent = !ATRIAL.includes(kind), from = sim.ectCell >= 0 && M.A.label[sim.ectCell] === LH.LAB.RV ? 'the right ventricle' : 'the left ventricle';
         const beats = ns.length > 1 ? `Beats ${andList(ns)}` : `Beat ${ns[0]}`, run = `Beats ${ns[0]}–${ns[ns.length - 1]}`;
         const rate = ev.length > 1 ? Math.round(60000 * (ev.length - 1) / (ev[ev.length - 1].on - ev[0].on)) : null;
-        const wide = `wide complex QRS from ${from}`, early = 'early P of another shape with a narrow QRS';
+        const same = rec.abn.some((x) => ['lbbb', 'rbbb', 'wpw'].includes(x.k)), qrs = same ? 'the same QRS as the sinus beats' : 'a narrow QRS', wide = `wide complex QRS from ${from}`, early = `early P of another shape with ${qrs}`;
         switch (kind) {
           case 'pvc': return `Premature ventricular contraction${ns.length > 1 ? 's' : ''}: ${beats}, ${wide}.`;
           case 'couplet': return `Ventricular couplet: ${beats}, ${wide}.`;
@@ -7152,10 +7166,10 @@ return module.exports; })();
           case 'vtrig': return `Ventricular trigeminy: Every third beat a ${wide} (${beats.toLowerCase()}).`;
           case 'nsvt': return `Non-sustained ventricular tachycardia: ${run}, ${wide}${rate ? ` at ${rate}/min` : ''}.`;
           case 'pac': return `Premature atrial contraction${ns.length > 1 ? 's' : ''}: ${beats}, ${early}.`;
-          case 'acouplet': return `Atrial couplet: ${beats}, early P waves of another shape with a narrow QRS.`;
+          case 'acouplet': return `Atrial couplet: ${beats}, early P waves of another shape with ${qrs}.`;
           case 'abig': return `Atrial bigeminy: Every second beat an ${early} (${beats.toLowerCase()}).`;
           case 'atrig': return `Atrial trigeminy: Every third beat an ${early} (${beats.toLowerCase()}).`;
-          case 'arun': return `Short run of SVT: ${run}, narrow complexes${rate ? ` at ${rate}/min` : ''} with abnormal P waves.`;
+          case 'arun': return `Short run of SVT: ${run}, ${same ? 'the QRS of the sinus beats' : 'narrow complexes'}${rate ? ` at ${rate}/min` : ''} with abnormal P waves.`;
           default: return null;
         }
       };
@@ -7211,11 +7225,11 @@ return module.exports; })();
         }
         if (d.ectopy) {
           // ectopy, from the engine's timing: every planned ectopic beat fired; PVCs wide (≥ 110 ms) and premature,
-          // PACs conducted to a narrow QRS
-          const ect = ectopicBeats(sim), med = rrs.slice().sort((x, y) => x - y)[rrs.length >> 1];
+          // PACs conducted to the sinus beats' own QRS: a narrow one, or the wide one of a bundle branch block or pre-excitation
+          const atrial = ATRIAL.includes(d.ectopy), ect = ectopicBeats(sim, atrial ? 'pac' : 'pvc'), med = rrs.slice().sort((x, y) => x - y)[rrs.length >> 1];
+          const broad = rec.abn.some((x) => ['lbbb', 'rbbb', 'wpw'].includes(x.k));   // (the sinus beats' own QRS is wide)
           const pvcs = (sim.stims || []).filter((x) => x.kind === 'pvc'), pacs = (sim.stims || []).filter((x) => x.kind === 'pac');
-          const wide = [...ect].filter((v) => v.last - v.on >= 110), early = [...ect].filter((v) => { const i = V.indexOf(v); return i > 0 && v.on - V[i - 1].on < 0.85 * med; });
-          const atrial = ['pac', 'acouplet', 'abig', 'atrig', 'arun'].includes(d.ectopy);
+          const wide = [...ect].filter((v) => v.last - v.on >= 110 && !(broad && likeSinus(sim, v))), early = [...ect].filter((v) => { const i = V.indexOf(v); return i > 0 && v.on - V[i - 1].on < 0.85 * med; });
           let want = 2, ok = atrial ? pacs.length === 2 && ect.size === 2 && wide.length === 0 && early.length === 2 : pvcs.length === 2 && wide.length === 2 && (AF_FL.includes(rec.rhythm) || early.length >= (d.ectopy === 'couplet' ? 2 : 1));
           if (['vbig', 'vtrig', 'abig', 'atrig'].includes(d.ectopy)) {
             // the pattern: every planned ectopic beat showed (wide or narrow as it should), at least three of them, and they
@@ -7243,7 +7257,7 @@ return module.exports; })();
         const c = crits.get(a);
         checks.push(`${a.k}: ${c.why}`);
         // twin: the same scenario without this abnormality
-        const twinRec = { ...rec, abn: rec.abn.filter((x) => x !== a) }, tsim = simulate(twinRec, twinStrip(rec)), tmed = tsim && medianBeat(tsim);
+        const twinRec = { ...rec, abn: rec.abn.filter((x) => x !== a) }, tsim = loose && a.k !== 'hyper' ? null : simulate(twinRec, twinStrip(rec)), tmed = tsim && medianBeat(tsim);
         let tw = null;
         if (tmed) { tw = twinDiff(med, tmed, a.k); if (!tw.ok) { const f = dropOr(a, `${a.k} barely changes the tracing (${tw.max} mV)`, 'twin'); if (f) return f; continue; } }
         // (the author, reading batches 1–3: ST depression of 1.1–1.5 mm read as non-specific ST-T by eye in 3 of 3 cases; under
