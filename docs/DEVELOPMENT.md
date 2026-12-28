@@ -7509,3 +7509,13 @@ The author asked what to take away before more features are added; these are the
 - **ECG training:** the rating, title and streak on one line, as on Training's home (the points to the next title and "provisional" are gone); without the purchase one line, "Unlock practice by skill
   and reviews", instead of Reviews and the four skills with a lock each. Owners see them as before.
 - Contact stays in the header. Checks: a mouse at 1440×900 and 1280×720, phones and tablets by taps, `phonecheck`, `tourplay`, `barcheck`, `coursecheck` 0/3 (113 steps, 0 problems), parse check 0 errors.
+
+## Round 94: two VT sites that look narrow, out of Training (2026-12-28)
+
+The author asked for the task "Fix missing VT questions in Training" again. The fault it describes was fixed in Round 82 and still is: 0 errors in 9,000 draws, VT 83 of 3,000 from the built page's own generator.
+
+- **What the recheck found:** VT from the RV apex and the septum also looks narrow on paper: the reader measures 91 and 107 ms and reads "SVT, no visible P". They were under 120 ms at Round 82 too (92 and
+  119), which was missed then; the new heart did not cause it. A student answering SVT was marked wrong. They are left out of Training by the rule that already left out the LV outflow tract (103 ms). The simulator keeps all eight sites.
+- **Left in Training:** RV outflow 123 ms, anterolateral 168, inferobasal 192, apical 192, lateral 198. VT comes as often as before, and every other question is unchanged (the same random draws).
+- Checked: 15 VT items, three per site, all with the key VT, no other finding, and read as VT; the daily ECG of 2027-01-10 (a VT) on the built page, answered and marked 100%, console clean; parse check 0 errors.
+- After a change to the heart, measure the VT widths again (`Sim.vtExitCell`, `tools/reader.js`; the note at `VT_SITES`).
