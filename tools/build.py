@@ -18,6 +18,10 @@ LOGO_INLINE = re.sub(r'\s(width|height)="\d+"', '', logo_svg, count=2).replace('
 def with_logo(h):
     return h.replace('{{LOGO_URI}}', LOGO_URI).replace('{{LOGO_SVG}}', LOGO_INLINE)
 html = with_logo(html)
+def gated(h):
+    # the website's copies only: Training and the course are not on ecgstudio.app (src/webgate.js; after ?key= is read, before anything else)
+    m = '<meta charset="utf-8">'; assert m in h[:h.index('<title>')]   # (the page's own head: the scripts below may hold the same line)
+    return h.replace(m, m + '\n<script>' + (src / 'previewkey.js').read_text() + '\n' + (src / 'webgate.js').read_text() + '</script>', 1)
 inapp = (src / 'previewkey.js').read_text() + '\n' + (src / 'inapp.js').read_text() + '\n' + (src / 'loader.js').read_text()   # (the author's ?key= preview, app mode, and the loading heart: both pages)
 assert '</script' not in inapp
 html = html.replace('/*__INAPP__*/', inapp, 1)
@@ -80,7 +84,7 @@ for key, f in (('/*__CLINIC__*/', 'clinic.js'), ('/*__LEARN__*/', 'learn.js'), (
     assert '</script' not in txt
     html = html.replace(key, txt, 1)
 if not APP_ONLY:
-    (root / 'index.html').write_text(html)
+    (root / 'index.html').write_text(gated(html))
     print('index.html', round(len(html.encode()) / 1e6, 2), 'MB')
     # ECG library (ecgstudio.app/ecg/), sitemap.xml and llms.txt: tools/learn_pages.py (images: tools/seo_shots.js)
     sys.path.insert(0, str(root / "tools")); sys.dont_write_bytecode = True
@@ -136,7 +140,7 @@ for key, text in (('/*__INAPP__*/', inapp), ('/*__VOCAB__*/', json.dumps((src / 
     t = t.replace(key, text, 1)
 if not APP_ONLY:
     (root / 'app').mkdir(exist_ok=True)
-    (root / 'app' / 'training.html').write_text(t)
+    (root / 'app' / 'training.html').write_text(gated(t))
     print('app/training.html', round(len(t.encode()) / 1e6, 2), 'MB')
 
 # The app shell (src/shell.html): one frame per module and the module tabs. app/index.html frames the website's
@@ -147,7 +151,7 @@ def shell(urls):
     return h.replace('/*__URLS__*/', json.dumps(urls), 1).replace('<script>', '<script>' + (src / 'previewkey.js').read_text() + '\n', 1)   # (?key= on the app's own address too)
 if not APP_ONLY:
     (root / 'app').mkdir(exist_ok=True)
-    (root / 'app' / 'index.html').write_text(shell({'simulator': '../index.html?app', 'course': '../index.html?learn&app', 'clinic': '../index.html?clinic&app', 'training': 'training.html?app'}))
+    (root / 'app' / 'index.html').write_text(gated(shell({'simulator': '../index.html?app', 'course': '../index.html?learn&app', 'clinic': '../index.html?clinic&app', 'training': 'training.html?app'})))
     print('app/index.html (preview)')
 if APP:
     www = root / 'app' / 'www'

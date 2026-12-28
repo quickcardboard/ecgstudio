@@ -17,7 +17,7 @@ author; this file is the current state. Other documents, only when the task need
 
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
   left out there because its QRS looks narrow.
-- Everything built is **live** (last: Round 91, a bifascicular block is the whole answer in Training, 2026-12-28; app 1.2.1 has Round 86); nothing
+- Everything built is **live** (last: Round 92, Training and the course off the website, 2026-12-28; app 1.2.1 has Round 86); nothing
   is half done. The author sees each change on a preview link first, and is asked before it goes live.
 - **Live with Round 90** (2026-12-28): Training asks long QT, early repolarization, digoxin effect, pericardial effusion and LBBB with
   heart failure. On the website; the app gets them with its next build.
@@ -57,7 +57,7 @@ author; this file is the current state. Other documents, only when the task need
   2026-12-27; `app/ios`, `docs/APP.md`). The website's store links: `store()` in `src/inapp.js` (unlock pages: the visitor's
   store, or `/training` on a computer) and `tools/learn_pages.py` (`/training`: both).
 - **Website:** the simulator; `/ecg/` the ECG library (37 pages); `/training` the app's page; `/app/` the app shell as a web
-  page; `/app/training.html` Training (locked); `/app-oldmodel/` and `/app-48normalaxis/`
+  page; `/app/training.html` Training: **both, and the course (`?learn`), only for the author's testing (the author, 2026-12-28: Training and the course are in the app and on test addresses only, never on the website)**: without the preview `?key=` they go to `/training` (`src/webgate.js`); `/app-oldmodel/` and `/app-48normalaxis/`
   redirect to `/app/` (the old model retired in Round 72).
 - **Problem reports** from Training (⋯ → Report a problem) arrive in a Google Form the author reads (`site.json`
   `reportForm`); the author pastes them into the chat with the scenario link, answer key, reader notes and recipe.
