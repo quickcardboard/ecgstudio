@@ -7413,3 +7413,9 @@ Only the label changed. Read again on the page, as before: normal +40Â°, LAFB âˆ
 
 - The app page (`/training`) no longer says "On Android, iOS soon" beside the Rhythm Devices Module (`DEVICES_IOS` in
   `tools/learn_pages.py`): 1.2.0 is live in both stores.
+
+## Round 88: the cell count in Help and the README (2026-12-28)
+
+- Help (Getting started, and About on phones) and the README say **about 45,600 cells**, not 37,000. The old number was the voxelized
+  anatomy's (36,993); the heart the site builds (`hypertrophyOptions`, layered left ventricular wall) has 45,607 muscle cells
+  (`ECGStudioApp.model.nVox`; 46,820 with the conduction system). Text only: the engine is unchanged.
