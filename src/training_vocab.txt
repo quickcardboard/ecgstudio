@@ -61,6 +61,7 @@ sinusPause | Sinus pause | sinus arrest, SA arrest, pause, sinus pauses
 escape | Junctional escape beat | escape beat, junctional escape beat, nodal escape beat, escape
 saBlock | SA exit block | sinoatrial block, SA block, sinoatrial exit block, SAB, sinus exit block
 longqt | Long QT | prolonged QT, QT prolongation, long QTc, LQT, LQTS, QTc prolonged
+hf | Heart failure (dilated left ventricle) | heart failure, HF, HFrEF, dilated cardiomyopathy, DCM, cardiomyopathy, dilated LV, LV dysfunction, systolic dysfunction
 lafb | Left anterior fascicular block | LAFB, left anterior hemiblock, LAHB, anterior hemiblock, anterior fascicular block
 poorR | Poor R wave progression | PRWP, poor R progression, poor R
 rvh | Right ventricular hypertrophy | RVH, right ventricular enlargement, RV hypertrophy
@@ -83,6 +84,9 @@ hyperK | Hyperkalemia | hyperkalaemia, high potassium, high K, peaked T waves, t
 hypoK | Hypokalemia | hypokalaemia, low potassium, low K, U waves, prominent U waves, U wave
 hypoCa | Hypocalcemia | hypocalcaemia, low calcium, low Ca, long ST segment, prolonged ST
 hyperCa | Hypercalcemia | hypercalcaemia, high calcium, high Ca, short QT, short ST segment, short QTc
+effusion | Pericardial effusion | low voltage, electrical alternans, low voltage with electrical alternans, alternans, tamponade, cardiac tamponade, small complexes, fluid around the heart
+earlyRepol | Early repolarization | early repol, early repolarisation, benign early repolarization, BER, J point elevation, J point notch, normal variant ST elevation
+digoxin | Digoxin effect | digoxin, digitalis effect, digitalis, dig effect, scooped ST, scooped ST depression, sagging ST, reverse tick
 hypothermia | Hypothermia | Osborn waves, J waves, Osborn, J wave, camel hump, cold
 wellens | Wellens syndrome | Wellens, Wellens pattern, Wellens sign, Wellens type A, Wellens type B, biphasic T waves V2 V3, critical LAD stenosis
 dominantRV1 | Dominant R in V1 | tall R in V1, prominent R V1, tall R V1, R V1

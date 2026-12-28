@@ -7451,3 +7451,32 @@ pre-record the normal PQRST and overlay it on the ECG? then are not simulating 2
 `claude/redesign-1` round 20, after the author saw it on the preview: "The changes can go on the live site, but make the compare with normal button smaller, with
 icon only". The button is an icon now (two traces, one in blue; 40 px wide, it was 159), its name on hover and for screen readers; the header keeps its
 "25 mm/s · 10 mm/mV" at 1280×720 again. No new app build.
+
+## claude/zealous-volta-oms8gc round 1: five more conditions in Training (2026-12-28)
+
+The author asked for "the five conditions" in the generator. Early repolarization, the
+digoxin effect and the pericardial effusion were kept out of Training on 2026-12-26 as too subtle; this request reverses that. They are advanced findings: asked from a
+rating of 1700 in Conditions, before that credited when named and free to leave out.
+
+| Finding | Id | Asked when the ECG shows | With |
+|---|---|---|---|
+| Long QT | `longqt` | QTc ≥ 480 ms | sinus rhythm 52–100/min (slower, Bazett's QTc falls under 480) |
+| Early repolarization | `earlyRepol` | J point ≥ 1 mm in two neighbours of V2–V5, the ST falling from it, V6 ST/T < 0.25, no PR depression | sinus rhythm, bradycardia, sinus arrhythmia |
+| Digoxin effect | `digoxin` | ST at J+40 ≥ 0.5 mm down and no higher than the J point in two neighbours of I, II, aVF, V5, V6; QTc < 400 | sinus rhythm, bradycardia, AF to 100/min |
+| Pericardial effusion | `effusion` | every limb lead under 5 mm, QRS height alternating all along the strip by ≥ 10% (24% here) | sinus rhythm; six in ten with sinus tachycardia |
+| LBBB with heart failure | `lbbb` (`a.hf`) | QRS ≥ 150 ms (170–190 here, 126 without) | three in ten LBBBs without ischemia, to 105/min |
+
+- **Heart failure is not asked by itself:** its ECG is the normal heart's (0.3 mm apart at most). It shows as a very wide LBBB, so LBBB is the answer and naming heart
+  failure earns the bonus; with an ordinary LBBB naming it is neither right nor wrong. In these the R's first hump is the taller, so the R-peak time falls under the 60 ms
+  of the LBBB rule; at ≥ 150 ms the rest of the rule decides.
+- **ST elevation** named for early repolarization is neither right nor wrong (it is there, but is no STEMI). ST depression, T inversion and non-specific ST-T are accepted with
+  digoxin, poor R progression with an effusion.
+- `src/training_vocab.txt`: effusion, early repolarization, digoxin effect, heart failure. Help → Scoring's list of advanced findings names the three.
+- **Checked:** the five made one by one and looked at as 12-lead pictures (long QT 5 of 6, digoxin 8 of 9, early repolarization 6 of 6, effusion 6 of 6, LBBB with heart failure 7
+  of 7; the two others are drawn again: QTc 469 at 46/min, since kept above 52/min, and an AF too regular in half the strip); the answer-key audit, 90 items, 84 readable, two
+  parts of it on these conditions: 0 errors, 0 flags (`keyaudit_check.js` now takes digoxin's ST depression as asked); the words found in Training's list, no page errors.
+  The engine is unchanged.
+
+## Round 90: five more conditions in Training go live (2026-12-28)
+
+`claude/zealous-volta-oms8gc` round 1, after the author's go-ahead. No change since that round. On the website's Training; no new app build.
