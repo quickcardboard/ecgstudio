@@ -758,7 +758,7 @@
   // finding's share); optional findings +5% each; a finding not present −10%; clamped to 0–100%. With no
   // abnormality besides the rhythm, the rhythm is 100% and a finding not present −20%.
   // answers that count as the key's own (full credit): a more specific or more serious reading of the same thing
-  const SAME_FINDING = { lvh: ['lvhStrain'], rbbb: ['bifascicular'], lafb: ['bifascicular'] };
+  const SAME_FINDING = { lvh: ['lvhStrain'], rbbb: ['bifascicular'], lafb: ['bifascicular'], lpfb: ['bifascicular'] };
   const SAME_RHYTHM = { avb2to1: ['mobitz2'] };
   // half credit for a finding: the single ectopic beats named for a pattern of them (the beats seen, the pattern missed)
   const PART_FINDING = { vbigeminy: ['pvc'], vtrigeminy: ['pvc'], nsvt: ['pvc', 'couplet'], couplet: ['pvc'], abigeminy: ['pac'], atrigeminy: ['pac'], svtrun: ['pac', 'acouplet'], acouplet: ['pac'] };   // (2:1 block: go with the more serious reading, Mobitz II)
@@ -775,13 +775,15 @@
     const share = req.length ? 0.6 / req.length : 0, opt = key.optional || [];
     const fp = picked.filter((p) => BY_ID[p.id].kind === 'finding');
     let wrong = 0;
+    // (an RBBB with an LAFB or LPFB: naming it a bifascicular block is the whole answer, both of its blocks)
+    const two = req.filter((f) => ['rbbb', 'lafb', 'lpfb'].includes(f.id)).length > 1, both = (x) => two && x.id === 'bifascicular';
     for (const f of req) {
-      const p = fp.find((x) => !x.matched && (x.id === f.id || (SAME_FINDING[f.id] || []).includes(x.id))) || fp.find((x) => !x.matched && (f.alts || []).includes(x.id));   // (f.alts: this ECG's own equivalent, e.g. ST elevation for the T inversion of a recent infarct still raised)
+      const p = fp.find((x) => (!x.matched || both(x)) && (x.id === f.id || (SAME_FINDING[f.id] || []).includes(x.id))) || fp.find((x) => !x.matched && (f.alts || []).includes(x.id));   // (f.alts: this ECG's own equivalent, e.g. ST elevation for the T inversion of a recent infarct still raised)
       if (p) p.matched = true;
       const pp = !p && fp.find((x) => !x.matched && [...(PART_FINDING[f.id] || []), ...(f.part || [])].includes(x.id));   // (f.part: this ECG's own, e.g. non-specific ST-T for a mild ST depression)
       if (pp) { pp.matched = true; credit(f, 0.5); s += share / 2; out.rows.push({ id: pp.id, cls: 'part', label: chipLabel(pp), tag: `more exactly: ${BY_ID[f.id].name}` }); out.regionMiss = out.regionMiss || f; continue; }
       if (!p) { credit(f, 0); out.rows.push({ id: f.id, cls: 'miss', label: f.regions ? `${BY_ID[f.id].name}, ${regionText(f.regions)}` : BY_ID[f.id].name }); out.missed = out.missed || f; continue; }
-      if (!f.regions || !p.regions) { credit(f, 1); s += share; out.rows.push({ id: f.id, cls: 'ok', label: chipLabel(p) }); continue; }   // (an equal answer without lead groups, e.g. non-specific ST-T for a mild ST depression)
+      if (!f.regions || !p.regions) { credit(f, 1); s += share; out.rows.push({ id: f.id, cls: 'ok', label: both(p) ? BY_ID[f.id].name : chipLabel(p) }); continue; }   // (an equal answer without lead groups, e.g. non-specific ST-T for a mild ST depression)
       // (f.anyRegion: diffuse findings, any of the allowed lead groups is fully right)
       const allowed = [...f.regions, ...(f.okRegions || [])], regOk = (f.anyRegion ? p.regions.length > 0 : f.regions.every((r) => p.regions.includes(r))) && p.regions.every((r) => allowed.includes(r));
       s += regOk ? share : share / 2; credit(f, regOk ? 1 : 0.5);
