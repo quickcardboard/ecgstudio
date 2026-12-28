@@ -25,6 +25,9 @@ Source: `src/training_vocab.txt`. Name shown on the chip, then what the user can
 | Complete AV block | third degree AV block, 3rd degree AV block, complete heart block, CHB, 3AVB, 3 AVB, AVB3, 3rd degree heart block, third degree heart block, 3HB, 3 HB, TCHB, AV dissociation block, AV dissociation, AVD, dissociation |  |
 | Mobitz I | Wenckebach, Wenck, second degree AV block type 1, 2nd degree AV block type 1, Mobitz type 1, Mobitz 1, 2AVB type 1, 2 AVB 1, 2AVB1, type 1 second degree, 2nd degree type I |  |
 | Mobitz II | second degree AV block type 2, 2nd degree AV block type 2, Mobitz type 2, Mobitz 2, 2AVB type 2, 2 AVB 2, 2AVB2, type 2 second degree, 2nd degree type II, 2:1 AV block, 2:1 block, 2 to 1 block, two to one AV block, 21 block, 21 AVB, 2:1 |  |
+| Ventricular paced rhythm | V paced, V-paced, ventricular pacing, VVI pacing, VVI, paced rhythm, pacemaker rhythm, pacemaker, pacing, RV pacing, atrial sensed ventricular paced, A sensed V paced, AS-VP, P synchronous pacing, electronic ventricular pacemaker |  |
+| Dual chamber paced rhythm | AV paced, AV sequential pacing, AV sequential paced rhythm, dual chamber pacing, DDD pacing, DDD, AP-VP, atrioventricular pacing, dual paced, paced rhythm dual chamber, pacemaker dual chamber |  |
+| Atrial paced rhythm | A paced, A-paced, atrial pacing, AAI pacing, AAI, AP-VS, paced rhythm atrial, pacemaker atrial, electronic atrial pacemaker |  |
 | Ventricular fibrillation | VF, v fib, vfib, fibrillation ventricular |  |
 | Ectopic atrial rhythm | EAR, ectopic atrial, low atrial rhythm, atrial rhythm, coronary sinus rhythm |  |
 | Atrial tachycardia | AT, focal atrial tachycardia, ectopic atrial tachycardia, FAT, EAT |  |
@@ -53,15 +56,17 @@ Source: `src/training_vocab.txt`. Name shown on the chip, then what the user can
 | Left axis deviation | LAD, left axis, axis left |  |
 | Right axis deviation | RAD, right axis, axis right |  |
 | Extreme axis deviation | EAD, northwest axis, no man's land axis, extreme axis, indeterminate axis, extreme right axis |  |
-| Premature ventricular complexes | PVC, PVCs, VPC, VE, VEB, ventricular ectopic, ventricular ectopics, ventricular premature beats, ectopics |  |
-| Premature atrial complexes | PAC, PACs, APC, atrial ectopic, atrial ectopics, atrial premature beats, SVE |  |
+| Premature ventricular contractions | PVC, PVCs, premature ventricular complex, premature ventricular complexes, premature ventricular contraction, VPC, VE, VEB, ventricular ectopic, ventricular ectopics, ventricular premature beats, ectopics |  |
+| Premature atrial contractions | PAC, PACs, premature atrial complex, premature atrial complexes, premature atrial contraction, APC, atrial ectopic, atrial ectopics, atrial premature beats, SVE |  |
 | Sinus pause | sinus arrest, SA arrest, pause, sinus pauses |  |
 | Junctional escape beat | escape beat, junctional escape beat, nodal escape beat, escape |  |
 | SA exit block | sinoatrial block, SA block, sinoatrial exit block, SAB, sinus exit block |  |
 | Long QT | prolonged QT, QT prolongation, long QTc, LQT, LQTS, QTc prolonged |  |
+| Heart failure (dilated left ventricle) | heart failure, HF, HFrEF, dilated cardiomyopathy, DCM, cardiomyopathy, dilated LV, LV dysfunction, systolic dysfunction |  |
 | Left anterior fascicular block | LAFB, left anterior hemiblock, LAHB, anterior hemiblock, anterior fascicular block |  |
 | Poor R wave progression | PRWP, poor R progression, poor R |  |
 | Right ventricular hypertrophy | RVH, right ventricular enlargement, RV hypertrophy |  |
+| Acute right heart strain (S1Q3T3) | S1Q3T3, S1 Q3 T3, SI QIII TIII, McGinn-White sign, PE, acute PE, pulmonary embolism, pulmonary embolus, pulmonary emboli, pulmonary embolism pattern, acute pulmonary embolism, massive PE, submassive PE, pulmonary thromboembolism, PTE, VTE, RV strain, RV strain pattern, RVS, right ventricular strain, right ventricular strain pattern, right heart strain, right sided strain, acute RV strain, RV overload, RV pressure overload, acute cor pulmonale, cor pulmonale |  |
 | Left atrial enlargement | LAE, P mitrale, left atrial abnormality, LAA, left atrium enlarged |  |
 | Right atrial enlargement | RAE, P pulmonale, right atrial abnormality, RAA, right atrium enlarged |  |
 | WPW pattern | WPW, Wolff Parkinson White, preexcitation, pre-excitation, delta wave, short PR delta |  |
@@ -80,9 +85,15 @@ Source: `src/training_vocab.txt`. Name shown on the chip, then what the user can
 | Hypokalemia | hypokalaemia, low potassium, low K, U waves, prominent U waves, U wave |  |
 | Hypocalcemia | hypocalcaemia, low calcium, low Ca, long ST segment, prolonged ST |  |
 | Hypercalcemia | hypercalcaemia, high calcium, high Ca, short QT, short ST segment, short QTc |  |
+| Pericardial effusion | low voltage, electrical alternans, low voltage with electrical alternans, alternans, tamponade, cardiac tamponade, small complexes, fluid around the heart |  |
+| Early repolarization | early repol, early repolarisation, benign early repolarization, BER, J point elevation, J point notch, normal variant ST elevation |  |
+| Digoxin effect | digoxin, digitalis effect, digitalis, dig effect, scooped ST, scooped ST depression, sagging ST, reverse tick |  |
 | Hypothermia | Osborn waves, J waves, Osborn, J wave, camel hump, cold |  |
 | Wellens syndrome | Wellens, Wellens pattern, Wellens sign, Wellens type A, Wellens type B, biphasic T waves V2 V3, critical LAD stenosis |  |
 | Dominant R in V1 | tall R in V1, prominent R V1, tall R V1, R V1 |  |
+| Failure to capture | loss of capture, LOC, non capture, noncapture, no capture, pacemaker failure to capture, pacing without capture, intermittent capture, pacemaker malfunction capture, lead dislodgement, lead displacement |  |
+| Undersensing | failure to sense, loss of sensing, sensing failure, pacemaker undersensing, under sensing, inappropriate pacing, asynchronous pacing |  |
+| Oversensing | failure to pace, failure to output, output failure, failure to fire, pacemaker oversensing, over sensing, inappropriate inhibition, pacemaker inhibition, pacing pause |  |
 | Ventricular couplet | couplets, paired PVCs, pair |  |
 | Atrial couplet | paired PACs, PAC couplet, atrial pair, couplet of PACs |  |
 | Ventricular bigeminy | bigeminy, PVC bigeminy, ventricular bigeminal rhythm, bigeminal PVCs, bigeminal, VE bigeminy |  |
@@ -127,13 +138,21 @@ scoring messages in `src/training.js` (`oneLine`, `rowLine`, `score`).
 | Accelerated junctional rhythm | No P waves before the QRS; regular narrow QRS at 60–100/min, faster than a junctional escape: accelerated junctional rhythm. |
 | Accelerated idioventricular rhythm | No P waves; regular wide QRS at 50–100/min, faster than a ventricular escape and slower than VT: accelerated idioventricular rhythm (AIVR). |
 | Asystole | A flat line: no P waves and no QRS complexes (sinus arrest with no escape rhythm): asystole. Check the leads and the gain, then start CPR. |
+| paceA | A spike before every P wave, each conducted to a narrow QRS: atrial paced rhythm. |
+| paceV | A spike before every QRS, which is wide (the right ventricle is paced first); P waves march through at their own rate: ventricular paced rhythm. |
+| paceAV | Two spikes in every beat, one before the P wave and one before the wide QRS: dual chamber (AV sequential) paced rhythm. |
+| paceTrack | The patient's own P waves, each followed by a spike and a wide QRS at a constant interval: a dual chamber pacemaker sensing the atrium and pacing the ventricle (atrial-sensed, ventricular paced rhythm). |
+| paceNoCap | Spikes at a regular rate, the captured ones followed by a wide QRS: ventricular paced rhythm. |
+| paceNoCapD | P waves followed by a spike, the captured ones by a wide QRS: a dual chamber pacemaker sensing the atrium and pacing the ventricle. |
+| paceUnder | A P before every narrow QRS: sinus rhythm, with ventricular pacemaker spikes that take no notice of it. |
+| paceOver | Spikes with wide QRS complexes, interrupted by pauses: ventricular paced rhythm. |
 | Ventricular standstill | P waves march on, but no QRS follows any of them and no escape rhythm takes over: ventricular standstill (P-wave asystole), complete AV block with no escape. Start CPR and pace. |
 
 ### Findings (fixed lines)
 
 | Finding | Line |
 |---|---|
-| First-degree AV block | PR over 200 ms with every P conducted: first-degree AV block. |
+| First-degree AV block | First-degree AV block: PR > 200 ms. |
 | Right atrial enlargement | P taller than 2.5 mm in II: right atrial enlargement. |
 | Left atrial enlargement | Broad notched P (≥ 120 ms) in II: left atrial enlargement. |
 | Biatrial enlargement | Tall and broad notched P: biatrial enlargement. |
@@ -144,12 +163,13 @@ scoring messages in `src/training.js` (`oneLine`, `rowLine`, `score`).
 | WPW pattern | Short PR, slurred delta wave and broad QRS: WPW pattern. |
 | Left ventricular hypertrophy | S in V1 plus R in V5/V6 ≥ 35 mm: left ventricular hypertrophy. |
 | Right ventricular hypertrophy | Right axis with a dominant R in V1: right ventricular hypertrophy. |
-| Acute pericarditis | Diffuse concave ST elevation with PR depression and ST depression in aVR: pericarditis. |
-| Premature ventricular complexes | An early, wide, bizarre QRS with no P wave before it and a full compensatory pause: premature ventricular complexes. |
-| Premature atrial complexes | An early P of another shape, a normal narrow QRS, then a less-than-compensatory pause: premature atrial complexes. |
-| SA exit block | Whole P–QRS complexes drop out; each pause is twice the P–P interval: sinoatrial exit block. |
+| Acute right heart strain (S1Q3T3) | S wave in I, Q wave and inverted T in III (S1Q3T3), T inversion in V1–V3: acute right heart strain. |
+| Acute pericarditis | Acute pericarditis: Diffuse concave ST elevation. |
+| Premature ventricular contractions | An early, wide, bizarre QRS with no P wave before it and a full compensatory pause: premature ventricular contractions. |
+| Premature atrial contractions | An early P of another shape, a normal narrow QRS, then a less-than-compensatory pause: premature atrial contractions. |
+| SA exit block | SA exit block: Pauses exactly twice the P–P interval. |
 | Atrial couplet | Two early P waves of another shape in a row, each with a narrow QRS: an atrial couplet. |
-| Sinus pause | A sudden pause with no P wave, not a multiple of the P–P interval, then sinus beats resume: sinus pause. |
+| Sinus pause | Sinus pause: A pause that is not a multiple of the P–P interval. |
 | Ventricular bigeminy | Every sinus beat is followed by a PVC (normal, PVC, normal, PVC…): ventricular bigeminy. |
 | Ventricular trigeminy | Every third beat is a PVC (two sinus beats, then a PVC): ventricular trigeminy. |
 | Atrial bigeminy | Every sinus beat is followed by an early P of another shape with a narrow QRS: atrial bigeminy (it can look like an irregular rhythm until the paired P waves are seen). |
@@ -157,15 +177,19 @@ scoring messages in `src/training.js` (`oneLine`, `rowLine`, `score`).
 | Non-sustained VT | A run of three or more broad complexes at over 100/min that stops by itself within 30 s: non-sustained ventricular tachycardia. |
 | Short run of SVT | A run of three or more early narrow complexes at over 100/min with abnormal P waves, then sinus rhythm resumes: a short run of SVT (paroxysmal atrial tachycardia). |
 | Ventricular couplet | Two premature wide complexes in a row: a ventricular couplet (three or more would be non-sustained VT). |
-| Wellens (type A) | Biphasic T waves (up, then down) in V2–V3 with no Q waves and the ST near baseline: Wellens type A, a critical proximal LAD stenosis. |
-| Wellens (type B) | Deep, symmetric T inversion in V2–V4 with no Q waves and the ST near baseline: Wellens type B, a critical proximal LAD stenosis. |
-| Hyperkalemia | Tall, narrow-based, peaked T waves: hyperkalemia (K about 6–7). |
-| Hyperkalemia (severe) | Peaked T waves with flattened P waves, a long PR and a wide QRS: severe hyperkalemia (K above 7). Treat now. |
-| Hypokalemia | Flat T waves followed by prominent U waves in V2–V3: hypokalemia. |
+| Wellens (type A) | Wellens type A: Critical proximal LAD stenosis that reopened. |
+| Wellens (type B) | Wellens type B: Critical proximal LAD stenosis that reopened. |
+| Hyperkalemia | Hyperkalemia: Tall, narrow-based, peaked T waves. |
+| Hyperkalemia (severe) | Severe hyperkalemia: Peaked T waves, flat P waves, a long PR and a wide QRS. |
+| Hypokalemia | Hypokalemia: Flat T waves with prominent U waves. |
 | Hypocalcemia | Long QTc from a long, flat ST segment with a normal T wave: hypocalcemia. |
 | Hypercalcemia | Short QTc: the T wave starts almost at the end of the QRS (short ST segment): hypercalcemia. |
-| Hypothermia | J (Osborn) waves at the end of the QRS with bradycardia and a long QT: hypothermia. |
-| Brugada pattern | Coved ST elevation ≥ 2 mm in V1–V2 into a negative T: Brugada pattern. |
+| Hypothermia | Hypothermia: J (Osborn) waves, bradycardia and a long QT. |
+| Long QT | Long QT: QTc ≥ 480 ms, with a broad T wave. |
+| Digoxin effect | Digoxin effect: Scooped ST depression with a short QT. |
+| Early repolarization | Early repolarization: A notched J point with concave ST elevation, a normal variant. |
+| Pericardial effusion | Pericardial effusion: Low voltage with electrical alternans. |
+| Brugada pattern | Brugada pattern: Coved pattern in V1 and V2. |
 | Sinus pause (with escape) | A sudden pause with no P wave, not a multiple of the P–P interval, ended by a narrow junctional escape beat (no P before it), then sinus beats resume: sinus pause with junctional escape. |
 | Acute pericarditis (no P waves, e.g. AF) | Diffuse concave ST elevation with ST depression in aVR (no PR segment to read): pericarditis. |
 
@@ -255,6 +279,16 @@ Pitfalls:
 
 - Easily mistaken for AF: look for a distinct P before every QRS. Classically seen in severe lung disease.
 
+### Atrial tachycardia
+
+- Regular, over 100 bpm, with one P wave before each QRS and a flat baseline between the P waves.
+- The P wave has an abnormal axis: here inverted in II, III and aVF (low right-atrial focus). At faster rates it sits on the T wave before it.
+
+Pitfalls:
+
+- Sinus tachycardia has upright P waves in II and speeds up gradually; atrial flutter has continuous sawtooth waves.
+- Adenosine blocks the AV node and shows the P waves, often without ending the tachycardia.
+
 ### AVNRT
 
 - Regular narrow-complex tachycardia, typically 140–180 bpm, starting abruptly (often after a PAC with a long PR).
@@ -263,6 +297,16 @@ Pitfalls:
 Pitfalls:
 
 - Adenosine (or vagal manoeuvres) terminates it, unlike atrial flutter or atrial tachycardia.
+
+### Antidromic AVRT
+
+- Regular wide-complex tachycardia, often 150–250 bpm, with a fully pre-excited QRS: the ventricles are activated down the accessory pathway and the impulse returns to the atria up the AV node.
+- The QRS looks like a maximally pre-excited sinus beat; P waves are hidden or follow the QRS.
+
+Pitfalls:
+
+- On a single ECG it cannot be told from VT: treat a regular wide-complex tachycardia as VT until proven otherwise.
+- Here: a pathway that conducts only from atrium to ventricle, the circuit started by a ventricular premature beat.
 
 ### Orthodromic AVRT
 
@@ -287,6 +331,7 @@ Pitfalls:
 ### Ventricular tachycardia
 
 - Regular broad-complex tachycardia (QRS ≥ 120 ms), rate > 100.
+- The QRS shape points to the exit: RBBB-like (V1 positive) from the LV free wall, LBBB-like from the RV or the septum; an inferior axis from the outflow tracts, a superior one from the inferior wall or apex. After an old infarct, VT usually exits at the scar's border.
 - AV dissociation: P waves march through at their own slower rate; capture and fusion beats prove it.
 - Concordance (all chest leads positive or all negative) and extreme axis favour VT.
 
@@ -436,6 +481,17 @@ Pitfalls:
 
 - Dominant R in V1 has other causes: posterior MI, RBBB, WPW (left-sided pathway), dextrocardia.
 
+### Acute right heart strain (S1Q3T3)
+
+- S wave in I, Q wave in III and inverted T in III: a sudden load on the right ventricle, classically a large pulmonary embolism (acute cor pulmonale).
+- T inversion in V1–V4 is the commoner sign of right ventricular strain; the axis shifts to the right.
+- Often with sinus tachycardia, the most frequent ECG change in pulmonary embolism; sometimes RBBB or P pulmonale.
+
+Pitfalls:
+
+- Only a minority of pulmonary embolisms show S1Q3T3, and other causes of right heart strain can too: it neither proves nor excludes one.
+- T inversion in both III and V1 favours pulmonary embolism over anterior ischemia (Wellens).
+
 ### Right atrial enlargement
 
 - Tall peaked P ≥ 0.25 mV (2.5 mm) in II, III, aVF ("P pulmonale"); P duration normal.
@@ -464,6 +520,37 @@ Pitfalls:
 
 - Common and usually benign: electrolytes (low potassium or magnesium), drugs (digoxin, antiarrhythmics), fast heart rate, hyperventilation, posture, or a meal. Report them as non-specific and compare with an earlier ECG; they are not a diagnosis of ischemia.
 - Here: the gradient that makes the T wave upright (endocardium repolarising after epicardium) is reduced in patches across the ventricles.
+
+### Early repolarization
+
+- J-point elevation of 1 mm or more with a notched or slurred end to the QRS, largest in V2–V5 and modest in the limb leads.
+- Concave ST elevation that falls away from the J point into a tall, asymmetric T wave; only aVR is depressed.
+- ST elevation divided by T height in V6 stays under 0.25 (here 0.09), and the PR segment is not depressed.
+
+Pitfalls:
+
+- A normal variant, common in young and athletic hearts, and stable over time: an infarct evolves within hours.
+- Pericarditis: the ST stays up across the limb leads too, with PR depression and a V6 ratio above 0.25. The Osborn wave of hypothermia is a hump that is over before the ST segment.
+
+### Digoxin effect
+
+- Scooped ("sagging") ST depression running out of the QRS, deepest where the R wave is tall: I, II, V5–V6.
+- Short QT (here 338 ms at 72/min, against 373 normal); the T flattens and merges into the ST.
+- Mirror-image ST elevation in aVR and in the leads with deep S waves.
+
+Pitfalls:
+
+- The ST-T shape appears at ordinary doses and is not by itself a sign of toxicity: toxicity shows as rhythm disturbance.
+
+### Pericardial effusion
+
+- Low voltage: the QRS under 5 mm in every limb lead (and under 10 mm in the chest leads), because the fluid conducts the signal away.
+- Electrical alternans: the QRS height alternates from beat to beat as the heart swings inside the fluid.
+- A large effusion under pressure usually also brings sinus tachycardia.
+
+Pitfalls:
+
+- Low voltage alone has other causes (a thick chest wall, emphysema, infiltration); it is low voltage together with alternans that points to a large effusion.
 
 ### Acute pericarditis
 
@@ -575,6 +662,7 @@ Pitfalls:
 ### Right ventricular involvement
 
 - Any inferior STEMI can involve the right ventricle when the RCA is blocked proximally. ST elevation in V1, or more ST elevation in III than in II, makes it more likely.
+- An isolated right ventricular infarct (acute marginal branch) raises the ST in V1–V2 and looks like an anteroseptal STEMI; ST elevation in III with ST depression in I points to the right ventricle.
 - The standard 12 leads can only suggest it. Record a 15-lead ECG: ST elevation ≥ 1 mm in the right-sided lead V4R confirms it.
 
 Pitfalls:
@@ -627,4 +715,4 @@ Pitfalls:
 Pitfalls:
 
 - Caused by a narrowed artery or by demand outstripping supply: flow is reduced, not stopped, so the inner wall (farthest from the epicardial arteries, under the highest wall stress) suffers first. A complete occlusion makes the whole wall ischemic instead: ST elevation.
-- ST depression does not localise the ischemic region well; ST elevation in aVR with widespread depression suggests left main or three-vessel disease.
+- ST elevation in aVR with widespread depression suggests left main or three-vessel disease.

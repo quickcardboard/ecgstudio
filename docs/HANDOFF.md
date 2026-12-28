@@ -17,7 +17,9 @@ author; this file is the current state. Other documents, only when the task need
 
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
   left out there because its QRS looks narrow.
-- Everything built is **live** (last: Round 89, Compare with normal, 2026-12-27; app 1.2.1 has Round 86); nothing
+- **On `claude/zealous-volta-oms8gc`, waiting for the author's go-ahead:** Training asks five more conditions (long QT, early
+  repolarization, digoxin effect, pericardial effusion, LBBB with heart failure). The app gets them with its next build.
+- Everything else built is **live** (last: Round 89, Compare with normal, 2026-12-27; app 1.2.1 has Round 86); nothing
   is half done. The author sees each change on a preview link first, and is asked before it goes live.
 - **Live with Round 89** (2026-12-27): Compare with normal (a recorded normal beat in blue under the ECG; an icon button, computers only), saved pictures in
   16:9, no Learn tab on the website on a computer, no fault row in the pacemaker's box.
@@ -28,10 +30,10 @@ author; this file is the current state. Other documents, only when the task need
   pictures or search for now (the author).
 - **The redesign** (`claude/redesign-1`, live since Round 83; rounds 1–15 in DEVELOPMENT.md): the app opens on Training home after
   the first open, with no search keyboard in Conditions; the website on a computer has a text bar, a strip of what is on the heart, and
-  its tabs behind Controls. Round 8 adds three conditions, in the simulator only: **early repolarization**, **digoxin effect** and
+  its tabs behind Controls. Round 8 adds three conditions: **early repolarization**, **digoxin effect** and
   **pericardial effusion** (each with a reading line, a Learn entry and text-bar words; the findings behind them — low voltage,
-  electrical alternans, j wave, scooped ST — now offer their causes). **Not in Training**: the author, 2026-12-26, they are too subtle
-  to ask for; do not add them to the generator without asking. **A thickened septum (HCM) is not possible from the sources**
+  electrical alternans, j wave, scooped ST — now offer their causes). They were kept out of Training as too subtle (2026-12-26); the author asked for them on 2026-12-28
+  (`claude/zealous-volta-oms8gc` round 1, not live yet). **A thickened septum (HCM) is not possible from the sources**
   — it needs a septum-centred thickening map and a rebuilt heart (round 8 measured why), a round of its own; **the author
   said not now (2026-12-26)**, so do not start it without being asked.
   For later: a letter-size PDF of the ECG.

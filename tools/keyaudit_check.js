@@ -27,7 +27,7 @@ const ACC = {
 };
 // recipe conditions whose secondary ST-T / Q make a kind unreadable for itself
 const CTX = {
-  ste: ['lbbb', 'wpw', 'peri', 'brugada', 'hyperK', 'hyperK2', 'hypothermia', 'lvh'],
+  ste: ['lbbb', 'wpw', 'peri', 'brugada', 'hyperK', 'hyperK2', 'hypothermia', 'lvh', 'digoxin'],
   std: ['lbbb', 'rbbb', 'wpw', 'lvh', 'rvh', 'rvs', 'hypoK', 'peri'],
   qwaves: ['lbbb', 'wpw', 'rvh', 'lpfb', 'lafb', 'lvh'],
   twi: ['lbbb', 'rbbb', 'wpw', 'lvh', 'rvh', 'rvs', 'brugada', 'hypoK', 'hypothermia'],
