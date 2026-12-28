@@ -391,8 +391,6 @@
   const webStore = () => !shop.app && !preview();   // (no Google Play here, as on the website and its /app copy: Training is bought in the app)
   // the daily ECG is rated with the switch on: the first answer of the day counts, a second look does not
   const dailyRated = () => premiumOn() && !(st.days[dayKey()] && st.days[dayKey()].daily !== undefined);
-  const PROVISIONAL_N = 20;   // (ratings settle after about 20 rated ECGs)
-  const ratedCount = () => st.hist.filter((h) => h.rated || (h.mode !== 'daily' && h.mode !== 'tutorial')).length;
   // the daily ECG: the same for everyone on a date (seeded by the date, a mid-level target); rated with premium on
   const dailySeed = () => +dayKey().replace(/-/g, '');
   const rhythmPick = () => st.picked.find((p) => BY_ID[p.id].kind === 'rhythm');
@@ -879,27 +877,24 @@
     const ti = title(), due = dueReviews().length, dd = st.days[dayKey()], daily = dd && dd.daily !== undefined ? dd.daily : null;
     const date = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
     $('hRating').textContent = Math.round(overall());
-    $('hStreak').textContent = streak();
-    $('hTitle').textContent = ti.name;
-    $('hTitleNext').textContent = ti.next ? `${ti.toNext} points to ${ti.next}` : 'Highest title';
+    $('hLevel').textContent = `· ${ti.name} · ${streak()}-day streak`;
     $('hDailyDate').textContent = date;
     $('hDailyState').textContent = daily === null ? (premiumOn() ? 'Same ECG for everyone today · rated' : 'Same ECG for everyone today · not rated') : `Done today: ${Math.round(daily * 100)}% · tap to see it again`;
-    // locked: Train, Reviews and the skills show a lock and open the unlock page; the rating is provisional at first
+    // locked: one line for the unlock page in place of Reviews and the skills (the author, 2026-12-28); Train shows a lock once the day's free ECGs are used
     const locked = !ownsTraining();
     courseCard(); remindUi();
     document.body.classList.toggle('locked', locked);
     const fl = freeLeft();
     document.body.classList.toggle('freeleft', locked && fl > 0);
     $('hTrainSub').textContent = !locked ? 'ECGs chosen for your level, mixed skills' : fl > 0 ? `${fl} free ECG${fl > 1 ? 's' : ''} left today · unlock for unlimited` : `Free ECGs used today · unlock for unlimited · ${price()}`;
-    $('hRatingLabel').textContent = premiumOn() && ratedCount() < PROVISIONAL_N ? 'Rating · provisional' : 'Rating';
     $('hReviews').textContent = due ? `${due} due` : st.reviews.length ? 'none due today' : 'none yet';
-    $('btnReviews').disabled = !due && ownsTraining();   // (locked: it opens the unlock page)
+    $('btnReviews').disabled = !due;
     // the main menu's cards: ECG training (rating, title, streak; Train and today's ECG), the Device clinic
     $('hETLine').textContent = `${Math.round(overall())} · ${ti.name} · ${streak()}-day streak`;
     $('hubDaily').hidden = daily !== null;
     $('hETFree').textContent = locked ? (fl > 0 ? `${fl} free ECG${fl > 1 ? 's' : ''} left today` : 'Free ECGs used today') : '';
     clinicCard();
-    $('hSkills').innerHTML = SKILLS.map((k) => `<button type="button" data-skill="${k}"><b>${SKILL_NAME[k]}</b>${locked ? LOCK : `<small>${Math.round(st.skills[k].r)}</small>`}</button>`).join('');   // (locked: no ratings shown)
+    $('hSkills').innerHTML = SKILLS.map((k) => `<button type="button" data-skill="${k}"><b>${SKILL_NAME[k]}</b><small>${Math.round(st.skills[k].r)}</small></button>`).join('');
   }
   // the course (index.html?learn; in the app, the shell's course module): its card on this home, as the course's own
   // Continue card once it is started (the author, 2026-12-08). The course writes the card (src/learn.js, writeCard).
@@ -1100,6 +1095,7 @@
       $('btnClinic').addEventListener('click', () => { if (INAPP) window.ECGInApp.go('clinic', '', 'home'); else location.href = '../index.html?clinic'; });
     }
     $('btnReviews').addEventListener('click', () => startMode('review'));
+    $('btnUnlock').addEventListener('click', showPaywall);
     $('hSkills').addEventListener('click', (e) => { const b = e.target.closest('[data-skill]'); if (b) startMode('skill', b.dataset.skill); });
     $('payBuy').addEventListener('click', buyTraining);
     $('payRestore').addEventListener('click', restoreTraining);

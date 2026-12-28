@@ -1037,7 +1037,7 @@
 
   function placeAPMarker() {
     const m = g3.apMark; if (!m) return;
-    m.visible = !!(S.ap); $('legendAP').hidden = !S.ap;
+    m.visible = !!(S.ap);
     if (!S.ap) return;
     const a = new THREE.Vector3(...A.p(S.ap.a)), v = new THREE.Vector3(...A.p(S.ap.v)), d = v.clone().sub(a);
     const len = Math.max(4, d.length() + 4);
@@ -1263,7 +1263,6 @@
     // atrial fibrosis: patches of fibrotic tissue (the cells whose refractoriness the engine changed most)
     const het = S.atrialFibrosis && S._fibHet;
     if (het) for (let c = 0; c < M.nVox; c++) if (Math.abs(het[c] - 1) > 0.15) for (let d = 0; d < 3; d++) rc[3 * c + d] += (C.fibrosis[d] - rc[3 * c + d]) * 0.8;
-    if ($('legendFib')) $('legendFib').hidden = !het;
     ui.necShown = h;
   }
   function animateNecrosis(now) {
@@ -1296,8 +1295,6 @@
       const m = new THREE.Mesh(new THREE.SphereGeometry(2.1, 14, 10), new THREE.MeshPhongMaterial({ color: 0xff8a2a, emissive: 0x5a2a00 }));
       m.position.copy(g3.corPos[x.node]); m.userData.insult = x.id; deepMark(m, x); g3.clots.add(m);
     }
-    const any = S.insults.length > 0;
-    $('legendIsch').hidden = !any;
   }
 
   // Four-chamber cut: plane through the LV apex and both AV-valve centres;
@@ -1780,8 +1777,6 @@
     // clip tissue and arteries; the conduction system stays whole so it can be seen (and clicked)
     for (const m of g3.clipMats) { m.clippingPlanes = cut ? [g3.plane] : null; m.needsUpdate = true; }
     g3.cs.visible = cut; g3.stencil.visible = cut; corVisible();
-    $('legendCs').hidden = !cut;
-    $('legendBlock').hidden = !cut || !Object.keys(S.blocks).length;
     updateActionNote(); hideBlockMenu();
     $('hint').textContent = cut ? 'Drag to rotate · the cut always faces you' : DRAG_HINT;
     if (cut) g3.planeDirty = true;
@@ -2003,7 +1998,6 @@
   function drawBlockChips() {
     const sites = Object.keys(S.blocks), av = sites.filter((k) => k === 'AVN' || k === 'HIS'), rest = sites.filter((k) => !av.includes(k));
     $('noBlocks').hidden = !!sites.length;
-    $('legendBlock').hidden = !sites.length || ui.view === 'external';
     const chip = (key, cls, text, aria) => `<div class="bchip${cls}"><span>${text}</span><button type="button" data-site="${key}" aria-label="Remove ${aria}">×</button></div>`;
     const avChip = av.length ? chip('AV', av.some((k) => isComplete(S.blocks[k])) ? '' : ' partial', `AV block: ${avDegreeText(av)}`, 'the AV block') : '';
     $('blockList').innerHTML = avChip + rest.map((k) => chip(k, isComplete(S.blocks[k]) ? '' : ' partial', `${SITE_NAME[k]}: ${blockLabel(k)}`, `${SITE_NAME[k]} block`)).join('');
@@ -2053,6 +2047,18 @@
   // (the author, 2026-12-01: "Drag to rotate · Two fingers to pan and zoom"; true on a touch screen; with a mouse or a
   // trackpad the wheel zooms and two fingers do not pan)
   const DRAG_HINT = navigator.maxTouchPoints > 0 ? 'Drag to rotate · Two fingers to pan and zoom' : 'Drag to rotate · scroll to zoom';
+  // (gone once the heart has been turned, for good on this browser: the author, 2026-12-28)
+  function initDragHint() {
+    const KEY = 'ecgstudio.dragged', h = $('hint'), c = $('c3d'); let from = null;
+    try { if (localStorage.getItem(KEY)) return; } catch (e) { /* no storage: shown again next time */ }
+    h.hidden = false;
+    c.addEventListener('pointerdown', (e) => { from = e.button === 1 ? null : [e.clientX, e.clientY]; });   // (the middle button moves it)
+    window.addEventListener('pointerup', (e) => {
+      const far = from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 12; from = null;
+      if (!far || h.hidden) return;
+      h.hidden = true; try { localStorage.setItem(KEY, '1'); } catch (err) { /* no storage */ }
+    }, true);
+  }
   function updateActionNote() {
     const note = isM() ? PHONE_NOTE[ui.tab] : { stimulate: 'Click on the heart to stimulate an ectopic beat. Multiple clicks can trigger fibrillation.', block: 'Click on the conduction system to block', ischemia: 'Click a coronary artery to narrow it, double-click to occlude it. Click a marker again to remove it.' }[ui.action];
     $('actionNote').hidden = !note || ui.tab === 'learn';
@@ -2397,22 +2403,44 @@
     }
   }
 
-  // rhythm strips: up to three leads, chosen under the interpretation
+  // rhythm strips: up to three leads. Each strip's lead name on the paper is a button (the author, 2026-12-28; a row of twelve
+  // under the interpretation before); it opens the leads, laid out as on the paper, and stays open to choose several
   function initStrips() {
-    const box = $('strips');
-    for (const n of LH.LEADS) {
+    const box = $('strips'), menu = $('stripMenu');
+    for (const n of LAYOUT.flat()) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.lead = n;
-      b.setAttribute('aria-pressed', String(ui.strips.includes(n)));
       b.addEventListener('click', () => {
         const i = ui.strips.indexOf(n);
         if (i >= 0) { if (ui.strips.length > 1) ui.strips.splice(i, 1); }
         else { ui.strips.push(n); if (ui.strips.length > 3) ui.strips.shift(); }
-        for (const x of box.querySelectorAll('button')) x.setAttribute('aria-pressed', String(ui.strips.includes(x.dataset.lead)));
-        $('calnote').textContent = `${ui.strips.join(', ')} rhythm strip${ui.strips.length > 1 ? 's' : ''} · 10 s`;
         resizeECG();
       });
       box.appendChild(b);
     }
+    $('stripTags').addEventListener('click', (e) => {
+      const t = e.target.closest('button'); if (!t) return;
+      if (!menu.hidden) { stripMenu(false); return; }
+      const w = $('ecgWrap').getBoundingClientRect(), r = t.getBoundingClientRect(); menu.hidden = false;
+      menu.style.left = `${Math.round(r.left - w.left)}px`;   // (it keeps its place while the strips under it move)
+      menu.style.top = `${Math.max(6, Math.round(r.top - w.top - menu.offsetHeight - 6))}px`;
+      stripTags();
+    });
+    document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#stripMenu, #stripTags')) stripMenu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { stripMenu(false); const t = $('stripTags').querySelector('button'); if (t) t.focus(); } });
+  }
+  function stripMenu(on) { $('stripMenu').hidden = !on; stripTags(); }
+  // the lead names, at their strips (after each new size or choice of strips; phones and tablets show them drawn: resizeECG)
+  function stripTags() {
+    const box = $('stripTags'), dpr = ecg.canvas.width / $('ecgWrap').clientWidth || 1, open = String(!$('stripMenu').hidden);
+    while (box.children.length > ui.strips.length) box.lastChild.remove();
+    ui.strips.forEach((n, i) => {
+      let b = box.children[i];
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'striptag'; b.title = 'Choose the rhythm strips'; b.setAttribute('aria-controls', 'stripMenu'); box.appendChild(b); }
+      b.textContent = n; b.setAttribute('aria-label', `Rhythm strip ${n}: choose the leads`); b.setAttribute('aria-expanded', open);
+      b.style.left = `${Math.round((ecg.ox + (PAPER.left + 1.2) * ecg.mm) / dpr) - 6}px`; b.style.top = `${Math.round((rowBase(3 + i) - 9.6 * ecg.mm) / dpr)}px`;
+    });
+    for (const x of $('strips').children) x.setAttribute('aria-pressed', String(ui.strips.includes(x.dataset.lead)));
+    $('calnote').textContent = `${ui.strips.join(', ')} rhythm strip${ui.strips.length > 1 ? 's' : ''} · 10 s`;
   }
 
   // AVNRT induction as in the EP lab: a PAC after a sinus beat, each one more
@@ -2671,12 +2699,13 @@
       const y = rowBase(r), x = ecg.ox + 1.5 * mm;
       g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1.5 * mm, y); g.lineTo(x + 1.5 * mm, y - 10 * mm); g.lineTo(x + 6.5 * mm, y - 10 * mm); g.lineTo(x + 6.5 * mm, y); g.lineTo(x + 8 * mm, y); g.stroke();
       const names = r < 3 ? LAYOUT[r] : [ui.strips[r - 3]];
-      names.forEach((n, c) => g.fillText(n, ecg.ox + (PAPER.left + c * 62.5 + 1.2) * mm, y - 10.5 * mm));
+      if (r < 3 || o || isM()) names.forEach((n, c) => g.fillText(n, ecg.ox + (PAPER.left + c * 62.5 + 1.2) * mm, y - 10.5 * mm));   // (a strip's name: a button on this page, stripTags)
       if (r < 3) for (let c = 1; c < 4; c++) {
         const x2 = ecg.ox + (PAPER.left + c * 62.5) * mm;
         g.beginPath(); g.moveTo(x2, y - 3 * mm); g.lineTo(x2, y + 3 * mm); g.stroke();
       }
     }
+    if (!o) { if (isM()) $('stripMenu').hidden = true; stripTags(); }
   }
   function rowBase(r) { return ecg.oy + (PAPER.top + PAPER.rowH * r + PAPER.rowH * 0.6) * ecg.mm; }
 
@@ -5248,11 +5277,11 @@ body.only .chips { margin-top: 0; }
     // Expand button and a finger's double tap; a finger's own double tap is handled below, so its dblclick is ignored)
     wrap.addEventListener('pointerdown', (e) => { lastType = e.pointerType; }, true);
     wrap.addEventListener('dblclick', (e) => {
-      if (isM() || lastType === 'touch' || e.target.closest('button')) return;
+      if (isM() || lastType === 'touch' || e.target.closest('button, .stripmenu')) return;
       setEcgMax(!document.body.classList.contains('ecgmax'));
     });
     wrap.addEventListener('pointerdown', (e) => {
-      if ((!isM() && e.pointerType !== 'touch') || e.target.closest('button')) return;
+      if ((!isM() && e.pointerType !== 'touch') || e.target.closest('button, .stripmenu')) return;
       const r = wrap.getBoundingClientRect();
       down = { x: e.clientX, y: e.clientY, t: e.timeStamp, edge: e.clientX - r.left < 24 || r.right - e.clientX < 24, drag: 0 };
       try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
@@ -5373,7 +5402,7 @@ body.only .chips { margin-top: 0; }
     $('lBack').addEventListener('click', () => learnPage(false));
     $('lTour').addEventListener('click', () => { closeLayer('sheet'); setTimeout(() => window.ECGTour && window.ECGTour.start(), 350); });
     $('lHelp').addEventListener('click', () => { showGuide(); swapLayer('sheet', 'help', () => { $('guide').hidden = true; }); });
-    // Labels, Leads, Legend: the page's own switches, in the ••• menu
+    // Labels, Leads: the page's own switches, in the ••• menu
     for (const b of menu.querySelectorAll('.msw')) {
       const c = $(b.dataset.for), sync = () => b.setAttribute('aria-checked', String(c.checked));
       b.addEventListener('click', () => c.click()); c.addEventListener('change', sync); sync();
@@ -5461,17 +5490,10 @@ body.only .chips { margin-top: 0; }
     ts.addEventListener('change', () => emit('tab', 'speed'));   // (its first-use lesson, src/tutorial.js)
     ts.addEventListener('input', () => { ui.scaleIdx = +ts.value; $('tsVal').textContent = SCALE_LABEL[ui.scaleIdx]; });
     $('ovLabels').addEventListener('change', (e) => { ui.labels = e.target.checked; });
-    $('ovLegend').checked = false;   // (the author: the legend is off until asked for) $('legend').hidden = !$('ovLegend').checked;
-    $('ovLegend').addEventListener('change', (e) => { $('legend').hidden = !e.target.checked; });
     $('ovLeads').addEventListener('change', (e) => {
       ui.leads = e.target.checked;
-      $('legendLeads').hidden = !ui.leads;
       // pull back so the chest electrodes fit in view
       if (ui.leads && g3.camera.position.length() < LEADS_DIST - 40) { g3.camera.position.setLength(LEADS_DIST); g3.controls.update(); }
-    });
-    $('leadSetBtn').addEventListener('click', () => {
-      ui.leadSet = ui.leadSet === 'meas' ? 'book' : 'meas';
-      $('leadSetBtn').textContent = ui.leadSet === 'meas' ? 'Model lead vectors' : 'Textbook axes';
     });
     $('btnPause').addEventListener('click', () => setPaused(!ui.paused));
     // Reset: normal sinus rhythm at 72 bpm with no abnormalities
@@ -5515,11 +5537,11 @@ body.only .chips { margin-top: 0; }
         paneHost: () => { const b = document.body; return !b.classList.contains('m') || b.classList.contains('t') ? $('pane3d') : null; },
       });
     }
-    initPicking(); initLeadDrag(); initGenIcon(); renderDevices(); initTrackball(); initTwist(); updateActionNote();
+    initPicking(); initDragHint(); initLeadDrag(); initGenIcon(); renderDevices(); initTrackball(); initTwist(); updateActionNote();
     { const dv = new URLSearchParams(location.search).get('dev'); if (DEV_TYPES[dv]) setDevice({ type: dv }); }   // (preview: ?dev=single or ?dev=dual)
     for (const b of $('presets').querySelectorAll('button')) b.addEventListener('click', () => { cameraPreset(b.dataset.cam); emit('cam', b.dataset.cam); });
     $('cutDepth').addEventListener('input', (e) => setCut(+e.target.value));
-    { // a pane too narrow for the whole view bar: the angles and Labels, Leads, Legend go into a pop-up behind View
+    { // a pane too narrow for the whole view bar: the angles, Labels and Leads go into a pop-up behind View
       const vb = document.querySelector('.viewbar'), pane = $('pane3d');
       const fit = () => { if (isM()) { pane.classList.remove('narrow'); return; } const was = pane.classList.contains('narrow'); pane.classList.remove('narrow'); const n = vb.scrollWidth > vb.clientWidth + 1; pane.classList.toggle('narrow', n); if (was && !n) showViews(false); };
       new ResizeObserver(fit).observe(vb); fit(); if (document.fonts) document.fonts.ready.then(fit);
