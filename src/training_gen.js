@@ -437,7 +437,9 @@
   const PACE = typeof ECGDevice !== 'undefined' ? ECGDevice : typeof require === 'function' ? require('./device.js') : null;   // (src/device.js)
   let VT_SITES = [];   // the engine's named VT exit sites (VT_EXITS), set when the generator is made
   function TrainGen(LH, readers, JA) {
-    VT_SITES = Object.keys(LH.VT_EXITS || {}).filter((k) => k !== 'lvot');   // (the outflow tract's QRS looks narrow on paper, ~90 ms: not a fair "broad-complex" question)
+    // (left out: the sites whose QRS looks narrow on paper, not a fair "broad-complex" question: the reader measures the LV outflow
+    // tract 103 ms, the RV apex 91 and the septum 107; the others 123–198. Measure again after a change to the heart: Round 94)
+    VT_SITES = Object.keys(LH.VT_EXITS || {}).filter((k) => !['lvot', 'rvapex', 'septal'].includes(k));
     const { read, readRhythm } = readers;
     const models = {};
     const model = (hyp) => {

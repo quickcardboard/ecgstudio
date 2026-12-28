@@ -16,8 +16,8 @@ author; this file is the current state. Other documents, only when the task need
 ## Now, and next
 
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
-  left out there because its QRS looks narrow.
-- Everything built is **live** (last: Round 93, fewer buttons, 2026-12-28; app 1.2.1 has Round 86); nothing
+  left out there because its QRS looks narrow. Round 94 (2026-12-28): the RV apex and septal VT too, for the same reason.
+- Everything built is **live** (last: Round 94, two narrow VT sites out of Training, 2026-12-28; app 1.2.1 has Round 86); nothing
   is half done. The author sees each change on a preview link first, and is asked before it goes live.
 - **Live with Round 93** (2026-12-28, the author asked what to take away): no lesson over a tab on a computer, the rhythm strips chosen at the strip's lead name (up to three),
   no colour legend anywhere (the colours are in Help), "Drag to rotate" gone after the first drag; ECG training: the rating on one line, one Unlock line instead of the locks.
