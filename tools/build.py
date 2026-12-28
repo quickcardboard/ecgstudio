@@ -123,6 +123,10 @@ self.onmessage = (e) => {
   }
 };
 ''')
+def gated(h):
+    # the website's copies only: Training is not on ecgstudio.app (src/webgate.js; after ?key= is read, before anything else)
+    m = '<meta charset="utf-8">'; assert h.count(m) == 1
+    return h.replace(m, m + '\n<script>' + (src / 'previewkey.js').read_text() + '\n' + (src / 'webgate.js').read_text() + '</script>', 1)
 t = with_logo((src / 'training.html').read_text()).replace('{{AUTHOR}}', htmlmod.escape(site['author'])).replace('{{VERSION}}', datetime.date.today().isoformat() + (f' ({rev})' if rev else ''))
 t = t.replace('{{CONTACT_HIDDEN}}', '' if cf else ' hidden')
 import base64
@@ -136,7 +140,7 @@ for key, text in (('/*__INAPP__*/', inapp), ('/*__VOCAB__*/', json.dumps((src / 
     t = t.replace(key, text, 1)
 if not APP_ONLY:
     (root / 'app').mkdir(exist_ok=True)
-    (root / 'app' / 'training.html').write_text(t)
+    (root / 'app' / 'training.html').write_text(gated(t))
     print('app/training.html', round(len(t.encode()) / 1e6, 2), 'MB')
 
 # The app shell (src/shell.html): one frame per module and the module tabs. app/index.html frames the website's
@@ -147,7 +151,7 @@ def shell(urls):
     return h.replace('/*__URLS__*/', json.dumps(urls), 1).replace('<script>', '<script>' + (src / 'previewkey.js').read_text() + '\n', 1)   # (?key= on the app's own address too)
 if not APP_ONLY:
     (root / 'app').mkdir(exist_ok=True)
-    (root / 'app' / 'index.html').write_text(shell({'simulator': '../index.html?app', 'course': '../index.html?learn&app', 'clinic': '../index.html?clinic&app', 'training': 'training.html?app'}))
+    (root / 'app' / 'index.html').write_text(gated(shell({'simulator': '../index.html?app', 'course': '../index.html?learn&app', 'clinic': '../index.html?clinic&app', 'training': 'training.html?app'})))
     print('app/index.html (preview)')
 if APP:
     www = root / 'app' / 'www'

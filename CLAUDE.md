@@ -12,7 +12,8 @@ first); the full history is `docs/DEVELOPMENT.md` (search it, do not read it thr
   - `index.html`: the simulator (`src/template.html` + `vendor/` Three.js r128 and OrbitControls + `src/engine.js`,
     `src/app.js`, `src/simworker.js`, `src/tutorial.js`, `src/inapp.js` + `src/anatomy.json` + `src/torso_limb.json`);
   - `app/training.html`: Training (`src/training.html`, `src/training.js`, `src/training_gen.js`, `src/training_vocab.txt`,
-    the engine, and `tools/reader.js` + `tools/rhythmread.js` for the "as is" answer keys);
+    the engine, and `tools/reader.js` + `tools/rhythmread.js` for the "as is" answer keys). Training is for the app and test
+    previews only, never the website (the author, 2026-12-28): `src/webgate.js` sends ecgstudio.app's copy to `/training`;
   - `app/index.html`: the app shell (`src/shell.html`) framing both with `?app`;
   - the ECG library `/ecg/` (`src/learn/topics.json` via `tools/learn_pages.py`; images and reads: `node tools/seo_shots.js
     [slug,…]`, rerun after engine changes), the app's page `/training`, `sitemap.xml`, `llms.txt`;

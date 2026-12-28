@@ -16,8 +16,9 @@ shaped them are in `docs/archive/APP_PLAN.md`, `docs/archive/PREMIUM_PLAN.md`, `
   layout and tutorials, reminders, CRT at the nominal 100/130: everything since Android run 78 (2026-12-22, a9861a2), the 1.2.0 build. Runs 88
   and 90 (2026-12-26) say 1.2.0: do not upload them.
 - **Website:** the simulator is free at ecgstudio.app. `ecgstudio.app/training` is the app's page (what the app adds, the
-  Google Play link). Training on the web is at `ecgstudio.app/app/training.html` (unlinked; locked: its unlock button
-  opens the store page). `ecgstudio.app/app/` is the app shell as a web page (`noindex`), the app's exact look in a browser.
+  Google Play link). Training is not on the website (the author, 2026-12-28): `ecgstudio.app/app/training.html` and
+  `ecgstudio.app/app/` (the app shell as a web page, the app's exact look in a browser) go to the app's page unless the browser has the
+  author's preview `?key=` (`src/webgate.js`, put by the build in those two pages only, never in `app/www/`). Branch previews and local files are open.
 
 ## How the app is put together
 
