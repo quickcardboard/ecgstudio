@@ -7486,3 +7486,11 @@ rating of 1700 in Conditions, before that credited when named and free to leave 
 For an RBBB with an LAFB, "bifascicular block" scored 70%: it was taken for the RBBB only and the LAFB was listed as missed. It now answers both blocks (`score` in
 `src/training.js`: `two`, `both`), also with an LPFB, and the result names the two. An RBBB alone is as before (a bifascicular block is accepted for it, its axis being left).
 Checked: 13 answers to RBBB with LAFB, with LPFB and alone; one played on the page (`bifascicular` typed: 100%, both blocks in green); parse check 0 errors. No new app build.
+
+## Round 92: Training and the course off the website (2026-12-28)
+
+The author: Training stays off the website, in the app and in testing only; the course too. Neither was linked, but `ecgstudio.app/app/`, `/app/training.html` and `/?learn` opened for anyone
+who had the address. They now go to the app's page (`/training`) unless the browser has the author's preview `?key=` (`src/webgate.js`; the build puts it in the website's pages only). A change to
+Training or the course still goes through `milestone-1`: the app is built from it.
+Checked on a stand-in website address, 20 cases: both Training addresses and the course (alone, a lesson, `www.`, a phone, a wrong key) go to `/training`; with the preview on, on a branch preview,
+from a local file and in the app's own package they open; the simulator, also from a scenario link, is as before. Parse check 0 errors.
