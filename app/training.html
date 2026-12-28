@@ -50,7 +50,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-28 (10428ad)">
+<meta name="version" content="2026-12-28 (6cb061d)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -6297,7 +6297,9 @@ return module.exports; })();
   const PACE = typeof ECGDevice !== 'undefined' ? ECGDevice : typeof require === 'function' ? require('./device.js') : null;   // (src/device.js)
   let VT_SITES = [];   // the engine's named VT exit sites (VT_EXITS), set when the generator is made
   function TrainGen(LH, readers, JA) {
-    VT_SITES = Object.keys(LH.VT_EXITS || {}).filter((k) => k !== 'lvot');   // (the outflow tract's QRS looks narrow on paper, ~90 ms: not a fair "broad-complex" question)
+    // (left out: the sites whose QRS looks narrow on paper, not a fair "broad-complex" question: the reader measures the LV outflow
+    // tract 103 ms, the RV apex 91 and the septum 107; the others 123–198. Measure again after a change to the heart: Round 94)
+    VT_SITES = Object.keys(LH.VT_EXITS || {}).filter((k) => !['lvot', 'rvapex', 'septal'].includes(k));
     const { read, readRhythm } = readers;
     const models = {};
     const model = (hyp) => {
