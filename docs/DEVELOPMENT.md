@@ -7476,3 +7476,7 @@ rating of 1700 in Conditions, before that credited when named and free to leave 
   of 7; the two others are drawn again: QTc 469 at 46/min, since kept above 52/min, and an AF too regular in half the strip); the answer-key audit, 90 items, 84 readable, two
   parts of it on these conditions: 0 errors, 0 flags (`keyaudit_check.js` now takes digoxin's ST depression as asked); the words found in Training's list, no page errors.
   The engine is unchanged.
+
+## Round 90: five more conditions in Training go live (2026-12-28)
+
+`claude/zealous-volta-oms8gc` round 1, after the author's go-ahead. No change since that round. On the website's Training; no new app build.
