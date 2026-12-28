@@ -200,3 +200,7 @@ for vf in sorted((src / 'variants').glob('*.json')) if (src / 'variants').is_dir
     (vd / 'training.html').write_text(variant(t))
     (vd / 'index.html').write_text(shell({'simulator': 'simulator.html?app', 'course': 'simulator.html?learn&app', 'clinic': 'simulator.html?clinic&app', 'training': 'training.html?app'}))
     print(v['dir'] + '/ (variant: ' + vf.name + ')')
+
+# What is recorded from the engine and older than it is now (tools/recorded.py)
+import recorded
+if recorded.older(): print('recorded from an older engine: ' + ', '.join(recorded.older()) + '  (python3 tools/recorded.py)')

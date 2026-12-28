@@ -44,6 +44,17 @@ first); the full history is `docs/DEVELOPMENT.md` (search it, do not read it thr
 - `src/tutorial.js`: the interactive tutorial (both pages). `src/loader.js`: the loading heart. `src/shell.html`,
   `src/inapp.js`: the app (`docs/APP.md`).
 
+## One engine, every product (the author, 2026-12-28)
+
+"I want all engine changes to reflect" in every product; "I don't want to manually update each". An engine change is done only when all of them have it, in the same piece of work and without being
+asked again:
+1. Simulator, Training's generator, course, clinic and programmer: one `python3 tools/build.py`. Never tune one of them on its own, or give one its own copy of the engine or its settings.
+2. What is recorded from the engine (the programmer's stored episodes, the course's strips, the library's pictures…): `python3 tools/recorded.py` lists what is older than the engine, how to record it
+   again and what to check; then `python3 tools/recorded.py done <name>`. A build names them too. If a new recording changes what a lesson or a case says, show the author.
+3. The author's private companion repository that uses the generator (`list_repos` shows it; `add_repo`): once the change is on `milestone-1`, run its `tools/follow.js`, commit and push. Without
+   access to it, its nightly job does the same by itself. Its details stay out of this repository, which is public.
+4. Say in the reply which products have the change, and which get it later (the phone app: its next build).
+
 ## Validation (headless, Node)
 
 Run the relevant checks before and after an engine change and compare. Baselines on 2026-12-26:
