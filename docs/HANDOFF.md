@@ -1,4 +1,4 @@
-# Handoff: state on 2026-12-27
+# Handoff: state on 2026-12-28
 
 For a new session. `CLAUDE.md` (loaded automatically) has the build, the code map, validation and how to work with the
 author; this file is the current state. Other documents, only when the task needs them:
@@ -17,9 +17,9 @@ author; this file is the current state. Other documents, only when the task need
 
 - **Round 82 (2026-12-26):** VT questions are back in Training (they had been missing since 2026-12-18); the outflow-tract VT is
   left out there because its QRS looks narrow.
-- Everything built is **live** (last: Round 88, 2026-12-27; app 1.2.1 has Round 86); nothing
+- Everything built is **live** (last: Round 89, Compare with normal, 2026-12-27; app 1.2.1 has Round 86); nothing
   is half done. The author sees each change on a preview link first, and is asked before it goes live.
-- **Live with Round 88** (2026-12-27): Compare with normal (a recorded normal beat in blue under the ECG; an icon button, computers only), saved pictures in
+- **Live with Round 89** (2026-12-27): Compare with normal (a recorded normal beat in blue under the ECG; an icon button, computers only), saved pictures in
   16:9, no Learn tab on the website on a computer, no fault row in the pacemaker's box.
 - **Quizzes for teachers are not for the free website** (the author, 2026-12-27): considered for a separate educator portal. Not decided; do not start
   either without asking.

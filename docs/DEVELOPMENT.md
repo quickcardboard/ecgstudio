@@ -7414,6 +7414,12 @@ Only the label changed. Read again on the page, as before: normal +40°, LAFB �
 - The app page (`/training`) no longer says "On Android, iOS soon" beside the Rhythm Devices Module (`DEVICES_IOS` in
   `tools/learn_pages.py`): 1.2.0 is live in both stores.
 
+## Round 88: the cell count in Help and the README (2026-12-28)
+
+- Help (Getting started, and About on phones) and the README say **about 45,600 cells**, not 37,000. The old number was the voxelized
+  anatomy's (36,993); the heart the site builds (`hypertrophyOptions`, layered left ventricular wall) has 45,607 muscle cells
+  (`ECGStudioApp.model.nVox`; 46,820 with the conduction system). Text only: the engine is unchanged.
+
 ## claude/redesign-1 round 20: Compare with normal; the saved picture in 16:9; no Learn tab on computers (2026-12-27)
 
 The author: "let's build a compare with normal toggle in the ECG view, where it overlays the current ecg onto a rhythm matched normal", then "Can we just
@@ -7440,7 +7446,7 @@ pre-record the normal PQRST and overlay it on the ECG? then are not simulating 2
 - **Checked:** pop-out, paused, Reset, the heart rebuilt (LVH), VF and after the shock, `?noworker`, `?learn`, `?clinic`, the app's page; `phonecheck.js` a and b,
   `barcheck.js` (three sizes), quick and full tutorials at 1440×900; the boxes of 23 chips. The engine is unchanged.
 
-## Round 88: Compare with normal goes live, as an icon; saved pictures in 16:9 (2026-12-27)
+## Round 89: Compare with normal goes live, as an icon; saved pictures in 16:9 (2026-12-27)
 
 `claude/redesign-1` round 20, after the author saw it on the preview: "The changes can go on the live site, but make the compare with normal button smaller, with
 icon only". The button is an icon now (two traces, one in blue; 40 px wide, it was 159), its name on hover and for screen readers; the header keeps its
