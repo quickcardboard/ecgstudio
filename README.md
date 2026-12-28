@@ -38,7 +38,7 @@ on Google Play, which also carries the simulator.
 
 ## How it works
 
-A cellular automaton spreads activation through about 37,000 tissue cells (2 mm voxels) of an
+A cellular automaton spreads activation through about 45,600 tissue cells (2 mm voxels) of an
 average adult heart, with fibre anisotropy, restitution, a decremental AV node and a full His–Purkinje
 system. Each cell carries its own action potential, and the 12 leads are computed from the
 resulting electrical field through torso and chest lead fields. Nothing is drawn from templates,
