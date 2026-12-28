@@ -270,11 +270,17 @@
     hypoCa: { group: 'electro', skill: 'conditions', rating: 120, adv: ADV, id: 'hypoCa', elec: ['hypoCa', 1], struct: 'hypoCa', optional: ['longqt'], excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['II', 'V3'], caliper: 'qt', line: 'Long QTc from a long, flat ST segment with a normal T wave: hypocalcemia.' },
     hyperCa: { group: 'electro', skill: 'conditions', rating: 140, adv: ADV, id: 'hyperCa', elec: ['hyperCa', 1], struct: 'hyperCa', excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['II', 'V3'], caliper: 'qt', line: 'Short QTc: the T wave starts almost at the end of the QRS (short ST segment): hypercalcemia.' },
     hypothermia: { group: 'electro', skill: 'conditions', rating: 140, adv: ADV, id: 'hypothermia', elec: ['hypothermia', 1], struct: 'hypothermia', cold: true, optional: ['longqt', 'avb1'], excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp'], leads: ['II', 'V4', 'V5'], line: 'Hypothermia: J (Osborn) waves, bradycardia and a long QT.' },
+    // (claude/zealous-volta-oms8gc round 1; the author, 2026-12-28, reversing 2026-12-26: early repolarization, the digoxin effect and
+    // the effusion are asked after all, as advanced findings) long QT: the plateau longer everywhere, a broad late T
+    longqt: { group: 'electro', skill: 'conditions', rating: 100, id: 'longqt', dx: 'long QT', elec: ['longQT', 1], struct: 'longqt', only: ['sinus', 'sinusBrady'], excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp', 'ectopy'], leads: ['II', 'V3', 'V5'], caliper: 'qt', line: 'Long QT: QTc ≥ 480 ms, with a broad T wave.' },
+    digoxin: { group: 'electro', skill: 'conditions', rating: 160, adv: ADV, id: 'digoxin', elec: ['digoxin', 1], struct: 'digoxin', only: ['sinus', 'sinusBrady', 'af'], optional: ['std', 'nsstt', 'twi'], excl: ['isch', 'peri', 'brugada', 'repol', 'wpw', 'bbb', 'hyp', 'fasc'], leads: ['I', 'II', 'V5', 'V6'], line: 'Digoxin effect: Scooped ST depression with a short QT.' },
+    erepol: { group: 'repol', skill: 'conditions', rating: 160, adv: ADV, id: 'earlyRepol', erepol: true, struct: 'erepol', only: ['sinus', 'sinusBrady', 'sinusArr'], excl: ['isch', 'peri', 'brugada', 'electro', 'bbb', 'hyp', 'wpw', 'fasc'], leads: ['V2', 'V3', 'V4', 'V5'], line: 'Early repolarization: A notched J point with concave ST elevation, a normal variant.' },
+    effusion: { group: 'peri', skill: 'conditions', rating: 140, adv: ADV, id: 'effusion', effusion: true, struct: 'effusion', only: ['sinus', 'sinusTachy'], optional: ['poorR'], excl: ['isch', 'brugada', 'electro', 'repol', 'bbb', 'hyp', 'wpw', 'fasc', 'ectopy'], leads: ['I', 'II', 'V2', 'V3'], line: 'Pericardial effusion: Low voltage with electrical alternans.' },
     brugada: { group: 'brugada', skill: 'conditions', rating: 80, dx: 'Brugada type 1', brugada: true, struct: 'brugada', excl: ['isch', 'peri'], leads: ['V1', 'V2'], line: 'Brugada pattern: Coved pattern in V1 and V2.' },
   };
   // (testers' round 1: fewer hypertrophy, Brugada and atrial enlargement; more ST depression, T changes,
   // WPW and ectopy)
-  const ABN_W = { avb1: 1.2, rae: 0.3, lae: 0.3, bae: 0.15, lafb: 0.9, lpfb: 0.5, lbbb: 1.5, rbbb: 1.5, wpw: 0.6, lvh: 0.7, rvh: 0.3, rvs: 0.7, stemi: 2.5, oldmi: 2, recent: 2.5, evolving: 2, multinarrow: 1.2, hyper: 2, narrow: 3.5, nsstt: 2.5, peri: 0.8, brugada: 0.1, pvc: 2, pac: 1.5, couplet: 0.8, sinusPause: 1.2, acouplet: 0.6, saBlock: 0.8, vbig: 0.8, vtrig: 0.6, abig: 0.5, atrig: 0.4, nsvt: 0.7, arun: 0.6, hyperK: 0.35, hyperK2: 0.15, hypoK: 0.3, hypoCa: 0.2, hyperCa: 0.15, hypothermia: 0.4, wellensA: 0.2, wellensB: 0.25 };   // (the electrolytes, Wellens and hypothermia: rare, about as often as atrial enlargement)
+  const ABN_W = { avb1: 1.2, rae: 0.3, lae: 0.3, bae: 0.15, lafb: 0.9, lpfb: 0.5, lbbb: 1.5, rbbb: 1.5, wpw: 0.6, lvh: 0.7, rvh: 0.3, rvs: 0.7, stemi: 2.5, oldmi: 2, recent: 2.5, evolving: 2, multinarrow: 1.2, hyper: 2, narrow: 3.5, nsstt: 2.5, peri: 0.8, brugada: 0.1, pvc: 2, pac: 1.5, couplet: 0.8, sinusPause: 1.2, acouplet: 0.6, saBlock: 0.8, vbig: 0.8, vtrig: 0.6, abig: 0.5, atrig: 0.4, nsvt: 0.7, arun: 0.6, hyperK: 0.35, hyperK2: 0.15, hypoK: 0.3, hypoCa: 0.2, hyperCa: 0.15, hypothermia: 0.4, wellensA: 0.2, wellensB: 0.25, longqt: 0.5, digoxin: 0.3, erepol: 0.4, effusion: 0.3 };   // (the electrolytes, Wellens and hypothermia: rare, about as often as atrial enlargement)
   const ITEM_BASE = 1200, PER_ABN = 180;
   // (difficulty above the base is stretched ×1.32: the hardest ECGs, four findings on a hard rhythm, reach ~2700
   // instead of ~2340, leaving headroom above the top title; the generator works on the unstretched scale)
@@ -308,6 +314,7 @@
   // (2026-11-18: RBBB + LAFB was out: the live model's RBBB alone reads about −51° (its late RV forces point up), so it could
   // not be told from RBBB + LAFB (about −63°). Since claude/redesign-1 round 13 the live heart's RBBB is −28°, with LAFB −64°)
   const BIFASC = [['rbbb', 'lpfb'], ['rbbb', 'lafb']];   // (LAFB + Brugada passed the checks but looks too much like pericarditis or an acute MI by eye: out, the author 2026-11-23)
+  const HF_SHARE = 0.3;   // (heart failure: no ECG change of its own (0.3 mm at most); it shows as a very wide LBBB, so this share of the LBBBs has it: a.hf)
   const VENT_ECT = ['pvc', 'couplet', 'nsvt'], AF_FL = ['af', 'flutter', 'flutterVar'];
   function compatible(rh, list, k) {
     const a = ABN[k], R = RHYTHMS[rh], all = [...list, k], has = (x) => all.includes(x);
@@ -384,9 +391,12 @@
     }
     // (acute right heart strain: four in five of the sinus ones with sinus tachycardia, as in most pulmonary embolisms)
     if (rhythm === 'sinus' && list.includes('rvs') && rand() < 0.8 && list.every((k, i) => compatible('sinusTachy', list.slice(0, i), k))) { rhythm = 'sinusTachy'; R = RHYTHMS[rhythm]; }
+    // (a large effusion: often with sinus tachycardia)
+    if (rhythm === 'sinus' && list.includes('effusion') && rand() < 0.6 && list.every((k, i) => compatible('sinusTachy', list.slice(0, i), k))) { rhythm = 'sinusTachy'; R = RHYTHMS[rhythm]; }
     // (an infarct takes an artery the other abnormalities allow; if they allow none, it is left out)
     const abn = list.map((k) => {
       const a = { k };
+      if (k === 'lbbb' && !list.some((x) => ABN[x].isch) && rand() < HF_SHARE) a.hf = true;
       // (a mid-LAD narrowing stays under 1 mm: not asked)
       if (ABN[k].isch) { const sites = Object.keys(MI_SITES).filter((x) => siteOk(x, list, k) && !(k === 'hyper' && famOf(x) === 'LCx')); if (!sites.length) return null; a.site = pickW(rand, sites.map((x) => [x, adjust[`site:${x}`] === undefined ? 1 : adjust[`site:${x}`]]));
         if (ABN[k].stops) a.h = ABN[k].stops[Math.floor(rand() * ABN[k].stops.length)];
@@ -401,6 +411,9 @@
     const esc = escR || (avs && avs.site === 'HIS' ? 32 : 48);
     if (R.rate) for (let i = 0; i < 50; i++) { rate = Math.round(band[0] + rand() * (band[1] - band[0])); if (!R.rateOk || R.rateOk(rate, esc)) break; }
     if (AF_FL.includes(rhythm) && abn.some((a) => VENT_ECT.includes(a.k)) && rate > 105) rate = Math.round(65 + rand() * 40);   // (a PVC is told by its pause; at fast rates there is none to see)
+    if (rhythm === 'af' && list.includes('digoxin') && rate > 100) rate = Math.round(60 + rand() * 40);   // (digoxin slows the ventricles; its ST is lost on a fast rate)
+    if (list.includes('longqt') && rate < 52) rate = Math.round(52 + rand() * 7);   // (slower, Bazett's QTc falls under 480 ms)
+    if (rate > 105) for (const a of abn) delete a.hf;   // (a QRS of 180 ms on a fast rate would pass for VT)
     const rec = { rhythm, abn, seed: 1 + Math.floor(rand() * 1e6), rate };
     if (avs && R.avSevAt) avs.s = +Math.max(0.3, Math.min(0.9, R.avSevAt(rate) + (rand() - 0.5) * 0.06)).toFixed(2);
     if (avs) rec.avs = avs;
@@ -513,6 +526,9 @@
         if (d.elec) S.setElectrolyte(d.elec[0], d.elec[1]);
         if (d.wellens) S.setWellens(d.wellens);
         if (d.nsstt) S.setNonspecificSTT(true);
+        if (d.erepol) S.setEarlyRepol(true);
+        if (d.effusion) S.setEffusion(true);
+        if (a.hf) S.setHeartFailure(true);
       }
       if (atria.ra || atria.la) S.setAtrialEnlargement(atria);
       if (rec.avs) S.setBlock(rec.avs.site, 'severity', { s: rec.avs.s }); else if (R.block) S.setBlock(R.block[0], R.block[1], R.block[2] || {});
@@ -659,6 +675,16 @@
         if (v) out.add(v);
       }
       return out;
+    }
+    // electrical alternans: the QRS height (peak to peak) of neighbouring beats, one tall, one short all along the strip; the
+    // difference as a share of the mean, in the leads given (0: no steady alternation)
+    function alternans(sim, leads = ['II', 'V2', 'V3']) {
+      const vs = sim.V.filter((v) => v.on > 20 && v.last + 30 < sim.rec12.length); if (vs.length < 6) return 0;
+      return Math.min(...leads.map((n) => {
+        const k = LEADS.indexOf(n), h = vs.map((v) => { let lo = Infinity, hi = -Infinity; for (let t = Math.round(v.on) - 10; t < v.last + 25; t++) { const x = sim.rec12[t][k]; if (x < lo) lo = x; if (x > hi) hi = x; } return hi - lo; });
+        const d = h.slice(1).map((x, i) => x - h[i]); if (!d.every((x, i) => !i || x * d[i - 1] < 0)) return 0;
+        return (d.reduce((s, x) => s + Math.abs(x), 0) / d.length) / (h.reduce((s, x) => s + x, 0) / h.length);
+      }));
     }
     // T-wave shape on a median beat (Meyers et al., JACC Adv 2025, hyperacute T waves: magnitude = T area relative to the QRS
     // amplitude; symmetry = peak-to-end against onset-to-peak). Per lead: mag = upright T area (mV·ms, above half... the whole
@@ -823,7 +849,8 @@
         case 'bae': return yes(m.pAmp && m.pAmp.II >= 0.25 && m.pdur >= 120 && m.pNotch >= 40, `P ${m.pAmp && m.pAmp.II} mV, ${m.pdur} ms, notch ${m.pNotch}`);
         case 'lafb': return yes(m.axis <= -45 && m.axis >= -90 && L.aVL.q.dur > 0 && L.aVL.R > L.aVL.S && ['II', 'III', 'aVF'].every((n) => L[n].S > L[n].R), `axis ${m.axis}°`);
         case 'lpfb': return yes(m.axis > 90 && m.axis <= 180 && L.I.S > L.I.R && L.III.q.dur > 0 && L.III.R > L.III.S, `axis ${m.axis}°`);
-        case 'lbbb': return yes(m.qrs >= 120 && (latR('V6') || latR('I')) && Math.max(L.V6.rpt, L.I.rpt) > 60 && (L.V1.qs || L.V1.R < L.V1.neg), `QRS ${m.qrs} ms`);
+        // (with heart failure the R's first hump is the taller one, so its peak comes early; the QRS is 170–190 ms with a slurred, notched R)
+        case 'lbbb': return yes(m.qrs >= 120 && (latR('V6') || latR('I')) && (Math.max(L.V6.rpt, L.I.rpt) > 60 || (a.hf && m.qrs >= 150)) && (L.V1.qs || L.V1.R < L.V1.neg), `QRS ${m.qrs} ms`);
         case 'rbbb': return yes(m.qrs >= 120 && ((L.V1.rPrime > 0 && L.V1.rPrime > L.V1.rFirst) || (L.V2.rPrime > 0 && L.V2.rPrime > L.V2.rFirst) || (L.V1.R > L.V1.S && L.V1.rpt > 50)) && (L.I.sWide >= 40 || L.V6.sWide >= 40 || L.I.S > L.I.R || L.V6.S > L.V6.R), `QRS ${m.qrs} ms`);
         case 'wpw': return yes(m.pr !== null && m.pr < 120 && m.qrs >= 110 && m.upstroke >= 50, `PR ${m.pr}, QRS ${m.qrs}, upstroke ${m.upstroke}`);
         case 'lvh': { const sok = L.V1.S + Math.max(L.V5.R, L.V6.R); return yes(sok >= 3.5, `Sokolow ${sok.toFixed(2)}`); }   // (Sokolow-Lyon only, as the reader)
@@ -898,6 +925,13 @@
         case 'hypoK': return yes(true, 'U waves (engine: slow terminal repolarisation)', ['V2', 'V3']);
         case 'hypoCa': return yes(m.qtc !== null && m.qtc >= 460, `QTc ${m.qtc}`);
         case 'hyperCa': return yes(m.qtc !== null && m.qtc <= 370, `QTc ${m.qtc}`);
+        case 'longqt': return yes(m.qtc !== null && m.qtc >= 480, `QTc ${m.qtc}`);
+        // the scoop: the ST at J+40 at least 0.5 mm down and at or below the J point in two contiguous leads with a tall R; QTc under 400
+        case 'digoxin': { const sc = contiguous(['I', 'II', 'aVF', 'V5', 'V6'].filter((n) => L[n].st40 <= -0.05 && L[n].st40 <= L[n].stJ && L[n].R > L[n].S)); return yes(sc.length >= 2 && (a.noP || (m.qtc !== null && m.qtc < 400)), `scooped ST in ${sc.map((n) => `${n} ${(L[n].st40 * 10).toFixed(1)}`).join(', ') || 'no two leads'}, QTc ${m.qtc}`, sc); }
+        // (J point up 1 mm in two contiguous leads of V2–V5, the ST falling away from it (concave, not a sustained elevation), V6 ST/T
+        // under 0.25 and no PR depression: not pericarditis)
+        case 'erepol': { const up = contiguous(['V2', 'V3', 'V4', 'V5'].filter((n) => L[n].stJ >= 0.095 && L[n].st80 < L[n].stJ && L[n].T > 0)), v6 = L.V6.T > 0 ? L.V6.st80 / L.V6.T : 0; return yes(up.length >= 2 && v6 < 0.25 && !(m.prSeg && m.prSeg.II <= -0.08), `J point ${up.map((n) => `${n} ${(L[n].stJ * 10).toFixed(1)}`).join(', ') || 'not up'} mm, V6 ST/T ${v6.toFixed(2)}`, up); }
+        case 'effusion': { const big = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF'].filter((n) => L[n].R + L[n].neg >= 0.5); return yes(!big.length && m.alternans >= 0.1, `limb leads ${big.length ? `over 5 mm: ${big.join(' ')}` : 'all under 5 mm'}, beat-to-beat change ${Math.round(100 * (m.alternans || 0))}%`); }
         case 'hypothermia': return yes(true, 'J (Osborn) waves (engine: epicardial notch)', ['II', 'V4', 'V5']);
         case 'brugada': { const b = ['V1', 'V2'].filter((n) => L[n].stJ >= 0.2 && L[n].stJ > L[n].st40 && L[n].st40 > L[n].st80 && L[n].tTerm < -0.03); return yes(b.length, `coved ST in ${b.join(' ') || 'neither V1 nor V2'}`, b); }
       }
@@ -1002,7 +1036,7 @@
       if (rec.fv) q.push(`fv=${rec.fv.join('-')}`);
       if (rec.sa) q.push(`sar=${rec.sa[0]}-${rec.sa[1]}`);
       let isch = null;
-      for (const a of rec.abn) { const d = ABN[a.k]; if (a.avs) blocks.push(sevLink(a.avs)); else if (d.block) blocks.push(`${d.block[0]}.${d.block[1]}`); if (d.struct) struct.push(d.struct); if (d.link) q.push(d.link); if (d.isch) isch = a; }
+      for (const a of rec.abn) { const d = ABN[a.k]; if (a.avs) blocks.push(sevLink(a.avs)); else if (d.block) blocks.push(`${d.block[0]}.${d.block[1]}`); if (d.struct) struct.push(d.struct); if (a.hf) struct.push('hf'); if (d.link) q.push(d.link); if (d.isch) isch = a; }
       if (blocks.length) q.push(`b=${blocks.join(',')}`);
       if (struct.length) q.push(`s=${struct.join(',')}`);
       if (isch) { const M = recModel(rec); q.push(`${ABN[isch.k].stenosis ? 'n' : 'o'}=${(isch.sites || [isch.site]).map((x) => MI_SITES[x].f(brOf(M))).join(',')}&c=2&h=${isch.h || ABN[isch.k].isch}${isch.sev && isch.sev !== 1 ? `&ns=${isch.sev}` : ''}`); }
@@ -1131,6 +1165,8 @@
       if (rhythm === 'sinusTachy' && !rec.abn.some((a) => a.k === 'avb1')) neutral.add('avb1');   // (the author: the P on the T looked like a long PR)
       if (rec.abn.some((a) => a.k === 'rbbb') && !rec.abn.some((a) => a.k === 'lafb' || a.k === 'lpfb') && b.f.axis === 'LAD') { neutral.add('lafb'); neutral.add('bifascicular'); }   // (RBBB alone past −30°: naming LAFB is neither right nor wrong)
       if (wideEsc) ['lad', 'rad', 'ead', 'lbbb', 'rbbb', 'ivcd'].forEach((x) => neutral.add(x));
+      if (rec.abn.some((a) => a.k === 'erepol')) neutral.add('ste');   // (the ST is up, but it is no STEMI: naming it is neither right nor wrong)
+      if (rec.abn.some((a) => a.k === 'lbbb')) (rec.abn.some((a) => a.hf) ? optional : neutral).add('hf');   // (heart failure behind an LBBB: true when it is there, not to be told from the ECG when it is not)
       if (rec.abn.some((a) => a.k === 'wpw')) ['rbbb', 'lbbb', 'ivcd'].forEach((x) => neutral.add(x));   // (pre-excitation: a left-lateral pathway's tall R in V1 looks like RBBB; reading batch 1, ECG 13)   // (a ventricular escape's own QRS shape and axis: describing it is neither right nor wrong)
       const mark = (id, leads) => { for (const l of leads) { hl.add(l); (hlBy[id] = hlBy[id] || []).includes(l) || hlBy[id].push(l); } };   // (each finding's own leads: the result chips show them)
       // (the cheap checks first, so a scenario that fails them costs no twin runs: the blind read, then every
@@ -1154,11 +1190,14 @@
           // bundle branch block; hypothermia's J (Osborn) waves raise the J point in many leads, read as ST elevation)
           if (ks.includes('hyperK2') && ['LBBB', 'RBBB', 'IVCD', 'LAFB', 'LPFB'].includes(dx)) { optional.add('ivcd'); continue; }
           if (ks.includes('hypothermia') && /^STEMI/.test(dx)) continue;
+          if (ks.includes('erepol') && /^STEMI/.test(dx)) continue;   // (its ST elevation: neutral, below)
+          if (ks.includes('effusion') && dx.startsWith('old MI')) { neutral.add('qwaves'); continue; }   // (small complexes: a tiny r or q reads as an infarct)
           // (sinus tachycardia: the P rides on the previous T, which makes it look tall (RAE) and, with the P hidden, the PR long)
           if (rhythm === 'sinusTachy' && (dx === 'RAE' || (dx === '1st-degree AVB' && !ks.includes('avb1')))) continue;
           if (rec.rhythm === 'atrialTach' && ['RAE', 'LAE', 'biatrial enlargement'].includes(dx)) continue;   // (atrial tachycardia: the ectopic P on the previous T reads as an enlarged P; audit 2026-11-23)
           if (dx.startsWith('old MI') && ks.includes('wpw')) { optional.add('qwaves'); continue; }   // (WPW pseudo-infarct: negative delta waves look like Q waves)
           if (dx.startsWith('STEMI') && ks.includes('lbbb') && !rec.abn.some((x) => ABN[x.k].isch)) continue;   // (LBBB: discordant ST elevation in V1–V3 is expected)
+          if (dx.startsWith('old MI') && ks.includes('lbbb') && rec.abn.some((x) => x.hf)) continue;   // (the deep QS of V1–V3 is the block's)
           if (dx === 'LVH' && ks.includes('lafb')) { optional.add('lvh'); continue; }
           if (dx === 'T inversion' && ks.length) { optional.add('twi'); continue; }
           if (dx === 'long QT' && ks.length) { optional.add('longqt'); continue; }
@@ -1219,7 +1258,7 @@
           case 'avb1': return has(pr) ? `First-degree AV block: PR > 200 ms (${pr} ms).` : null;
           case 'lafb': return has(ax) ? `Left anterior fascicular block: Axis −45 to −90° (${ax}°).` : null;
           case 'lpfb': return has(ax) ? `Left posterior fascicular block: Axis 90 to 180° (${ax}°).` : null;
-          case 'lbbb': return has(m.qrs) ? `Left bundle branch block: QRS ≥ 120 ms (${m.qrs} ms), broad notched R in I and V6, deep QS in V1.` : null;
+          case 'lbbb': return has(m.qrs) ? `Left bundle branch block: QRS ≥ 120 ms (${m.qrs} ms), broad notched R in I and V6, deep QS in V1.${rec.abn.some((a) => a.hf) && m.qrs >= 150 ? ' At 150 ms or more, think of heart failure.' : ''}` : null;
           case 'rbbb': return has(m.qrs) ? `Right bundle branch block: QRS ≥ 120 ms (${m.qrs} ms), rsR′ in V1, broad S in I and V6.` : null;
           case 'wpw': return has(pr) && has(m.qrs) ? `WPW pattern: PR < 120 ms (${pr} ms), delta wave, QRS ≥ 110 ms (${m.qrs} ms).` : null;
           case 'lvh': return L ? `Left ventricular hypertrophy: S V1 + R V5/V6 ≥ 35 mm (${mmOf(L.V1.S + Math.max(L.V5.R, L.V6.R))} mm).` : null;
@@ -1229,6 +1268,10 @@
           case 'lae': return has(m.pdur) ? `Left atrial enlargement: Notched P ≥ 120 ms (${m.pdur} ms).` : null;
           case 'bae': return m.pAmp && has(m.pdur) ? `Biatrial enlargement: P ≥ 2.5 mm and ≥ 120 ms in II (${mmOf(m.pAmp.II)} mm, ${m.pdur} ms).` : null;
           case 'hypoCa': return `Hypocalcemia: Long QTc${qtcOf()} from a long, flat ST segment.`;
+          case 'longqt': return `Long QT: QTc ≥ 480 ms${qtcOf()}, with a broad T wave.`;
+          case 'digoxin': { const c = [...crits].find(([x]) => x.k === 'digoxin'); return c ? `Digoxin effect: Scooped ST depression in ${andList(c[1].leads)} (${mmOf(Math.max(...c[1].leads.map((n) => -L[n].st40)))} mm)${R.pRhythm ? `, short QTc${qtcOf()}` : ''}.` : null; }
+          case 'erepol': { const top = ['V2', 'V3', 'V4', 'V5'].reduce((x, n) => (L[n].stJ > L[x].stJ ? n : x)); return `Early repolarization: Notched J point ≥ 1 mm (${mmOf(L[top].stJ)} mm in ${top}), concave ST elevation falling into a tall T, no PR depression.`; }
+          case 'effusion': return 'Pericardial effusion: QRS under 5 mm in every limb lead, its height alternating from beat to beat (electrical alternans).';
           case 'hyperCa': return `Hypercalcemia: Short QTc${qtcOf()}, short ST segment.`;
           default: return null;
         }
@@ -1266,6 +1309,7 @@
         const d = ABN[a.k]; if (d.sinusNode || d.pause || d.ectopy) continue;
         let mm = r.m;
         if (enginePR !== null && (a.k === 'avb1' || a.k === 'wpw')) mm = { ...r.m, pr: enginePR };
+        if (a.k === 'effusion') mm = { ...r.m, alternans: alternans(sim) };
         const c = a.k === 'stemi' && rec.abn.some((x) => x.k === 'lbbb') ? sgarbossa(r.L) : criteria(a.k, R.pRhythm ? a : { ...a, noP: true }, mm, r.L);
         if (!c.ok && asIs && a.k === 'recent') {   // (as is: Q waves without the T inversion yet read as an infarct of unknown age: the Q waves are asked)
           const cq = criteria('oldmi', a, mm, r.L);
