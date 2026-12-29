@@ -7581,3 +7581,8 @@ The author: a friendlier, more colourful app, with dark mode still there. In the
 - Checked: phonecheck a and b, the quick and Training tutorials, coursecheck (338 steps), barcheck 1440x900, tablets both ways; the website's elements, colours and places the same as before.
 - In a clinic visit the device and its settings ("ICD", "VVI · 40 /min") are in the bar beside "Device clinic" instead of a bar of their own; the "Tachy therapies off" badge is in the patient's row.
 - Open: in the headless browser the heart of course step 2.1 (3) is black while its ring pulses, though the canvas is drawn; the version before this round does the same. To look at on a phone.
+
+## Round 101: the lower rate follows the slider (2026-12-29)
+
+In the device's settings over the heart (its chip), the lower rate's number stayed at the old value while the slider moved (the author): it was redrawn from the device's settings, which changed only when the slider was let go.
+The device is now programmed at each step, as the rate slider does it (`setLower`, `src/app.js`). Checked with a real mouse and the arrow keys, DDD in sinus rhythm and VVI in complete AV block.
