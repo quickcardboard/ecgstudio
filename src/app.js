@@ -5034,7 +5034,7 @@ body.only .chips { margin-top: 0; }
   // the desktop layout (tablets held sideways): the ECG alone, the heart hidden (double tap on the ECG, or back)
   function setEcgMax(on) {
     if (on && !document.body.classList.contains('ecgmax')) {
-      document.body.classList.add('ecgmax'); $('btnShare').before($('simctl')); resize3D(); buzz();   // (speed, pause and Reset stay in reach: in the header while the heart is hidden)
+      document.body.classList.add('ecgmax'); $('btnEdu').before($('simctl')); resize3D(); buzz();   // (speed, pause and Reset stay in reach: in the header while the heart is hidden)
       openLayer('ecgmax', () => { document.body.classList.remove('ecgmax'); $('pane3d').querySelector('.viewbar').before($('simctl')); resize3D(); });
     } else if (!on) closeLayer('ecgmax');
   }
@@ -5271,7 +5271,7 @@ body.only .chips { margin-top: 0; }
     wrap.classList.remove('slide'); a.style.transform = b2.style.transform = ''; b2.hidden = true;
   }
   function initEcgTouch() {
-    const wrap = $('ecgWrap'), a = $('cgroup'), b2 = $('cgroup2');
+    const wrap = $('ecgWrap'), a = $('cgroup'), b2 = $('cgroup2'); $('mFull').addEventListener('click', () => setFsEcg(true));
     let down = null, lastTap = null, lastType = '';
     // a mouse on the desktop layout: a double-click gives the ECG the whole width, and another gives it back (as the
     // Expand button and a finger's double tap; a finger's own double tap is handled below, so its dblclick is ignored)
@@ -5395,7 +5395,7 @@ body.only .chips { margin-top: 0; }
       shareScenario();
     });
     $('mPng').addEventListener('click', () => { closeLayer('menu'); saveEcgPng(); });
-    $('mContact').addEventListener('click', () => { if (hasLayer('menu')) closeLayer('menu'); });   // (the link opens the contact page)
+    for (const id of ['mEdu', 'mContact']) $(id).addEventListener('click', () => { if (hasLayer('menu')) closeLayer('menu'); });   // (the link opens the contact page)
     // heart: view options, floating actions, live lead
     // Learn (phones: the middle tab, the author 2026-12-24): explain this ECG, the tutorial, Help
     $('lExplain').addEventListener('click', () => { learnPage(true); renderLearn(); });
@@ -5403,7 +5403,7 @@ body.only .chips { margin-top: 0; }
     $('lTour').addEventListener('click', () => { closeLayer('sheet'); setTimeout(() => window.ECGTour && window.ECGTour.start(), 350); });
     $('lHelp').addEventListener('click', () => { showGuide(); swapLayer('sheet', 'help', () => { $('guide').hidden = true; }); });
     // Labels, Leads: the page's own switches, in the ••• menu
-    for (const b of menu.querySelectorAll('.msw')) {
+    for (const b of menu.querySelectorAll('.msw[data-for]')) {
       const c = $(b.dataset.for), sync = () => b.setAttribute('aria-checked', String(c.checked));
       b.addEventListener('click', () => c.click()); c.addEventListener('change', sync); sync();
     }
@@ -5557,6 +5557,12 @@ body.only .chips { margin-top: 0; }
     initPhone();
     $('btnHelp').addEventListener('click', showGuide);
     $('btnShare').addEventListener('click', shareScenario);
+    // computers: Help and Contact behind one button
+    { const list = $('topList'), b = $('btnMenu'), open = (on) => { list.hidden = !on; b.setAttribute('aria-expanded', String(on)); };
+      b.addEventListener('click', () => open(list.hidden)); list.addEventListener('click', () => open(false));
+      document.addEventListener('pointerdown', (e) => { if (!list.hidden && !$('topMenu').contains(e.target)) open(false); }, true);
+      $('topMenu').addEventListener('keydown', (e) => { if (list.hidden) return; const l = [...list.children].filter((x) => x.offsetParent), i = l.indexOf(document.activeElement);
+        if (e.key === 'Escape') { e.stopPropagation(); open(false); b.focus(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - (i < 0 ? 0 : 1))) % l.length].focus(); } }); }
     window.addEventListener('hashchange', () => location.reload());   // a scenario link pasted into an open tab (in the app: Training's Model)
     if (INAPP) {   // the app shell: pause everything while another module shows
       window.ECGInApp.listen('hide', () => { ui.offstage = true; });

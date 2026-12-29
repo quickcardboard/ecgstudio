@@ -7557,3 +7557,27 @@ The author, on early atrial beats with a bundle branch block: compare them with 
 - `linkOf` (`src/training_gen.js`) left out the extra beats: an ECG with PVCs, PACs, bigeminy, couplets or runs opened in the simulator as plain sinus rhythm. It now writes `ec=` (the simulator repeats one kind; of two on
   the same ECG, the first), and the escape rhythm's rate (`je=`, `ve=`; both 0 for asystole and ventricular standstill, which opened with an escape rhythm). ECGs and answer keys are unchanged.
 - Checked by opening the simulator from 31 links and reading its interpretation.
+
+## Round 99: the page for educators
+
+`ecgstudio.app/educators/` (the author: "a promo page or link to edu page … from ecgstudio.app"): what the classroom at edu.ecgstudio.app does, in the classroom's colours, with "Ask for an invite" (the
+contact page) and "Sign in". Source `src/educators.html`, written by `tools/learn_pages.py` (logo, year, author; also in `sitemap.xml` and `llms.txt`); its pictures, `educators/img/`, are screenshots of the
+classroom with made-up students. "For educators" links to it from the simulator's header (computers) and menu (phones), and from the header of the ECG library, `/training` and the contact page; not in the app
+(`html.inapp`).
+
+On the author's word, the header on computers has only two buttons, each in its own colour, "For Educators" (blue) and "Get the app" (red); Help and Contact are behind the menu button at its end; Share, an icon, is beside Save PNG
+(`#topMenu`; `body.m`, phones and tablets, keep their own menu). The page's banner is pink (it ran into the blue bar above it), and no shape is as yellow as the buttons.
+
+## Round 100: the app's light and dark look (2026-12-29)
+
+The author: a friendlier, more colourful app, with dark mode still there. In the app only (`html.lk`, with `lt` or `dk`); the website is unchanged.
+
+- `src/look.css`, put after each page's own style by the build: each part has its colour (simulator yellow, Training blue, course pink, Device clinic green), the main button is yellow, the heart and the programmer's tracings stay
+  on dark. In dark, the bars are dark with a line in the part's colour. The heart and the ECG go edge to edge, square; the panel over the ECG keeps its margin and rounded top, so it is seen to be something to put away. The
+  open tab has a line on its top edge. The buttons on the heart are white, black when chosen. In dark the reading's row (#304152) stands apart from the heart's background (#13202b).
+- `src/theme.js`: follows the phone's setting until "Dark mode" in a ⋯ menu (simulator, Training, course, clinic) says otherwise (`ecgstudio.theme`); switched back to what the phone has, it follows the phone again. The shell passes
+  a switch on to the other modules. The strips behind the phone's status bar and home bar take the colour of the page's edge, and the clock turns dark on a light one (Capacitor's SystemBars; not yet seen on a phone).
+- `#mFull`, on phones: a button in the ECG's corner opens the full ECG, as the double tap does.
+- Checked: phonecheck a and b, the quick and Training tutorials, coursecheck (338 steps), barcheck 1440x900, tablets both ways; the website's elements, colours and places the same as before.
+- In a clinic visit the device and its settings ("ICD", "VVI · 40 /min") are in the bar beside "Device clinic" instead of a bar of their own; the "Tachy therapies off" badge is in the patient's row.
+- Open: in the headless browser the heart of course step 2.1 (3) is black while its ring pulses, though the canvas is drawn; the version before this round does the same. To look at on a phone.

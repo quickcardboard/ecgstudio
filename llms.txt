@@ -12,6 +12,7 @@ Key facts:
 
 - [3D heart and 12-lead ECG simulator](https://ecgstudio.app/): the interactive simulator
 - [ECG Studio for iPhone and Android](https://ecgstudio.app/training/): the free app on the App Store and Google Play: the simulator on a phone, plus an interactive ECG course (Lesson 0 and Units 1–4 free) and Training (ECGs from the heart model, scored and matched to the learner's level; one optional in-app upgrade unlocks the full course and unlimited Training)
+- [ECG Studio for educators](https://ecgstudio.app/educators/): live ECG quizzes and presentations for a class: students answer on their phones without an account; ECGs are made from what the teacher types, or brought in; accounts by invite
 - [ECG library](https://ecgstudio.app/ecg/): criteria, mechanism and differential diagnosis for each pattern, with a simulated 12-lead ECG
 
 ## ECG library
