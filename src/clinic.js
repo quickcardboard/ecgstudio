@@ -1902,6 +1902,9 @@
 #clinic .row button.pri{background:var(--c-accent);border-color:var(--c-accent);color:#160a0d}
 #clinicBar{--bg:#0b131a;--surface:#1b2834;--raised:#24323f;--fg:#e3eaf0;--line:#24323f;flex:none}
 body.m #clinicBar{padding-top:0;min-height:52px}
+#clinicBar .mb-dev{display:none}
+body.clinic-visit #clinicBar .mb-name{flex:none} body.clinic-visit #clinicBar .mb-dev{display:block;flex:1;min-width:0;padding-left:10px;border-left:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+#clinicBar .mb-dev b,#clinicBar .mb-dev small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #clinicBar .mb-dev b{font:600 14px/1.25 var(--font-ui)} #clinicBar .mb-dev small{font-size:12px;line-height:1.25;opacity:.85}
 #clinic{top:var(--cbar,52px)}
 body.clinic-visit .pg:not(.inpane){top:var(--cbar,52px)}
 body.clinic header.top,
