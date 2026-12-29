@@ -69,6 +69,14 @@ and sets the time. Tapping one opens today's ECG or the course where it was left
 (Android 13 on) is asked at Remind me; the plugin's exact-alarm permission is removed from the manifest (inexact alarms,
 within minutes), so Play needs no exact-alarm declaration; the status-bar icon is `res/drawable/ic_stat_ecg.xml`.
 
+## Links into the app (Round 97)
+
+`https://ecgstudio.app/practice/` (iPhone) and `ecgstudio://practice` (Android) open Training. Android needs nothing more. iPhone, **once, before the first release with it** (the Release build is signed with the
+profile "ECG Studio App Store", which must know about it, or Archive fails):
+1. developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > `com.ecgstudio.app`: tick Associated Domains, Save.
+2. Profiles > ECG Studio App Store > Edit > Save (it is made again), Download, and double-click the file on the Mac.
+Then release as always. To try it on a phone: tap a link to the address in Notes or Messages (typing it in Safari's bar never opens an app).
+
 ## Billing
 
 - Plugin `@capgo/native-purchases`. The shell owns it: on start and on every return to the app it lists the account's

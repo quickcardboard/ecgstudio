@@ -349,6 +349,14 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
     scheduleReminders();
     if (AppPlugin) { AppPlugin.addListener('resume', scheduleReminders); AppPlugin.addListener('pause', scheduleReminders); }
   }
+  // Links: https://ecgstudio.app/practice (iPhone) and ecgstudio://practice (Android) open Training; where it is already open it stays as it is, an
+  // ECG half answered included. (the address the app was started with is given again after a reload of this page: once a start)
+  const follow = (url) => { if (/^(https:\/\/ecgstudio\.app\/|ecgstudio:\/\/)practice\/?([?#]|$)/.test(url || '') && BY.training && current !== 'training') open('training'); };
+  if (AppPlugin) {
+    let live = false; AppPlugin.addListener('appUrlOpen', (e) => { live = true; follow(e && e.url); });
+    const first = sessionStorage.getItem('ecgApp.link'); sessionStorage.setItem('ecgApp.link', '1');
+    if (!first && AppPlugin.getLaunchUrl) AppPlugin.getLaunchUrl().then((r) => { if (!live) follow(r && r.url); }).catch(() => {});
+  }
   addEventListener('resize', sendWidth);
   if (document.fonts) document.fonts.ready.then(sendWidth);   // (the tab names are wider once the font is in)
 

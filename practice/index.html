@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practice in the ECG Studio app</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#7fa6f8">
+<link rel="icon" href="/icons/icon-192.png">
+<!-- ecgstudio.app/practice: a link to it opens Training in the phone app (iPhone: .well-known/apple-app-site-association; Android:
+     ecgstudio://practice, app/android/.../AndroidManifest.xml; both land in src/shell.html). This page is for who doesn't have the app: on to the store. -->
+<style>
+body { margin: 0; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; box-sizing: border-box; text-align: center; background: #7fa6f8; color: #13202b; font: 18px/1.4 system-ui, sans-serif; }
+img { width: 96px; height: 96px; border-radius: 22px; } h1 { font-size: 28px; line-height: 1.2; margin: 0; }
+a { background: #ffcc33; color: #13202b; font-weight: 700; text-decoration: none; padding: 14px 28px; border-radius: 14px; }
+</style>
+</head>
+<body>
+<img src="/icons/icon-192.png" alt="">
+<h1>Keep practicing in the ECG Studio app</h1>
+<a id="go" href="/training/">Get the app</a>
+<script>
+(() => {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const to = ios ? 'https://apps.apple.com/us/app/ecg-studio/id6840268108' : /Android/i.test(ua) ? 'https://play.google.com/store/apps/details?id=com.ecgstudio.app' : '/training/';
+  document.getElementById('go').href = to;
+  // (once: coming back from the store finds this page, not the store again)
+  let been = false; try { been = !!sessionStorage.getItem('practice'); sessionStorage.setItem('practice', '1'); } catch (e) { /* no storage */ }
+  if (to === '/training/') location.replace(to); else if (!been) location.href = to;
+})();
+</script>
+</body>
+</html>
