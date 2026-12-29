@@ -3847,11 +3847,12 @@
     // (the switch's other half: the tabs put away, the bar back and ready to type in)
     $('btnType').addEventListener('click', () => { closeQuickPop(); if (!$('controls').classList.contains('collapsed')) toggleControls(false); inp.focus(); });
     $('qChips').addEventListener('click', (e) => { const c = e.target.closest('.qchip'); if (!c) return; if (e.target.closest('.x')) quickRemove(c.dataset.key); else if (qb.key === c.dataset.key) closeQuickPop(); else openQuickPop(c.dataset.key); });
+    const setLower = (v) => { if (ui.device && v !== (devCfg(ui.device).lowerRate || 60)) programDevice({ lowerRate: v }); };   // (the device follows the slider as it moves, as the rate slider)
     const P = $('qPop');
     P.addEventListener('input', (e) => {
       const t = e.target;
       if (t.dataset.mirror) nudge(t.dataset.mirror, t.value, 'input');
-      if ('lower' in t.dataset) P.querySelector('[data-lrv]').textContent = `${t.value} bpm`;
+      if ('lower' in t.dataset) setLower(+t.value);
       if ('act' in t.dataset) { ui.act = +t.value / 100; S.setDeviceActivity(ui.act); P.querySelector('[data-actv]').textContent = actText(); }
       drawQuick();
     });
@@ -3859,7 +3860,7 @@
       const t = e.target, d = t.dataset;
       if (d.mirror) nudge(d.mirror, t.value, 'change');
       if ('rhythm' in d) chooseRhythm(t.value);
-      if ('lower' in d) programDevice({ lowerRate: +t.value });
+      if ('lower' in d) setLower(+t.value);
       if ('mode' in d) programDevice({ mode: t.value });
       if ('devtype' in d) { ui.act = 0; setDevice({ type: t.value }); interpret(true); }
       drawQuick();

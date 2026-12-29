@@ -45,7 +45,7 @@
 </script>
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-29 (516f726)">
+<meta name="version" content="2026-12-29 (6df732b)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1518,7 +1518,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-29 (516f726).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-29 (6df732b).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1628,7 +1628,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-29 (516f726).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-29 (6df732b).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -13336,11 +13336,12 @@ THE SOFTWARE.
     // (the switch's other half: the tabs put away, the bar back and ready to type in)
     $('btnType').addEventListener('click', () => { closeQuickPop(); if (!$('controls').classList.contains('collapsed')) toggleControls(false); inp.focus(); });
     $('qChips').addEventListener('click', (e) => { const c = e.target.closest('.qchip'); if (!c) return; if (e.target.closest('.x')) quickRemove(c.dataset.key); else if (qb.key === c.dataset.key) closeQuickPop(); else openQuickPop(c.dataset.key); });
+    const setLower = (v) => { if (ui.device && v !== (devCfg(ui.device).lowerRate || 60)) programDevice({ lowerRate: v }); };   // (the device follows the slider as it moves, as the rate slider)
     const P = $('qPop');
     P.addEventListener('input', (e) => {
       const t = e.target;
       if (t.dataset.mirror) nudge(t.dataset.mirror, t.value, 'input');
-      if ('lower' in t.dataset) P.querySelector('[data-lrv]').textContent = `${t.value} bpm`;
+      if ('lower' in t.dataset) setLower(+t.value);
       if ('act' in t.dataset) { ui.act = +t.value / 100; S.setDeviceActivity(ui.act); P.querySelector('[data-actv]').textContent = actText(); }
       drawQuick();
     });
@@ -13348,7 +13349,7 @@ THE SOFTWARE.
       const t = e.target, d = t.dataset;
       if (d.mirror) nudge(d.mirror, t.value, 'change');
       if ('rhythm' in d) chooseRhythm(t.value);
-      if ('lower' in d) programDevice({ lowerRate: +t.value });
+      if ('lower' in d) setLower(+t.value);
       if ('mode' in d) programDevice({ mode: t.value });
       if ('devtype' in d) { ui.act = 0; setDevice({ type: t.value }); interpret(true); }
       drawQuick();
