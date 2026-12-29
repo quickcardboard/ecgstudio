@@ -5557,7 +5557,7 @@ body.only .chips { margin-top: 0; }
     initPhone();
     $('btnHelp').addEventListener('click', showGuide);
     $('btnShare').addEventListener('click', shareScenario);
-    // computers: Share, Help and Contact behind one button
+    // computers: Help and Contact behind one button
     { const list = $('topList'), b = $('btnMenu'), open = (on) => { list.hidden = !on; b.setAttribute('aria-expanded', String(on)); };
       b.addEventListener('click', () => open(list.hidden)); list.addEventListener('click', () => open(false));
       document.addEventListener('pointerdown', (e) => { if (!list.hidden && !$('topMenu').contains(e.target)) open(false); }, true);
