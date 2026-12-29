@@ -7551,3 +7551,9 @@ The author, on early atrial beats with a bundle branch block: compare them with 
 - `src/shell.html`, "Links": both open Training, also when the link starts the app; Training that is already open stays as it is. Other addresses are ignored.
 - App versions built before this round don't take the link: the button ends at the store page, which has Open. Before the first iPhone release with it: `docs/APP.md`, "Links into the app".
 - Checked with a stand-in for the phone's side (Capacitor's App plugin), not yet on a phone.
+
+## Round 98: Training's simulator links carry extra beats and escape rates (2026-12-29)
+
+- `linkOf` (`src/training_gen.js`) left out the extra beats: an ECG with PVCs, PACs, bigeminy, couplets or runs opened in the simulator as plain sinus rhythm. It now writes `ec=` (the simulator repeats one kind; of two on
+  the same ECG, the first), and the escape rhythm's rate (`je=`, `ve=`; both 0 for asystole and ventricular standstill, which opened with an escape rhythm). ECGs and answer keys are unchanged.
+- Checked by opening the simulator from 31 links and reading its interpretation.

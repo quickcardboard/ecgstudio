@@ -1034,6 +1034,8 @@
       const steps = drops.filter((i) => pr[i - 1] != null && pr[i + 1] != null).map((i) => pr[i - 1] - pr[i + 1]);
       return steps.length && steps.reduce((x, y) => x + y, 0) / steps.length > 25 ? 'mobitz1' : 'mobitz2';
     }
+    // (the simulator's repeating extra beats, ec=; it has one kind at a time)
+    const ECT_LINK = { pvc: 'v0', vbig: 'v1', vtrig: 'v2', couplet: 'vc', nsvt: 'vr', pac: 'a0', abig: 'a1', atrig: 'a2', acouplet: 'ac', arun: 'ar' };
     function linkOf(rec) {
       const q = [], R = RHYTHMS[rec.rhythm], blocks = [], struct = [];
       q.push(`r=${R.rate ? rec.rate : 72}`);
@@ -1049,6 +1051,8 @@
       if (R.vLink) q.push(`v=${rec.rate}`);
       if (rec.fv) q.push(`fv=${rec.fv.join('-')}`);
       if (rec.sa) q.push(`sar=${rec.sa[0]}-${rec.sa[1]}`);
+      if (R.escOff) q.push('je=0&ve=0'); else if (rec.esc) q.push(`${R.block2 || (rec.avs && rec.avs.site === 'HIS') ? 've' : 'je'}=${rec.esc.rate}`);   // (the escape's rate)
+      const ect = rec.abn.find((a) => ABN[a.k].ectopy); if (ect) q.push(`ec=${ECT_LINK[ABN[ect.k].ectopy]}`);
       let isch = null;
       for (const a of rec.abn) { const d = ABN[a.k]; if (a.avs) blocks.push(sevLink(a.avs)); else if (d.block) blocks.push(`${d.block[0]}.${d.block[1]}`); if (d.struct) struct.push(d.struct); if (a.hf) struct.push('hf'); if (d.link) q.push(d.link); if (d.isch) isch = a; }
       if (blocks.length) q.push(`b=${blocks.join(',')}`);
