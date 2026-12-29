@@ -7564,3 +7564,6 @@ The author, on early atrial beats with a bundle branch block: compare them with 
 contact page) and "Sign in". Source `src/educators.html`, written by `tools/learn_pages.py` (logo, year, author; also in `sitemap.xml` and `llms.txt`); its pictures, `educators/img/`, are screenshots of the
 classroom with made-up students. "For educators" links to it from the simulator's header (computers) and menu (phones), and from the header of the ECG library, `/training` and the contact page; not in the app
 (`html.inapp`).
+
+On the author's word, the header on computers has only two buttons, each in its own colour, "For Educators" (blue) and "Get the app" (red); Share, Help and Contact are behind the menu button at its end
+(`#topMenu`; `body.m`, phones and tablets, keep their own menu). The page's banner is pink (it ran into the blue bar above it), and no shape is as yellow as the buttons.
