@@ -17,6 +17,7 @@
 .pg[hidden]{display:none}
 .pg button{color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .pg .phd{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) 8px calc(12px + env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);flex:none}
+.pg .phd[hidden]{display:none}
 .pg .phd div{flex:1;min-width:0}
 .pg .phd b{display:block;font:600 17px/1.15 var(--cond)}
 .pg .phd small{color:var(--muted);font-size:12.5px}
@@ -378,6 +379,9 @@
       const b = $('pgPat'), p = api.patientStatus && api.patientStatus();
       $('pgMin').hidden = !!p;   // (a clinic visit: the programmer stays open)
       if (!p) { if (!b.hidden) { b.hidden = true; sizeEgm(); } return; }
+      // the device goes beside "Device clinic" in the page's own bar, not in a second one; its warning to the patient's row
+      const bar = document.getElementById('clinicBar'), hd = el.querySelector('.phd');
+      if (bar && !hd.hidden) { const t = hd.querySelector('div'); t.className = 'mb-dev'; bar.insertBefore(t, bar.querySelector('.mb-more')); b.insertBefore($('pgBadge'), $('pgPatS')); hd.hidden = true; sizeEgm(); }
       if (b.hidden) { b.hidden = false; sizeEgm(); }
       const k = p.line + '|' + p.label + '|' + p.level; if (b._k === k) return; b._k = k;
       $('pgPatL').textContent = p.line; b.querySelector('#pgPatS em').textContent = p.label; b.dataset.lv = p.level;
@@ -725,14 +729,14 @@
     function header() {
       const d = dev(); if (!d || !el) return;
       const V = view((L() && L().set) || d.cfg), u = uses(V.mode), Ld = L();
-      $('pgName').textContent = d.cfg.icd ? d.name : d.name + ' pacemaker';   // (a defibrillator is not called a pacemaker)
+      document.getElementById('pgName').textContent = d.cfg.icd || el.querySelector('.phd').hidden ? d.name : d.name + ' pacemaker';   // (in the clinic's bar the short name: there is little room; a defibrillator is not called a pacemaker)
       // (an ICD with therapies off or monitor only: a badge on every screen)
       // (the author, 2026-12-19: set zone by zone, no master switch: off when every zone is off, monitor when none treats)
       const IP = d.cfg.icd ? icdProg(d) : null, zm = IP ? IP.zones.map((z) => (IP.tachy !== 'on' ? IP.tachy : z.mode)) : [];
       const ti = !IP || zm.includes('on') ? 'on' : zm.every((m) => m === 'off') ? 'off' : 'monitor', vfOff = IP && ti === 'on' && zm[zm.length - 1] !== 'on', bg = $('pgBadge');
       bg.hidden = ti === 'on' && !vfOff; bg.className = 'tz-badge ' + (vfOff ? 'off' : ti); bg.textContent = vfOff ? 'VF therapy off' : ti === 'off' ? 'Tachy therapies off' : 'Monitor only';
       const sub = u.adm && Ld && Ld.adm ? ` · in ${Ld.adm.sub}` : '';
-      $('pgSub').textContent = `${V.mode}${sub} · ${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min${Ld && Ld.switched ? ' · mode switched' : ''}${st.test && st.test.phase === 'run' ? ' · test running' : ''}`;
+      document.getElementById('pgSub').textContent = `${V.mode}${sub} · ${V.lowerRate}${u.track ? '/' + V.upperTrackRate : ''} /min${Ld && Ld.switched ? ' · mode switched' : ''}${st.test && st.test.phase === 'run' ? ' · test running' : ''}`;
     }
     // ----- the ICD's Summary (claude/pacemaker round 55; docs/PACEMAKER_PLAN.md "ICD programmer"): the tachy episodes first
     // (each zone's count, treated and monitored; lines with none hidden), the therapies (ATP and shocks given and

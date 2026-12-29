@@ -25,11 +25,14 @@
   };
   if (!active) return;
   document.documentElement.classList.add('inapp');
-  document.documentElement.dataset.theme = 'dark';   // (the app is dark only; the website follows the phone's setting)
+  // light or dark (src/theme.js): the switches in the menus (.theme), and what another module's switch says
+  const theme = window.ECGTheme; theme.start(); theme.listen(() => soon());
+  document.addEventListener('click', (e) => { if (e.target.closest('.theme')) api.post('theme', { v: theme.flip() }); });
   addEventListener('message', (e) => {
     const d = e.data;
     if (e.source !== parent || !d || !d.ecgApp) return;
     if (d.ecgApp === 'tabs') { document.documentElement.style.setProperty('--tabs-w', `${d.w}px`); soon(); }
+    if (d.ecgApp === 'theme') theme.set(d.v);
     if (d.ecgApp === 'caps' && d.share) nativeShare();
     if (d.ecgApp === 'shared' && shares[d.id]) {
       const p = shares[d.id]; delete shares[d.id];
@@ -57,12 +60,18 @@
   }
 
   // is the header under the tabs showing? (whatever covers the top-left corner decides)
-  let last = null, queued = false;
+  // the colour at the page's top and bottom edge, for the strips behind the phone's status bar and home bar
+  function edge(y) {
+    for (const el of document.elementsFromPoint(innerWidth / 2, y)) { const c = getComputedStyle(el).backgroundColor; if (/^rgb\(/.test(c)) return c; }
+    return '';
+  }
+  let last = null, edges = '', queued = false;
   function check() {
     queued = false;
     const el = document.elementFromPoint(4, 25);
     const on = !!(el && el.closest('header:not(.mbar), .app-bar'));   // (.mbar: a screen's own bar, no tabs over it)
     if (on !== last) { last = on; api.post('chrome', { on }); }
+    const top = edge(3), foot = edge(innerHeight - 3); if (edges !== top + foot) { edges = top + foot; api.post('edges', { top, foot }); }
   }
   function soon() { if (!queued) { queued = true; requestAnimationFrame(check); } }
   function start() {
