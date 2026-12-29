@@ -1,0 +1,7 @@
+{
+  "applinks": {
+    "details": [
+      { "appIDs": ["MBGPZK8P54.com.ecgstudio.app"], "components": [{ "/": "/practice*", "comment": "Training in the app" }] }
+    ]
+  }
+}
