@@ -7542,3 +7542,12 @@ The author, on early atrial beats with a bundle branch block: compare them with 
 - `build(rec, { loose: true })`: for ECGs with several findings whose key a person looks at. A rhythm the blind reader takes for another behind them is kept, and the twins are not made (a third of the time). Training does not use it.
 - Checked: 12 items with extra beats that Training could make before are the same to the sample, key and lines; 24 new mixes, up to five findings, read as planned.
 
+
+## Round 97: a link that opens Training in the app (2026-12-29)
+
+- `https://ecgstudio.app/practice/` opens Training in the iPhone app (a universal link: `.well-known/apple-app-site-association`, the entitlement `app/ios/App/App/App.entitlements`); without the app the page
+  `practice/index.html` goes on to the App Store, Google Play or, on a computer, `/training/`. Android: `ecgstudio://practice` (an intent filter in the manifest); a page links to it as `intent://practice#Intent;scheme=ecgstudio;
+  package=com.ecgstudio.app;S.browser_fallback_url=<Google Play>;end`, which goes to Google Play by itself without the app.
+- `src/shell.html`, "Links": both open Training, also when the link starts the app; Training that is already open stays as it is. Other addresses are ignored.
+- App versions built before this round don't take the link: the button ends at the store page, which has Open. Before the first iPhone release with it: `docs/APP.md`, "Links into the app".
+- Checked with a stand-in for the phone's side (Capacitor's App plugin), not yet on a phone.
