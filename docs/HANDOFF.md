@@ -21,7 +21,8 @@ author; this file is the current state. Other documents, only when the task need
   is half done. The author sees each change on a preview link first, and is asked before it goes live.
 - **Round 97 (2026-12-29):** a link that opens Training in the app (`/practice`); it takes effect with the first app version built after it, and the iPhone needs one step at Apple first (`docs/APP.md`, "Links into the app").
 - **Round 99 (2026-12-29), on `claude/zealous-volta-oms8gc`, not live yet:** the page for educators (`/educators/`) and the website's header on computers: For Educators and
-  Get the app in colour, Help and Contact behind a menu, Share an icon beside Save PNG. Waits for the author's yes. Lighter colours for the app were shown as pictures only; nothing is built.
+  Get the app in colour, Help and Contact behind a menu, Share an icon beside Save PNG. Waits for the author's yes.
+- **Round 100 (2026-12-29), same branch, not live yet:** the app's new look, light and dark (`src/look.css`, `src/theme.js`), with Dark mode in every ⋯ menu. App only; phones get it with the next app build.
 - **One engine, every product** (the author, 2026-12-28; CLAUDE.md, Round 95): an engine change is done when all products have it. `python3 tools/recorded.py` lists the recordings older than the
   engine; on 2026-12-28 these are from before the new heart of Round 83: the programmer's stored episodes and its CRT vector test, the course's strips and final test. Recording them again waits for the author.
 - **Live with Round 93** (2026-12-28, the author asked what to take away): no lesson over a tab on a computer, the rhythm strips chosen at the strip's lead name (up to three),

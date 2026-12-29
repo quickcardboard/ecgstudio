@@ -22,9 +22,12 @@ def gated(h):
     # the website's copies only: Training and the course are not on ecgstudio.app (src/webgate.js; after ?key= is read, before anything else)
     m = '<meta charset="utf-8">'; assert m in h[:h.index('<title>')]   # (the page's own head: the scripts below may hold the same line)
     return h.replace(m, m + '\n<script>' + (src / 'previewkey.js').read_text() + '\n' + (src / 'webgate.js').read_text() + '</script>', 1)
-inapp = (src / 'previewkey.js').read_text() + '\n' + (src / 'inapp.js').read_text() + '\n' + (src / 'loader.js').read_text()   # (the author's ?key= preview, app mode, and the loading heart: both pages)
+theme = (src / 'theme.js').read_text()   # (the app's light and dark; its colours: src/look.css, after every page's own style)
+inapp = (src / 'previewkey.js').read_text() + '\n' + theme + '\n' + (src / 'inapp.js').read_text() + '\n' + (src / 'loader.js').read_text()   # (the author's ?key= preview, app mode, and the loading heart: both pages)
 assert '</script' not in inapp
-html = html.replace('/*__INAPP__*/', inapp, 1)
+def look(h):
+    i = h.index('</style>'); return h[:i] + (src / 'look.css').read_text() + h[i:]
+html = look(html).replace('/*__INAPP__*/', inapp, 1)
 # author and version (site.json; version = build date + commit)
 site = json.loads((root / 'site.json').read_text())
 try:
@@ -127,7 +130,7 @@ self.onmessage = (e) => {
   }
 };
 ''')
-t = with_logo((src / 'training.html').read_text()).replace('{{AUTHOR}}', htmlmod.escape(site['author'])).replace('{{VERSION}}', datetime.date.today().isoformat() + (f' ({rev})' if rev else ''))
+t = look(with_logo((src / 'training.html').read_text())).replace('{{AUTHOR}}', htmlmod.escape(site['author'])).replace('{{VERSION}}', datetime.date.today().isoformat() + (f' ({rev})' if rev else ''))
 t = t.replace('{{CONTACT_HIDDEN}}', '' if cf else ' hidden')
 import base64
 t = t.replace('{{HEART_CARD}}', 'data:image/webp;base64,' + base64.b64encode((src / 'heart_card.webp').read_bytes()).decode())   # (home's simulator button)
@@ -147,7 +150,7 @@ if not APP_ONLY:
 # pages (../index.html, app/training.html) as a preview; --app writes app/www/ for Capacitor.
 version = datetime.date.today().isoformat() + (f' ({rev})' if rev else '')
 def shell(urls):
-    h = with_logo((src / 'shell.html').read_text()).replace('{{AUTHOR}}', htmlmod.escape(site['author'])).replace('{{VERSION}}', version)
+    h = look(with_logo((src / 'shell.html').read_text())).replace('/*__THEME__*/', theme, 1).replace('{{AUTHOR}}', htmlmod.escape(site['author'])).replace('{{VERSION}}', version)
     return h.replace('/*__URLS__*/', json.dumps(urls), 1).replace('<script>', '<script>' + (src / 'previewkey.js').read_text() + '\n', 1)   # (?key= on the app's own address too)
 if not APP_ONLY:
     (root / 'app').mkdir(exist_ok=True)

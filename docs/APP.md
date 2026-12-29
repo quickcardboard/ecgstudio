@@ -25,7 +25,7 @@ shaped them are in `docs/archive/APP_PLAN.md`, `docs/archive/PREMIUM_PLAN.md`, `
 - **Shell** (`src/shell.html` → `app/index.html`): the module tabs (Simulator, Training) over the left of each module's
   header, one frame per module, billing, the back button.
 - **Modules:** the simulator (`index.html?app`) and Training (`app/training.html?app`). `src/inapp.js` handles the app mode in
-  each (dark header, no brand or Get the app, no safe-area insets inside the shell, messages to and from the shell).
+  each (light or dark: `src/theme.js`, `src/look.css`; no brand or Get the app, no safe-area insets inside the shell, messages to and from the shell).
 - **Build:** `python3 tools/build.py --app` adds `app/www/` (not in git); `--app-only` (the app's `npm run build`) writes
   only `app/www/`, so a build on the Mac leaves git clean.
 - **Offline:** local fonts in `app/www`; the Training workers come from Blob URLs; no service worker in the app.

@@ -50,7 +50,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-29 (20ddcf9)">
+<meta name="version" content="2026-12-29 (b478ef7)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -90,6 +90,28 @@
   } catch (e) { /* no storage */ }
 })();
 
+// The app's light and dark (src/look.css): html.lk with lt or dk. It follows the phone's setting until the Dark mode switch in a
+// ⋯ menu says otherwise; switched back to what the phone has, it follows the phone again. The shell and its modules each run this;
+// a switch in one is passed to the others through the shell. Loaded in the app's shell and, by src/inapp.js, in its modules only.
+window.ECGTheme = (function () {
+  const KEY = 'ecgstudio.theme', phone = matchMedia('(prefers-color-scheme: dark)'), html = document.documentElement, on = [];
+  let own = null, live = false; try { own = localStorage.getItem(KEY); } catch (e) { /* no storage: the phone's setting */ }
+  const dark = () => (own === 'dark' || own === 'light' ? own === 'dark' : phone.matches);
+  function apply() {
+    if (!live) return;
+    const d = dark(); html.classList.add('lk'); html.classList.toggle('dk', d); html.classList.toggle('lt', !d); html.dataset.theme = d ? 'dark' : 'light';
+    for (const b of document.querySelectorAll('.theme')) b.setAttribute('aria-checked', String(d));
+    for (const f of on) f(d);
+  }
+  phone.addEventListener('change', apply);
+  document.addEventListener('DOMContentLoaded', apply);
+  return {
+    dark, start() { live = true; apply(); }, listen(f) { on.push(f); },
+    set(v) { own = v === 'dark' || v === 'light' ? v : null; try { if (own) localStorage.setItem(KEY, own); else localStorage.removeItem(KEY); } catch (e) { /* this time only */ } apply(); },
+    flip() { const d = !dark(); this.set(d === phone.matches ? null : d ? 'dark' : 'light'); return own; },
+  };
+})();
+
 // App mode: this page runs as a module inside the app shell (app/index.html loads it in a frame with ?app).
 // The shell draws the module tabs over the left of this page's header (html.inapp reserves --tabs-w there);
 // this script tells the shell when that header is covered (full-screen views, help and other pages: a page's own
@@ -117,11 +139,14 @@
   };
   if (!active) return;
   document.documentElement.classList.add('inapp');
-  document.documentElement.dataset.theme = 'dark';   // (the app is dark only; the website follows the phone's setting)
+  // light or dark (src/theme.js): the switches in the menus (.theme), and what another module's switch says
+  const theme = window.ECGTheme; theme.start(); theme.listen(() => soon());
+  document.addEventListener('click', (e) => { if (e.target.closest('.theme')) api.post('theme', { v: theme.flip() }); });
   addEventListener('message', (e) => {
     const d = e.data;
     if (e.source !== parent || !d || !d.ecgApp) return;
     if (d.ecgApp === 'tabs') { document.documentElement.style.setProperty('--tabs-w', `${d.w}px`); soon(); }
+    if (d.ecgApp === 'theme') theme.set(d.v);
     if (d.ecgApp === 'caps' && d.share) nativeShare();
     if (d.ecgApp === 'shared' && shares[d.id]) {
       const p = shares[d.id]; delete shares[d.id];
@@ -149,12 +174,18 @@
   }
 
   // is the header under the tabs showing? (whatever covers the top-left corner decides)
-  let last = null, queued = false;
+  // the colour at the page's top and bottom edge, for the strips behind the phone's status bar and home bar
+  function edge(y) {
+    for (const el of document.elementsFromPoint(innerWidth / 2, y)) { const c = getComputedStyle(el).backgroundColor; if (/^rgb\(/.test(c)) return c; }
+    return '';
+  }
+  let last = null, edges = '', queued = false;
   function check() {
     queued = false;
     const el = document.elementFromPoint(4, 25);
     const on = !!(el && el.closest('header:not(.mbar), .app-bar'));   // (.mbar: a screen's own bar, no tabs over it)
     if (on !== last) { last = on; api.post('chrome', { on }); }
+    const top = edge(3), foot = edge(innerHeight - 3); if (edges !== top + foot) { edges = top + foot; api.post('edges', { top, foot }); }
   }
   function soon() { if (!queued) { queued = true; requestAnimationFrame(check); } }
   function start() {
@@ -673,6 +704,125 @@ body.land #fs .inner { left: 0; top: 0; width: 100%; height: 100%; transform: no
 body.upr .upright { display: flex; }
 body.fsforced #fsClose { display: none; }
 .toast { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); background: rgba(16,27,37,0.95); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; font-size: 13px; z-index: 30; pointer-events: none; max-width: 80%; text-align: center; }
+/* The app's look (html.lk; not the website): light and coloured, or dark (html.lt or html.dk, set by src/inapp.js: the phone's setting, or the
+   Dark mode switch in the ... menus). Put after every page's own style by tools/build.py: it recolours the pages, it does not lay them out.
+   A part of the app has its own colour: the simulator yellow, Training blue, the course pink, the Device clinic green. What to press next is yellow. */
+/* ---- light */
+/* mock-up only: the portal's light look on the app's real screens */
+html.lt,html.lt header.top,html.lt #clinicBar,html.lt .pg,html.lt .mbar{--bg:#f4f4fd!important;--surface:#fff!important;--raised:#fff!important;--key:#fff!important;--fg:#13202b!important;--muted:#4d5b68!important;--line:#d5d8ea!important;--accent:#c2304f!important;--accent-fg:#13202b!important;--ok:#1f9d63!important;--part:#e07a10!important;--bad:#c92a3a!important;--miss:#6b7885!important;--mod:#7fa6f8;color-scheme:light!important}
+html.lt{--Y:#ffcc33;--P:#f58ca2;--B:#7fa6f8;--G:#5ccc93;--sh:0 1px 0 #d5d8ea,0 4px 14px rgba(40,50,110,.08)}
+.lt body{background:#f4f4fd}
+/* the bars, each part of the app in its own colour */
+.lt header.mbar,.lt .phead.mbar,.lt #clinicBar,.lt .mbar,.lt header.top{background:var(--mod)!important;border-bottom:0!important}
+.lt header.top{--mod:var(--Y)!important}.lt header.mbar,.lt .phead.mbar{--mod:var(--B)}html.lt #learn .l-mbar,html.lt #learn .l-bar{--mod:var(--P)!important}html.lt #clinicBar.mbar,html.lt body.clinic .mbar{--mod:var(--G)!important}html.lt header.top{--mod:var(--Y)!important}html.lt body header.top .brand *{color:#13202b}
+.lt .mb-more,.lt header.mbar #menuBtn,.lt #etMenuBtn,.lt header.top button{background:#fff!important;border:0!important;box-shadow:none!important;color:#13202b!important}
+.lt .mb-name{color:#13202b;font-weight:700!important}
+/* the action is always yellow */
+.lt button.primary,.lt .l-b.main,.lt .btn.pri,.lt #clinic .row button.pri,.lt #learn button.l-b.main{background:var(--Y)!important;border-color:var(--Y)!important;color:#13202b!important;box-shadow:0 2px 0 #e0ab10}
+.lt .hcard,.lt #learn .l-row,.lt #learn .l-b,.lt .tile{box-shadow:var(--sh)}
+/* the app's own bar */
+.lt #tabs button{color:#13202b;opacity:.75}.lt #tabs button.on{background:#fff;border-color:#fff;opacity:1}.lt #tabs button.on svg{color:#c2304f}
+/* Training's home */
+.lt #home{background:#f4f4fd}.lt #home .phead,.lt #home .app-bar{background:var(--B);border:0}.lt #home .phead h2{font-weight:700}.lt #home .phead .red{color:inherit}.lt #homeMenuBtn{background:#fff;border:0}
+.lt .hub .hcard{border:0!important;border-radius:18px!important;color:#13202b!important}
+.lt .hub .hcard .k,.lt .hub .hcard .w,.lt .hub .hcard .hs,.lt .hub .hcard .go:not(.x){color:#13202b!important}.lt .hub .hcard .k{opacity:.85}
+.lt .hcard.course,.lt #learn .l-cont{background:var(--P)!important;border:0!important;border-radius:18px}.lt #learn .l-cont *{color:#13202b!important}.lt #learn .l-cont .w,.lt #learn .l-cont .k{color:#13202b!important}
+.lt .hcard.course>.tt .go,.lt #learn .l-cont .go{background:#fff!important;color:#13202b!important}
+.lt .hcard.course .bar,.lt #learn .l-cont .bar{background:rgba(255,255,255,.6)}.lt .hcard.course .bar i,.lt #learn .l-cont .bar i{background:#13202b}
+.lt .hub .etcard{background:var(--B)!important}.lt .etcard .hrow button{border:0!important;box-shadow:none}
+.lt .hub .simcard{background:var(--Y)!important}.lt .hub .clinic{background:var(--G)!important}
+/* a question and its result */
+.lt #kbd,.lt #learn .l-kbd,.lt #region{background:#e3e6f6;border-top:0}.lt #kbd button,.lt #learn .l-kbd button{border:0;box-shadow:0 1px 0 #c3c9e2}.lt #kbd .fn,.lt #kbd .space{background:#eef0fb}.lt #kbd .add{background:#fbd9e0;color:#8f1c38}.lt #kbd .space{background:#fff}
+.lt #field{border:1.5px solid #6a9cf0}.lt #field .steptag{background:var(--B);color:#13202b}.lt .achip.rhythm{border-color:#6a9cf0}
+.lt .achip.ok{background:#dbf5e7;border-color:#1f9d63}.lt .achip.part{background:#fff0dc}.lt .achip.bad{background:#fde3e8}
+.lt #rline{background:#fff;border-left:4px solid var(--B)}.lt .scorebar .bar{background:#dfe2f2}.lt .pager i{background:#c3c9dc}.lt .pager i.on{background:#13202b}.lt #ecgView{box-shadow:0 0 0 1px #d5d8ea}
+/* the simulator: the heart keeps its dark stage */
+.lt #pane3d{--fg:#e3eaf0!important;--surface:#1b2834!important;--raised:#1b2834!important;--line:#33434f!important;--muted:#93a3b1!important;color:#e3eaf0;border-radius:16px}
+.lt body.m .mtabs{background:#fff}.lt body.m .mtabs button{color:#13202b}
+.lt #learn .l-speed{color:#dfe7ee}
+/* the course */
+.lt #learn .l-sheet{background:#f4f4fd;border-top:0}.lt #learn .l-bar{background:var(--mod);border:0}.lt #learn .l-bar *{color:#13202b}.lt #learn .l-x{background:#fff;border:0}.lt #learn .l-prog{background:#13202b;height:4px}
+.lt #learn .l-title b{font-weight:700}.lt #learn .l-kind{display:inline-block;align-self:flex-start;background:#fbd9e0;color:#8f1c38;padding:5px 8px;border-radius:7px}.lt #learn .l-btns{background:#fff;border-top:0}.lt #learn .l-ver{display:none}
+.lt #learn canvas.l-strip{box-shadow:0 0 0 1px #d5d8ea}.lt #learn .l-home h2 .ecg{color:#2456c4}.lt #learn .l-home h2 .heart{color:#c2304f}.lt #learn .l-row{border:0;border-radius:14px}.lt #learn .l-uring .bg{stroke:#dfe2f2}.lt #learn .l-choice{box-shadow:var(--sh)}
+/* the clinic and the programmer */
+.lt #clinic{background:#f4f4fd;color:#13202b;color-scheme:light;--c-surface:#fff;--c-raised:#fff;--c-line:#d5d8ea;--c-muted:#4d5b68;--c-accent:#c2304f;--c-ok:#1f9d63;--c-warn:#8a5a00}
+.lt #clinic .big{background:var(--Y);color:#13202b;box-shadow:0 2px 0 #e0ab10}.lt #clinic .big.clin{background:var(--G);box-shadow:var(--sh);border-radius:18px}.lt #clinic .big.clin~.big.clin{background:var(--B)}.lt #clinic .big.sec{background:#fff;box-shadow:var(--sh)}.lt #clinic .big.clin i.cl{background:#fff;color:#13202b;border:0;box-shadow:var(--sh)}
+.lt #clinic .big.clin *{color:#13202b}
+.lt .pg .phd{background:var(--G);border:0}.lt .pg .phd small{color:#13202b}.lt .pg .px{border:0}.lt .pg .pstat{background:#fff}.lt .pg .pstat[data-lv="2"],.lt .pg .pstat[data-lv="3"]{background:#fde3e8}.lt .pg thead th{background:#eef0fb}.lt .pg .ptabs button.on{box-shadow:inset 0 3px 0 #1f9d63;font-weight:600}.lt .pg .btn.end,.lt .pg .btn.end *{color:#fff}
+.lt .pg .sum2 b.warn{color:#8a5a00}.lt .pg .ppause{background:#fff;color:#13202b}
+.lt .pg svg text{fill:#13202b!important}
+.lt #controls{--viewport:#fff!important;--viewport-fg:#13202b!important;--panel:#fff!important;--panel-fg:#13202b!important;--panel-line:#d5d8ea!important;--panel-muted:#4d5b68!important;--accent:#7fa6f8!important;--accent-fg:#13202b!important;color:#13202b!important;border:0!important;color-scheme:light;box-shadow:0 -8px 30px rgba(20,30,70,.28)!important;border-radius:20px 20px 0 0!important}
+.lt #controls .shead{border-radius:20px 20px 0 0}.lt .shead .grab{background:#c3c9dc}.lt .stitle{color:#13202b;font-size:15px;font-weight:700;letter-spacing:.02em;text-transform:none}
+.lt #controls button,.lt #controls .seg label,.lt #controls select{background:#f4f4fd;border-color:#d5d8ea;color:#13202b}.lt #controls select option{color:#13202b;background:#fff}
+.lt #controls .rlist button{background:transparent}.lt #controls input[type=range]{accent-color:#2f62d6}
+.lt #controls button[aria-pressed="true"],.lt #controls .seg input:checked+label,.lt #controls .rlist button[aria-selected="true"],.lt #controls .copts button[aria-pressed="true"],.lt #controls button[aria-checked="true"]{background:#7fa6f8!important;border-color:#7fa6f8!important;color:#13202b!important}
+.lt #controls .crow[aria-pressed="true"],.lt #controls .crow.on{background:#e3ebfe!important;border-color:#7fa6f8!important}
+.lt body.m .mtabs{position:relative}.lt .mtabs button[aria-selected="true"]{color:#13202b!important;font-weight:700}
+.lt #controls .rlist{background:#fff!important;border-color:#d5d8ea!important}.lt #controls .rlist button{border-color:transparent!important}
+/* ---- dark */
+html.dk{--Y:#ffcc33;--P:#f58ca2;--B:#7fa6f8;--G:#5ccc93;--card:#1b2834}
+html.dk,html.dk header.top,html.dk #clinicBar,html.dk .mbar,html.dk .pg{--bg:#0f1822!important;--surface:#1b2834!important;--raised:#22313f!important;--accent-fg:#13202b!important}
+.dk body{background:#0f1822}
+.dk header.mbar,.dk .phead.mbar,.dk #clinicBar,.dk .mbar,.dk header.top,.dk .pg .phd,.dk #learn .l-bar,.dk #home .phead,.dk #home .app-bar{background:color-mix(in srgb,var(--mod) 34%,#0f1822)!important;border-bottom:0!important}
+html.dk header.top{--mod:var(--Y)}html.dk header.mbar,html.dk .phead,html.dk .phead.mbar{--mod:var(--B)}html.dk #learn .l-mbar,html.dk #learn .l-bar{--mod:var(--P)}html.dk #clinicBar.mbar,html.dk body.clinic .mbar,html.dk .pg .phd{--mod:var(--G)}
+.dk .mb-name{font-weight:700!important}.dk .brand *{color:#fff!important}.dk #home .phead .red{color:inherit}
+.dk button.primary,.dk .l-b.main,.dk .btn.pri,.dk #learn button.l-b.main,.dk #clinic .row button.pri{background:var(--Y)!important;border-color:var(--Y)!important;color:#13202b!important}
+.dk .hub .hcard,.dk #learn .l-cont{border:0!important;border-radius:18px!important;color:#f2f5fa!important}.dk .hub .hcard .k,.dk #learn .l-cont .k{color:var(--c)!important}.dk .hub .hcard .hs,.dk .hub .hcard .w,.dk .hub .hcard>.go,.dk .hub .hrow .go{color:#c9d3dc!important}
+.dk .hub .hcard,.dk #learn .l-cont{background:color-mix(in srgb,var(--c) 26%,#0f1822)!important}.dk .hcard.course,.dk #learn .l-cont{--c:var(--P)}.dk .hub .etcard{--c:var(--B)}.dk .hub .simcard{--c:var(--Y)}.dk .hub .clinic{--c:var(--G)}
+.dk .hcard.course .go,.dk #learn .l-cont .go{background:var(--P)!important}.dk .hcard.course .bar i,.dk #learn .l-cont .bar i{background:var(--P)}
+.dk #field{border:1.5px solid var(--B)}.dk #field .steptag{background:var(--B);color:#13202b}.dk .achip.rhythm{border-color:var(--B)}.dk #kbd .add{color:var(--P)}
+.dk #rline{border-left-color:var(--B)}.dk #learn .l-ver{display:none}.dk #learn .l-kind{display:inline-block;align-self:flex-start;background:color-mix(in srgb,var(--P) 28%,#0f1822);color:#ffc6d2;padding:5px 8px;border-radius:7px}.dk #learn .l-prog{background:var(--P);height:4px}
+.dk #learn .l-sheet{background:#0f1822;border-top:0}
+.dk #clinic{background:#0f1822;--c-surface:#1b2834;--c-raised:#22313f}.dk #clinic .big.clin{background:color-mix(in srgb,var(--G) 30%,#0f1822);color:#f2f5fa;border-radius:18px}.dk #clinic .big.clin~.big.clin{background:color-mix(in srgb,var(--B) 30%,#0f1822)}.dk #clinic .big.clin *{color:#f2f5fa}
+.dk .pg .ptabs button.on{box-shadow:inset 0 3px 0 var(--G)}
+.dk .mtabs button[aria-selected="true"]{color:#fff!important;font-weight:700}
+.dk #controls{--viewport:#1b2834!important;--accent:#7fa6f8!important;--accent-fg:#13202b!important;border-radius:20px 20px 0 0!important}.dk .stitle{color:#fff;font-size:15px;font-weight:700;letter-spacing:.02em;text-transform:none}.dk #controls .shead{border-radius:20px 20px 0 0}
+.dk #controls .crow[aria-pressed="true"],.dk #controls .crow.on{background:rgba(127,166,248,.2)!important;border-color:#7fa6f8!important}
+/* bars stay dark, with a line in the part's own colour; cards the same, their colour at the side */
+.dk header.mbar,.dk .phead.mbar,.dk #clinicBar,.dk .mbar,.dk header.top,.dk .pg .phd,.dk #home .phead,.dk #home .app-bar,.dk #learn .l-bar{background:#1b2834!important;box-shadow:inset 0 -3px 0 var(--mod)}
+.dk header.top button,.dk .mb-more,.dk #menuBtn,.dk #etMenuBtn,.dk #homeMenuBtn{background:#2b3b4b!important;border:0!important}
+.dk .hub .hcard,.dk #learn .l-cont,.dk #clinic .big.clin,.dk #clinic .big.clin~.big.clin{background:#1b2834!important;box-shadow:inset 6px 0 0 var(--c)}.dk .hub .hcard,.dk #learn .l-cont{padding-left:22px}.dk #clinic .big.clin{--c:var(--G)}.dk #clinic .big.clin~.big.clin{--c:var(--B)}
+.dk #learn .l-prog{height:3px;bottom:0;background:#fff}
+/* ---- both */
+/* the heart meets the bar edge to edge, square */
+.lk body.m #split{padding:0 0 6px;gap:8px}.lk body.m #pane3d{border-radius:0!important;border:0!important}.lk body.m #paneEcg{margin:0 8px}
+/* the buttons on the heart: white, what is chosen in black; the colours are the heart's */
+.lk .mheart,.lk .mviewbtn,.lk .mcams{border:0!important;color:#13202b!important}.lk .mheart button,.lk .mcams button{color:#13202b!important}
+.lk .mfloat .mplayrow button{background:#fff!important;color:#13202b!important;border:0!important}
+.lk .mscrub{background:#fff!important;border:0!important;color:#13202b!important;--panel-muted:#8b97a5}.lk .mscrub input{accent-color:#2f62d6}
+html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{border-radius:0!important;box-shadow:none!important}
+.lk .mtabs button,.lk .pg .ptabs button:not(.endb){border-radius:0!important}.lk .mtabs button[aria-selected="true"]{box-shadow:inset 0 4px 0 #f5b800!important}.lk .pg .ptabs button.on{box-shadow:inset 0 4px 0 #2fae72!important}
+/* the ECG edge to edge, as the heart; the panels over it keep a margin: they can be put away */
+.lk body.m #split{gap:0;padding-bottom:0}.lk body.m #paneEcg{margin:0;border:0!important;border-radius:0!important}.lk body.m #ecgWrap,.lk body.m #ecgWrap canvas{border-radius:0!important}
+
+.lk .mheart,.lk .mviewbtn,.lk .mcams{background:#fff!important}.lk .mheart button[aria-pressed="true"],.lk .mcams button[aria-pressed="true"]{background:#13202b!important;border-color:#13202b!important;color:#fff!important}
+
+/* the ECG in full: a button in its corner (a double tap does the same) */
+.mfull{display:none}.lk body.m:not(.t):not(.fs-ecg) .mfull{display:grid;place-items:center;position:absolute;z-index:2;right:8px;bottom:6px;width:36px;height:36px;padding:0;border-radius:18px;background:#fff;border:1px solid #d5d8ea;color:#13202b}
+.mfull svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* the reading's row stands apart from the heart's background */
+.dk body.m:not(.fs-ecg) #interp{background:#304152!important;border-bottom:0}.dk body.m #interp .chip{background:#1b2834;border-color:#3d5064}
+/* the Dark mode switch */
+.lk .msw{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:20px!important}.lk .msw i{flex:none;position:relative;width:38px;height:22px;border-radius:11px;background:#aab3c2}.lk .msw i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.lk .msw[aria-checked="true"] i{background:#2f62d6}.lk .msw[aria-checked="true"] i::after{transform:translateX(16px)}html:not(.lk) .theme{display:none!important}
+/* ---- light: what the pages colour one by one, for a dark ground */
+.lt .page .pbody p,.lt .page .pbody li,.lt .sheet p,.lt .sheet li{color:#2b3946}.lt .menu,.lt .mmenu,.lt .mb-menu,.lt .sheet{border-color:#d5d8ea!important;box-shadow:0 12px 34px rgba(20,30,70,.22)!important}
+.lt .hcard.main{background:var(--Y)!important;border:0;color:#13202b}.lt .hcard.main .hs{color:#3a3105}.lt .hcard.daily{border-color:var(--Y)}.lt .hskills button,.lt .hcard,.lt #learn .l-row{border-radius:14px}
+.lt .rnote.warn,.lt #clinic .paywhy{color:#8a5a00}.lt .rrow input[type=time]{color-scheme:light}.lt .overlay{background:rgba(19,32,43,.4)}
+.lt .toc button[aria-selected="true"]{background:var(--B);border-color:var(--B);color:#13202b}.lt .lbar,.lt .skill .sbar{background:#dfe2f2}.lt .skill .sbar i,.lt .lbar i{background:var(--B)}
+.lt #region .grid button[aria-pressed="true"]{background:#dce7fe;border-color:#6a9cf0}.lt .menu button:active,.lt .menu a:active{background:#eef0fb}
+.lt #learn .l-rq button,.lt #learn .l-kbd .khint{border-color:#c98a00;color:#8a5a00}.lt #learn .l-modal-c h4{color:#8a5a00}.lt #learn .l-kbd button.down,.lt #kbd button.down,.lt #kbd button:active{background:#7fa6f8}
+.lt #learn .l-12p i{background:#c3c9dc}.lt #learn .l-12p i.on{background:#13202b}.lt #learn .l-row .s.done,.lt #learn .l-verdict.ok,.lt #learn .l-uring.full{color:#177a4c}.lt #learn .l-skills .b{background:#dfe2f2}
+.lt .rrow,.lt .roffer,.lt .page .pbody .paylist li{border-color:#d5d8ea}.lt #tour .t-card{border-color:#d5d8ea;box-shadow:0 14px 40px rgba(20,30,70,.3)}.lt #tour button:not(.primary){border-color:#d5d8ea}
+/* the programmer, in the clinic too */
+.lt .pg td.set span.pend,.lt .pg .tz-kv b.pend,.lt .pg .tz-ev.pend{background:#fff0c2;color:#6b4600;border-color:#d99a00}.lt .pg .pbar{background:#fff0c2;border-color:#e6bf4d}.lt .pg .pbar span{color:#6b4600}.lt .pg .pbar button{border-color:#d9b95c}
+.lt .pg .drum .fade{background:linear-gradient(#fff,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 62%,#fff)}.lt .pg .drum .band{border-color:#c3c9dc;background:#eef0fb}.lt .pg tr.tap:active td{background:#eef0fb}
+.lt .pg .tz-warn{background:#fff0c2;border-color:#e6bf4d;color:#6b4600}.lt .pg .discl i{color:#8a5a00}.lt .pg .ftag.ok,.lt .pg .tz-seg.master button.on[data-v=on]{background:#d9f5e6;color:#12633d;border-color:#8fd9b3}
+.lt .pg .tz-seg.master button.on[data-v=monitor]{background:#fff0c2;color:#6b4600}.lt .pg .tz-seg.master button.on[data-v=off]{background:#fde3e8;color:#98182c}.lt .pg .tz-seg button.on{background:#e3ebfe}.lt .pg .tz-tg{background:#aab3c2}.lt .pg .tz-tg::after{background:#fff}
+.lt .pg .btn.hold:not(.on){color:#13202b}.lt .pg .cap .warn,.lt .pg table.vec .warn{color:#a85400}.lt .pg svg text{fill:#13202b!important}.lt .pg svg rect[fill="#16222c"]{fill:#eef0fb}.lt .pg svg rect[fill="#1b2834"]{fill:#fff}.lt .pg svg rect[fill="#3a2e0b"]{fill:#fff0c2}.lt .pg svg line[stroke="#e3eaf0"]{stroke:#13202b}
+.dk .hcard.main,.dk #clinic button.pri,.dk #clinic .big:not(.clin){background:var(--Y)!important;border-color:var(--Y)!important;color:#13202b!important}.dk .hcard.main .hs{color:#3a3105}
+/* tablets held sideways: the heart down to the tabs, the ECG to the bottom edge */
+.lk body.m.tl #pane3d{margin-bottom:calc(var(--tabh) + var(--sa-b))}.lk body.m.tl .mtabs{position:fixed;width:calc(var(--heartR,50%) - 6px)}
 </style>
 </head>
 <body>
@@ -690,6 +840,7 @@ body.fsforced #fsClose { display: none; }
     <button type="button" data-go="remind" id="menuRemind" hidden>Reminders</button>
     <button type="button" data-go="help">Help</button>
     <a class="contact" href="https://ecgstudio.app/contact/" target="_blank" rel="noopener">Contact</a>
+    <button type="button" role="menuitemcheckbox" class="msw theme" aria-checked="false">Dark mode<i></i></button>
     <button type="button" data-go="hand" id="menuHand" hidden>Keyboard on the left</button>
     <button type="button" data-go="restart">Reset progress</button>
     <hr>

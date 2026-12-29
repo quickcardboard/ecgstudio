@@ -5271,7 +5271,7 @@ body.only .chips { margin-top: 0; }
     wrap.classList.remove('slide'); a.style.transform = b2.style.transform = ''; b2.hidden = true;
   }
   function initEcgTouch() {
-    const wrap = $('ecgWrap'), a = $('cgroup'), b2 = $('cgroup2');
+    const wrap = $('ecgWrap'), a = $('cgroup'), b2 = $('cgroup2'); $('mFull').addEventListener('click', () => setFsEcg(true));
     let down = null, lastTap = null, lastType = '';
     // a mouse on the desktop layout: a double-click gives the ECG the whole width, and another gives it back (as the
     // Expand button and a finger's double tap; a finger's own double tap is handled below, so its dblclick is ignored)
@@ -5403,7 +5403,7 @@ body.only .chips { margin-top: 0; }
     $('lTour').addEventListener('click', () => { closeLayer('sheet'); setTimeout(() => window.ECGTour && window.ECGTour.start(), 350); });
     $('lHelp').addEventListener('click', () => { showGuide(); swapLayer('sheet', 'help', () => { $('guide').hidden = true; }); });
     // Labels, Leads: the page's own switches, in the ••• menu
-    for (const b of menu.querySelectorAll('.msw')) {
+    for (const b of menu.querySelectorAll('.msw[data-for]')) {
       const c = $(b.dataset.for), sync = () => b.setAttribute('aria-checked', String(c.checked));
       b.addEventListener('click', () => c.click()); c.addEventListener('change', sync); sync();
     }

@@ -782,6 +782,7 @@ body.upr .upright-sim { display: flex; }
   <div class="mmenu" id="mMenu" role="menu" hidden>
     <button type="button" role="menuitemcheckbox" class="msw" data-for="ovLabels" aria-checked="false">Labels<i></i></button>
     <button type="button" role="menuitemcheckbox" class="msw" data-for="ovLeads" aria-checked="false">Leads<i></i></button>
+    <button type="button" role="menuitemcheckbox" class="msw theme" aria-checked="false">Dark mode<i></i></button>
     <hr>
     <button type="button" role="menuitem" id="mShare">Share this scenario</button>
     <button type="button" role="menuitem" id="mPng">Save ECG image</button>
@@ -1000,6 +1001,7 @@ body.upr .upright-sim { display: flex; }
       </div>
       <div id="ecgWrap"><canvas id="cecg"></canvas><canvas id="cgroup" aria-label="ECG lead group"></canvas><canvas id="cgroup2" aria-hidden="true" hidden></canvas><span class="calnote cmpkey" id="cmpKey" hidden><i></i><b></b></span><span class="calnote" id="calnote">II rhythm strip · 10 s</span><div id="stripTags"></div><div class="stripmenu" id="stripMenu" role="group" aria-label="Rhythm strips: up to three leads" hidden><span>Rhythm strips · up to 3</span><div id="strips"></div></div>
         <div class="gbar" id="gbar"><button type="button" id="mSecs" class="msecs" aria-label="Seconds shown: 5. Tap to change">5 s</button><div class="dots" id="mDots" role="tablist" aria-label="Lead group"></div></div>
+        <button type="button" id="mFull" class="mfull" aria-label="Show the full ECG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
         <div class="fsbar" id="fsbar"><button type="button" id="fsInterp" aria-pressed="true">Interpretation</button><button type="button" id="fsFlip" aria-label="Rotate the other way">⟲</button><button type="button" id="fsExit" aria-label="Close the full ECG">✕</button></div>
       </div>
     </section>
@@ -1341,6 +1343,7 @@ window.ECGModBar = function (o) {
     e.stopPropagation();
     if (!menu.hidden) { close(); return; }
     menu.innerHTML = ''; for (const [label, fn] of o.items()) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { close(); fn(); }; menu.appendChild(b); }
+    if (window.ECGInApp.active) { const b = document.createElement('button'); b.type = 'button'; b.className = 'msw theme'; b.setAttribute('role', 'menuitemcheckbox'); b.setAttribute('aria-checked', String(window.ECGTheme.dark())); b.innerHTML = 'Dark mode<i></i>'; menu.appendChild(b); }
     menu.hidden = false; more.setAttribute('aria-expanded', 'true');
   };
   document.addEventListener('click', (e) => { if (!bar.contains(e.target)) close(); });

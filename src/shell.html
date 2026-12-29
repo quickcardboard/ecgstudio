@@ -11,6 +11,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<script>/*__THEME__*/</script>
 <style>
 /* The app shell: one frame per module (simulator, training, later lessons, pacemaker, ...) and the module tabs.
    The tabs sit over the left of the module's own header (the module leaves --tabs-w free there), so the module
@@ -32,6 +33,8 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
 #stage { position: fixed; top: var(--in-t); bottom: var(--in-b); left: var(--in-l); right: var(--in-r); }
 #stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: var(--bg); visibility: hidden; }
 #stage iframe.on { visibility: visible; }
+/* behind the phone's status bar and home bar: the colour of the page's own edge there (src/inapp.js) */
+#cap, #foot { position: fixed; left: 0; right: 0; background: var(--bg); } #cap { top: 0; height: var(--in-t); } #foot { bottom: 0; height: var(--in-b); }
 #tabs { position: fixed; z-index: 10; top: var(--in-t); left: var(--in-l); height: var(--bar-h);
   display: flex; align-items: center; gap: 4px; padding: 0 6px 0 8px; transition: opacity 0.15s; }
 #tabs .mark { display: flex; margin-right: 4px; }
@@ -68,6 +71,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
 </head>
 <body>
 <nav id="tabs" role="tablist" aria-label="Modules"><span class="mark">{{LOGO_SVG}}</span></nav>
+<i id="cap"></i><i id="foot"></i>
 <div id="stage"></div>
 <script>
 (function () {
@@ -105,6 +109,14 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
   function post(id, type, data) { const f = frame[id]; if (f && f.contentWindow) f.contentWindow.postMessage(Object.assign({ ecgApp: type }, data || {}), '*'); }
   function tabsWidth() { return Math.ceil(tabs.getBoundingClientRect().width) + 2; }
   function sendWidth() { const w = tabsWidth(); for (const id in frame) post(id, 'tabs', { w }); }
+  // light or dark, and the strips at the edges: the showing module's own colours; the phone's clock and signs dark on a light one
+  const edges = {}; let signs = '';
+  function syncEdges() {
+    const e = edges[current] || {}; for (const [k, c] of [['cap', e.top], ['foot', e.foot]]) document.getElementById(k).style.background = c || '';
+    const c = (e.top || '').match(/\d+/g), light = c ? 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] > 140 : !ECGTheme.dark(), style = light ? 'LIGHT' : 'DARK';
+    if (style !== signs) { signs = style; const B = plugin('SystemBars'); if (B) Promise.resolve(B.setStyle({ style })).catch(() => {}); }
+  }
+  ECGTheme.start();
   function syncChrome() { tabs.classList.toggle('off', chrome[current] === false); }
 
   function load(id, hash) {
@@ -143,7 +155,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
     for (const m of MODULES) if (frame[m.id]) frame[m.id].classList.toggle('on', m.id === id);
     if (prev && prev !== id) post(prev, 'hide');
     post(id, 'show'); if (Notify) sendRemind(id);   // (the reminders' state: the course may have been opened since)
-    sendWidth(); syncChrome();
+    sendWidth(); syncChrome(); syncEdges();
   }
 
   // the first time the simulator is opened from Training home's button: a ring on the tab that leads back (the author,
@@ -171,6 +183,8 @@ html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; o
     const id = Object.keys(frame).find((k) => frame[k].contentWindow === e.source);
     if (!id) return;
     if (d.ecgApp === 'ready') { ready[id] = true; if (cmds[id]) { post(id, 'cmd', { cmd: cmds[id] }); delete cmds[id]; } sendEnts(id); post(id, 'tabs', { w: tabsWidth() }); post(id, id === current ? 'show' : 'hide'); if (SharePlugin && FsPlugin) post(id, 'caps', { share: true }); if (typeof sendRemind === 'function') sendRemind(id); }
+    if (d.ecgApp === 'theme') { ECGTheme.set(d.v); for (const k in frame) if (k !== id) post(k, 'theme', { v: d.v }); }
+    if (d.ecgApp === 'edges') { edges[id] = d; syncEdges(); }
     if (d.ecgApp === 'share') share(id, d);
     if (d.ecgApp === 'buy') buy(id, d);
     if (d.ecgApp === 'restore') restore(id);
