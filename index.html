@@ -45,7 +45,7 @@
 </script>
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-29 (e622012)">
+<meta name="version" content="2026-12-29 (93571b4)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -755,7 +755,7 @@ body.m #app { padding: var(--sa-t) 0 0; gap: 0; }
 body.m header.top { min-height: 50px; gap: 8px; padding: 0 max(12px, var(--sa-r)) 0 max(12px, var(--sa-l)); }
 body.m .brand h1 { font-size: 19px; }
 body.m .brand .logo { width: 26px; height: 26px; }
-body.m .brand span, body.m .simctl, body.m #btnShare, body.m #btnHelp, body.m #btnContact, body.m #btnAlpha { display: none; }
+body.m .brand span, body.m .simctl, body.m #btnShare, body.m #btnHelp, body.m #btnEdu, body.m #btnContact, body.m #btnAlpha { display: none; }
 body.m .mctl { display: flex; align-items: center; gap: 6px; }
 .mctl button, .mplayrow button { height: 38px; min-width: 42px; padding: 0 11px; border-radius: 19px; display: grid; place-items: center; }
 .mfloat .mplayrow button { min-width: 44px; height: 40px; padding: 0 12px; border-radius: 20px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,0.3); }
@@ -963,7 +963,7 @@ html.inapp { --sa-t: 0px; --sa-b: 0px; --sa-l: 0px; --sa-r: 0px; }
 html.inapp header.top { --bg: #0b131a; --surface: #1b2834; --fg: #e3eaf0; --muted: #93a3b1; --line: #33434f; --accent: #ef5b7a; --accent-fg: #160a0d;
   background: var(--bg); color: var(--fg); color-scheme: dark; min-height: 50px; box-sizing: border-box; padding-left: var(--tabs-w, 12px); }
 html.inapp body:not(.m) header.top { margin: -10px calc(-1 * max(16px, var(--sa-r))) 0 calc(-1 * max(16px, var(--sa-l))); padding-right: 16px; }
-html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha { display: none !important; }
+html.inapp .brand, html.inapp #mAlpha, html.inapp #btnAlpha, html.inapp #mEdu, html.inapp #btnEdu { display: none !important; }
 .leadTipLabel{position:fixed;z-index:50;transform:translate(14px,-130%);pointer-events:none;background:rgba(11,19,26,.92);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:3px 8px;font:600 12px/1.3 system-ui,sans-serif;white-space:nowrap}
 .leadTipLabel[hidden]{display:none}
 .devcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
@@ -1020,6 +1020,7 @@ body.upr .upright-sim { display: flex; }
     <button id="btnShare" type="button" title="Copy a link that reopens this exact scenario">Share</button>
     <button id="btnAlpha" type="button" class="balpha" title="The ECG Studio app for iPhone and Android, with the course and Training"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</button>
     <button id="btnHelp" type="button">Help</button>
+    <a id="btnEdu" class="hbtn" href="https://ecgstudio.app/educators/" target="_blank" rel="noopener" title="Live ECG quizzes for your class">For educators</a>
     <a id="btnContact" class="hbtn" href="https://ecgstudio.app/contact/" target="_blank" rel="noopener">Contact</a>
     <div class="mctl" role="group" aria-label="Simulation">
       <button type="button" id="mDev" class="mdev" aria-label="Pacemaker: none. Add a device"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pcan" d="M5 10.5h14v2.5c0 4.2-3.1 7-7 7s-7-2.8-7-7z"/><rect class="phead" x="8" y="6" width="11" height="4.5" rx="1.2"/><path class="plead" d="M8 7.2C5.5 7.2 4 5.6 3.2 3.5M8 9.2C5 9.2 3 7.8 2 6.2"/></svg><span class="mdevmode" id="mDevMode"></span></button>
@@ -1033,6 +1034,7 @@ body.upr .upright-sim { display: flex; }
     <hr>
     <button type="button" role="menuitem" id="mShare">Share this scenario</button>
     <button type="button" role="menuitem" id="mPng">Save ECG image</button>
+    <a role="menuitem" id="mEdu" class="medu" href="https://ecgstudio.app/educators/" target="_blank" rel="noopener">For educators</a>
     <a role="menuitem" id="mContact" href="https://ecgstudio.app/contact/" target="_blank" rel="noopener">Contact</a>
     <button type="button" role="menuitem" id="mAlpha" class="malpha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</button>
   </div>
@@ -1347,7 +1349,7 @@ body.upr .upright-sim { display: flex; }
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-29 (e622012).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-29 (93571b4).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1457,7 +1459,7 @@ body.upr .upright-sim { display: flex; }
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-29 (e622012).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-29 (93571b4).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -14709,7 +14711,7 @@ body.only .chips { margin-top: 0; }
       shareScenario();
     });
     $('mPng').addEventListener('click', () => { closeLayer('menu'); saveEcgPng(); });
-    $('mContact').addEventListener('click', () => { if (hasLayer('menu')) closeLayer('menu'); });   // (the link opens the contact page)
+    for (const id of ['mEdu', 'mContact']) $(id).addEventListener('click', () => { if (hasLayer('menu')) closeLayer('menu'); });   // (the link opens the contact page)
     // heart: view options, floating actions, live lead
     // Learn (phones: the middle tab, the author 2026-12-24): explain this ECG, the tutorial, Help
     $('lExplain').addEventListener('click', () => { learnPage(true); renderLearn(); });

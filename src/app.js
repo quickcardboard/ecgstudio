@@ -5395,7 +5395,7 @@ body.only .chips { margin-top: 0; }
       shareScenario();
     });
     $('mPng').addEventListener('click', () => { closeLayer('menu'); saveEcgPng(); });
-    $('mContact').addEventListener('click', () => { if (hasLayer('menu')) closeLayer('menu'); });   // (the link opens the contact page)
+    for (const id of ['mEdu', 'mContact']) $(id).addEventListener('click', () => { if (hasLayer('menu')) closeLayer('menu'); });   // (the link opens the contact page)
     // heart: view options, floating actions, live lead
     // Learn (phones: the middle tab, the author 2026-12-24): explain this ECG, the tutorial, Help
     $('lExplain').addEventListener('click', () => { learnPage(true); renderLearn(); });

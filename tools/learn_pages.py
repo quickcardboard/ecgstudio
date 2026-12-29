@@ -135,7 +135,7 @@ def shell(title, desc, canonical, body, logo, image=None, ld=None, author='Thoma
 {lds}</head>
 <body>
 <header class="top"><div><a class="brand" href="/">{logo}ECG <span>Studio</span></a>
-<nav><a href="/ecg/">ECG library</a><a class="hide" href="/">3D simulator</a>{'<a class="hide" href="/contact/">Contact</a>' if contact else ''}<a class="app" href="/training/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</a></nav></div></header>
+<nav><a href="/ecg/">ECG library</a><a class="hide" href="/">3D simulator</a><a class="hide" href="/educators/">For educators</a>{'<a class="hide" href="/contact/">Contact</a>' if contact else ''}<a class="app" href="/training/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Get the app</a></nav></div></header>
 <main>
 {body}
 <p class="note">{note or f'''ECG Studio is an educational simulator, not a medical device. Its ECGs are computed by a model of the heart,
@@ -257,7 +257,9 @@ confused with, and a 12-lead ECG computed by the ECG Studio heart model. Open an
         (cdir / 'index.html').unlink(missing_ok=True)
         if not any(cdir.iterdir()): cdir.rmdir()
     app_page(root, logo, author, bool(form_link))
-    allurls = [SITE + '/', SITE + '/training/', SITE + '/ecg/'] + urls + [SITE + '/privacy/'] + ([SITE + '/contact/'] if form_link else [])
+    # the page for educators (src/educators.html; its pictures: educators/img/)
+    (root / 'educators' / 'index.html').write_text((root / 'src' / 'educators.html').read_text().replace('{{LOGO}}', logo).replace('{{YEAR}}', str(datetime.date.today().year)).replace('{{AUTHOR}}', esc(author)))
+    allurls = [SITE + '/', SITE + '/training/', SITE + '/educators/', SITE + '/ecg/'] + urls + [SITE + '/privacy/'] + ([SITE + '/contact/'] if form_link else [])
     (root / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                       + ''.join(f'  <url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n' for u in allurls) + '</urlset>\n')
     llms = ['# ECG Studio', '',
@@ -276,6 +278,7 @@ confused with, and a 12-lead ECG computed by the ECG Studio heart model. Open an
             '## Pages', '',
             '- [3D heart and 12-lead ECG simulator](https://ecgstudio.app/): the interactive simulator',
             '- [ECG Studio for iPhone and Android](https://ecgstudio.app/training/): the free app on the App Store and Google Play: the simulator on a phone, plus an interactive ECG course (Lesson 0 and Units 1–4 free) and Training (ECGs from the heart model, scored and matched to the learner\'s level; one optional in-app upgrade unlocks the full course and unlimited Training)',
+            '- [ECG Studio for educators](https://ecgstudio.app/educators/): live ECG quizzes and presentations for a class: students answer on their phones without an account; ECGs are made from what the teacher types, or brought in; accounts by invite',
             '- [ECG library](https://ecgstudio.app/ecg/): criteria, mechanism and differential diagnosis for each pattern, with a simulated 12-lead ECG', '',
             '## ECG library', '']
     for g, gname in data['groups']:

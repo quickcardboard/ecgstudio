@@ -7557,3 +7557,10 @@ The author, on early atrial beats with a bundle branch block: compare them with 
 - `linkOf` (`src/training_gen.js`) left out the extra beats: an ECG with PVCs, PACs, bigeminy, couplets or runs opened in the simulator as plain sinus rhythm. It now writes `ec=` (the simulator repeats one kind; of two on
   the same ECG, the first), and the escape rhythm's rate (`je=`, `ve=`; both 0 for asystole and ventricular standstill, which opened with an escape rhythm). ECGs and answer keys are unchanged.
 - Checked by opening the simulator from 31 links and reading its interpretation.
+
+## Round 99: the page for educators
+
+`ecgstudio.app/educators/` (the author: "a promo page or link to edu page … from ecgstudio.app"): what the classroom at edu.ecgstudio.app does, in the classroom's colours, with "Ask for an invite" (the
+contact page) and "Sign in". Source `src/educators.html`, written by `tools/learn_pages.py` (logo, year, author; also in `sitemap.xml` and `llms.txt`); its pictures, `educators/img/`, are screenshots of the
+classroom with made-up students. "For educators" links to it from the simulator's header (computers) and menu (phones), and from the header of the ECG library, `/training` and the contact page; not in the app
+(`html.inapp`).
