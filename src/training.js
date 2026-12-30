@@ -128,7 +128,7 @@
   }
   // the answer key must use the vocabulary (an unknown optional term is dropped; an unknown answer rejects)
   function checkVocab(item) {
-    const k = item.key, unknown = [k.rhythm, ...k.findings.map((f) => f.id), ...k.optional, ...(k.alt || [])].filter((id) => !BY_ID[id]);
+    const k = item.key, unknown = [k.rhythm, ...(k.under ? [k.under] : []), ...k.findings.map((f) => f.id), ...k.optional, ...(k.alt || [])].filter((id) => !BY_ID[id]);
     if (!unknown.length) return true;
     console.warn('training: not in the vocabulary:', unknown.join(', '));
     k.optional = k.optional.filter((id) => BY_ID[id]); k.alt = (k.alt || []).filter((id) => BY_ID[id]);
@@ -393,7 +393,6 @@
   const dailyRated = () => premiumOn() && !(st.days[dayKey()] && st.days[dayKey()].daily !== undefined);
   // the daily ECG: the same for everyone on a date (seeded by the date, a mid-level target); rated with premium on
   const dailySeed = () => +dayKey().replace(/-/g, '');
-  const rhythmPick = () => st.picked.find((p) => BY_ID[p.id].kind === 'rhythm');
 
   // start a mode from the home screen
   function startMode(mode, focus = null) {
@@ -402,6 +401,15 @@
     st.mode = mode; st.focus = focus; st.reviewRun = mode === 'review' ? dueReviews().map((r) => r.id) : [];
     $('home').hidden = true; $('etrain').hidden = true; nextItem(); fill();
   }
+  const hasRhythm = () => st.picked.some((p) => BY_ID[p.id].kind === 'rhythm');   // (an answer names one at least, whenever; more if the ECG has more)
+  // ?test: ECGs with two rhythms, one after the other, to try without waiting for them (previews; not rated, not kept)
+  const TEST = [
+    { rhythm: 'afChb', rate: 75, avs: { site: 'AVN', s: 1 }, esc: { rate: 46 } },   // AF, complete AV block, junctional escape
+    { rhythm: 'ectMobitz1', rate: 75, avs: { site: 'AVN', s: 0.6 } },   // ectopic atrial rhythm, Mobitz I
+    { rhythm: 'flutterChb', rate: 75, avs: { site: 'HIS', s: 1 }, esc: { rate: 34 } },   // flutter, complete AV block, ventricular escape
+    { rhythm: 'atBlock', rate: 141, avs: { site: 'AVN', s: 0.5 } },   // atrial tachycardia, 2:1 AV block
+    { rhythm: 'afChb', rate: 75, avs: { site: 'AVN', s: 1 }, esc: { rate: 52 }, abn: [{ k: 'rbbb' }] },   // AF, complete AV block and RBBB
+  ].map((r) => ({ abn: [], ...r, seed: 1 }));
   // the interactive tutorial (src/tutorial.js) answers one fixed ECG, not rated: sinus rhythm with an anterior STEMI
   // (mid LAD, as in the simulator's step), prepared behind its welcome card
   const TOUR_RECIPE = { rhythm: 'sinus', rate: 75, seed: 7, abn: [{ k: 'stemi', site: 'mLAD' }] };
@@ -423,6 +431,7 @@
     st.picked = []; st.typed = ''; st.phase = 'answer'; st.region = null; st.score = null; st.item = null;
     const loading = () => { setLoading(gen.ready ? 'Recording the ECG…' : 'Building the heart…'); render(); };
     if (st.mode === 'tutorial') { loading(); prepTour((item) => { if (st.mode === 'tutorial' && !st.item) showItem(item); }); return; }
+    if (st.mode === 'test') { const n = st.testN = ((st.testN || 0) % TEST.length) + 1; loading(); request({ type: 'build', recipe: TEST[n - 1] }, (item) => { if (st.mode === 'test') showItem(item); }); return; }
     if (st.mode === 'daily') { loading(); request({ type: 'make', target: 1500, focus: null, seed: dailySeed() }, showItem); return; }
     if (st.mode === 'review') {
       const id = st.reviewRun.shift(), r = st.reviews.find((x) => x.id === id);
@@ -454,40 +463,34 @@
   function renderPicked() {
     const el = $('picked');
     if (!st.picked.length && st.phase === 'answer') {
-      el.innerHTML = '<span class="prompt">Rhythm first, then every abnormality you see.</span>'
-        + '<ol class="steps"><li><b>Rhythm</b>: type its first letters, then tap it</li><li><b>Findings</b>: each abnormality, one at a time</li><li><b>Leads</b>: for ST, Q and T findings, tap the lead groups on the ECG</li><li><b>Submit</b> when you are done</li></ol>';
+      el.innerHTML = '<span class="prompt">Name everything you see, in any order.</span>'
+        + '<ol class="steps"><li><b>Type</b> the first letters of anything you see, then tap it</li><li><b>One at a time</b>, in any order: every rhythm, even a normal one, and every abnormality</li><li><b>Leads</b>: for ST, Q and T findings, tap the lead groups on the ECG</li><li><b>Submit</b> when you are done</li></ol>';
     }
     else el.innerHTML = st.picked.map((p, i) => `<button type="button" class="achip${BY_ID[p.id].kind === 'rhythm' ? ' rhythm' : ''}${p.pending ? ' pending' : ''}" data-i="${i}">${chipLabel(p)}<span class="x">✕</span></button>`).join('');
     $('fsPicked').innerHTML = st.picked.length ? st.picked.map((p) => `<span class="achip">${chipLabel(p)}</span>`).join('') : '<span class="prompt">Nothing yet</span>';
   }
   function suggestions() {
     const q = norm(st.typed);
-    const wantRhythm = !rhythmPick(), kind = wantRhythm ? 'rhythm' : 'finding', taken = new Set(st.picked.map((p) => p.id));
+    const taken = new Set(st.picked.map((p) => p.id));
     if (q.replace(/ /g, '').length < 2) return { list: [], q };
     const list = [];
-    for (const t of VOCAB) { if (t.kind !== kind || taken.has(t.id)) continue; const m = matchTerm(t, q); if (m) list.push({ t, ...m }); }
-    list.sort((a, b) => (a.tier - b.tier) || (a.t.rank - b.t.rank));   // the best match, then the most common
+    // (rhythms and findings alike, in any order)
+    for (const t of VOCAB) { if (taken.has(t.id)) continue; const m = matchTerm(t, q); if (m) list.push({ t, ...m }); }
+    list.sort((a, b) => (a.tier - b.tier) || ((a.t.kind !== 'rhythm') - (b.t.kind !== 'rhythm')) || (a.t.rank - b.t.rank));   // the best match, then the most common
     return { list, q };
   }
-  // the finding that a text typed as the rhythm names, if any
-  function findingFor(q) {
-    let best = null;
-    for (const t of VOCAB) { if (t.kind !== 'finding') continue; const m = matchTerm(t, q); if (m && (!best || m.tier < best.tier || (m.tier === best.tier && t.rank < best.t.rank))) best = { t, tier: m.tier }; }
-    return best ? best.t.name : '';
-  }
   function renderField() {
-    const wantRhythm = !rhythmPick();
     $('typed').textContent = st.typed;
-    $('stepTag').textContent = wantRhythm ? '1 Rhythm' : '2 Findings'; $('stepTag').classList.toggle('done', !wantRhythm);
-    $('ph').textContent = st.typed ? '' : wantRhythm ? 'type it first' : 'add one, or submit';
+    $('ph').textContent = st.typed ? '' : !st.picked.length ? 'what do you see?' : !hasRhythm() ? 'add a rhythm to submit' : 'add more, or submit';
+    $('submit').classList.toggle('wait', !hasRhythm());   // (no rhythm yet)
     const { list, q } = suggestions(), el = $('suggest');
     let html = '';
     // (the suggestions take the chips' place while typing)
     const typing = st.typed.length > 0; el.hidden = !typing; $('picked').hidden = typing;
     if (q.replace(/ /g, '').length < 2) {
       html += `<span class="hint">${q.length ? 'one more letter…' : ''}</span>`;
-    } else if (!list.length && wantRhythm && findingFor(q)) html = `<span class="hint first">Name the rhythm first, then ${findingFor(q)}</span>`;   // (a finding typed before the rhythm)
-    else if (!list.length) html = `<span class="hint">No ${wantRhythm ? 'rhythm' : 'finding'} starts with “${st.typed}”</span>`;
+    }
+    else if (!list.length) html = `<span class="hint">Nothing starts with “${st.typed}”</span>`;
     else html = list.map(({ t, via }) => `<button type="button" data-id="${t.id}">${t.name}${via ? `<small>${via}</small>` : ''}</button>`).join('');
     el.innerHTML = html; el.scrollLeft = 0;
   }
@@ -705,7 +708,7 @@
   function pick(id) {
     const t = BY_ID[id]; if (!t) return;
     st.typed = '';
-    if (t.kind === 'rhythm') { st.picked = st.picked.filter((p) => BY_ID[p.id].kind !== 'rhythm'); st.picked.unshift({ id }); render(); return; }
+    if (t.kind === 'rhythm') { const n = st.picked.filter((p) => BY_ID[p.id].kind === 'rhythm').length; if (!st.picked.some((p) => p.id === id)) st.picked.splice(n, 0, { id }); render(); return; }   // (a second one stays beside the first: AF with complete AV block)
     if (t.region) { const p = { id, regions: [], pending: true }; st.picked.push(p); st.region = p; st.phase = 'region'; render(); return; }
     st.picked.push({ id }); render();
   }
@@ -724,10 +727,10 @@
   }
   function submit() {
     if (st.phase !== 'answer' || !st.item) return;
-    if (!rhythmPick()) { const f = $('field'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); toast('Name the rhythm first'); return; }
+    if (!hasRhythm()) { const f = $('field'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); return; }
     st.time = (performance.now() - st.t0) / 1000;
     st.score = score(st.item.key, st.picked, (k) => (st.skills[k || 'conditions'] || { r: 1500 }).r); st.selRow = null;
-    if (st.mode === 'tutorial') {   // (not rated, not kept)
+    if (st.mode === 'tutorial' || st.mode === 'test') {   // (not rated, not kept)
       st.delta = 0; st.phase = 'result'; st.typed = ''; st.shownAt = performance.now();
       setPage(1); render(); return;
     }
@@ -758,21 +761,29 @@
   // answers that count as the key's own (full credit): a more specific or more serious reading of the same thing
   const SAME_FINDING = { lvh: ['lvhStrain'], rbbb: ['bifascicular'], lafb: ['bifascicular'], lpfb: ['bifascicular'] };
   const SAME_RHYTHM = { avb2to1: ['mobitz2'] };
+  const PART_UNDER = { mat: ['wap'], wap: ['mat'], atrialTach: ['ectopicAtrial', 'svt'], ectopicAtrial: ['atrialTach'] }, SINUS_UNDER = ['mobitz1', 'mobitz2', 'avb2to1', 'chb', 'standstill'];
   // half credit for a finding: the single ectopic beats named for a pattern of them (the beats seen, the pattern missed)
   const PART_FINDING = { vbigeminy: ['pvc'], vtrigeminy: ['pvc'], nsvt: ['pvc', 'couplet'], couplet: ['pvc'], abigeminy: ['pac'], atrigeminy: ['pac'], svtrun: ['pac', 'acouplet'], acouplet: ['pac'] };   // (2:1 block: go with the more serious reading, Mobitz II)
   // advanced findings (f.adv, a rating): below that rating in the finding's skill they are shown but not asked: no
   // miss for leaving one out, credited (as a true extra) when named
   function score(key, picked, ratingOf = () => 9999) {
-    const out = { rows: [], total: 0, skill: {} }, rp = picked.find((p) => BY_ID[p.id].kind === 'rhythm'), fs = {};
+    const out = { rows: [], total: 0, skill: {} }, fs = {};
     const credit = (f, v) => { const k = f.skill || 'conditions'; (fs[k] = fs[k] || []).push(v); };
-    let s = 0;
-    if (rp && (rp.id === key.rhythm || (SAME_RHYTHM[key.rhythm] || []).includes(rp.id) || (key.same || []).includes(rp.id))) { s += 0.4; out.rows.push({ id: rp.id, rhythm: true, cls: 'ok', label: BY_ID[rp.id].name }); out.rhythm = 'ok'; }
-    else if (rp && (key.alt || []).includes(rp.id)) { s += 0.2; out.rows.push({ id: rp.id, rhythm: true, cls: 'part', label: BY_ID[rp.id].name, tag: `more exactly: ${BY_ID[key.rhythm].name}` }); out.rhythm = 'part'; }
-    else { out.rows.push({ id: rp.id, rhythm: true, cls: 'bad', label: BY_ID[rp.id].name }); out.rows.push({ id: key.rhythm, rhythm: true, cls: 'miss', label: BY_ID[key.rhythm].name }); out.rhythm = 'bad'; out.wrongRhythm = rp.id; }
+    let s = 0, wrong = 0;
+    // The rhythm. An ECG can have two (key.under: the atria's own under an AV block, AF under a complete one): each is half of the rhythm's share.
+    // Every rhythm named is taken once: first where it is right, then where it is half right. One left over is fine if it is true of
+    // this ECG (key.also: sinus rhythm under a block, the escape), else it stands for a rhythm missed, or costs what a wrong finding does
+    const also = key.also || (!key.under && SINUS_UNDER.includes(key.rhythm) ? ['sinus', 'sinusBrady', 'sinusTachy'] : []), need = [{ id: key.rhythm, same: [...(SAME_RHYTHM[key.rhythm] || []), ...(key.same || [])], part: key.alt || [] }, ...(key.under ? [{ id: key.under, same: [], part: PART_UNDER[key.under] || [] }] : [])];
+    const rps = picked.filter((p) => BY_ID[p.id].kind === 'rhythm').map((p) => ({ id: p.id })), take = (n, ids, v) => { const p = n.v === undefined && rps.find((x) => !x.used && ids.includes(x.id)); if (p) { p.used = true; n.v = v; n.by = p.id; } };
+    for (const n of need) take(n, [n.id], 1); for (const n of need) take(n, n.same, 1); for (const n of need) take(n, n.part, 0.5);
+    const left = rps.filter((p) => !p.used), stray = left.filter((p) => !also.includes(p.id)), rv = need.reduce((x, n) => x + (n.v || 0), 0) / need.length;
+    for (const n of need) if (n.v) out.rows.push({ id: n.by, rhythm: true, cls: n.v === 1 ? 'ok' : 'part', label: BY_ID[n.by].name, ...(n.v === 1 ? {} : { tag: `more exactly: ${BY_ID[n.id].name}` }) });
+    for (const p of left) out.rows.push(stray.includes(p) ? { id: p.id, rhythm: true, cls: 'bad', label: BY_ID[p.id].name } : { id: p.id, rhythm: true, cls: 'info', label: BY_ID[p.id].name, tag: 'also true' });
+    for (const n of need) if (!n.v) out.rows.push({ id: n.id, rhythm: true, cls: 'miss', label: BY_ID[n.id].name });
+    out.rhythm = rv === 1 ? 'ok' : rv ? 'part' : 'bad'; if (stray.length) out.wrongRhythm = stray[0].id; wrong += Math.max(0, stray.length - need.filter((n) => !n.v).length); s += 0.4 * rv;
     const later = key.findings.filter((f) => f.adv && ratingOf(f.skill) < f.adv), req = key.findings.filter((f) => !later.includes(f));
     const share = req.length ? 0.6 / req.length : 0, opt = key.optional || [];
     const fp = picked.filter((p) => BY_ID[p.id].kind === 'finding');
-    let wrong = 0;
     // (an RBBB with an LAFB or LPFB: naming it a bifascicular block is the whole answer, both of its blocks)
     const two = req.filter((f) => ['rbbb', 'lafb', 'lpfb'].includes(f.id)).length > 1, both = (x) => two && x.id === 'bifascicular';
     for (const f of req) {
@@ -809,10 +820,10 @@
     }
     // (an ECG whose only abnormality is its rhythm: the rhythm is the whole answer, so it carries the score;
     // a finding that is not there costs 20%)
-    if (!req.length) s = (out.rhythm === 'ok' ? 1 : out.rhythm === 'part' ? 0.5 : 0) + (s - (out.rhythm === 'ok' ? 0.4 : out.rhythm === 'part' ? 0.2 : 0)) - 0.2 * wrong;
+    if (!req.length) s = s + 0.6 * rv - 0.2 * wrong;
     else s -= 0.1 * wrong;
     out.total = Math.max(0, Math.min(1, s));
-    out.skill.rhythm = out.rhythm === 'ok' ? 1 : out.rhythm === 'part' ? 0.5 : 0;
+    out.skill.rhythm = rv;
     for (const [k, v] of Object.entries(fs)) out.skill[k] = v.reduce((a, b) => a + b, 0) / v.length;
     return out;
   }
@@ -822,16 +833,16 @@
   function oneLine(sc, it) {
     const L = it.lines || {}, main = it.key.findings.slice().sort((a, b) => (b.id === 'ste') - (a.id === 'ste'))[0];
     const top = main ? L[main.id] : L.rhythm;
-    if (sc.rhythm === 'bad') { const n = BY_ID[sc.wrongRhythm].name; return `Not ${/^[A-Z][a-z]/.test(n) ? n[0].toLowerCase() + n.slice(1) : n}. ${L.rhythm}`; }
+    if (sc.rhythm === 'bad' && sc.wrongRhythm) { const n = BY_ID[sc.wrongRhythm].name; return `Not ${/^[A-Z][a-z]/.test(n) ? n[0].toLowerCase() + n.slice(1) : n}. ${L.rhythm}`; }
     if (sc.missed) return L[sc.missed.id] || top;
     if (sc.regionMiss) return L[sc.regionMiss.id] || top;
-    if (sc.rhythm === 'part') return L.rhythm;
+    if (sc.rhythm !== 'ok' || sc.wrongRhythm) return L.rhythm;
     if (sc.wrong) return `${chipLabel(sc.wrong)}: not present. ${top}`;
     return `Correct. ${top}`;
   }
   // a readable name for the history: the key's rhythm and findings
   function itemTitle(key) {
-    return [BY_ID[key.rhythm].name, ...key.findings.map((f) => (f.regions ? `${BY_ID[f.id].name} ${regionText(f.regions)}` : BY_ID[f.id].name))].join(' · ');
+    return [...(key.under ? [BY_ID[key.under].name] : []), BY_ID[key.rhythm].name, ...key.findings.map((f) => (f.regions ? `${BY_ID[f.id].name} ${regionText(f.regions)}` : BY_ID[f.id].name))].join(' · ');
   }
   function renderResult() {
     const sc = st.score, pct = Math.round(sc.total * 100);
@@ -1006,7 +1017,7 @@
     const it = st.item;
     if (!it) { toast('No ECG on screen to report'); return; }
     const k = it.key, name = (id) => (BY_ID[id] ? BY_ID[id].name : id);
-    const keyTxt = [name(k.rhythm), ...k.findings.map((f) => (f.regions ? `${name(f.id)} (${f.regions.join(', ')})` : name(f.id)))].join('; ');
+    const keyTxt = [...(k.under ? [name(k.under)] : []), name(k.rhythm), ...k.findings.map((f) => (f.regions ? `${name(f.id)} (${f.regions.join(', ')})` : name(f.id)))].join('; ');
     const ans = st.picked.map(chipLabel).join('; ') || '(no answer yet)';
     const link = INAPP ? `${window.ECGInApp.site}#${it.link}` : new URL(`../index.html#${it.link}`, location.href).href;
     const ver = (document.querySelector('meta[name="version"]') || {}).content || '';
@@ -1151,4 +1162,5 @@
     if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(drawAll));
   }
   init();
+  if (/[?&]test\b/.test(location.search)) startMode('test');
 })();

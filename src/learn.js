@@ -1272,7 +1272,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
   }
 
   // ------------------------------------------------------------------ typed answers (the tests' 12-leads, from unit 4)
-  // As in Training: the rhythm, then any findings, typed with the in-app keyboard and picked from the suggestions; the
+  // As in Training: the rhythm and any findings, in any order, typed with the in-app keyboard and picked from the suggestions; the
   // names and synonyms are Training's (src/training_vocab.txt), limited to the terms taught so far (each unit's `vocab`
   // lists the ones it adds). Right when the rhythm and the findings are exactly the key's (no partial credit); one hint
   // per question; a result screen with the answer and what the ECG shows. The first time, a walk-through of the steps.
@@ -1336,7 +1336,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       root.appendChild(m); R.modal = close;
     };
     const hint = () => popup('Hint', q.hint || '', 'm-hint');
-    if (R.intro) popup('How to answer', 'Start typing the first letters of the rhythm, then the findings. Double tap the ECG to expand it.', 'm-intro', () => { prog.readIntro = true; save(); });
+    if (R.intro) popup('How to answer', 'Type the first letters of anything you see, one at a time, in any order. Every answer needs a rhythm. Double tap the ECG to expand it.', 'm-intro', () => { prog.readIntro = true; save(); });
     // the keyboard: letters or numbers; Add picks the first suggestion; holding delete repeats
     const keys = (r) => [...r].map((c) => `<button type="button" data-k="${c}">${c}</button>`).join('');
     const drawKbd = (num) => {
@@ -1372,18 +1372,19 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     function type(k) { if (k === ' ' && (!R.typed || R.typed.endsWith(' '))) return; if (R.typed.length < 30) { R.typed += k; update(); } }
     function del() { if (R.typed) { R.typed = R.typed.slice(0, -1); update(); } }
     const rhythmOf = () => R.picked.find((id) => BY_ID[id].kind === 'rhythm');
-    const wantKind = () => (!rhythmOf() || !R.hasFind ? 'rhythm' : 'finding');
+    const may = (t) => t.kind === 'rhythm' || R.hasFind;   // (a question with findings takes both, in any order; the others a rhythm)
     function suggestions() {
-      const qn = norm(R.typed), kind = wantKind(), list = [];
+      const qn = norm(R.typed), list = [];
       if (qn.replace(/ /g, '').length < 2) return { list, qn };
-      for (const t of VOCAB) { if (t.kind !== kind || !voc.has(t.id) || R.picked.includes(t.id)) continue; const m = matchTerm(t, qn); if (m) list.push({ t, ...m }); }
+      for (const t of VOCAB) { if (!may(t) || !voc.has(t.id) || R.picked.includes(t.id)) continue; const m = matchTerm(t, qn); if (m) list.push({ t, ...m }); }
       list.sort((a, b) => (a.tier - b.tier) || (a.t.rank - b.t.rank));
       return { list, qn };
     }
     function addFirst() { const b = slot.querySelector('button.sug'); if (b) { pick(b.dataset.id); return true; } return false; }
     function pick(id) {
       R.typed = '';
-      if (BY_ID[id].kind === 'rhythm') R.picked = [id, ...R.picked.filter((x) => BY_ID[x].kind !== 'rhythm')]; else R.picked.push(id);
+      // (where only the rhythm is asked a new one replaces it; else a second one stays beside the first)
+      if (BY_ID[id].kind === 'rhythm') { const rs = R.hasFind ? R.picked.filter((x) => BY_ID[x].kind === 'rhythm') : []; R.picked = [...rs, id, ...R.picked.filter((x) => BY_ID[x].kind !== 'rhythm')]; } else R.picked.push(id);
       if (BY_ID[id].region) { R.regs[id] = []; R.phase = 'region'; R.cur = id; }   // (then its lead groups)
       update();
     }
@@ -1404,16 +1405,16 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
         chips(); return;
       }
       function endRegion() { R.phase = 'answer'; R.cur = null; frow.hidden = false; kbd.hidden = false; rp.hidden = true; if (top12) { delete top12.regions; delete top12.picked; delete top12.onLead; redraw(); } update(); }
-      const kind = wantKind(), typing = R.typed.length > 0;
+      const typing = R.typed.length > 0;
       field.querySelector('.typed').textContent = R.typed;
-      field.querySelector('.ph').textContent = typing ? '' : !rhythmOf() ? 'Type the rhythm' : R.hasFind ? 'Add a finding, or Submit' : 'Submit, or type to change it';
+      field.querySelector('.ph').textContent = typing ? '' : !R.hasFind && !rhythmOf() ? 'Type the rhythm' : !R.picked.length ? 'What do you see?' : !rhythmOf() ? 'Add a rhythm to submit' : R.hasFind ? 'Add more, or Submit' : 'Submit, or type to change it';
       slot.innerHTML = '';
       if (typing) {   // (the suggestions take the chips' place while typing)
         const { list, qn } = suggestions();
         if (qn.replace(/ /g, '').length < 2) slot.appendChild(el('span', 'prompt', 'one more letter…'));
-        else if (!list.length) slot.appendChild(el('span', 'prompt', `No ${kind} ${u.final ? '' : 'from the lessons so far '}starts with “${R.typed}”`));
+        else if (!list.length) slot.appendChild(el('span', 'prompt', `${R.hasFind ? 'Nothing' : 'No rhythm'} ${u.final ? '' : 'from the lessons so far '}starts with “${R.typed}”`));
         for (const { t, via } of list) { const b = el('button', 'sug', t.name); b.type = 'button'; b.dataset.id = t.id; if (via) b.appendChild(el('small', '', via)); b.addEventListener('click', () => pick(t.id)); slot.appendChild(b); }
-      } else if (!R.picked.length) slot.appendChild(el('span', 'prompt', R.hasFind ? 'Name the rhythm, then each finding you see.' : 'Name the rhythm.'));
+      } else if (!R.picked.length) slot.appendChild(el('span', 'prompt', R.hasFind ? 'Name the rhythm and each finding you see, in any order.' : 'Name the rhythm.'));
       else chips(true);
       if (!typing && q.given && R.picked.length === 1) slot.appendChild(el('span', 'prompt', 'Add each finding you see.'));   // (the rhythm given: the instruction after it)
       slot.scrollLeft = 0;
@@ -1430,9 +1431,9 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
     }
     function submit() {
       if (R.phase !== 'answer') return;
-      if (!rhythmOf()) { field.classList.remove('shake'); void field.offsetWidth; field.classList.add('shake'); if (!R.typed) field.querySelector('.ph').textContent = 'Name the rhythm first'; return; }
+      if (!rhythmOf()) { field.classList.remove('shake'); void field.offsetWidth; field.classList.add('shake'); if (!R.typed) field.querySelector('.ph').textContent = 'Add a rhythm to submit'; return; }
       if (R.phase === 'region') return;
-      const k = q.key, rh = rhythmOf(), fs = R.picked.filter((id) => id !== rh), want = (k.findings || []).map(fId);
+      const k = q.key, rhs = R.picked.filter((id) => BY_ID[id].kind === 'rhythm'), good = [k.rhythm, ...(k.alt || []), ...(k.same || [])], rh = rhs.find((id) => id === k.rhythm) || rhs.find((id) => good.includes(id)) || rhs[0], fs = R.picked.filter((id) => BY_ID[id].kind !== 'rhythm'), want = (k.findings || []).map(fId);
       // (optional: findings also right alongside the key's, as Training's keys: PVCs beside bigeminy, a couplet beside NSVT)
       // (altFindings: other sets of findings that are also right, unit 9's bifascicular block for RBBB with LAFB)
       // (unit 11: a finding of the key with lead groups, { id, regions, ok, any }: right with every region of `regions` (any
@@ -1441,12 +1442,14 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       // (the final test's keys are Training's: `same`, a rhythm named instead of the key's, full credit; `neutral` and `notAsked`,
       // findings that neither count nor cost)
       const extra = [...(k.optional || []), ...(k.neutral || []), ...(k.notAsked || []).map((x) => x.id)];
-      const ok = [k.rhythm, ...(k.alt || []), ...(k.same || [])].includes(rh) && [want, ...(k.altFindings || [])].some((w) => w.every((id) => fs.includes(id)) && fs.every((id) => w.includes(id) || extra.includes(id)))
+      // (another rhythm named besides: right if it is true of the ECG, sinus rhythm under an AV block; with two to name (key.under) both)
+      const more = rhs.filter((id) => id !== rh), true2 = [...(k.also || (['mobitz1', 'mobitz2', 'avb2to1', 'chb'].includes(k.rhythm) && !k.under ? ['sinus', 'sinusBrady', 'sinusTachy'] : [])), ...(k.under ? [k.under] : [])];
+      const ok = good.includes(rh) && (!k.under || rhs.includes(k.under)) && more.every((id) => true2.includes(id)) && [want, ...(k.altFindings || [])].some((w) => w.every((id) => fs.includes(id)) && fs.every((id) => w.includes(id) || extra.includes(id)))
         && (k.findings || []).every(regOk);
       P.checked = true; if (ok) P.score++; else P.misses.push(q);
-      R.phase = 'result'; showResult(ok, rh, fs);
+      R.phase = 'result'; showResult(ok, rh, fs, more, true2);
     }
-    function showResult(ok, rh, fs) {
+    function showResult(ok, rh, fs, more = [], true2 = []) {
       // as Training's result (the author, 2026-12-08): one row of chips, each marked by what it was; correct (green),
       // partly correct (orange: the right finding, other lead groups), missed (dashed), not present (red, struck
       // through), also true (green: a true finding the key does not ask for), cannot be judged (dotted)
@@ -1458,6 +1461,8 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       const regLabel = (f) => (f && typeof f !== 'string' && f.regions && f.regions.length ? (f.any && f.regions.length >= 4 ? `Widespread ${BY_ID[f.id].name}` : `${BY_ID[f.id].name}, ${f.any ? `any of ${regName(f.regions)}` : regName(f.regions)}`) : BY_ID[fId(f)].name);
       if (right.includes(rh)) rows.push({ cls: 'ok', label: BY_ID[rh].name });
       else rows.push({ cls: 'bad', label: BY_ID[rh].name, tag: 'not this rhythm' }, { cls: 'miss', label: BY_ID[k.rhythm].name, tag: 'missed' });
+      for (const id of more) rows.push(true2.includes(id) ? { cls: 'ok', label: BY_ID[id].name } : { cls: 'bad', label: BY_ID[id].name, tag: 'not this rhythm' });
+      if (k.under && rh !== k.under && !more.includes(k.under)) rows.push({ cls: 'miss', label: BY_ID[k.under].name, tag: 'missed' });
       // the set of findings the answer comes closest to (the key's, or one of its alternatives)
       const sets = [(k.findings || []).map(fId), ...(k.altFindings || [])], want = sets.reduce((b, w) => (w.filter((id) => fs.includes(id)).length > b.filter((id) => fs.includes(id)).length ? w : b), sets[0]);
       for (const id of want) {

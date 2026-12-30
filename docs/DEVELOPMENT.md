@@ -7606,5 +7606,18 @@ The author: "sinus rhythm, complete AV block, ventricular escape rhythm" on one 
   became sinus.
 - Training: `afChb` and `flutterChb` (`src/training_gen.js`), complete AV block over AF and flutter with a junctional (40–58) or ventricular (28–40) escape; rare (weights 0.2 and 0.15). The key is complete AV block; the atrial
   rhythm or the escape named alone is half. 16 of 16 built.
-- Open: Training takes one rhythm in an answer, so AF and complete AV block cannot both be named.
+- (Training took one rhythm in an answer; two since Round 104.)
 - Checked: quickcheck 181/181, parsecheck, barcheck 1440x900 and 1280x720, a small key audit (4 items, no flags). Phones have no chips over the heart; the Rhythm tab was not checked under an escape.
+
+## Round 104: answers with two rhythms, in any order (2026-12-30)
+
+The author: an audit of the rhythm and finding combinations, scored correctly in Training and the classroom; then "the student can enter anything they want at any time, one finding/rhythm at a time", with at least one rhythm before Submit and a small
+hint while there is none.
+
+- Training, the classroom and the course's typed questions: no steps "1 Rhythm" and "2 Findings". One box takes rhythms and findings in any order, by the best match; Submit is dimmed and the box says "add a rhythm to submit" until there is one.
+  Help and the tutorial's cards say so.
+- An answer key may have a second rhythm, `under`: the atria's own under an AV block or a pacemaker (AF under a complete block). Each is half of the rhythm's 40%. `also`: rhythms true of the ECG but not asked (sinus rhythm under a block, the escape, SVT
+  for AVNRT): neither credited nor counted. Any other rhythm costs what a wrong finding does, unless it only stands in for one that was missed. `alsoOf` in `src/training_gen.js`; `score` in `src/training.js`. The classroom's scorer is proven equal
+  by its own test (19,000 random answers).
+- New in Training: ectopic atrial rhythm with Mobitz I (`ectMobitz1`) and atrial tachycardia with 2:1 block (`atBlock`), weight 0.35 each.
+- `app/training.html?test`: five fixed ECGs with two rhythms, one after the other, not rated and not kept (`TEST`), to try them without waiting for one.

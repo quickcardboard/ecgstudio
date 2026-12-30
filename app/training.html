@@ -50,7 +50,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-30 (58084c6)">
+<meta name="version" content="2026-12-30 (499475b)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -542,8 +542,6 @@ header.mbar #menuBtn, #etMenuBtn { width: 42px; height: 34px; padding: 0; border
 #field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font-size: 16px; }
 #field .typed { white-space: pre; }
 #field .caret { width: 2px; height: 20px; background: var(--accent); animation: blink 1s steps(1) infinite; margin-left: -6px; }
-#field .steptag { flex: none; font-size: 12px; font-weight: 600; line-height: 1; padding: 6px 8px; margin-left: -5px; border-radius: 6px; background: var(--accent); color: var(--accent-fg, #160a0d); white-space: nowrap; }
-#field .steptag.done { background: var(--raised, #1b2834); color: var(--fg); }
 #suggest .hint.first { color: var(--fg); font-weight: 500; }
 #field .ph { white-space: nowrap;  color: var(--muted); font-size: 14px; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -637,6 +635,7 @@ body.tabl #picked, body.tabl #picked[hidden] { display: flex !important; order: 
 body.tabl #picked::before { content: "Your answer"; flex: 0 0 100%; font: 600 11px/1 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
 body.tabl #picked .prompt { flex: 0 0 100%; color: var(--muted); font-size: 14px; line-height: 1.4; }
 body.tabl #picked .achip { font-size: 14px; padding: 8px 12px; }
+#submit.wait { opacity: 0.5; }
 #picked .steps { display: none; }
 body.tabl #picked .steps { display: block; flex: 0 0 100%; margin: 14px 0 0; padding-left: 20px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 body.tabl #picked .steps li { margin-bottom: 6px; } body.tabl #picked .steps b { color: var(--fg); font-weight: 600; }
@@ -733,7 +732,7 @@ html.lt{--Y:#ffcc33;--P:#f58ca2;--B:#7fa6f8;--G:#5ccc93;--sh:0 1px 0 #d5d8ea,0 4
 .lt .hub .simcard{background:var(--Y)!important}.lt .hub .clinic{background:var(--G)!important}
 /* a question and its result */
 .lt #kbd,.lt #learn .l-kbd,.lt #region{background:#e3e6f6;border-top:0}.lt #kbd button,.lt #learn .l-kbd button{border:0;box-shadow:0 1px 0 #c3c9e2}.lt #kbd .fn,.lt #kbd .space{background:#eef0fb}.lt #kbd .add{background:#fbd9e0;color:#8f1c38}.lt #kbd .space{background:#fff}
-.lt #field{border:1.5px solid #6a9cf0}.lt #field .steptag{background:var(--B);color:#13202b}.lt .achip.rhythm{border-color:#6a9cf0}
+.lt #field{border:1.5px solid #6a9cf0}.lt .achip.rhythm{border-color:#6a9cf0}
 .lt .achip.ok{background:#dbf5e7;border-color:#1f9d63}.lt .achip.part{background:#fff0dc}.lt .achip.bad{background:#fde3e8}
 .lt #rline{background:#fff;border-left:4px solid var(--B)}.lt .scorebar .bar{background:#dfe2f2}.lt .pager i{background:#c3c9dc}.lt .pager i.on{background:#13202b}.lt #ecgView{box-shadow:0 0 0 1px #d5d8ea}
 /* the simulator: the heart keeps its dark stage */
@@ -770,7 +769,7 @@ html.dk header.top{--mod:var(--Y)}html.dk header.mbar,html.dk .phead,html.dk .ph
 .dk .hub .hcard,.dk #learn .l-cont{border:0!important;border-radius:18px!important;color:#f2f5fa!important}.dk .hub .hcard .k,.dk #learn .l-cont .k{color:var(--c)!important}.dk .hub .hcard .hs,.dk .hub .hcard .w,.dk .hub .hcard>.go,.dk .hub .hrow .go{color:#c9d3dc!important}
 .dk .hub .hcard,.dk #learn .l-cont{background:color-mix(in srgb,var(--c) 26%,#0f1822)!important}.dk .hcard.course,.dk #learn .l-cont{--c:var(--P)}.dk .hub .etcard{--c:var(--B)}.dk .hub .simcard{--c:var(--Y)}.dk .hub .clinic{--c:var(--G)}
 .dk .hcard.course .go,.dk #learn .l-cont .go{background:var(--P)!important}.dk .hcard.course .bar i,.dk #learn .l-cont .bar i{background:var(--P)}
-.dk #field{border:1.5px solid var(--B)}.dk #field .steptag{background:var(--B);color:#13202b}.dk .achip.rhythm{border-color:var(--B)}.dk #kbd .add{color:var(--P)}
+.dk #field{border:1.5px solid var(--B)}.dk .achip.rhythm{border-color:var(--B)}.dk #kbd .add{color:var(--P)}
 .dk #rline{border-left-color:var(--B)}.dk #learn .l-ver{display:none}.dk #learn .l-kind{display:inline-block;align-self:flex-start;background:color-mix(in srgb,var(--P) 28%,#0f1822);color:#ffc6d2;padding:5px 8px;border-radius:7px}.dk #learn .l-prog{background:var(--P);height:4px}
 .dk #learn .l-sheet{background:#0f1822;border-top:0}
 .dk #clinic{background:#0f1822;--c-surface:#1b2834;--c-raised:#22313f}.dk #clinic .big.clin{background:color-mix(in srgb,var(--G) 30%,#0f1822);color:#f2f5fa;border-radius:18px}.dk #clinic .big.clin~.big.clin{background:color-mix(in srgb,var(--B) 30%,#0f1822)}.dk #clinic .big.clin *{color:#f2f5fa}
@@ -868,7 +867,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
 
   <div id="answer">
     <div id="slot"><div id="picked"></div><div id="suggest" hidden></div></div>
-    <div id="fieldRow"><div id="field"><span class="steptag" id="stepTag">1 Rhythm</span><span class="typed" id="typed"></span><span class="caret"></span><span class="ph" id="ph">Name the rhythm</span></div><button type="button" class="primary" id="submit">Submit</button></div>
+    <div id="fieldRow"><div id="field"><span class="typed" id="typed"></span><span class="caret"></span><span class="ph" id="ph">what do you see?</span></div><button type="button" class="primary" id="submit">Submit</button></div>
   </div>
   <div id="kbd" aria-label="Keyboard"></div>
 
@@ -959,7 +958,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
         <button type="button" role="tab" data-page="train" aria-selected="true">Train</button><button type="button" role="tab" data-page="progress" aria-selected="false">Progress</button><button type="button" role="tab" data-page="about" aria-selected="false">About</button>
       </nav>
       <section class="hpage" data-page="train">
-        <p>Read the ECG and type what you see. <b>Always name the rhythm first</b>, even when it is normal; findings are accepted only after it. Then add every abnormality, and press <b>Submit</b>.</p>
+        <p>Read the ECG and type what you see. Name one thing at a time, <b>in any order</b>: the rhythm, even when it is normal, and every abnormality. An ECG can have two rhythms (atrial fibrillation with complete AV block): name both. Every answer needs at least one rhythm before you can <b>Submit</b>.</p>
         <h3>The ECG</h3>
         <ul>
           <li><b>Swipe</b> left or right on the ECG to scroll.</li>
@@ -976,7 +975,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
       <section class="hpage" data-page="progress" hidden>
         <h3>Scoring</h3>
         <ul>
-          <li>The rhythm is 40% of the score; the findings share the other 60% (the location is half of a finding). When the rhythm is the only abnormality, it is the whole score.</li>
+          <li>The rhythm is 40% of the score; the findings share the other 60% (the location is half of a finding). When the rhythm is the only abnormality, it is the whole score. Two rhythms are half of it each.</li>
           <li>True but secondary findings earn a small bonus; findings that are not there cost 10%.</li>
           <li>Advanced findings (Wellens pattern, the Osborn waves of hypothermia, a STEMI read through LBBB by the Sgarbossa criteria, hypo- and hypercalcemia, early repolarization, the digoxin effect, a pericardial effusion) can appear at any level, but are asked only from a rating of 1700 in their skill. Before that, naming one earns the bonus and leaving it out costs nothing.</li>
           <li><b>Reviews</b>: ECGs you missed or got partly right come back after 1, 3, 7, 16 and 35 days.</li>
@@ -6080,9 +6079,15 @@ return module.exports; })();
     // junctional below an AV node block, ventricular below a His block)
     chb: { w: 0.9, open: true, gateRead: true, rating: 120, rate: [60, 100], avSev: [['AVN', 1, 1], ['HIS', 1, 1]], escRateBy: { AVN: [40, 60], HIS: [25, 40] }, rateOk: (x, esc = 48) => ![1, 1.5, 2, 2.5, 3].some((q) => Math.abs(x / esc - q) < 0.04 * q), block: ['AVN', 'complete'], read: (r) => /complete AV block/.test(r) },
     // complete AV block under AF or flutter (the author, 2026-12-30: any underlying rhythm under an escape): no P waves to march through, the clue is a slow, regular
-    // QRS under a fibrillating or fluttering baseline. Named as the atrial rhythm alone: half. above: the atrial rhythm
-    afChb: { w: 0.2, above: 'af', rating: 260, avSev: [['AVN', 1, 1], ['HIS', 1, 1]], escRateBy: { AVN: [40, 58], HIS: [28, 40] }, key: 'chb', alt: ['af'], link: 'a=af', struct: 'fib', start: (S) => { S.setAtrialFibrosis(true); S.run(2000); S.startArrhythmia('af'); }, read: () => true },
-    flutterChb: { w: 0.15, above: 'flutter', rating: 280, avSev: [['AVN', 1, 1], ['HIS', 1, 1]], escRateBy: { AVN: [40, 58], HIS: [28, 40] }, key: 'chb', alt: ['flutter'], link: 'a=flutter', start: (S) => { S.run(2000); S.startArrhythmia('flutter'); S.run(3000); }, read: () => true },
+    // QRS under a fibrillating or fluttering baseline. above: the atrial rhythm, the key's second one (key.under): both are asked, each half of the rhythm's share
+    afChb: { w: 0.2, above: 'af', rating: 260, avSev: [['AVN', 1, 1], ['HIS', 1, 1]], escRateBy: { AVN: [40, 58], HIS: [28, 40] }, key: 'chb', link: 'a=af', struct: 'fib', start: (S) => { S.setAtrialFibrosis(true); S.run(2000); S.startArrhythmia('af'); }, read: () => true },
+    flutterChb: { w: 0.15, above: 'flutter', rating: 280, avSev: [['AVN', 1, 1], ['HIS', 1, 1]], escRateBy: { AVN: [40, 58], HIS: [28, 40] }, key: 'chb', link: 'a=flutter', start: (S) => { S.run(2000); S.startArrhythmia('flutter'); S.run(3000); }, read: () => true },
+    // an AV block under a low atrial focus (the author, 2026-12-30): the P waves inverted in II, III and aVF, and some of them not conducted. The severity for the
+    // pattern lies on the same diagonal as Mobitz I's in sinus rhythm; atrial tachycardia with 2:1 block, the classic one, is answered as every 2:1 block (Mobitz II), Mobitz I as right
+    ectMobitz1: { w: 0.35, above: 'ectopicAtrial', avPattern: 'mobitz1', rating: 230, rate: [65, 92], avSev: [['AVN', 0.45, 0.72]], avSevAt: (rate) => 0.66 - 0.0053 * (rate - 65), block: ['AVN', 'wenckebach'], key: 'mobitz1', link: 'a=ectopic',
+      start: (S, rec, M) => { S.run(2000); S.startArrhythmia('ectopic', { cell: atrialFocusCell(M, 'ra') }); S.setRate(rec.rate); }, read: () => true },
+    atBlock: { w: 0.35, above: 'atrialTach', avPattern: '2:1', rating: 260, rate: [122, 150], avSev: [['AVN', 0.5, 0.6]], block: ['AVN', 'two-to-one'], key: 'mobitz2', link: 'a=ectopic',
+      start: (S, rec, M) => { S.run(2000); S.startArrhythmia('ectopic', { cell: atrialFocusCell(M, 'ra') }); S.setRate(rec.rate); }, read: () => true },
     vt: { w: 1.2, tachy: true, rating: 120, link: 'a=vt', vt: true, read: (r) => r === 'ventricular tachycardia' },
     // torsades de pointes (Round 53): polymorphic VT, the QRS axis twisting (a focus moving around the LV each beat)
     tdp: { w: 0.3, tachy: true, rating: 180, link: 'a=tdp', poly: true, start: (S) => { S.run(2000); S.startArrhythmia('tdp'); }, read: (r) => /ventricular/.test(r) },
@@ -6369,6 +6374,14 @@ return module.exports; })();
   const siteOk = (site, list, k) => (!MI_SITES[site].kinds || MI_SITES[site].kinds.includes(k))
     && !(list.includes('lafb') && /RCA|LCx/.test(famOf(site)) && ['oldmi', 'recent', 'evolving'].includes(k)) && !(list.includes('lpfb') && famOf(site) === 'RCA' && ['oldmi', 'recent', 'evolving'].includes(k))
     && !(list.includes('wpw') && famOf(site) === 'LCx');   // (the left-lateral pathway inserts in circumflex territory: an infarct there removes the pre-excitation)   // (first-degree block with an RCA infarct allowed again, 2026-11-23: the P stays visible at the proximal and mid RCA)
+  // what is true of the rhythm besides its name in the key, neither asked nor wrong when a student names it too: the sinus rhythm under an AV block (by the
+  // atrial rate), the escape of a complete one, SVT for a named one, the block behind a pacemaker (also for the classroom's typed ECGs)
+  function alsoOf(rhythm, { under, atrial = 72, wide, chb, sinus } = {}) {
+    const AV = ['mobitz1', 'mobitz2', 'avb2to1', 'chb', 'standstill'], own = atrial < 60 ? 'sinusBrady' : atrial > 100 ? 'sinusTachy' : 'sinus', l = [];
+    if ((AV.includes(rhythm) && !under) || sinus) l.push('sinus', own); if (rhythm === 'chb') l.push(wide ? 'idioventricular' : 'junctional'); if (rhythm === 'standstill') l.push('chb');
+    if (['avnrt', 'avrt', 'antidromic', 'atrialTach'].includes(rhythm) || under === 'atrialTach') l.push('svt'); if (under === 'atrialTach') l.push('ectopicAtrial'); if (rhythm === 'tdp') l.push('vt'); if (/paced$/.test(rhythm) && chb) l.push('chb'); if (rhythm === 'sinusArr') l.push('sinus', own);
+    return [...new Set(l)].filter((x) => x !== rhythm && x !== under);
+  }
   function itemRating(rec) {
     return Math.round(ITEM_BASE + ITEM_SCALE * (RHYTHMS[rec.rhythm].rating + rec.abn.reduce((s, a) => s + PER_ABN + ABN[a.k].rating + (a.sev && a.sev < 1 ? 60 : 0) + (a.h === 12 ? 30 : 0), 0))) + artBonus(rec.art);
   }
@@ -7014,7 +7027,9 @@ return module.exports; })();
     // the rhythm's teaching line (AF: the ventricular rate class; fixed flutter: the conduction ratio)
     function rhythmLine(rec, rhythm, rate, flutter21) {
       if (rec.rhythm === 'avb2to1') return RHYTHM_LINE.avb2to1;
-      const over = RHYTHMS[rec.rhythm].above; if (over) return `${over === 'af' ? 'No P waves and a fibrillating baseline, but the QRS complexes are regular: atrial fibrillation' : 'Sawtooth flutter waves at about 300/min with no fixed relation to slow, regular QRS complexes: atrial flutter'} with complete AV block, and ${rec.avs.site === 'HIS' ? 'a ventricular' : 'a junctional'} escape rhythm at ${rate}/min.`;
+      const over = RHYTHMS[rec.rhythm].above; if (over === 'ectopicAtrial') return 'P waves inverted in II, III and aVF (a low atrial focus), with a PR that lengthens until one is not conducted: ectopic atrial rhythm with Mobitz I.';
+      if (over === 'atrialTach') return `P waves inverted in II, III and aVF at ${rec.rate}/min, only every second one conducted: atrial tachycardia with 2:1 AV block.`;
+      if (over) return `${over === 'af' ? 'No P waves and a fibrillating baseline, but the QRS complexes are regular: atrial fibrillation' : 'Sawtooth flutter waves at about 300/min with no fixed relation to slow, regular QRS complexes: atrial flutter'} with complete AV block, and ${rec.avs.site === 'HIS' ? 'a ventricular' : 'a junctional'} escape rhythm at ${rate}/min.`;
       if (flutter21) return RHYTHM_LINE.flutter21;
       if (rec.rhythm === 'flutterVar') return RHYTHM_LINE.flutterVar;
       if (rec.rhythm === 'flutter' && rate) return `Sawtooth flutter waves at about 300/min, every ${['', '', 'second', 'third', 'fourth', 'fifth', 'sixth'][Math.max(2, Math.min(6, Math.round(290 / rate)))]} one conducted: atrial flutter with ${Math.max(2, Math.min(6, Math.round(290 / rate)))}:1 block.`;
@@ -7139,7 +7154,7 @@ return module.exports; })();
         if (rate < lim[0] || rate > lim[1]) return fail(`escape rate ${rate}`, 'rhythm');
       }
       if (R.block && !R.noP && pv.share > (rec.rhythm === 'chb' ? 0.65 : 0.5)) { if (!asIs) return fail(`P hidden in ${pv.hidden}/${pv.n} beats`, 'rhythm'); asIsNotes.push(`P hidden in ${pv.hidden}/${pv.n} beats`); }
-      if (R.above) { const mu = rrs.reduce((x, y) => x + y, 0) / rrs.length; if (Math.sqrt(rrs.reduce((x, y) => x + (y - mu) ** 2, 0) / rrs.length) / mu > 0.05 || Math.abs(rate - rec.esc.rate) > 4) return fail(`escape not regular at ${rec.esc.rate}/min (${rate})`, 'rhythm'); }
+      if (R.above && !R.avPattern) { const mu = rrs.reduce((x, y) => x + y, 0) / rrs.length; if (Math.sqrt(rrs.reduce((x, y) => x + (y - mu) ** 2, 0) / rrs.length) / mu > 0.05 || Math.abs(rate - rec.esc.rate) > 4) return fail(`escape not regular at ${rec.esc.rate}/min (${rate})`, 'rhythm'); }
       const rr = readRhythm(rec12);   // (blind rhythm read: kept for the record and the audit, not the gate, except where the rhythm asks)
       // (graded AV blocks: gated on the engine's own beats, read as the simulator's analysis reads them, and on visible P
       // waves; the blind reader takes grouped Wenckebach beating for AF when P's sit on the T)
@@ -7152,6 +7167,7 @@ return module.exports; })();
           asIsNotes.push(`AV pattern ${pat}, not ${R.avPattern}`);
           if (pat === 'mixed 2:1') rhythmAlt = ['mobitz1'];
           if (pat === 'high') rhythmAlt = ['chb'];   // (advanced second degree: several P's blocked in a row; read as complete AV block by many)   // (the author: 2:1 conduction is always Mobitz II; Wenckebach cycles between the 2:1 stretches: Mobitz I half)
+          if (R.above) return fail(`AV pattern ${pat}, not ${R.avPattern}`, 'rhythm');   // (its line says the pattern)
           if (AV_KEY[pat]) rhythm = AV_KEY[pat]; else { rhythm = rate < 60 ? 'sinusBrady' : rate > 100 ? 'sinusTachy' : 'sinus'; avFirst = pat === 'first'; }
         }
         if (pv.share > (rec.rhythm === 'chb' ? 0.65 : 0.2)) { if (!asIs) return fail(`P hidden in ${pv.hidden}/${pv.n} beats`, 'rhythm'); asIsNotes.push(`P hidden in ${pv.hidden}/${pv.n} beats`); }
@@ -7202,7 +7218,7 @@ return module.exports; })();
       if (rhythm === 'sinusTachy' && !rec.abn.some((a) => a.k === 'avb1')) neutral.add('avb1');   // (the author: the P on the T looked like a long PR)
       if (rec.abn.some((a) => a.k === 'rbbb') && !rec.abn.some((a) => a.k === 'lafb' || a.k === 'lpfb') && b.f.axis === 'LAD') { neutral.add('lafb'); neutral.add('bifascicular'); }   // (RBBB alone past −30°: naming LAFB is neither right nor wrong)
       if (wideEsc) ['lad', 'rad', 'ead', 'lbbb', 'rbbb', 'ivcd'].forEach((x) => neutral.add(x));
-      if (R.above) ['ste', 'std', 'twi', 'qwaves', 'nsstt', 'longqt'].forEach((x) => neutral.add(x));   // (the baseline's waves lie on the ST-T)
+      if (R.above && !R.avPattern) ['ste', 'std', 'twi', 'qwaves', 'nsstt', 'longqt'].forEach((x) => neutral.add(x));   // (the baseline's waves lie on the ST-T)
       if (rec.abn.some((a) => a.k === 'erepol')) neutral.add('ste');   // (the ST is up, but it is no STEMI: naming it is neither right nor wrong)
       if (rec.abn.some((a) => a.k === 'lbbb')) (rec.abn.some((a) => a.hf) ? optional : neutral).add('hf');   // (heart failure behind an LBBB: true when it is there, not to be told from the ECG when it is not)
       if (rec.abn.some((a) => a.k === 'wpw')) ['rbbb', 'lbbb', 'ivcd'].forEach((x) => neutral.add(x));   // (pre-excitation: a left-lateral pathway's tall R in V1 looks like RBBB; reading batch 1, ECG 13)   // (a ventricular escape's own QRS shape and axis: describing it is neither right nor wrong)
@@ -7590,8 +7606,10 @@ return module.exports; })();
       // (2:1 flutter, the author: SVT, atrial flutter and AVNRT are all correct; the narrow regular tachycardias accept each other)
       const flutter21 = rec.rhythm === 'flutter' && rate > 120;
       if (flutter21) rhythmAlt = ['svt', 'avnrt'];
-      if (R.above) rhythmAlt = [R.above, rec.avs.site === 'HIS' ? 'idioventricular' : 'junctional'];   // (the atrial rhythm or the escape named alone: half of it seen)
       const key = { rhythm, alt: rhythmAlt || R.alt || (SINUS.includes(rhythm) && rhythm !== 'sinus' ? ['sinus'] : []), findings, optional: [...optional].filter((x) => !(R.above && neutral.has(x))) };
+      if (R.above) key.under = R.above; if (rec.rhythm === 'atBlock') key.same = ['mobitz1'];
+      const ar = A.length > 2 ? 60000 * (A.length - 1) / (A[A.length - 1].on - A[0].on) : 72, also = alsoOf(rhythm, { under: key.under, atrial: ar, wide: !!rec.avs && rec.avs.site === 'HIS', chb: !!R.chb, sinus: rec.rhythm === 'paceTrack' });
+      if (also.length) key.also = also; if (rhythm === 'chb' && !R.pace) { const e = rec.avs && rec.avs.site === 'HIS' ? 'idioventricular' : 'junctional'; if (!key.alt.includes(e)) key.alt = [...key.alt, e]; }
       if (rhythmSame) key.same = rhythmSame;   // (named instead of the key's rhythm: full credit)
       if (neutral.size) key.neutral = [...neutral];
       // (as is: what was simulated but did not come out, for the result screen: { id, site, reason, detail })
@@ -7612,7 +7630,7 @@ return module.exports; })();
       return {
         ok: true,
         item: { id: `${rec.rhythm}-${rec.seed}`, title, recipe: rec, hz: HZ, ms: STRIP, leads, m, read: { rhythm: rr.rhythm, dx: b.dx, checks, hiddenP: pv }, key, highlight: hl.size ? LEADS.filter((l) => hl.has(l)) : ['II'], hlBy, caliper,
-          lines: { rhythm: avPat === '2:1' || avPat === 'mixed 2:1' ? RHYTHM_LINE.avb2to1 : (rhythmLine(rhythm !== rec.rhythm && !R.above && !SINUS.includes(rhythm) ? { ...rec, rhythm } : rec, rhythm, rate, flutter21) || RHYTHM_LINE[rec.rhythm]), ...lines }, link: linkOf(rec), rating, skills: Object.keys(skills), n: kept.abn.length },
+          lines: { rhythm: !R.above && (avPat === '2:1' || avPat === 'mixed 2:1') ? RHYTHM_LINE.avb2to1 : (rhythmLine(rhythm !== rec.rhythm && !R.above && !SINUS.includes(rhythm) ? { ...rec, rhythm } : rec, rhythm, rate, flutter21) || RHYTHM_LINE[rec.rhythm]), ...lines }, link: linkOf(rec), rating, skills: Object.keys(skills), n: kept.abn.length },
       };
     }
     // make: sample scenarios near the target until one passes the gate (or give up)
@@ -7645,7 +7663,7 @@ return module.exports; })();
     }
     return { make, build, sample, simulate, model, itemRating, artifactLeads, ART_MAX, setEctMm: (x) => { ECT_MM = x; }, setHyperShape: (x) => { HYPER_SHAPE = !!x; }, setTwinFast: (x) => { TWIN_FAST = !!x; }, setAsIs: (x) => { AS_IS = !!x; } };
   }
-  TrainGen.RHYTHMS = RHYTHMS; TrainGen.ABN = ABN; TrainGen.SKILLS = SKILLS; TrainGen.itemRating = itemRating; TrainGen.sample = sample;
+  TrainGen.alsoOf = alsoOf; TrainGen.RHYTHMS = RHYTHMS; TrainGen.ABN = ABN; TrainGen.SKILLS = SKILLS; TrainGen.itemRating = itemRating; TrainGen.sample = sample;
   if (typeof module !== 'undefined' && module.exports) module.exports = TrainGen; else root.TrainGen = TrainGen;
 })(typeof self !== 'undefined' ? self : this);
 
@@ -7806,7 +7824,7 @@ self.onmessage = (e) => {
   }
   // the answer key must use the vocabulary (an unknown optional term is dropped; an unknown answer rejects)
   function checkVocab(item) {
-    const k = item.key, unknown = [k.rhythm, ...k.findings.map((f) => f.id), ...k.optional, ...(k.alt || [])].filter((id) => !BY_ID[id]);
+    const k = item.key, unknown = [k.rhythm, ...(k.under ? [k.under] : []), ...k.findings.map((f) => f.id), ...k.optional, ...(k.alt || [])].filter((id) => !BY_ID[id]);
     if (!unknown.length) return true;
     console.warn('training: not in the vocabulary:', unknown.join(', '));
     k.optional = k.optional.filter((id) => BY_ID[id]); k.alt = (k.alt || []).filter((id) => BY_ID[id]);
@@ -8071,7 +8089,6 @@ self.onmessage = (e) => {
   const dailyRated = () => premiumOn() && !(st.days[dayKey()] && st.days[dayKey()].daily !== undefined);
   // the daily ECG: the same for everyone on a date (seeded by the date, a mid-level target); rated with premium on
   const dailySeed = () => +dayKey().replace(/-/g, '');
-  const rhythmPick = () => st.picked.find((p) => BY_ID[p.id].kind === 'rhythm');
 
   // start a mode from the home screen
   function startMode(mode, focus = null) {
@@ -8080,6 +8097,15 @@ self.onmessage = (e) => {
     st.mode = mode; st.focus = focus; st.reviewRun = mode === 'review' ? dueReviews().map((r) => r.id) : [];
     $('home').hidden = true; $('etrain').hidden = true; nextItem(); fill();
   }
+  const hasRhythm = () => st.picked.some((p) => BY_ID[p.id].kind === 'rhythm');   // (an answer names one at least, whenever; more if the ECG has more)
+  // ?test: ECGs with two rhythms, one after the other, to try without waiting for them (previews; not rated, not kept)
+  const TEST = [
+    { rhythm: 'afChb', rate: 75, avs: { site: 'AVN', s: 1 }, esc: { rate: 46 } },   // AF, complete AV block, junctional escape
+    { rhythm: 'ectMobitz1', rate: 75, avs: { site: 'AVN', s: 0.6 } },   // ectopic atrial rhythm, Mobitz I
+    { rhythm: 'flutterChb', rate: 75, avs: { site: 'HIS', s: 1 }, esc: { rate: 34 } },   // flutter, complete AV block, ventricular escape
+    { rhythm: 'atBlock', rate: 141, avs: { site: 'AVN', s: 0.5 } },   // atrial tachycardia, 2:1 AV block
+    { rhythm: 'afChb', rate: 75, avs: { site: 'AVN', s: 1 }, esc: { rate: 52 }, abn: [{ k: 'rbbb' }] },   // AF, complete AV block and RBBB
+  ].map((r) => ({ abn: [], ...r, seed: 1 }));
   // the interactive tutorial (src/tutorial.js) answers one fixed ECG, not rated: sinus rhythm with an anterior STEMI
   // (mid LAD, as in the simulator's step), prepared behind its welcome card
   const TOUR_RECIPE = { rhythm: 'sinus', rate: 75, seed: 7, abn: [{ k: 'stemi', site: 'mLAD' }] };
@@ -8101,6 +8127,7 @@ self.onmessage = (e) => {
     st.picked = []; st.typed = ''; st.phase = 'answer'; st.region = null; st.score = null; st.item = null;
     const loading = () => { setLoading(gen.ready ? 'Recording the ECG…' : 'Building the heart…'); render(); };
     if (st.mode === 'tutorial') { loading(); prepTour((item) => { if (st.mode === 'tutorial' && !st.item) showItem(item); }); return; }
+    if (st.mode === 'test') { const n = st.testN = ((st.testN || 0) % TEST.length) + 1; loading(); request({ type: 'build', recipe: TEST[n - 1] }, (item) => { if (st.mode === 'test') showItem(item); }); return; }
     if (st.mode === 'daily') { loading(); request({ type: 'make', target: 1500, focus: null, seed: dailySeed() }, showItem); return; }
     if (st.mode === 'review') {
       const id = st.reviewRun.shift(), r = st.reviews.find((x) => x.id === id);
@@ -8132,40 +8159,34 @@ self.onmessage = (e) => {
   function renderPicked() {
     const el = $('picked');
     if (!st.picked.length && st.phase === 'answer') {
-      el.innerHTML = '<span class="prompt">Rhythm first, then every abnormality you see.</span>'
-        + '<ol class="steps"><li><b>Rhythm</b>: type its first letters, then tap it</li><li><b>Findings</b>: each abnormality, one at a time</li><li><b>Leads</b>: for ST, Q and T findings, tap the lead groups on the ECG</li><li><b>Submit</b> when you are done</li></ol>';
+      el.innerHTML = '<span class="prompt">Name everything you see, in any order.</span>'
+        + '<ol class="steps"><li><b>Type</b> the first letters of anything you see, then tap it</li><li><b>One at a time</b>, in any order: every rhythm, even a normal one, and every abnormality</li><li><b>Leads</b>: for ST, Q and T findings, tap the lead groups on the ECG</li><li><b>Submit</b> when you are done</li></ol>';
     }
     else el.innerHTML = st.picked.map((p, i) => `<button type="button" class="achip${BY_ID[p.id].kind === 'rhythm' ? ' rhythm' : ''}${p.pending ? ' pending' : ''}" data-i="${i}">${chipLabel(p)}<span class="x">✕</span></button>`).join('');
     $('fsPicked').innerHTML = st.picked.length ? st.picked.map((p) => `<span class="achip">${chipLabel(p)}</span>`).join('') : '<span class="prompt">Nothing yet</span>';
   }
   function suggestions() {
     const q = norm(st.typed);
-    const wantRhythm = !rhythmPick(), kind = wantRhythm ? 'rhythm' : 'finding', taken = new Set(st.picked.map((p) => p.id));
+    const taken = new Set(st.picked.map((p) => p.id));
     if (q.replace(/ /g, '').length < 2) return { list: [], q };
     const list = [];
-    for (const t of VOCAB) { if (t.kind !== kind || taken.has(t.id)) continue; const m = matchTerm(t, q); if (m) list.push({ t, ...m }); }
-    list.sort((a, b) => (a.tier - b.tier) || (a.t.rank - b.t.rank));   // the best match, then the most common
+    // (rhythms and findings alike, in any order)
+    for (const t of VOCAB) { if (taken.has(t.id)) continue; const m = matchTerm(t, q); if (m) list.push({ t, ...m }); }
+    list.sort((a, b) => (a.tier - b.tier) || ((a.t.kind !== 'rhythm') - (b.t.kind !== 'rhythm')) || (a.t.rank - b.t.rank));   // the best match, then the most common
     return { list, q };
   }
-  // the finding that a text typed as the rhythm names, if any
-  function findingFor(q) {
-    let best = null;
-    for (const t of VOCAB) { if (t.kind !== 'finding') continue; const m = matchTerm(t, q); if (m && (!best || m.tier < best.tier || (m.tier === best.tier && t.rank < best.t.rank))) best = { t, tier: m.tier }; }
-    return best ? best.t.name : '';
-  }
   function renderField() {
-    const wantRhythm = !rhythmPick();
     $('typed').textContent = st.typed;
-    $('stepTag').textContent = wantRhythm ? '1 Rhythm' : '2 Findings'; $('stepTag').classList.toggle('done', !wantRhythm);
-    $('ph').textContent = st.typed ? '' : wantRhythm ? 'type it first' : 'add one, or submit';
+    $('ph').textContent = st.typed ? '' : !st.picked.length ? 'what do you see?' : !hasRhythm() ? 'add a rhythm to submit' : 'add more, or submit';
+    $('submit').classList.toggle('wait', !hasRhythm());   // (no rhythm yet)
     const { list, q } = suggestions(), el = $('suggest');
     let html = '';
     // (the suggestions take the chips' place while typing)
     const typing = st.typed.length > 0; el.hidden = !typing; $('picked').hidden = typing;
     if (q.replace(/ /g, '').length < 2) {
       html += `<span class="hint">${q.length ? 'one more letter…' : ''}</span>`;
-    } else if (!list.length && wantRhythm && findingFor(q)) html = `<span class="hint first">Name the rhythm first, then ${findingFor(q)}</span>`;   // (a finding typed before the rhythm)
-    else if (!list.length) html = `<span class="hint">No ${wantRhythm ? 'rhythm' : 'finding'} starts with “${st.typed}”</span>`;
+    }
+    else if (!list.length) html = `<span class="hint">Nothing starts with “${st.typed}”</span>`;
     else html = list.map(({ t, via }) => `<button type="button" data-id="${t.id}">${t.name}${via ? `<small>${via}</small>` : ''}</button>`).join('');
     el.innerHTML = html; el.scrollLeft = 0;
   }
@@ -8383,7 +8404,7 @@ self.onmessage = (e) => {
   function pick(id) {
     const t = BY_ID[id]; if (!t) return;
     st.typed = '';
-    if (t.kind === 'rhythm') { st.picked = st.picked.filter((p) => BY_ID[p.id].kind !== 'rhythm'); st.picked.unshift({ id }); render(); return; }
+    if (t.kind === 'rhythm') { const n = st.picked.filter((p) => BY_ID[p.id].kind === 'rhythm').length; if (!st.picked.some((p) => p.id === id)) st.picked.splice(n, 0, { id }); render(); return; }   // (a second one stays beside the first: AF with complete AV block)
     if (t.region) { const p = { id, regions: [], pending: true }; st.picked.push(p); st.region = p; st.phase = 'region'; render(); return; }
     st.picked.push({ id }); render();
   }
@@ -8402,10 +8423,10 @@ self.onmessage = (e) => {
   }
   function submit() {
     if (st.phase !== 'answer' || !st.item) return;
-    if (!rhythmPick()) { const f = $('field'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); toast('Name the rhythm first'); return; }
+    if (!hasRhythm()) { const f = $('field'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); return; }
     st.time = (performance.now() - st.t0) / 1000;
     st.score = score(st.item.key, st.picked, (k) => (st.skills[k || 'conditions'] || { r: 1500 }).r); st.selRow = null;
-    if (st.mode === 'tutorial') {   // (not rated, not kept)
+    if (st.mode === 'tutorial' || st.mode === 'test') {   // (not rated, not kept)
       st.delta = 0; st.phase = 'result'; st.typed = ''; st.shownAt = performance.now();
       setPage(1); render(); return;
     }
@@ -8436,21 +8457,29 @@ self.onmessage = (e) => {
   // answers that count as the key's own (full credit): a more specific or more serious reading of the same thing
   const SAME_FINDING = { lvh: ['lvhStrain'], rbbb: ['bifascicular'], lafb: ['bifascicular'], lpfb: ['bifascicular'] };
   const SAME_RHYTHM = { avb2to1: ['mobitz2'] };
+  const PART_UNDER = { mat: ['wap'], wap: ['mat'], atrialTach: ['ectopicAtrial', 'svt'], ectopicAtrial: ['atrialTach'] }, SINUS_UNDER = ['mobitz1', 'mobitz2', 'avb2to1', 'chb', 'standstill'];
   // half credit for a finding: the single ectopic beats named for a pattern of them (the beats seen, the pattern missed)
   const PART_FINDING = { vbigeminy: ['pvc'], vtrigeminy: ['pvc'], nsvt: ['pvc', 'couplet'], couplet: ['pvc'], abigeminy: ['pac'], atrigeminy: ['pac'], svtrun: ['pac', 'acouplet'], acouplet: ['pac'] };   // (2:1 block: go with the more serious reading, Mobitz II)
   // advanced findings (f.adv, a rating): below that rating in the finding's skill they are shown but not asked: no
   // miss for leaving one out, credited (as a true extra) when named
   function score(key, picked, ratingOf = () => 9999) {
-    const out = { rows: [], total: 0, skill: {} }, rp = picked.find((p) => BY_ID[p.id].kind === 'rhythm'), fs = {};
+    const out = { rows: [], total: 0, skill: {} }, fs = {};
     const credit = (f, v) => { const k = f.skill || 'conditions'; (fs[k] = fs[k] || []).push(v); };
-    let s = 0;
-    if (rp && (rp.id === key.rhythm || (SAME_RHYTHM[key.rhythm] || []).includes(rp.id) || (key.same || []).includes(rp.id))) { s += 0.4; out.rows.push({ id: rp.id, rhythm: true, cls: 'ok', label: BY_ID[rp.id].name }); out.rhythm = 'ok'; }
-    else if (rp && (key.alt || []).includes(rp.id)) { s += 0.2; out.rows.push({ id: rp.id, rhythm: true, cls: 'part', label: BY_ID[rp.id].name, tag: `more exactly: ${BY_ID[key.rhythm].name}` }); out.rhythm = 'part'; }
-    else { out.rows.push({ id: rp.id, rhythm: true, cls: 'bad', label: BY_ID[rp.id].name }); out.rows.push({ id: key.rhythm, rhythm: true, cls: 'miss', label: BY_ID[key.rhythm].name }); out.rhythm = 'bad'; out.wrongRhythm = rp.id; }
+    let s = 0, wrong = 0;
+    // The rhythm. An ECG can have two (key.under: the atria's own under an AV block, AF under a complete one): each is half of the rhythm's share.
+    // Every rhythm named is taken once: first where it is right, then where it is half right. One left over is fine if it is true of
+    // this ECG (key.also: sinus rhythm under a block, the escape), else it stands for a rhythm missed, or costs what a wrong finding does
+    const also = key.also || (!key.under && SINUS_UNDER.includes(key.rhythm) ? ['sinus', 'sinusBrady', 'sinusTachy'] : []), need = [{ id: key.rhythm, same: [...(SAME_RHYTHM[key.rhythm] || []), ...(key.same || [])], part: key.alt || [] }, ...(key.under ? [{ id: key.under, same: [], part: PART_UNDER[key.under] || [] }] : [])];
+    const rps = picked.filter((p) => BY_ID[p.id].kind === 'rhythm').map((p) => ({ id: p.id })), take = (n, ids, v) => { const p = n.v === undefined && rps.find((x) => !x.used && ids.includes(x.id)); if (p) { p.used = true; n.v = v; n.by = p.id; } };
+    for (const n of need) take(n, [n.id], 1); for (const n of need) take(n, n.same, 1); for (const n of need) take(n, n.part, 0.5);
+    const left = rps.filter((p) => !p.used), stray = left.filter((p) => !also.includes(p.id)), rv = need.reduce((x, n) => x + (n.v || 0), 0) / need.length;
+    for (const n of need) if (n.v) out.rows.push({ id: n.by, rhythm: true, cls: n.v === 1 ? 'ok' : 'part', label: BY_ID[n.by].name, ...(n.v === 1 ? {} : { tag: `more exactly: ${BY_ID[n.id].name}` }) });
+    for (const p of left) out.rows.push(stray.includes(p) ? { id: p.id, rhythm: true, cls: 'bad', label: BY_ID[p.id].name } : { id: p.id, rhythm: true, cls: 'info', label: BY_ID[p.id].name, tag: 'also true' });
+    for (const n of need) if (!n.v) out.rows.push({ id: n.id, rhythm: true, cls: 'miss', label: BY_ID[n.id].name });
+    out.rhythm = rv === 1 ? 'ok' : rv ? 'part' : 'bad'; if (stray.length) out.wrongRhythm = stray[0].id; wrong += Math.max(0, stray.length - need.filter((n) => !n.v).length); s += 0.4 * rv;
     const later = key.findings.filter((f) => f.adv && ratingOf(f.skill) < f.adv), req = key.findings.filter((f) => !later.includes(f));
     const share = req.length ? 0.6 / req.length : 0, opt = key.optional || [];
     const fp = picked.filter((p) => BY_ID[p.id].kind === 'finding');
-    let wrong = 0;
     // (an RBBB with an LAFB or LPFB: naming it a bifascicular block is the whole answer, both of its blocks)
     const two = req.filter((f) => ['rbbb', 'lafb', 'lpfb'].includes(f.id)).length > 1, both = (x) => two && x.id === 'bifascicular';
     for (const f of req) {
@@ -8487,10 +8516,10 @@ self.onmessage = (e) => {
     }
     // (an ECG whose only abnormality is its rhythm: the rhythm is the whole answer, so it carries the score;
     // a finding that is not there costs 20%)
-    if (!req.length) s = (out.rhythm === 'ok' ? 1 : out.rhythm === 'part' ? 0.5 : 0) + (s - (out.rhythm === 'ok' ? 0.4 : out.rhythm === 'part' ? 0.2 : 0)) - 0.2 * wrong;
+    if (!req.length) s = s + 0.6 * rv - 0.2 * wrong;
     else s -= 0.1 * wrong;
     out.total = Math.max(0, Math.min(1, s));
-    out.skill.rhythm = out.rhythm === 'ok' ? 1 : out.rhythm === 'part' ? 0.5 : 0;
+    out.skill.rhythm = rv;
     for (const [k, v] of Object.entries(fs)) out.skill[k] = v.reduce((a, b) => a + b, 0) / v.length;
     return out;
   }
@@ -8500,16 +8529,16 @@ self.onmessage = (e) => {
   function oneLine(sc, it) {
     const L = it.lines || {}, main = it.key.findings.slice().sort((a, b) => (b.id === 'ste') - (a.id === 'ste'))[0];
     const top = main ? L[main.id] : L.rhythm;
-    if (sc.rhythm === 'bad') { const n = BY_ID[sc.wrongRhythm].name; return `Not ${/^[A-Z][a-z]/.test(n) ? n[0].toLowerCase() + n.slice(1) : n}. ${L.rhythm}`; }
+    if (sc.rhythm === 'bad' && sc.wrongRhythm) { const n = BY_ID[sc.wrongRhythm].name; return `Not ${/^[A-Z][a-z]/.test(n) ? n[0].toLowerCase() + n.slice(1) : n}. ${L.rhythm}`; }
     if (sc.missed) return L[sc.missed.id] || top;
     if (sc.regionMiss) return L[sc.regionMiss.id] || top;
-    if (sc.rhythm === 'part') return L.rhythm;
+    if (sc.rhythm !== 'ok' || sc.wrongRhythm) return L.rhythm;
     if (sc.wrong) return `${chipLabel(sc.wrong)}: not present. ${top}`;
     return `Correct. ${top}`;
   }
   // a readable name for the history: the key's rhythm and findings
   function itemTitle(key) {
-    return [BY_ID[key.rhythm].name, ...key.findings.map((f) => (f.regions ? `${BY_ID[f.id].name} ${regionText(f.regions)}` : BY_ID[f.id].name))].join(' · ');
+    return [...(key.under ? [BY_ID[key.under].name] : []), BY_ID[key.rhythm].name, ...key.findings.map((f) => (f.regions ? `${BY_ID[f.id].name} ${regionText(f.regions)}` : BY_ID[f.id].name))].join(' · ');
   }
   function renderResult() {
     const sc = st.score, pct = Math.round(sc.total * 100);
@@ -8684,7 +8713,7 @@ self.onmessage = (e) => {
     const it = st.item;
     if (!it) { toast('No ECG on screen to report'); return; }
     const k = it.key, name = (id) => (BY_ID[id] ? BY_ID[id].name : id);
-    const keyTxt = [name(k.rhythm), ...k.findings.map((f) => (f.regions ? `${name(f.id)} (${f.regions.join(', ')})` : name(f.id)))].join('; ');
+    const keyTxt = [...(k.under ? [name(k.under)] : []), name(k.rhythm), ...k.findings.map((f) => (f.regions ? `${name(f.id)} (${f.regions.join(', ')})` : name(f.id)))].join('; ');
     const ans = st.picked.map(chipLabel).join('; ') || '(no answer yet)';
     const link = INAPP ? `${window.ECGInApp.site}#${it.link}` : new URL(`../index.html#${it.link}`, location.href).href;
     const ver = (document.querySelector('meta[name="version"]') || {}).content || '';
@@ -8829,6 +8858,7 @@ self.onmessage = (e) => {
     if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(drawAll));
   }
   init();
+  if (/[?&]test\b/.test(location.search)) startMode('test');
 })();
 
 </script>
@@ -8986,13 +9016,13 @@ self.onmessage = (e) => {
     fullOpen: 'Turn your phone sideways to read it. Double tap again to go back.',
     look: 'Look over the whole ECG before you answer.',
     meas: 'The rate, PR, QRS, QTc and axis are measured for you.',
-    typeRhythm: 'Always name the rhythm first, even when it is normal. Findings come after. This is sinus rhythm: type S, I.',
+    typeRhythm: 'Name the rhythm, even when it is normal. This is sinus rhythm: type S, I.',
     tapSinus: 'Tap Sinus rhythm.',
-    typeSte: 'The rhythm is in. Now type each abnormality you see. Here the ST is raised in the chest leads: type S, T.',
+    typeSte: 'Now type everything else you see, in any order. Here the ST is raised in the chest leads: type S, T.',
     tapSte: 'Tap ST elevation.',
     where: 'Where is it? Tap Anterior, here or on the ECG.',
     regionDone: 'Then tap Done.',
-    chips: 'This is your answer. Tap an item to remove it. On other ECGs, keep adding until you have named everything you see.',
+    chips: 'This is your answer. Tap an item to remove it. On other ECGs, keep adding until you have named everything you see. Some have two rhythms: name both.',
     submit: 'Tap Submit.',
     score: 'Your score. The rhythm counts for 40%, the findings for the rest. Naming something that is not there costs points.',
     tapRow: 'Tap a finding to see its leads and an explanation.',
@@ -9003,7 +9033,7 @@ self.onmessage = (e) => {
     sim: 'This opens the 3D heart. The icons at the top switch between it and Training too.',
     clinic: 'The Device clinic: check patients with pacemakers and ICDs.',
     welcomeShort: 'Let’s read one ECG together. It is not rated.',
-    typeSteShort: 'Now type each abnormality you see. Here the ST is raised in the chest leads: type S, T.',
+    typeSteShort: 'Now type everything else you see, in any order. Here the ST is raised in the chest leads: type S, T.',
     endTitle: 'You’re ready',
     end: 'Replay it any time: ••• → Help → Full tutorial.',
     endShort: 'Your turn: tap Train or Daily ECG and read one on your own. The full tutorial is in ••• → Help.',
@@ -9568,11 +9598,11 @@ self.onmessage = (e) => {
       step({ view: () => ({ target: R($('meas'), 0), under: $('ecgView').getBoundingClientRect(), text: TTEXT.meas, buttons: NEXT() }) }),
       step({ short: true, view() {
         if (!st.item) return { text: TTEXT.preparing };
-        if (rhythm()) { run.next(); return {}; }
+        if (rhythm() || finding() || st.phase === 'region') { run.next(); return {}; }   // (the ST elevation first: the rhythm is asked for before Submit)
         return type('sinus', TTEXT.tapSinus, TTEXT.typeRhythm);
       } }),
       step({ short: true, enter() { TR.setPage(1); }, view() {
-        if (finding()) { run.next(); return {}; }
+        if (finding() || st.phase === 'region') { run.next(); return {}; }
         return type('ste', TTEXT.tapSte, full ? TTEXT.typeSte : TTEXT.typeSteShort);
       } }),
       step({ short: true, view() {
