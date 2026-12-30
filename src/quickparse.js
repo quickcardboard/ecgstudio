@@ -216,18 +216,34 @@
   const breathing = (b) => { const n = Math.max(BREATHS.min, Math.min(BREATHS.max, Math.round(+b) || BREATHS.def)); return { amp: +(0.26 - n / 150).toFixed(3), period: Math.round(60000 / n) }; };
   // what a slider can say and a name cannot, read before the rest (its numbers are not the heart's rate): "sinus arrhythmia 20 breaths/min", "AV node 45%", "His–Purkinje 60%", "activity 50%"
   const NODE = { AVN: [0, 0.3, 0.6, 0.8, 1], HIS: [0, 0.45, 0.7, 0.85, 1] };   // (the severity of each named level)
-  function parse(text) {
+  // now: what the heart has already, as items (its rhythm, or the escape of a stopped sinus node); a rhythm or an escape typed takes its place
+  function fit(items, unknown, notes, now) {
+    const held = !now || items.some((x) => !x.off && (x.k === 'rhythm' || x.k === 'esc' || x.k === 'act' || (x.site === 'SAN' && x.type === 'arrest'))) ? [] : now, all = [...held, ...items];
+    // what this rhythm cannot show, beside it on one line or already on the heart (now): the rhythm stays (extra atrial beats in AF or flutter; extra beats in a tachycardia that sets every beat; a sinus node that skips when it does not lead)
+    const lead = [...held, ...items].filter((x) => x.k === 'rhythm' && !x.off).pop(); if (lead && lead.v !== 'sinus') for (let j = items.length - 1; j >= 0; j--) {
+      const x = items[j], low = ['ectopic', 'at'].includes(lead.v), slow = ['af', 'flutter', 'mat'].includes(lead.v);
+      if (x.off || !(x.k === 'ect' ? !(low || (x.v[0] === 'v' && slow)) : x.site === 'SAN' && x.type !== 'arrest' && x.v !== 4)) continue;
+      items.splice(j, 1); unknown.push(x.name); notes.push(`${x.name} cannot be seen in ${/^[A-Z][a-z]/.test(lead.name) ? lead.name[0].toLowerCase() + lead.name.slice(1) : lead.name}`);
+    }
+    // nor an AV block in a tachycardia that goes round through the AV node; nor, where the sinus node has stopped under an escape, a sinus node that skips or a partial AV block
+    const under = (!lead || all.some((x) => !x.off && x.site === 'SAN' && x.type === 'arrest')) && all.find((x) => x.k === 'esc' && !x.off && x.name && (x.j || x.v)), full = under && all.some((x) => !x.off && x.name !== under.name && (x.site === 'AVN' || x.site === 'HIS') && (x.type === 'complete' || x.v === 4)), round = lead && ['avnrt', 'avrt', 'antidromic'].includes(lead.v);
+    if (round || (under && !full)) for (let j = items.length - 1; j >= 0; j--) {
+      const x = items[j], av = (x.k === 'block' || x.k === 'level') && (x.site === 'AVN' || x.site === 'HIS'); if (x.off || !(round ? av : (av && x.type !== 'complete' && x.v !== 4) || (x.site === 'SAN' && x.type !== 'arrest' && x.v !== 4))) continue;
+      const n = (round ? lead : under).name, what = !av ? x.name : x.type === 'complete' || x.v === 4 ? 'Complete AV block' : /block|Mobitz/i.test(x.name || '') ? x.name : 'AV block'; items.splice(j, 1); unknown.push(what); notes.push(`${what} cannot be seen in ${/^[A-Z][a-z]/.test(n) && !/^(Ortho|Anti)dromic/.test(n) ? n[0].toLowerCase() + n.slice(1) : n}`);
+    }
+  }
+  function parse(text, now) {
     let b = 0, act = null; const nodes = [], gone = (w) => ' '.repeat(w.length);
     const t = text.replace(/(?:\b(?:with|at)\s+)?\b(\d{1,2})\s*breaths?(?:\s*(?:\/|per|an?)\s*min(?:ute)?)?(?![a-z])/i, (w, n) => { b = +n; return gone(w); })
       .replace(/(?:\bpatient\s+)?\bactivity\s*:?\s*(\d{1,3})\s*%/i, (w, n) => { act = Math.min(100, +n) / 100; return gone(w); })
       .replace(/\b(av node|his(?:[ –-]+purkinje| bundle)?)\s*:?\s*(\d{1,3})\s*%/gi, (w, x, n) => { const site = /^av/i.test(x) ? 'AVN' : 'HIS', s = Math.min(100, +n) / 100, L = NODE[site]; nodes.push({ k: 'level', site, v: L.reduce((a, y, i) => (Math.abs(y - s) < Math.abs(L[a] - s) ? i : a), 0), s, name: `${site === 'AVN' ? 'AV node' : 'His–Purkinje'} ${Math.round(s * 100)}%` }); return gone(w); });
-    const p = parseLine(t); p.items.push(...nodes);
+    const p = parseLine(t, now); p.items.push(...nodes);
     if (act !== null) { const d = p.items.find((x) => x.k === 'dev' && !x.off); if (d) d.act = act; else p.unknown.push('activity'); }
     if (!b) return p;
     let a = p.items.find((x) => x.k === 'cond' && x.id === 'sinarr'); if (!a) { const e = LIST.find((x) => x.name === 'Sinus arrhythmia'); p.items.push(...e.items.filter((x) => x.k !== 'rhythm' || !p.items.some((y) => y.k === 'rhythm')).map((x) => ({ ...x, name: e.name }))); a = p.items[p.items.length - 1]; }
     a.b = Math.max(BREATHS.min, Math.min(BREATHS.max, b)); return p;
   }
-  function parseLine(text) {
+  function parseLine(text, now) {
     const tk = tokens(text), items = [], unknown = [], notes = [], see = [], flut = tk.some((x) => x.t === 'flutter' || x.t === 'afl' || x.t === 'aflutter');
     let neg = false, narrowNext = null, nums = [], segMi = [];
     const say = (i, n, ok) => { for (let k = 0; k < n; k++) tk[i + k].ok = ok; };
@@ -301,12 +317,7 @@
       for (const x of tk) if (x.see === whole) x.ok = true; see.splice(0, see.length, ...see.filter((x) => x !== whole)); if (!see.some((x) => x.note === whole.note)) notes.splice(0, notes.length, ...notes.filter((x) => x !== whole.note));
       items.push({ k: 'block', site: /entricular/.test(esc.name) ? 'HIS' : 'AVN', type: 'complete', name: 'Complete AV block' });
     }
-    // what this rhythm cannot show, beside it on one line: the rhythm stays (extra atrial beats in AF or flutter; extra beats in a tachycardia that sets every beat; a sinus node that skips when it does not lead)
-    const lead = items.filter((x) => x.k === 'rhythm' && !x.off).pop(); if (lead && lead.v !== 'sinus') for (let j = items.length - 1; j >= 0; j--) {
-      const x = items[j], low = ['ectopic', 'at'].includes(lead.v), slow = ['af', 'flutter', 'mat'].includes(lead.v);
-      if (x.off || !(x.k === 'ect' ? !(low || (x.v[0] === 'v' && slow)) : x.site === 'SAN' && x.type !== 'arrest' && x.v !== 4)) continue;
-      items.splice(j, 1); unknown.push(x.name); notes.push(`${x.name} cannot be seen in ${/^[A-Z][a-z]/.test(lead.name) ? lead.name[0].toLowerCase() + lead.name.slice(1) : lead.name}`);
-    }
+    fit(items, unknown, notes, now);
     // (a time only means something with an infarct: one typed here, or one already on the heart: the page checks)
     for (const x of tk) if (x.ok === false) unknown.push(text.slice(x.at, x.end));
     return { items, unknown, notes, see, toks: tk };
@@ -386,6 +397,6 @@
   function merge(items) { const d = items.filter((x) => x.k === 'dev' && !x.off); if (d.length < 2) return items; const m = Object.assign({}, ...d.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== null && v !== undefined)))); return items.filter((x) => !d.includes(x)).concat(m); }
   // the modes each device can be programmed to (as the programmer's list, src/programmer.js)
   const MODES = { dual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'], crtp: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR', 'DOO', 'VOO'], icd: ['VVI', 'VVIR'], icdDual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR'], crtd: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR'] };
-  const api = { LIST, MODES, BREATHS, breathing, parse: (t) => { const p = parse(t); p.items = merge(p.items); return p; }, suggest: (t, m) => suggest(t, m).map((x) => ({ ...x, items: merge(x.items) })), summary, label, timeText };
+  const api = { LIST, MODES, BREATHS, breathing, fit, parse: (t, now) => { const p = parse(t, now); p.items = merge(p.items); return p; }, suggest: (t, m) => suggest(t, m).map((x) => ({ ...x, items: merge(x.items) })), summary, label, timeText };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.ECGQuickParse = api;
 })(this);

@@ -3470,16 +3470,35 @@
     for (const x of document.querySelectorAll('[data-breath]')) if (x !== document.activeElement) x.value = b;
   }
   const breathHtml = () => { const r = window.ECGQuickParse.BREATHS; return `<div class="breath"><div class="row"><span class="lab">Breathing</span><span class="val" data-brv>${ui.breaths} breaths/min</span></div><input type="range" data-breath min="${r.min}" max="${r.max}" step="1" value="${ui.breaths}" aria-label="Breathing rate"></div>`; };
+  // a rebuilt heart (hypertrophy, heart failure) keeps the rhythm, the blocks and the occlusions it had (the audit, 2026-12-30: LVH typed onto flutter gave sinus rhythm). Its vessels
+  // have other node numbers: an artery's place is kept as its branch and how far along
+  function heartNow() {
+    const cor = M.coronary, list = (b) => cor.branches[b] || (cor.sites && cor.sites[b]) || [], at = (n) => { const b = cor.nodes[n].branch, l = list(b); return { b, f: l.indexOf(n) / Math.max(1, l.length - 1) }; };
+    return { rh: currentRhythm(), rate: ui.rate, vx: S.arrhythmia && S.arrhythmia.exit, vtExit: ui.vtExit, pre: ui.preAtrRate, fVar: ui.fVar, vRate: ui.vRate, ect: ui.ect, h: ui.ischH, blocks: JSON.parse(JSON.stringify(S.blocks)), mi: S.insults.filter((x) => x.kind === 'occlusion' || x.stenosis).map((x) => ({ ...at(x.node), narrow: !!x.stenosis, sev: x.sev })) };
+  }
+  function heartBack(w) {
+    const cor = M.coronary, sites = Object.entries(w.blocks);
+    if (sites.length || w.mi.length) captureRef();
+    for (const [site, b] of sites) { const { type, ...o } = b; S.setBlock(site, type, o); } if (sites.length) renderBlockList();
+    for (const x of w.mi) { const l = cor.branches[x.b] || (cor.sites && cor.sites[x.b]) || [], n = l[Math.round(Math.max(0, x.f) * (l.length - 1))]; if (n === undefined) continue; if (x.narrow) S.addStenosis(n, x.sev ? { sev: x.sev } : undefined); else S.addOcclusion(n); }
+    if (w.mi.length) { setIschTime(w.h); recolorIschemia(); renderIschList(); }
+    if (w.rh !== 'sinus') {
+      ui.vRate = w.vRate; if (w.vx) ui.vtExit = w.vx; startRhythm(w.rh); ui.vtExit = w.vtExit; ui.preAtrRate = w.pre;
+      if (['at', 'ectopic', 'mat'].includes(w.rh)) { ui.rate = w.rate; S.setRate(w.rate); } if (w.rh === 'flutter' && w.fVar) { ui.fVar = w.fVar; S.setVentricularResponse(ui.vRate || S.vResponse || 100, { variable: ui.fVar }); }
+      if (w.ect && ui.ect !== w.ect) setEct(w.ect); syncRate(); syncRhythmUI();
+    }
+    markChange(); interpret(true);
+  }
   async function setCondition(id, v) {
     const c = COND[id];
     v = c.options ? (c.options.some((o) => o[0] === v) ? v : '') : !!v;
     if (ui.struct[id] === v || ui.rebuilding) return;
-    const prev = heartKey();
+    const prev = heartKey(), was = c.rebuild && heartNow();
     ui.struct[id] = v;
     if (v && (id === 'rvs' || id === 'rvh')) ui.struct[id === 'rvs' ? 'rvh' : 'rvs'] = false;   // (the right ventricle is either strained or hypertrophied)
     if (c.rebuild) {
       ui.rebuilding = true; renderConditions();
-      try { await rebuildHeart(prev); } finally { ui.rebuilding = false; }
+      try { await rebuildHeart(prev); heartBack(was); } finally { ui.rebuilding = false; }
     } else {
       c.apply(v); placeAPMarker(); markChange(); interpret();
     }
@@ -3605,11 +3624,11 @@
   async function qApply(items) {
     // an escape rhythm typed: from sinus arrest (the ventricular one with the His bundle blocked too: the engine fires it only
     // with conduction lost below the AV node). Typed with complete AV block, or onto it, the block is the cause and the sinus
-    // node goes on (so too with a rhythm typed beside it: "sinus 90, ventricular escape"): in the AV node for a junctional escape, in the His bundle for a ventricular one
+    // node goes on (so too with a rhythm typed beside it, "sinus 90, ventricular escape", or another atrial rhythm there already, which stays: the author, 2026-12-30): in the AV node for a junctional escape, in the His bundle for a ventricular one
     const esc = items.find((x) => x.k === 'esc' && /^(Junctional|Accelerated|Ventricular escape)/.test(x.name || ''));
     if (esc) {
       const low = /entricular/.test(esc.name), ab = (x) => (x.k === 'block' || x.k === 'level') && (x.site === 'AVN' || x.site === 'HIS'), mine = (x) => x.name === esc.name && x !== esc;
-      const typed = items.some((x) => ab(x) && !mine(x) && (x.type === 'complete' || x.v === 4) && !x.off), cause = typed || items.some((x) => x.k === 'rhythm' && !mine(x) && !x.off) || (sanLevel() !== 4 && ['AVN', 'HIS'].some((k) => isComplete(S.blocks[k])));
+      const typed = items.some((x) => ab(x) && !mine(x) && (x.type === 'complete' || x.v === 4) && !x.off), cause = typed || items.some((x) => x.k === 'rhythm' && !mine(x) && !x.off) || (RATE_RHYTHMS.includes(currentRhythm()) && currentRhythm() !== 'sinus' && !items.some((x) => x.k === 'act')) || (sanLevel() !== 4 && ['AVN', 'HIS'].some((k) => isComplete(S.blocks[k])));
       if (cause) items = items.filter((x) => !ab(x) && !mine(x)).concat({ k: 'block', site: low ? 'HIS' : 'AVN', type: 'complete' });
       else if (!low && isComplete(S.blocks.HIS)) items = items.concat({ k: 'block', site: 'HIS', off: true });
     }
@@ -3819,7 +3838,7 @@
   }
   function hideQuickList() { $('qList').hidden = true; $('qIn').setAttribute('aria-expanded', 'false'); $('qIn').removeAttribute('aria-activedescendant'); qb.sel = -1; }
   function drawQuickList() {
-    const Q = window.ECGQuickParse, t = $('qIn').value, p = Q.parse(t), idle = !t.trim();
+    const Q = window.ECGQuickParse, t = $('qIn').value, p = Q.parse(t, qNow()), idle = !t.trim();
     qb.sugs = idle ? quickIdle() : Q.suggest(t);
     // a word still being typed: its first suggestion is ready for Enter; a line understood as it is: Enter adds the line
     const last = p.toks[p.toks.length - 1], half = !idle && last && last.ok === false && !/[\s,;]$/.test(t);
@@ -3838,9 +3857,17 @@
     for (const o of $('qList').querySelectorAll('[role=option]')) o.setAttribute('aria-selected', String(+o.dataset.i === qb.sel));
     const o = qb.sel >= 0 && $(`qo${qb.sel}`); if (o) { o.scrollIntoView({ block: 'nearest' }); $('qIn').setAttribute('aria-activedescendant', o.id); } else $('qIn').removeAttribute('aria-activedescendant');
   }
+  // what is on the heart that a typed finding must be able to stand beside, as the parser's items: a rhythm that is not the sinus node's, or the escape of a stopped sinus node
+  function qNow() {
+    const cur = currentRhythm(); if (cur !== 'sinus') return [{ k: 'rhythm', v: cur, name: RHYTHMS.find((r) => r[0] === cur)[1] }]; if (sanLevel() !== 4) return [];
+    const low = isComplete(S.blocks.HIS), rate = low ? ui.esc.v : ui.esc.j, name = low ? (rate > 50 ? 'Accelerated idioventricular rhythm' : 'Ventricular escape rhythm') : rate > 100 ? 'Junctional tachycardia' : rate > 60 ? 'Accelerated junctional rhythm' : 'Junctional rhythm';
+    return [{ k: 'block', site: 'SAN', type: 'arrest', name }, ...(rate ? [{ k: 'esc', [low ? 'v' : 'j']: rate, name }] : [])];
+  }
   function quickTake(items, unknown) {
     if (!items.length) return;
-    const left = (unknown || []).join(' ');
+    items = [...items]; unknown = [...(unknown || [])]; window.ECGQuickParse.fit(items, unknown, [], qNow());   // (a suggestion picked from the list too)
+    if (!items.length) { if (unknown.length) { $('qIn').value = unknown.join(' '); drawQuickList(); } return; }
+    const left = unknown.join(' ');
     $('qIn').value = left; if (left) drawQuickList(); else hideQuickList();   // (what was not understood stays in the bar, named)
     qb.busy = (qb.busy || Promise.resolve()).then(() => qApply(items)).catch((e) => console.error(e));
   }
@@ -3862,7 +3889,7 @@
       const n = qb.sugs.length;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if ($('qList').hidden) drawQuickList(); if (!n) return; qb.sel = e.key === 'ArrowDown' ? (qb.sel + 1) % n : qb.sel <= 0 ? n - 1 : qb.sel - 1; markQuick(); }
       else if (e.key === 'Tab' && qb.sel >= 0 && inp.value.trim() && qb.sugs[qb.sel].text) { e.preventDefault(); inp.value = `${qb.sugs[qb.sel].text} `; drawQuickList(); }   // (completes the word, to go on typing)
-      else if (e.key === 'Enter') { e.preventDefault(); const s = qb.sel >= 0 && qb.sugs[qb.sel]; if (s) quickTake(s.items, s.unknown); else { const p = Q.parse(inp.value); quickTake(p.items, p.unknown); } }
+      else if (e.key === 'Enter') { e.preventDefault(); const s = qb.sel >= 0 && qb.sugs[qb.sel]; if (s) quickTake(s.items, s.unknown); else { const p = Q.parse(inp.value, qNow()); quickTake(p.items, p.unknown); } }
       else if (e.key === 'Escape') { e.stopPropagation(); if ($('qList').hidden) inp.blur(); else hideQuickList(); }
     });
     $('qList').addEventListener('mousedown', (e) => e.preventDefault());   // (the bar keeps the cursor)

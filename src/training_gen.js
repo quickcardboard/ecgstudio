@@ -325,7 +325,7 @@
   // not be told from RBBB + LAFB (about −63°). Since claude/redesign-1 round 13 the live heart's RBBB is −28°, with LAFB −64°)
   const BIFASC = [['rbbb', 'lpfb'], ['rbbb', 'lafb']];   // (LAFB + Brugada passed the checks but looks too much like pericarditis or an acute MI by eye: out, the author 2026-11-23)
   const HF_SHARE = 0.3;   // (heart failure: no ECG change of its own (0.3 mm at most); it shows as a very wide LBBB, so this share of the LBBBs has it: a.hf)
-  const VENT_ECT = ['pvc', 'couplet', 'nsvt'], ATR_ECT = ['pac', 'acouplet', 'arun'], ATRIAL = [...ATR_ECT, 'abig', 'atrig'], AF_FL = ['af', 'flutter', 'flutterVar'];
+  const VENT_ECT = ['pvc', 'couplet', 'nsvt'], ATR_ECT = ['pac', 'acouplet', 'arun'], ATRIAL = [...ATR_ECT, 'abig', 'atrig'], AF_FL = ['af', 'flutter', 'flutterVar'], LOW = ['junctional', 'accelJunctional', 'ectopicAtrial'];
   // mix: also atrial and ventricular extra beats on one ECG (Round 96; for quizzes whose keys a teacher can change, not drawn in Training)
   const bothEct = (x, y) => (ATR_ECT.includes(x) && VENT_ECT.includes(y)) || (VENT_ECT.includes(x) && ATR_ECT.includes(y));
   function compatible(rh, list, k, mix = false) {
@@ -339,9 +339,9 @@
     // author's report 2026-11-27, AF 136/min with LAFB: "hypokalemia unreadable")
     if (rh === 'af' && (k === 'hypoK')) return false;
     if (a.cold && rh !== 'sinusBrady') return false;   // (hypothermia slows the sinus node)
-    // (ectopy and pauses are timed from sinus beats; PVCs, couplets and NSVT also in AF and flutter (the author, 2026-11-23),
+    // (ectopy and pauses are timed from sinus beats; PVCs, couplets and NSVT also in AF and flutter (the author, 2026-11-23) and in a junctional or a low atrial rhythm (the audit, 2026-12-30),
     // timed from the last QRS)
-    if ((a.ectopy || a.pause || a.sinusNode) && !['sinus', 'sinusBrady'].includes(rh) && !(VENT_ECT.includes(k) && AF_FL.includes(rh))) return false;
+    if ((a.ectopy || a.pause || a.sinusNode) && !['sinus', 'sinusBrady'].includes(rh) && !(VENT_ECT.includes(k) && (AF_FL.includes(rh) || rh === 'ectopicAtrial' || (k === 'pvc' && LOW.includes(rh))))) return false;
     // (pericarditis: with P waves (PR depression read), or in AF (diffuse concave ST elevation alone))
     if (k === 'peri' && !(R.pRhythm || rh === 'af' || rh === 'junctional' || rh === 'accelJunctional')) return false;
     if (has('wpw') && all.some((x) => ABN[x].pause || ABN[x].sinusNode)) return false;   // (pauses; ectopic beats allowed with WPW: the author, 2026-11-23)
@@ -604,7 +604,7 @@
       const ects = rec.abn.filter((a) => ABN[a.k].ectopy);
       let repeat = null, ectCell = null;
       for (const [nth, ect] of ects.entries()) {   // (a second kind: at its own times, between the first one's)
-        const er = LH.rng((rec.seed ^ (0xec70 + 977 * nth)) >>> 0), A = M.A, kind = ABN[ect.k].ectopy, rr = 60000 / (R.rate ? rec.rate : 72), afl = AF_FL.includes(rec.rhythm);
+        const er = LH.rng((rec.seed ^ (0xec70 + 977 * nth)) >>> 0), A = M.A, kind = ABN[ect.k].ectopy, low = LOW.includes(rec.rhythm), rr = 60000 / (R.rate ? rec.rate : (low && rec.esc && rec.esc.rate) || 72), afl = AF_FL.includes(rec.rhythm) || low;
         const pickCell = (f) => { const pool = []; for (let c = 0; c < M.nVox; c++) if (f(c)) pool.push(c); return pool[Math.floor(er() * pool.length)]; };
         const cell = ATRIAL.includes(kind) ? pickCell((c) => M.kind[c] === LH.KIND.ATRIAL && !M.seg[c]) : pickCell((c) => M.kind[c] === LH.KIND.VENT && A.epi[c]);
         if (ectCell === null || !ATRIAL.includes(kind)) ectCell = cell;   // (the ventricular one: its ventricle is named)

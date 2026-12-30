@@ -3529,7 +3529,10 @@
       // 1. automaticity: a pacemaker fires when its cycle length has elapsed
       //    since it was last activated (being activated resets it: overdrive suppression)
       for (const pm of this.pacemakers) {
-        if (pm.cl <= 0 || this.blocked[pm.cell]) continue;
+        if (pm.cl <= 0) continue;
+        // (the ventricular escape sits in the left posterior fascicle; with that fascicle blocked it comes from the Purkinje focus under it. It fell silent: LPFB beside a complete block was a standstill)
+        const at = pm.name === 'ventricular' && this.blocked[pm.cell] ? this.M.idioCell : pm.cell;
+        if (this.blocked[at]) continue;
         // (armed by a partial block only: overdrive suppression. A focus slower than the sinus node, last activated by a conducted
         // beat, first fires after escapeSuppression × its cycle, so a single dropped beat (Mobitz I or II, 2:1) does not bring it
         // out; once it is firing on its own, or when it is faster than the sinus node, its own cycle)
@@ -3537,7 +3540,7 @@
         if (pm.armed && !pm.armed()) {
           if (!(this.escapePartial && pm.armedPartial && pm.armedPartial())) continue;
           const sinus = this.pacemakers.find((x) => x.name === 'sinus');
-          if (sinus && pm.cl > sinus.cl && !(pm.lastFire !== undefined && Math.abs(this.tAct[pm.cell] - pm.lastFire) < 5)) suppress = this.P.escapeSuppression;
+          if (sinus && pm.cl > sinus.cl && !(pm.lastFire !== undefined && Math.abs(this.tAct[at] - pm.lastFire) < 5)) suppress = this.P.escapeSuppression;
         }
         if (pm.name === 'sinus' && (this.sinusArrest || t < this.sinusPauseUntil || (this.arrhythmia && (this.arrhythmia.type === 'ectopic' || this.arrhythmia.type === 'mat')))) continue;
         // (respiratory sinus arrhythmia: the sinus cycle follows breathing, shorter in inspiration)
@@ -3546,13 +3549,13 @@
         // standstill has the longest refractoriness: a second one at 130/min or more broke up at the border of an old
         // anterior infarct into a lasting ventricular re-entry; Round 73)
         if (pm.name === 'sinus' && (this._sinusN || 0) <= this.P.sinusWarmN) cl = Math.max(cl, this.P.sinusWarmCl);
-        if (t - this.tAct[pm.cell] >= cl && t >= this.refEnd[pm.cell]) {
+        if (t - this.tAct[at] >= cl && t >= this.refEnd[at]) {
           // SA exit block: the node keeps its rhythm, but every nth impulse fails to exit
           if (pm.name === 'sinus' && this.saExit && ++this.saExit.count % this.saExit.n === 0) {
             this.tAct[pm.cell] = t; this.fireLog.push({ name: 'sinus-blocked', t });
             continue;
           }
-          this.schedule(pm.cell, t); pm.lastFire = t;
+          this.schedule(at, t); pm.lastFire = t;
           if (pm.name === 'sinus') { this._sinusFireT = t; this._sinusN = (this._sinusN || 0) + 1; }
           this.fireLog.push({ name: pm.name, t }); if (this.fireLog.length > 40) this.fireLog.shift();
         }

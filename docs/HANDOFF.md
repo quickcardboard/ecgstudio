@@ -24,6 +24,7 @@ author; this file is the current state. Other documents, only when the task need
   Get the app in colour, Help and Contact behind a menu, Share an icon beside Save PNG.
 - **Round 100 (2026-12-29), in the code, not on phones yet:** the app's new look, light and dark (`src/look.css`, `src/theme.js`), with Dark mode in every ⋯ menu. App only; phones get it with the next app build.
 - **Round 102 (2026-12-30), on the branch, waiting for the author:** a breathing slider for sinus arrhythmia, in the simulator and the classroom.
+- **Round 105 (2026-12-30), on the branch, waiting for the author:** the audit of every rhythm with every finding: LPFB no longer silences a ventricular escape, LVH keeps the rhythm, blocks and occlusions, what is typed never overwrites the rhythm.
 - **Round 104 (2026-12-30), on the branch, waiting for the author:** answers with two rhythms, rhythms and findings in any order (Training, classroom, course); five test ECGs at `app/training.html?test`.
 - **Round 103 (2026-12-30), on the branch, waiting for the author:** any rhythm under an escape with its own rate (simulator, classroom, Training).
 - **One engine, every product** (the author, 2026-12-28; CLAUDE.md, Round 95): an engine change is done when all products have it. `python3 tools/recorded.py` lists the recordings older than the

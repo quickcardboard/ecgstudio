@@ -7622,3 +7622,13 @@ hint while there is none.
 - Over AF or flutter the escape and the complete block are equal answers (the author, after trying the test ECGs): AF with junctional rhythm is 100%, and naming all three too (`same`). In sinus rhythm the escape alone is still half.
 - New in Training: ectopic atrial rhythm with Mobitz I (`ectMobitz1`) and atrial tachycardia with 2:1 block (`atBlock`), weight 0.35 each.
 - `app/training.html?test`: five fixed ECGs with two rhythms, one after the other, not rated and not kept (`TEST`), to try them without waiting for one.
+
+## Round 105 — every rhythm with every finding (2026-12-30)
+
+The author asked for an audit of the combinations: what is overwritten, what cannot be asked or marked. Every rhythm was put together with every finding (1,617 pairs) as typed ECGs, and pairs typed one after the other on the simulator's page.
+
+- Engine: the ventricular escape sits in the left posterior fascicle, so LPFB beside a complete block silenced it (standstill). With that fascicle blocked it fires from the Purkinje focus under it (`_step`, `at`).
+- Simulator: hypertrophy, RV strain and heart failure rebuild the heart, which lost the rhythm, the blocks and the occlusions. `heartNow`/`heartBack` (app.js) carry them over (arteries by branch and how far along: the hearts' vessels have other node numbers).
+- Simulator: what is typed is checked against what is on the heart already (`qNow`, `fit` in quickparse.js), by the same rules as a whole line. PACs typed onto AF no longer end the AF: they are named as not visible. An escape typed onto AF, flutter or another atrial rhythm keeps it and adds the complete block. Not visible either: an AV block in AVNRT and AVRT, a partial AV or SA block under an escape with the sinus node stopped.
+- Training: PVCs, couplets and non-sustained VT also with an ectopic atrial rhythm; PVCs also with junctional and accelerated junctional rhythm (`LOW`). After a couplet in a junctional rhythm a P wave returns, so not there.
+
