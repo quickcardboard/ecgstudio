@@ -239,6 +239,7 @@
     // notches (1 mm, no sawtooth). The ECG only: the EGMs and the 3D view keep the cells' own voltage
     sinusWarmN: 3, sinusWarmCl: 600,   // warm-up after a start from standstill (step)
     flutterRaGain: 0.2, flutterLaGain: 2.5,
+    afBlockGain: [3, 1.5],   // the atria's weight on the ECG (right, left) in AF with a complete AV block or its pacemaker: without the irregular beats the fibrillating baseline is all that shows the AF, and at 1 it is 0.2 mm in V1
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
     vtCl: 330,
     // scar-related VT (claude/pacemaker round 59): once an occlusion's infarct has healed (ischaemia time above scarVtH hours),
@@ -2360,6 +2361,7 @@
     // Brugada type 1: the right-ventricular outflow-tract epicardium loses the
     // dome of its action potential (Ito-mediated) and repolarises late: coved
     // ST elevation in V1–V2 descending into a negative T wave.
+    _afBlocked() { if (!this.arrhythmia || this.arrhythmia.type !== 'af') return false; const { AVN: a, HIS: h } = this.blocks, P = this.P; return !!((a && (a.type === 'complete' || (a.type === 'severity' && a.s >= P.avnSevComplete))) || (h && (h.type === 'complete' || (h.type === 'severity' && h.s >= P.hisSevComplete)))); }
     // Atrial fibrosis: a structural condition (it stays through a shock, unlike the rhythm). Conduction in
     // the working atrial muscle slows (fibCv) and refractoriness varies cell to cell (fibHet, a fixed
     // pattern from the Sim's seed). Flutter's own slowing is saved on top of it and restored to it.
@@ -3259,8 +3261,8 @@
       }
       this.tAct[c] = ta; this.apd[c] = apd;
       // (flutter: this activation's weight on the ECG, held until the cell's next one, so it changes without a step)
-      if (this.M.kind[c] === KIND.ATRIAL && (this._flutterGate || this._ecgG)) {
-        const fg = this._flutterGate, g = fg && c < this.M.nVox ? (fg.side[c] > 0 ? P.flutterRaGain : P.flutterLaGain) : 1;
+      if (this.M.kind[c] === KIND.ATRIAL && (this._flutterGate || this._ecgG || this._afBlocked())) {
+        const fg = this._flutterGate, g = c >= this.M.nVox ? 1 : fg ? (fg.side[c] > 0 ? P.flutterRaGain : P.flutterLaGain) : this._afBlocked() ? P.afBlockGain[this.M.A.label[c] === LAB.RA ? 0 : 1] : 1;
         (this._ecgG || (this._ecgG = new Float32Array(this.tAct.length).fill(1)))[c] = g;
       }
       // The atrial repolarisation (Ta wave) grows more synchronous at fast rates: a share of the atrial cells, from none at

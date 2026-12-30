@@ -427,7 +427,9 @@
     let rate = 72;
     const band = R.rateBands ? pickW(rand, R.rateBands.map((b) => [b, b[2]])) : R.rate;
     const avs = R.avSev ? (([site, lo, hi]) => ({ site, s: +(lo + rand() * (hi - lo)).toFixed(2) }))(R.avSev[Math.floor(rand() * R.avSev.length)]) : null;
-    const escBy = R.escRateBy && avs ? R.escRateBy[avs.site] : null, escR = escBy ? Math.round(escBy[0] + rand() * (escBy[1] - escBy[0])) : null;
+    const escBy = R.escRateBy && avs ? R.escRateBy[avs.site] : null; let escR = escBy ? Math.round(escBy[0] + rand() * (escBy[1] - escBy[0])) : null;
+    // (the flutter waves, about 290/min, must march through the QRS complexes: at a whole ratio the block looks like a fixed 5:1 or 6:1)
+    if (rhythm === 'flutterChb') while (Math.abs(290 / escR - Math.round(290 / escR)) < 0.2) escR += escR > (escBy[0] + escBy[1]) / 2 ? -1 : 1;
     const esc = escR || (avs && avs.site === 'HIS' ? 32 : 48);
     if (R.rate) for (let i = 0; i < 50; i++) { rate = Math.round(band[0] + rand() * (band[1] - band[0])); if (!R.rateOk || R.rateOk(rate, esc)) break; }
     if (AF_FL.includes(rhythm) && abn.some((a) => VENT_ECT.includes(a.k)) && rate > 105) rate = Math.round(65 + rand() * 40);   // (a PVC is told by its pause; at fast rates there is none to see)
@@ -439,7 +441,7 @@
     if (avs) rec.avs = avs;
     for (const a of abn) if (ABN[a.k].avSev) { const [site, lo, hi] = ABN[a.k].avSev[0]; a.avs = { site, s: +(lo + rand() * (hi - lo)).toFixed(2) }; }
     if (R.variable) rec.fv = R.variable[Math.floor(rand() * R.variable.length)];
-    if (R.atrialFoci) rec.focus = R.atrialFoci[Math.floor(rand() * R.atrialFoci.length)];
+    if (R.atrialFoci) { rec.focus = R.atrialFoci[Math.floor(rand() * R.atrialFoci.length)]; if (abn.some((a) => ABN[a.k].ectopy)) rec.focus = 'ra'; }   // (a left atrial focus shows in I and aVL only, too few beats there beside extra ones)
     if (escR) rec.esc = { rate: escR };
     if (R.escRate) { rec.esc = { rate: Math.round(R.escRate[0] + rand() * (R.escRate[1] - R.escRate[0])) }; if (R.escFoci) rec.esc.focus = R.escFoci[Math.floor(rand() * R.escFoci.length)]; }
     // VT: its exit site (claude/pacemaker round 59, engine VT_EXITS), a named site at random, so VT items show the range of

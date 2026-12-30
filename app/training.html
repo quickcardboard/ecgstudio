@@ -50,7 +50,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-30 (3729e86)">
+<meta name="version" content="2026-12-30 (a9da6c7)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -492,7 +492,7 @@ header.mbar #menuBtn, #etMenuBtn { width: 42px; height: 34px; padding: 0; border
 .chips { display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 12px 6px; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { font: 500 12px/1 var(--font-data); font-variant-numeric: tabular-nums; padding: 5px 7px; border-radius: 5px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; }
-#meas { justify-content: space-between; }
+#meas { justify-content: space-between; flex: none; }   /* (never squeezed on a short screen: its text was cut) */
 #meas .chip { padding: 5px 6px; }
 .chip em { font-style: normal; color: var(--muted); margin-right: 4px; font-family: var(--font-ui); }
 
@@ -1249,6 +1249,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
     // notches (1 mm, no sawtooth). The ECG only: the EGMs and the 3D view keep the cells' own voltage
     sinusWarmN: 3, sinusWarmCl: 600,   // warm-up after a start from standstill (step)
     flutterRaGain: 0.2, flutterLaGain: 2.5,
+    afBlockGain: [3, 1.5],   // the atria's weight on the ECG (right, left) in AF with a complete AV block or its pacemaker: without the irregular beats the fibrillating baseline is all that shows the AF, and at 1 it is 0.2 mm in V1
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
     vtCl: 330,
     // scar-related VT (claude/pacemaker round 59): once an occlusion's infarct has healed (ischaemia time above scarVtH hours),
@@ -3370,6 +3371,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
     // Brugada type 1: the right-ventricular outflow-tract epicardium loses the
     // dome of its action potential (Ito-mediated) and repolarises late: coved
     // ST elevation in V1–V2 descending into a negative T wave.
+    _afBlocked() { if (!this.arrhythmia || this.arrhythmia.type !== 'af') return false; const { AVN: a, HIS: h } = this.blocks, P = this.P; return !!((a && (a.type === 'complete' || (a.type === 'severity' && a.s >= P.avnSevComplete))) || (h && (h.type === 'complete' || (h.type === 'severity' && h.s >= P.hisSevComplete)))); }
     // Atrial fibrosis: a structural condition (it stays through a shock, unlike the rhythm). Conduction in
     // the working atrial muscle slows (fibCv) and refractoriness varies cell to cell (fibHet, a fixed
     // pattern from the Sim's seed). Flutter's own slowing is saved on top of it and restored to it.
@@ -4269,8 +4271,8 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
       }
       this.tAct[c] = ta; this.apd[c] = apd;
       // (flutter: this activation's weight on the ECG, held until the cell's next one, so it changes without a step)
-      if (this.M.kind[c] === KIND.ATRIAL && (this._flutterGate || this._ecgG)) {
-        const fg = this._flutterGate, g = fg && c < this.M.nVox ? (fg.side[c] > 0 ? P.flutterRaGain : P.flutterLaGain) : 1;
+      if (this.M.kind[c] === KIND.ATRIAL && (this._flutterGate || this._ecgG || this._afBlocked())) {
+        const fg = this._flutterGate, g = c >= this.M.nVox ? 1 : fg ? (fg.side[c] > 0 ? P.flutterRaGain : P.flutterLaGain) : this._afBlocked() ? P.afBlockGain[this.M.A.label[c] === LAB.RA ? 0 : 1] : 1;
         (this._ecgG || (this._ecgG = new Float32Array(this.tAct.length).fill(1)))[c] = g;
       }
       // The atrial repolarisation (Ta wave) grows more synchronous at fast rates: a share of the atrial cells, from none at
@@ -6440,7 +6442,9 @@ return module.exports; })();
     let rate = 72;
     const band = R.rateBands ? pickW(rand, R.rateBands.map((b) => [b, b[2]])) : R.rate;
     const avs = R.avSev ? (([site, lo, hi]) => ({ site, s: +(lo + rand() * (hi - lo)).toFixed(2) }))(R.avSev[Math.floor(rand() * R.avSev.length)]) : null;
-    const escBy = R.escRateBy && avs ? R.escRateBy[avs.site] : null, escR = escBy ? Math.round(escBy[0] + rand() * (escBy[1] - escBy[0])) : null;
+    const escBy = R.escRateBy && avs ? R.escRateBy[avs.site] : null; let escR = escBy ? Math.round(escBy[0] + rand() * (escBy[1] - escBy[0])) : null;
+    // (the flutter waves, about 290/min, must march through the QRS complexes: at a whole ratio the block looks like a fixed 5:1 or 6:1)
+    if (rhythm === 'flutterChb') while (Math.abs(290 / escR - Math.round(290 / escR)) < 0.2) escR += escR > (escBy[0] + escBy[1]) / 2 ? -1 : 1;
     const esc = escR || (avs && avs.site === 'HIS' ? 32 : 48);
     if (R.rate) for (let i = 0; i < 50; i++) { rate = Math.round(band[0] + rand() * (band[1] - band[0])); if (!R.rateOk || R.rateOk(rate, esc)) break; }
     if (AF_FL.includes(rhythm) && abn.some((a) => VENT_ECT.includes(a.k)) && rate > 105) rate = Math.round(65 + rand() * 40);   // (a PVC is told by its pause; at fast rates there is none to see)
@@ -6452,7 +6456,7 @@ return module.exports; })();
     if (avs) rec.avs = avs;
     for (const a of abn) if (ABN[a.k].avSev) { const [site, lo, hi] = ABN[a.k].avSev[0]; a.avs = { site, s: +(lo + rand() * (hi - lo)).toFixed(2) }; }
     if (R.variable) rec.fv = R.variable[Math.floor(rand() * R.variable.length)];
-    if (R.atrialFoci) rec.focus = R.atrialFoci[Math.floor(rand() * R.atrialFoci.length)];
+    if (R.atrialFoci) { rec.focus = R.atrialFoci[Math.floor(rand() * R.atrialFoci.length)]; if (abn.some((a) => ABN[a.k].ectopy)) rec.focus = 'ra'; }   // (a left atrial focus shows in I and aVL only, too few beats there beside extra ones)
     if (escR) rec.esc = { rate: escR };
     if (R.escRate) { rec.esc = { rate: Math.round(R.escRate[0] + rand() * (R.escRate[1] - R.escRate[0])) }; if (R.escFoci) rec.esc.focus = R.escFoci[Math.floor(rand() * R.escFoci.length)]; }
     // VT: its exit site (claude/pacemaker round 59, engine VT_EXITS), a named site at random, so VT items show the range of

@@ -198,7 +198,7 @@ header.mbar #menuBtn, #etMenuBtn { width: 42px; height: 34px; padding: 0; border
 .chips { display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 12px 6px; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { font: 500 12px/1 var(--font-data); font-variant-numeric: tabular-nums; padding: 5px 7px; border-radius: 5px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; }
-#meas { justify-content: space-between; }
+#meas { justify-content: space-between; flex: none; }   /* (never squeezed on a short screen: its text was cut) */
 #meas .chip { padding: 5px 6px; }
 .chip em { font-style: normal; color: var(--muted); margin-right: 4px; font-family: var(--font-ui); }
 
