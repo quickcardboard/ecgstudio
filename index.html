@@ -45,7 +45,7 @@
 </script>
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-30 (6cb497b)">
+<meta name="version" content="2026-12-30 (15e8af9)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1519,7 +1519,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-30 (6cb497b).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-30 (15e8af9).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1629,7 +1629,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-30 (6cb497b).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-30 (15e8af9).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -7470,10 +7470,10 @@ THE SOFTWARE.
     return out;
   }
   // text → { items, unknown: [words], notes, toks (with ok: understood) }
-  // sinus arrhythmia's breathing (the author: one slider; faster breathing is harder breathing, so the spacing of the beats varies more):
+  // sinus arrhythmia's breathing (the author: one slider; as in people, most pronounced with slow breathing):
   // b breaths a minute to the engine's setSinusArrhythmia. 12: ±18% of the spacing
   const BREATHS = { min: 8, max: 24, def: 12 };
-  const breathing = (b) => { const n = Math.max(BREATHS.min, Math.min(BREATHS.max, Math.round(+b) || BREATHS.def)); return { amp: +(0.06 + n / 100).toFixed(2), period: Math.round(60000 / n) }; };
+  const breathing = (b) => { const n = Math.max(BREATHS.min, Math.min(BREATHS.max, Math.round(+b) || BREATHS.def)); return { amp: +(0.26 - n / 150).toFixed(3), period: Math.round(60000 / n) }; };
   // ("sinus arrhythmia 20 breaths/min": the number belongs to the breathing, not to the heart)
   function parse(text) {
     let b = 0; const t = text.replace(/(?:\b(?:with|at)\s+)?\b(\d{1,2})\s*breaths?(?:\s*(?:\/|per|an?)\s*min(?:ute)?)?(?![a-z])/i, (w, n) => { b = +n; return ' '.repeat(w.length); }), p = parseLine(b ? t : text); if (!b) return p;

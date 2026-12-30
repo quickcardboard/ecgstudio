@@ -210,10 +210,10 @@
     return out;
   }
   // text → { items, unknown: [words], notes, toks (with ok: understood) }
-  // sinus arrhythmia's breathing (the author: one slider; faster breathing is harder breathing, so the spacing of the beats varies more):
+  // sinus arrhythmia's breathing (the author: one slider; as in people, most pronounced with slow breathing):
   // b breaths a minute to the engine's setSinusArrhythmia. 12: ±18% of the spacing
   const BREATHS = { min: 8, max: 24, def: 12 };
-  const breathing = (b) => { const n = Math.max(BREATHS.min, Math.min(BREATHS.max, Math.round(+b) || BREATHS.def)); return { amp: +(0.06 + n / 100).toFixed(2), period: Math.round(60000 / n) }; };
+  const breathing = (b) => { const n = Math.max(BREATHS.min, Math.min(BREATHS.max, Math.round(+b) || BREATHS.def)); return { amp: +(0.26 - n / 150).toFixed(3), period: Math.round(60000 / n) }; };
   // ("sinus arrhythmia 20 breaths/min": the number belongs to the breathing, not to the heart)
   function parse(text) {
     let b = 0; const t = text.replace(/(?:\b(?:with|at)\s+)?\b(\d{1,2})\s*breaths?(?:\s*(?:\/|per|an?)\s*min(?:ute)?)?(?![a-z])/i, (w, n) => { b = +n; return ' '.repeat(w.length); }), p = parseLine(b ? t : text); if (!b) return p;
