@@ -45,7 +45,7 @@
 </script>
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-30 (a9da6c7)">
+<meta name="version" content="2026-12-30 (5a466da)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -1520,7 +1520,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-30 (a9da6c7).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-30 (5a466da).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1630,7 +1630,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-30 (a9da6c7).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-30 (5a466da).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -6730,6 +6730,7 @@ THE SOFTWARE.
     reset() {
       const t = this.S.t;
       this.lastA = t; this.lastV = t;           // last atrial / ventricular event (either chamber starts its cycle now)
+      this.noBeat = t < 50;                     // (a heart that has only just started: no beat yet for the upper rate limit to count from, which made the first paced beat late and the second early; over a scar that began VT)
       this.aKind = null;                        // the last atrial event: 'AS' or 'AP'
       this.vDue = null;                         // a ventricular pulse scheduled (end of the AV delay, or tracking)
       this.egm = this.channels();
@@ -6954,10 +6955,10 @@ THE SOFTWARE.
       if (this.mode() === 'AAI' || this.mode() === 'AOO') { this.aRefUntil = t + this.set.arp; return; }
       if (!m.pace.includes('V')) return;
       if (kind === 'AP') { this.vBlankUntil = t + this.set.vBlankAfterAP; this.vDue = t + this.set.pav; }
-      else if (m.track) this.vDue = Math.max(t + this.set.sav, this.lastV + this.uri());   // (tracking, no faster than the upper rate)
+      else if (m.track) this.vDue = Math.max(t + this.set.sav, (this.noBeat ? -Infinity : this.lastV) + this.uri());   // (tracking, no faster than the upper rate)
     }
     ventricularEvent(t) {
-      this.lastV = t; this.vDue = null;
+      this.lastV = t; this.vDue = null; this.noBeat = false;
       this.vRefUntil = t + this.set.vrp;
       if (MODES[this.mode()].sense.includes('A') || MODES[this.mode()].pace.includes('A')) { this.aRefUntil = t + this.set.pvarp; this.aBlankUntil = t + this.set.pvab; }
     }
@@ -7019,7 +7020,7 @@ THE SOFTWARE.
       const tv = this.sense('V', t);
       if (tv !== null && tv >= this.vBlankUntil) {
         if (tv < this.vRefUntil) this.mark(tv, 'VR');
-        else { this.mark(tv, 'VS'); this.lastV = tv; this.vRefUntil = tv + this.set.vrp; this.adm.vSeen = true; }
+        else { this.mark(tv, 'VS'); this.lastV = tv; this.noBeat = false; this.vRefUntil = tv + this.set.vrp; this.adm.vSeen = true; }
       }
       if (t - this.lastA >= this.lri()) this.pace('A', t);
     }
@@ -7491,10 +7492,10 @@ THE SOFTWARE.
       if (x.off || !(x.k === 'ect' ? !(low || (x.v[0] === 'v' && slow)) : x.site === 'SAN' && x.type !== 'arrest' && x.v !== 4)) continue;
       items.splice(j, 1); unknown.push(x.name); notes.push(`${x.name} cannot be seen in ${/^[A-Z][a-z]/.test(lead.name) ? lead.name[0].toLowerCase() + lead.name.slice(1) : lead.name}`);
     }
-    // nor an AV block in a tachycardia that goes round through the AV node; nor, where the sinus node has stopped under an escape, a sinus node that skips or a partial AV block
+    // nor an AV block in a tachycardia that goes round through the AV node; nor, where the sinus node has stopped under an escape, a sinus node that skips or a partial AV block; nor early atrial beats where the atria are silent (a ventricular escape) or never recovered in time (a junctional rhythm of 110/min or more)
     const under = (!lead || all.some((x) => !x.off && x.site === 'SAN' && x.type === 'arrest')) && all.find((x) => x.k === 'esc' && !x.off && x.name && (x.j || x.v)), full = under && all.some((x) => !x.off && x.name !== under.name && (x.site === 'AVN' || x.site === 'HIS') && (x.type === 'complete' || x.v === 4)), round = lead && ['avnrt', 'avrt', 'antidromic'].includes(lead.v);
     if (round || (under && !full)) for (let j = items.length - 1; j >= 0; j--) {
-      const x = items[j], av = (x.k === 'block' || x.k === 'level') && (x.site === 'AVN' || x.site === 'HIS'); if (x.off || !(round ? av : (av && x.type !== 'complete' && x.v !== 4) || (x.site === 'SAN' && x.type !== 'arrest' && x.v !== 4))) continue;
+      const x = items[j], av = (x.k === 'block' || x.k === 'level') && (x.site === 'AVN' || x.site === 'HIS'); if (x.off || !(round ? av : (x.k === 'ect' && x.v[0] === 'a' && ((under.v && !under.j) || under.j >= 110)) || (av && x.type !== 'complete' && x.v !== 4) || (x.site === 'SAN' && x.type !== 'arrest' && x.v !== 4))) continue;
       const n = (round ? lead : under).name, what = !av ? x.name : x.type === 'complete' || x.v === 4 ? 'Complete AV block' : /block|Mobitz/i.test(x.name || '') ? x.name : 'AV block'; items.splice(j, 1); unknown.push(what); notes.push(`${what} cannot be seen in ${/^[A-Z][a-z]/.test(n) && !/^(Ortho|Anti)dromic/.test(n) ? n[0].toLowerCase() + n.slice(1) : n}`);
     }
   }
@@ -12448,13 +12449,15 @@ THE SOFTWARE.
     // (RBB + LBB, or RBB + both left fascicles = bilateral/trifascicular block)
     const distal = B.RBB && (B.LBB || (B.LAF && B.LPF));
     const sevFull = (b, k) => b && b.type === 'severity' && b.s >= S.P[k];
-    const avComplete = (B.AVN && B.AVN.type === 'complete') || (B.HIS && B.HIS.type === 'complete') || distal || sevFull(B.AVN, 'avnSevComplete') || sevFull(B.HIS, 'hisSevComplete');
+    // (WPW: the pathway carries every beat past a block of the AV node, the His bundle or the branches, so the ECG shows no AV block: sinus rhythm with WPW)
+    const byPath = !!S.ap && !avrt && !avnrt && apWin.some((x) => x.dir === 'antegrade');
+    const avComplete = !byPath && ((B.AVN && B.AVN.type === 'complete') || (B.HIS && B.HIS.type === 'complete') || distal || sevFull(B.AVN, 'avnSevComplete') || sevFull(B.HIS, 'hisSevComplete'));
     // graded AV conduction (the sliders): the degree is read from the beats, as on paper. Every P in the last 10 s
     // (before the last 0.7 s): conducted if a QRS follows within 650 ms and before the next P; then 2:1 (alternate P's
     // blocked), high-grade (two in a row blocked), Mobitz I (the PR before a blocked P longer than after it by > 25 ms) or
     // Mobitz II (a constant PR around the blocked P's)
     let sevPattern = null;
-    if (((B.AVN && B.AVN.type === 'severity') || (B.HIS && B.HIS.type === 'severity')) && !avComplete && !arr) {
+    if (((B.AVN && B.AVN.type === 'severity') || (B.HIS && B.HIS.type === 'severity')) && !avComplete && !arr && !byPath) {
       const As = Aa.filter((a) => a.on > Math.max(since, S.t - 10000) && a.on < S.t - 700);
       const pr = As.map((a, i) => { const nx = As[i + 1] ? As[i + 1].on : a.on + 2000, v = S.log.vent.find((q) => q.on > a.on + 60 && q.on < Math.min(a.on + 650, nx + 60)); return v ? v.on - a.on : null; });
       const drops = pr.map((x, i) => (x === null ? i : -1)).filter((i) => i >= 0);
@@ -12492,6 +12495,7 @@ THE SOFTWARE.
     } else if (B.SAN && B.SAN.type === 'pauses') rhythm = `Sinus rhythm with recurrent sinus pauses${fired('junctional') ? ' and junctional escape beats' : fired('ventricular') || fired('idioventricular') ? ' and ventricular escape beats' : ''}`;
     else if (B.SAN && B.SAN.type === 'pause' && S.t < S.sinusPauseUntil + 6000) rhythm = `Sinus rhythm with sinus pause${fired('junctional') ? ' and junctional escape beats' : ''}`;
     else if (B.SAN && B.SAN.type === 'sa-exit') rhythm = `Sinus rhythm with 2nd-degree SA exit block (${B.SAN.n || 3}:${(B.SAN.n || 3) - 1})`;
+    else if (byPath) rhythm = S.sinusArr ? 'Sinus arrhythmia' : sinusLabel(S.ectopy ? ui.rate : aRate || rate);
     else if (B.AVN && B.AVN.type === 'wenckebach') rhythm = 'Sinus rhythm with 2nd-degree AV block, Mobitz I (Wenckebach)';
     else if (B.AVN && B.AVN.type === 'two-to-one') rhythm = 'Sinus rhythm with 2:1 AV block';
     else if (B.HIS && B.HIS.type === 'mobitz2') rhythm = 'Sinus rhythm with 2nd-degree AV block, Mobitz II';
@@ -12504,7 +12508,7 @@ THE SOFTWARE.
     // theirs)
     // (when the escape drives most beats, the P–QRS pattern no longer shows the block's degree: "High-grade AV block with …")
     const gradedBlk = (k) => B[k] && B[k].type === 'severity';
-    if (!avComplete && !arr && (gradedBlk('AVN') || gradedBlk('HIS') || /AV block/.test(rhythm)) && recent.length) {
+    if (!avComplete && !byPath && !arr && (gradedBlk('AVN') || gradedBlk('HIS') || /AV block/.test(rhythm)) && recent.length) {
       const escN = (n) => recent.filter((v) => recentFires.some((f) => f.name === n && f.t > v.on - 160 && f.t <= v.on + 1)).length;
       const nv = escN('ventricular') + escN('idioventricular'), nj = escN('junctional'), kind = nv >= nj ? 'ventricular' : 'junctional';
       if (nv + nj >= Math.max(1, recent.length / 2)) rhythm = `High-grade AV block with ${escName(kind)}`;
@@ -12520,7 +12524,7 @@ THE SOFTWARE.
         ui.avPR = PR; if (moved) syncAvSliders();   // (the sliders name what they are producing: the PR, or the degree read)
       } else if (ui.avDegree) { ui.avDegree = null; ui.avPR = null; syncAvSliders(); }
     }
-    if ((B.AVN && B.AVN.type === 'first') || ((!B.AVN || B.AVN.type === 'severity') && !sevPattern && !avComplete && !tachy && PR !== null && PR > 200 && !prVar)) rhythm += ' with 1st-degree AV block';
+    if (!byPath && (B.AVN && B.AVN.type === 'first') || ((!B.AVN || B.AVN.type === 'severity') && !byPath && !sevPattern && !avComplete && !tachy && PR !== null && PR > 200 && !prVar)) rhythm += ' with 1st-degree AV block';
     // an implanted pacemaker (the Devices tab): the paced beats name the rhythm (a ventricular pulse at the QRS onset, an
     // atrial pulse before it); a paced QRS is not read for bundle branch block
     let pacedV = 0, pacedA = 0;

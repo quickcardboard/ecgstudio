@@ -225,10 +225,10 @@
       if (x.off || !(x.k === 'ect' ? !(low || (x.v[0] === 'v' && slow)) : x.site === 'SAN' && x.type !== 'arrest' && x.v !== 4)) continue;
       items.splice(j, 1); unknown.push(x.name); notes.push(`${x.name} cannot be seen in ${/^[A-Z][a-z]/.test(lead.name) ? lead.name[0].toLowerCase() + lead.name.slice(1) : lead.name}`);
     }
-    // nor an AV block in a tachycardia that goes round through the AV node; nor, where the sinus node has stopped under an escape, a sinus node that skips or a partial AV block
+    // nor an AV block in a tachycardia that goes round through the AV node; nor, where the sinus node has stopped under an escape, a sinus node that skips or a partial AV block; nor early atrial beats where the atria are silent (a ventricular escape) or never recovered in time (a junctional rhythm of 110/min or more)
     const under = (!lead || all.some((x) => !x.off && x.site === 'SAN' && x.type === 'arrest')) && all.find((x) => x.k === 'esc' && !x.off && x.name && (x.j || x.v)), full = under && all.some((x) => !x.off && x.name !== under.name && (x.site === 'AVN' || x.site === 'HIS') && (x.type === 'complete' || x.v === 4)), round = lead && ['avnrt', 'avrt', 'antidromic'].includes(lead.v);
     if (round || (under && !full)) for (let j = items.length - 1; j >= 0; j--) {
-      const x = items[j], av = (x.k === 'block' || x.k === 'level') && (x.site === 'AVN' || x.site === 'HIS'); if (x.off || !(round ? av : (av && x.type !== 'complete' && x.v !== 4) || (x.site === 'SAN' && x.type !== 'arrest' && x.v !== 4))) continue;
+      const x = items[j], av = (x.k === 'block' || x.k === 'level') && (x.site === 'AVN' || x.site === 'HIS'); if (x.off || !(round ? av : (x.k === 'ect' && x.v[0] === 'a' && ((under.v && !under.j) || under.j >= 110)) || (av && x.type !== 'complete' && x.v !== 4) || (x.site === 'SAN' && x.type !== 'arrest' && x.v !== 4))) continue;
       const n = (round ? lead : under).name, what = !av ? x.name : x.type === 'complete' || x.v === 4 ? 'Complete AV block' : /block|Mobitz/i.test(x.name || '') ? x.name : 'AV block'; items.splice(j, 1); unknown.push(what); notes.push(`${what} cannot be seen in ${/^[A-Z][a-z]/.test(n) && !/^(Ortho|Anti)dromic/.test(n) ? n[0].toLowerCase() + n.slice(1) : n}`);
     }
   }

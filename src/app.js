@@ -2913,13 +2913,15 @@
     // (RBB + LBB, or RBB + both left fascicles = bilateral/trifascicular block)
     const distal = B.RBB && (B.LBB || (B.LAF && B.LPF));
     const sevFull = (b, k) => b && b.type === 'severity' && b.s >= S.P[k];
-    const avComplete = (B.AVN && B.AVN.type === 'complete') || (B.HIS && B.HIS.type === 'complete') || distal || sevFull(B.AVN, 'avnSevComplete') || sevFull(B.HIS, 'hisSevComplete');
+    // (WPW: the pathway carries every beat past a block of the AV node, the His bundle or the branches, so the ECG shows no AV block: sinus rhythm with WPW)
+    const byPath = !!S.ap && !avrt && !avnrt && apWin.some((x) => x.dir === 'antegrade');
+    const avComplete = !byPath && ((B.AVN && B.AVN.type === 'complete') || (B.HIS && B.HIS.type === 'complete') || distal || sevFull(B.AVN, 'avnSevComplete') || sevFull(B.HIS, 'hisSevComplete'));
     // graded AV conduction (the sliders): the degree is read from the beats, as on paper. Every P in the last 10 s
     // (before the last 0.7 s): conducted if a QRS follows within 650 ms and before the next P; then 2:1 (alternate P's
     // blocked), high-grade (two in a row blocked), Mobitz I (the PR before a blocked P longer than after it by > 25 ms) or
     // Mobitz II (a constant PR around the blocked P's)
     let sevPattern = null;
-    if (((B.AVN && B.AVN.type === 'severity') || (B.HIS && B.HIS.type === 'severity')) && !avComplete && !arr) {
+    if (((B.AVN && B.AVN.type === 'severity') || (B.HIS && B.HIS.type === 'severity')) && !avComplete && !arr && !byPath) {
       const As = Aa.filter((a) => a.on > Math.max(since, S.t - 10000) && a.on < S.t - 700);
       const pr = As.map((a, i) => { const nx = As[i + 1] ? As[i + 1].on : a.on + 2000, v = S.log.vent.find((q) => q.on > a.on + 60 && q.on < Math.min(a.on + 650, nx + 60)); return v ? v.on - a.on : null; });
       const drops = pr.map((x, i) => (x === null ? i : -1)).filter((i) => i >= 0);
@@ -2957,6 +2959,7 @@
     } else if (B.SAN && B.SAN.type === 'pauses') rhythm = `Sinus rhythm with recurrent sinus pauses${fired('junctional') ? ' and junctional escape beats' : fired('ventricular') || fired('idioventricular') ? ' and ventricular escape beats' : ''}`;
     else if (B.SAN && B.SAN.type === 'pause' && S.t < S.sinusPauseUntil + 6000) rhythm = `Sinus rhythm with sinus pause${fired('junctional') ? ' and junctional escape beats' : ''}`;
     else if (B.SAN && B.SAN.type === 'sa-exit') rhythm = `Sinus rhythm with 2nd-degree SA exit block (${B.SAN.n || 3}:${(B.SAN.n || 3) - 1})`;
+    else if (byPath) rhythm = S.sinusArr ? 'Sinus arrhythmia' : sinusLabel(S.ectopy ? ui.rate : aRate || rate);
     else if (B.AVN && B.AVN.type === 'wenckebach') rhythm = 'Sinus rhythm with 2nd-degree AV block, Mobitz I (Wenckebach)';
     else if (B.AVN && B.AVN.type === 'two-to-one') rhythm = 'Sinus rhythm with 2:1 AV block';
     else if (B.HIS && B.HIS.type === 'mobitz2') rhythm = 'Sinus rhythm with 2nd-degree AV block, Mobitz II';
@@ -2969,7 +2972,7 @@
     // theirs)
     // (when the escape drives most beats, the P–QRS pattern no longer shows the block's degree: "High-grade AV block with …")
     const gradedBlk = (k) => B[k] && B[k].type === 'severity';
-    if (!avComplete && !arr && (gradedBlk('AVN') || gradedBlk('HIS') || /AV block/.test(rhythm)) && recent.length) {
+    if (!avComplete && !byPath && !arr && (gradedBlk('AVN') || gradedBlk('HIS') || /AV block/.test(rhythm)) && recent.length) {
       const escN = (n) => recent.filter((v) => recentFires.some((f) => f.name === n && f.t > v.on - 160 && f.t <= v.on + 1)).length;
       const nv = escN('ventricular') + escN('idioventricular'), nj = escN('junctional'), kind = nv >= nj ? 'ventricular' : 'junctional';
       if (nv + nj >= Math.max(1, recent.length / 2)) rhythm = `High-grade AV block with ${escName(kind)}`;
@@ -2985,7 +2988,7 @@
         ui.avPR = PR; if (moved) syncAvSliders();   // (the sliders name what they are producing: the PR, or the degree read)
       } else if (ui.avDegree) { ui.avDegree = null; ui.avPR = null; syncAvSliders(); }
     }
-    if ((B.AVN && B.AVN.type === 'first') || ((!B.AVN || B.AVN.type === 'severity') && !sevPattern && !avComplete && !tachy && PR !== null && PR > 200 && !prVar)) rhythm += ' with 1st-degree AV block';
+    if (!byPath && (B.AVN && B.AVN.type === 'first') || ((!B.AVN || B.AVN.type === 'severity') && !byPath && !sevPattern && !avComplete && !tachy && PR !== null && PR > 200 && !prVar)) rhythm += ' with 1st-degree AV block';
     // an implanted pacemaker (the Devices tab): the paced beats name the rhythm (a ventricular pulse at the QRS onset, an
     // atrial pulse before it); a paced QRS is not read for bundle branch block
     let pacedV = 0, pacedA = 0;
