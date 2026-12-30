@@ -50,7 +50,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-30 (a87a507)">
+<meta name="version" content="2026-12-30 (cc00f7b)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -7609,8 +7609,8 @@ return module.exports; })();
       const key = { rhythm, alt: rhythmAlt || R.alt || (SINUS.includes(rhythm) && rhythm !== 'sinus' ? ['sinus'] : []), findings, optional: [...optional].filter((x) => !(R.above && neutral.has(x))) };
       if (R.above) key.under = R.above; if (rec.rhythm === 'atBlock') key.same = ['mobitz1'];
       const ar = A.length > 2 ? 60000 * (A.length - 1) / (A[A.length - 1].on - A[0].on) : 72, also = alsoOf(rhythm, { under: key.under, atrial: ar, wide: !!rec.avs && rec.avs.site === 'HIS', chb: !!R.chb, sinus: rec.rhythm === 'paceTrack' });
-      if (also.length) key.also = also; if (rhythm === 'chb' && !R.pace) { const e = rec.avs && rec.avs.site === 'HIS' ? 'idioventricular' : 'junctional'; if (!key.alt.includes(e)) key.alt = [...key.alt, e]; }
-      if (rhythmSame) key.same = rhythmSame;   // (named instead of the key's rhythm: full credit)
+      if (also.length) key.also = also; if (rhythm === 'chb' && !R.pace) { const e = rec.avs && rec.avs.site === 'HIS' ? 'idioventricular' : 'junctional'; if (key.under) key.same = [e]; else if (!key.alt.includes(e)) key.alt = [...key.alt, e]; }   // (over AF or flutter the regular escape says the block as well: either is the whole answer (the author, 2026-12-30))
+      if (rhythmSame) key.same = [...(key.same || []), ...rhythmSame];   // (named instead of the key's rhythm: full credit)
       if (neutral.size) key.neutral = [...neutral];
       // (as is: what was simulated but did not come out, for the result screen: { id, site, reason, detail })
       const WHAT = { hyper: (x) => `an occlusion of the ${x} 15 minutes old (hyperacute T waves)`, stemi: (x) => `an acute ${x} occlusion (STEMI)`, evolving: (x) => `an evolving ${x} STEMI`,
@@ -8474,7 +8474,7 @@ self.onmessage = (e) => {
     for (const n of need) take(n, [n.id], 1); for (const n of need) take(n, n.same, 1); for (const n of need) take(n, n.part, 0.5);
     const left = rps.filter((p) => !p.used), stray = left.filter((p) => !also.includes(p.id)), rv = need.reduce((x, n) => x + (n.v || 0), 0) / need.length;
     for (const n of need) if (n.v) out.rows.push({ id: n.by, rhythm: true, cls: n.v === 1 ? 'ok' : 'part', label: BY_ID[n.by].name, ...(n.v === 1 ? {} : { tag: `more exactly: ${BY_ID[n.id].name}` }) });
-    for (const p of left) out.rows.push(stray.includes(p) ? { id: p.id, rhythm: true, cls: 'bad', label: BY_ID[p.id].name } : { id: p.id, rhythm: true, cls: 'info', label: BY_ID[p.id].name, tag: 'also true' });
+    for (const p of left) out.rows.push(stray.includes(p) ? { id: p.id, rhythm: true, cls: 'bad', label: BY_ID[p.id].name } : (key.same || []).includes(p.id) ? { id: p.id, rhythm: true, cls: 'ok', label: BY_ID[p.id].name } : { id: p.id, rhythm: true, cls: 'info', label: BY_ID[p.id].name, tag: 'also true' });   // (an equal answer named besides, the escape and its block: right too)
     for (const n of need) if (!n.v) out.rows.push({ id: n.id, rhythm: true, cls: 'miss', label: BY_ID[n.id].name });
     out.rhythm = rv === 1 ? 'ok' : rv ? 'part' : 'bad'; if (stray.length) out.wrongRhythm = stray[0].id; wrong += Math.max(0, stray.length - need.filter((n) => !n.v).length); s += 0.4 * rv;
     const later = key.findings.filter((f) => f.adv && ratingOf(f.skill) < f.adv), req = key.findings.filter((f) => !later.includes(f));

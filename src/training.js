@@ -778,7 +778,7 @@
     for (const n of need) take(n, [n.id], 1); for (const n of need) take(n, n.same, 1); for (const n of need) take(n, n.part, 0.5);
     const left = rps.filter((p) => !p.used), stray = left.filter((p) => !also.includes(p.id)), rv = need.reduce((x, n) => x + (n.v || 0), 0) / need.length;
     for (const n of need) if (n.v) out.rows.push({ id: n.by, rhythm: true, cls: n.v === 1 ? 'ok' : 'part', label: BY_ID[n.by].name, ...(n.v === 1 ? {} : { tag: `more exactly: ${BY_ID[n.id].name}` }) });
-    for (const p of left) out.rows.push(stray.includes(p) ? { id: p.id, rhythm: true, cls: 'bad', label: BY_ID[p.id].name } : { id: p.id, rhythm: true, cls: 'info', label: BY_ID[p.id].name, tag: 'also true' });
+    for (const p of left) out.rows.push(stray.includes(p) ? { id: p.id, rhythm: true, cls: 'bad', label: BY_ID[p.id].name } : (key.same || []).includes(p.id) ? { id: p.id, rhythm: true, cls: 'ok', label: BY_ID[p.id].name } : { id: p.id, rhythm: true, cls: 'info', label: BY_ID[p.id].name, tag: 'also true' });   // (an equal answer named besides, the escape and its block: right too)
     for (const n of need) if (!n.v) out.rows.push({ id: n.id, rhythm: true, cls: 'miss', label: BY_ID[n.id].name });
     out.rhythm = rv === 1 ? 'ok' : rv ? 'part' : 'bad'; if (stray.length) out.wrongRhythm = stray[0].id; wrong += Math.max(0, stray.length - need.filter((n) => !n.v).length); s += 0.4 * rv;
     const later = key.findings.filter((f) => f.adv && ratingOf(f.skill) < f.adv), req = key.findings.filter((f) => !later.includes(f));

@@ -7619,5 +7619,6 @@ hint while there is none.
 - An answer key may have a second rhythm, `under`: the atria's own under an AV block or a pacemaker (AF under a complete block). Each is half of the rhythm's 40%. `also`: rhythms true of the ECG but not asked (sinus rhythm under a block, the escape, SVT
   for AVNRT): neither credited nor counted. Any other rhythm costs what a wrong finding does, unless it only stands in for one that was missed. `alsoOf` in `src/training_gen.js`; `score` in `src/training.js`. The classroom's scorer is proven equal
   by its own test (19,000 random answers).
+- Over AF or flutter the escape and the complete block are equal answers (the author, after trying the test ECGs): AF with junctional rhythm is 100%, and naming all three too (`same`). In sinus rhythm the escape alone is still half.
 - New in Training: ectopic atrial rhythm with Mobitz I (`ectMobitz1`) and atrial tachycardia with 2:1 block (`atBlock`), weight 0.35 each.
 - `app/training.html?test`: five fixed ECGs with two rhythms, one after the other, not rated and not kept (`TEST`), to try them without waiting for one.

@@ -1599,8 +1599,8 @@
       const key = { rhythm, alt: rhythmAlt || R.alt || (SINUS.includes(rhythm) && rhythm !== 'sinus' ? ['sinus'] : []), findings, optional: [...optional].filter((x) => !(R.above && neutral.has(x))) };
       if (R.above) key.under = R.above; if (rec.rhythm === 'atBlock') key.same = ['mobitz1'];
       const ar = A.length > 2 ? 60000 * (A.length - 1) / (A[A.length - 1].on - A[0].on) : 72, also = alsoOf(rhythm, { under: key.under, atrial: ar, wide: !!rec.avs && rec.avs.site === 'HIS', chb: !!R.chb, sinus: rec.rhythm === 'paceTrack' });
-      if (also.length) key.also = also; if (rhythm === 'chb' && !R.pace) { const e = rec.avs && rec.avs.site === 'HIS' ? 'idioventricular' : 'junctional'; if (!key.alt.includes(e)) key.alt = [...key.alt, e]; }
-      if (rhythmSame) key.same = rhythmSame;   // (named instead of the key's rhythm: full credit)
+      if (also.length) key.also = also; if (rhythm === 'chb' && !R.pace) { const e = rec.avs && rec.avs.site === 'HIS' ? 'idioventricular' : 'junctional'; if (key.under) key.same = [e]; else if (!key.alt.includes(e)) key.alt = [...key.alt, e]; }   // (over AF or flutter the regular escape says the block as well: either is the whole answer (the author, 2026-12-30))
+      if (rhythmSame) key.same = [...(key.same || []), ...rhythmSame];   // (named instead of the key's rhythm: full credit)
       if (neutral.size) key.neutral = [...neutral];
       // (as is: what was simulated but did not come out, for the result screen: { id, site, reason, detail })
       const WHAT = { hyper: (x) => `an occlusion of the ${x} 15 minutes old (hyperacute T waves)`, stemi: (x) => `an acute ${x} occlusion (STEMI)`, evolving: (x) => `an evolving ${x} STEMI`,
