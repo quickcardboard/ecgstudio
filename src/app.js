@@ -3608,8 +3608,8 @@
     // node goes on (so too with a rhythm typed beside it: "sinus 90, ventricular escape"): in the AV node for a junctional escape, in the His bundle for a ventricular one
     const esc = items.find((x) => x.k === 'esc' && /^(Junctional|Accelerated|Ventricular escape)/.test(x.name || ''));
     if (esc) {
-      const low = /entricular/.test(esc.name), ab = (x) => x.k === 'block' && (x.site === 'AVN' || x.site === 'HIS'), mine = (x) => x.name === esc.name && x !== esc;
-      const typed = items.some((x) => ab(x) && !mine(x) && x.type === 'complete' && !x.off), cause = typed || items.some((x) => x.k === 'rhythm' && !mine(x) && !x.off) || (sanLevel() !== 4 && ['AVN', 'HIS'].some((k) => isComplete(S.blocks[k])));
+      const low = /entricular/.test(esc.name), ab = (x) => (x.k === 'block' || x.k === 'level') && (x.site === 'AVN' || x.site === 'HIS'), mine = (x) => x.name === esc.name && x !== esc;
+      const typed = items.some((x) => ab(x) && !mine(x) && (x.type === 'complete' || x.v === 4) && !x.off), cause = typed || items.some((x) => x.k === 'rhythm' && !mine(x) && !x.off) || (sanLevel() !== 4 && ['AVN', 'HIS'].some((k) => isComplete(S.blocks[k])));
       if (cause) items = items.filter((x) => !ab(x) && !mine(x)).concat({ k: 'block', site: low ? 'HIS' : 'AVN', type: 'complete' });
       else if (!low && isComplete(S.blocks.HIS)) items = items.concat({ k: 'block', site: 'HIS', off: true });
     }
@@ -3630,7 +3630,7 @@
       if (x.off) { clearBlock(x.site); continue; }
       const m = BLOCK_MENU[x.site].find((y) => y[0] === x.type); S.setBlock(x.site, x.type, (m && m[2]) || {});
     }
-    for (const x of of('level')) { blk = true; const o = { AVN: 'HIS', HIS: 'AVN' }[x.site]; if (o && !x.off && !items.some((y) => y.site === o)) S.setBlock(o, null); if (x.site === 'SAN') setSanLevel(x.off ? 0 : x.v); else setSeverity(x.site, x.off ? 0 : LEVEL_SEV[x.site][x.v]); }
+    for (const x of of('level')) { blk = true; const o = { AVN: 'HIS', HIS: 'AVN' }[x.site]; if (o && !x.off && !items.some((y) => y.site === o)) S.setBlock(o, null); if (x.site === 'SAN') setSanLevel(x.off ? 0 : x.v); else setSeverity(x.site, x.off ? 0 : x.s !== undefined ? x.s : LEVEL_SEV[x.site][x.v]); }
     for (const x of of('esc')) { ui.esc = { j: x.j !== undefined ? x.j : ui.esc.j, v: x.v !== undefined ? x.v : ui.esc.v }; applyEscape(); }
     if (blk) { renderBlockList(); interpret(true); }
     for (const x of of('dev')) {
@@ -3639,6 +3639,7 @@
       const type = x.type && fits(x.type) ? x.type : !x.type && now && fits(now) ? now : x.type === 'icd' ? 'icdDual' : /^VV|^VOO/.test(x.mode || '') ? 'single' : 'dual';
       if (now !== type) { ui.act = 0; setDevice({ type }); }
       const set = { ...(x.mode ? { mode: x.mode } : {}), ...(x.lower ? { lowerRate: x.lower } : {}) }; if (Object.keys(set).length) programDevice(set);
+      if (x.act !== undefined) { ui.act = x.act; S.setDeviceActivity(ui.act); }
     }
     const rh = of('rhythm').pop(), rate = of('rate').pop(), ec = of('ect').pop();
     if (rh) {
@@ -3695,14 +3696,26 @@
   // short names for the strip (the author: the pills were too long); the ECG's title and the item's tooltip have the full name
   const SHORT = { af: 'AF', flutter: 'Flutter', at: 'Atrial tach.', ectopic: 'Ectopic atrial', vt: 'VT', tdp: 'Torsades', vf: 'VF', AVN: 'AV node', HIS: 'His bundle', LBB: 'LBBB', RBB: 'RBBB', LAF: 'LAFB', LPF: 'LPFB', dual: 'Pacemaker', single: 'Pacemaker', icdDual: 'ICD' };
   const shorten = (x) => x.replace(/^(2nd-degree(, | AV block, )?)?(high-grade)( AV block)?.*$/i, 'High-grade AV block').replace(/^.*Mobitz II\b.*$/, 'Mobitz II').replace(/^.*(Mobitz I|Wenckebach)\b.*$/, 'Mobitz I').replace(/^.*\b2:1\b.*$/, '2:1 AV block').replace(/^1st-degree.*$/, '1st-degree AV block').replace(/^.*block in the His bundle$/, 'Complete His block').replace(/^3rd-degree.*$/, 'Complete AV block').replace(/^2nd-degree SA/, 'SA').replace(/^Recurrent sinus/, 'Sinus').replace(/ escape rhythm$/, ' escape').replace(/^Accelerated junctional rhythm$/, 'Accel. junctional').replace(/^Accelerated idioventricular rhythm$/, 'AIVR');
+  // the underlying rhythm, whatever leads the ventricles: the sinus node stopped is one of them (the author, 2026-12-30: an escape rhythm with any of them under it)
+  const underNow = () => (sanLevel() === 4 && currentRhythm() === 'sinus' ? 'arrest' : currentRhythm());
+  function chooseUnder(v) {
+    const B = S.blocks, low = isComplete(B.HIS);
+    if (v === 'arrest') { if (currentRhythm() !== 'sinus') chooseRhythm('sinus'); return setEscape(low, false); }
+    // (from sinus arrest: a ventricular escape keeps its His block; a junctional one gets a block at the AV node, or it would not show)
+    if (sanLevel() === 4) { if (RATE_RHYTHMS.includes(v) && !low && !isComplete(B.AVN) && ui.esc.j) setEscape(false, true); else { S.setBlock('SAN', null); renderBlockList(); } }
+    if (v !== currentRhythm()) chooseRhythm(v); interpret(true);
+  }
+  // (AF or flutter over a complete block: nothing of it reaches the ventricles, so it has no ventricular rate to set)
+  const hasRate = (c) => RATE_RHYTHMS.includes(c) && !(['af', 'flutter'].includes(c) && (isComplete(S.blocks.AVN) || isComplete(S.blocks.HIS)));
   function quickItems() {
     const out = [], cur = currentRhythm(), name = RHYTHMS.find((r) => r[0] === cur)[1];
-    if (!(sanLevel() === 4 && cur === 'sinus')) out.push({ key: 'R', full: name, text: `${SHORT[cur] || name}${RATE_RHYTHMS.includes(cur) ? ` · ${$('rate').value}` : ''}`, x: cur !== 'sinus' });
+    if (underNow() === 'arrest') out.push({ key: 'R', cls: 'blk', full: 'Sinus arrest', text: 'Sinus arrest', x: true }); else out.push({ key: 'R', full: name, text: `${SHORT[cur] || name}${hasRate(cur) ? ` · ${$('rate').value}` : ''}`, x: cur !== 'sinus' });
     if (ui.ect) out.push({ key: 'X', text: ECT[ui.ect][0], full: cap(ECT[ui.ect][1]), x: true });
     const e = quickEscape();
     if (e) out.push({ key: 'E', full: e.kind ? cap(escName(e.kind === 'j' ? 'junctional' : 'ventricular')) : '', text: !e.kind ? 'No escape' : `${e.gone ? shorten(cap(escName(e.kind === 'j' ? 'junctional' : 'ventricular'))) : `${e.kind === 'j' ? 'Junctional' : 'Ventricular'} escape beats`} · ${ui.esc[e.kind]}`, x: true });
     for (const k of ['SAN', 'AVN', 'HIS', 'RBB', 'LBB', 'LAF', 'LPF']) {
       const b = S.blocks[k]; if (!b && qb.key !== `B:${k}`) continue;
+      if (k === 'SAN' && underNow() === 'arrest' && qb.key !== 'B:SAN') continue;   // (it is the rhythm's own item)
       const lone = !(S.blocks.AVN && S.blocks.HIS), sev = b && b.type === 'severity';
       const text = !b ? `${SITE_NAME[k]}: normal` : k === 'AVN' || k === 'HIS' ? (sev ? `${k === 'AVN' ? 'AV node' : 'His–Purkinje'}: ${lone && ui.avDegree ? ui.avDegree : AV_LEVELS[levelOf(k, b.s)].toLowerCase()}` : blockLabel(k)) : k === 'SAN' ? cap(SA_DESC[sanLevel()] || blockLabel(k)) : blockLabel(k);
       out.push({ key: `B:${k}`, cls: 'blk', full: text, text: b && SHORT[k] && k !== 'AVN' && k !== 'HIS' ? (b.type === 'delay' ? 'Incomplete RBBB' : SHORT[k]) : sev && isComplete(b) ? (k === 'AVN' ? 'Complete AV block' : 'Complete His block') : sev && k === 'HIS' && levelOf(k, b.s) === 3 ? 'High-grade AV block' : shorten(text), x: !!b });
@@ -3715,7 +3728,7 @@
   }
   function quickRemove(key) {
     const [t, id] = [key[0], key.slice(2)];
-    if (t === 'R') chooseRhythm('sinus');
+    if (t === 'R') { if (underNow() === 'arrest') clearBlock('SAN'); else chooseRhythm('sinus'); }
     if (t === 'E') endEscape();
     if (t === 'X') setEct(null);
     if (t === 'F') setDevFx(null);
@@ -3729,12 +3742,13 @@
   }
   function drawQuick(now) {
     if (!quick()) { if (qb.key) closeQuickPop(); return; }
-    const list = quickItems(), sig = JSON.stringify(list) + qb.key;
+    const list = quickItems(); for (const x of list) x.m = /<select|<input|class="seg"/.test(popHtml(x.key));   // (m: it has settings, an arrow says so)
+    const sig = JSON.stringify(list) + qb.key;
     if (qb.key && !list.some((x) => x.key === qb.key)) closeQuickPop();
     if (sig !== qb.sig) {
       qb.sig = sig;
       const had = document.activeElement && document.activeElement.closest && document.activeElement.closest('.qchip'), hk = had && had.dataset.key;
-      $('qChips').innerHTML = list.map((x) => `<span class="qchip ${x.cls || ''}${x.key === qb.key ? ' on' : ''}" data-key="${esc(x.key)}"><button type="button" aria-haspopup="dialog" aria-expanded="${x.key === qb.key}"${x.full && !x.text.startsWith(x.full) ? ` title="${esc(x.full)}"` : ''}>${esc(x.text)}</button>${x.x ? `<button type="button" class="x" aria-label="Remove ${esc(x.text)}">✕</button>` : ''}</span>`).join('');
+      $('qChips').innerHTML = list.map((x) => `<span class="qchip ${x.cls || ''}${x.m ? ' set' : ''}${x.key === qb.key ? ' on' : ''}" data-key="${esc(x.key)}"><button type="button" aria-haspopup="dialog" aria-expanded="${x.key === qb.key}"${x.full && !x.text.startsWith(x.full) ? ` title="${esc(x.full)}"` : ''}>${esc(x.text)}</button>${x.x ? `<button type="button" class="x" aria-label="Remove ${esc(x.text)}">✕</button>` : ''}</span>`).join('');
       if (hk) { const b = [...$('qChips').children].find((c) => c.dataset.key === hk); if (b) b.firstChild.focus({ preventScroll: true }); }
     }
     if (qb.key) { syncQuickPop(); if (now) placeQuickPop(); }
@@ -3745,9 +3759,9 @@
   function popHtml(key) {
     const id = key.slice(2), rm = (t = 'Remove') => `<button type="button" data-rm>${t}</button>`;
     if (key === 'R') {
-      const cur = currentRhythm(), arr = S.arrhythmia && S.arrhythmia.type;
-      return `<select data-rhythm aria-label="Rhythm">${RHYTHMS.map(([v, n]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${n}</option>`).join('')}</select>` + (RATE_RHYTHMS.includes(cur) ? mirror('rate', $('rateLab').textContent, 'rateVal') : '')
-        + (arr === 'flutter' ? segs('fvar', [['0', 'Fixed block'], ['1', 'Variable block']], ui.fVar ? '1' : '0') : '')
+      const cur = underNow(), arr = S.arrhythmia && S.arrhythmia.type;
+      return `<select data-rhythm aria-label="Rhythm">${RHYTHMS.flatMap((r) => (r[0] === 'sinus' ? [r, ['arrest', 'Sinus arrest']] : [r])).map(([v, n]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${n}</option>`).join('')}</select>` + (hasRate(cur) ? mirror('rate', $('rateLab').textContent, 'rateVal') : '')
+        + (arr === 'flutter' && hasRate(cur) ? segs('fvar', [['0', 'Fixed block'], ['1', 'Variable block']], ui.fVar ? '1' : '0') : '')
         + (['af', 'flutter', 'vt', 'tdp', 'vf'].includes(arr) ? '<button type="button" data-do="btnShock">Shock</button>' : '') + (['avnrt', 'avrt', 'antidromic'].includes(cur) ? '<button type="button" data-do="btnAdeno">Adenosine</button>' : '');
     }
     if (key[0] === 'B') {
@@ -3756,7 +3770,7 @@
     }
     if (key === 'X') { const [c, n] = ui.ect || 'v0'; return (ectFits('a0', currentRhythm()) ? segs('ect', [['v', 'PVC'], ['a', 'PAC']], c) : '') + segs('every', [['0', 'Single'], ['1', 'Bigeminy'], ['2', 'Trigeminy']], n) + segs('every', [['c', 'Couplets'], ['r', 'Runs']], n) + rm(); }
     if (key === 'E') { const e = quickEscape() || {}, two = (lab, name, opts, cur) => `<div><div class="row"><span class="lab">${lab}</span></div>${segs(name, opts, cur)}</div>`;
-      return (e.set ? two('Comes from', 'from', [['j', 'Junction'], ['v', 'Ventricle']], e.low ? 'v' : 'j') + (currentRhythm() === 'sinus' ? two('Sinus node', 'sinus', [['off', 'Stopped'], ['on', 'Working']], e.own ? 'off' : 'on') : '') : '') + (e.low ? mirror('venRate', 'Rate', 'venVal') : mirror('junRate', 'Rate', 'junVal')) + rm('Restore conduction'); }
+      return (e.set ? two('Comes from', 'from', [['j', 'Junction'], ['v', 'Ventricle']], e.low ? 'v' : 'j') : '') + (e.low ? mirror('venRate', 'Rate', 'venVal') : mirror('junRate', 'Rate', 'junVal')) + rm('Restore conduction'); }
     if (key[0] === 'I') { const v = insAt(id); return segs('isch', [['narrow', 'Narrowed'], ['occlude', 'Occluded']], v && v.stenosis ? 'narrow' : 'occlude') + mirror('ischTime', S.insults.length > 1 ? 'Time since onset (all arteries)' : 'Time since onset', 'ischVal') + rm(); }
     if (key[0] === 'C' && COND[id].options) return segs('opt', COND[id].options.map((o) => [o[0], esc(o[1])]), ui.struct[id]) + rm();
     if (key === 'C:sinarr') return breathHtml() + rm();
@@ -3783,7 +3797,7 @@
     const r = c.getBoundingClientRect(); $('qPop').style.left = `${Math.max(8, Math.min(p.width - 258, r.left - p.left))}px`; $('qPop').style.top = `${r.bottom - p.top + 7}px`;
   }
   function syncQuickPop() {
-    const rs = qb.key === 'R' && $('qPop').querySelector('[data-rhythm]'); if (rs && qb.rs !== currentRhythm()) { qb.rs = currentRhythm(); rs.value = qb.rs; }   // (atrial tachycardia ↔ ectopic atrial rhythm by the slider)
+    const rs = qb.key === 'R' && $('qPop').querySelector('[data-rhythm]'); if (rs && qb.rs !== underNow()) { qb.rs = underNow(); rs.value = qb.rs; }   // (atrial tachycardia ↔ ectopic atrial rhythm by the slider)
     const p = $('qPop'), sh = popShape(qb.key);
     if (sh !== qb.shape) { const f = p.contains(document.activeElement); qb.shape = sh; p.innerHTML = popHtml(qb.key); p.hidden = false; placeQuickPop(); if (f) { const el = p.querySelector('input,select,button'); if (el) el.focus({ preventScroll: true }); } }
     for (const v of p.querySelectorAll('[data-val]')) if (v.textContent !== $(v.dataset.val).textContent) v.textContent = $(v.dataset.val).textContent;
@@ -3870,7 +3884,7 @@
     P.addEventListener('change', (e) => {
       const t = e.target, d = t.dataset;
       if (d.mirror) nudge(d.mirror, t.value, 'change');
-      if ('rhythm' in d) chooseRhythm(t.value);
+      if ('rhythm' in d) chooseUnder(t.value);
       if ('lower' in d) setLower(+t.value);
       if ('mode' in d) programDevice({ mode: t.value });
       if ('devtype' in d) { ui.act = 0; setDevice({ type: t.value }); interpret(true); }
@@ -3884,7 +3898,7 @@
       else if (d.opt) setCondition(id, d.opt);
       else if (d.ect || d.every) setEct((d.ect || ui.ect[0]) + (d.every || ui.ect[1]));
       else if ('fvar' in d) setFlutterVar(d.fvar === '1');
-      else if (d.from || d.sinus) { const e = quickEscape(); if (e) setEscape(d.from ? d.from === 'v' : e.low, d.sinus ? d.sinus === 'on' : !e.own); }
+      else if (d.from) { const e = quickEscape(); if (e) setEscape(d.from === 'v', !e.own); }
       drawQuick();
     });
     document.addEventListener('pointerdown', (e) => { if (qb.key && !e.target.closest('#qPop, #qChips')) closeQuickPop(); }, true);

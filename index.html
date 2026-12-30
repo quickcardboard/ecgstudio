@@ -45,7 +45,7 @@
 </script>
 <meta name="author" content="Thomas Liou">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
-<meta name="version" content="2026-12-30 (15e8af9)">
+<meta name="version" content="2026-12-30 (58084c6)">
 <title>ECG Studio · 3D Heart and 12-Lead ECG Simulator</title>
 <meta name="description" content="ECG Studio: a 3D beating heart that computes the 12-lead ECG from its own electrical activity. Explore rhythms, conduction blocks, ischemia and infarction, hypertrophy, WPW, pericarditis, Brugada, electrolyte disturbances and hypothermia in real time.">
 <meta property="og:title" content="ECG Studio · 3D Heart and 12-Lead ECG Simulator">
@@ -472,6 +472,7 @@ body.qbar:not(.m) #condSum { display: none; }
 #pane3d .pane-head .qchip:has(.x) button:first-child { padding-right: 5px; }
 #pane3d .pane-head .qchip button:hover { color: #fff; } #pane3d .pane-head .qchip button.x:hover { color: #ff8f8f; }
 .qchip.blk { border-color: rgba(224,48,63,0.75); } .qchip.isch { border-color: rgba(163,112,224,0.8); } .qchip.dev { border-color: rgba(90,162,255,0.75); }
+.qchip.set button:first-child::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 1px 3px 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); opacity: 0.75; } .qchip.set.on button:first-child::after { margin-bottom: -1px; transform: rotate(225deg); }
 .qchip.on { background: rgba(255,255,255,0.16); }
 .qpop { position: absolute; z-index: 6; width: 250px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 11px; background: var(--viewport); border: 1px solid var(--panel-line); border-radius: 10px; color: var(--viewport-fg); box-shadow: 0 10px 30px rgba(0,0,0,0.5); font-size: 13px; }
 .qpop[hidden] { display: none; }
@@ -1519,7 +1520,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
     </ul>
       <p>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</p>
       <p>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</p>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-30 (15e8af9).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-30 (58084c6).</p>
       <p class="src">Anatomy: Rodero C, Strocchi M, et al. "Virtual cohort of extreme and average four-chamber heart meshes from statistical shape model." Zenodo, 2021, doi:10.5281/zenodo.4593739. Licensed CC BY 4.0. Three.js (MIT licence) renders the heart.</p>
     </section>
     <!-- phones (body.m): their own Getting started, Control panel and About pages -->
@@ -1629,7 +1630,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
         <li>The papers and guidelines behind the model are listed under <button type="button" class="linkbtn" data-goto="resources">Resources</button>.</li>
         <li>Criteria and example ECGs for each pattern: the <a href="https://ecgstudio.app/ecg/" target="_blank" rel="noopener">ECG library</a>.</li>
       </ul>
-      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-30 (15e8af9).</p>
+      <p class="credit">Created by Thomas Liou. © 2026 Thomas Liou. All rights reserved. Version 2026-12-30 (58084c6).</p>
     </section>
     <section class="hpage refs" data-page="resources" hidden>
       <h3>Resources</h3>
@@ -7388,7 +7389,7 @@ THE SOFTWARE.
   const DICT = new Map(); let LONG = 1;
   const put = (p, e) => { const k = key(norm(p)); if (k && !DICT.has(k)) { DICT.set(k, e); LONG = Math.max(LONG, k.split(' ').length); } };
   for (const e of LIST) for (const p of [e.name.replace(/\(.*\)/, ''), ...e.syn]) { put(p, e); if (/\b(1st|2nd|3rd|first|second|third) degree /.test(p)) put(p.replace(/ degree /, ' '), e); }
-  for (const [w, site] of [['av', 'AVN'], ['av node', 'AVN'], ['his', 'HIS'], ['sa node', 'SAN']]) ['mild', 'moderate', 'severe'].forEach((l, i) => { for (const x of [`${l} ${w} block`, `${l} ${w} disease`]) DICT.set(x, { name: `${{ AVN: 'AV node', HIS: 'His–Purkinje', SAN: 'SA node' }[site]}: ${l}`, group: 'Blocks', items: [{ k: 'level', site, v: i + 1 }] }); });
+  for (const [w, site] of [['av', 'AVN'], ['av node', 'AVN'], ['his', 'HIS'], ['sa node', 'SAN']]) ['mild', 'moderate', 'severe'].forEach((l, i) => { for (const x of [`${l} ${w} block`, `${l} ${w} disease`, `${w} ${l}`]) DICT.set(x, { name: `${{ AVN: 'AV node', HIS: 'His–Purkinje', SAN: 'SA node' }[site]}: ${l}`, group: 'Blocks', items: [{ k: 'level', site, v: i + 1 }] }); });
   // what has no single answer: a list to choose from, never added by itself. [what is typed, a line above the list ('' none), the list]
   const LADS = ['Proximal LAD occlusion', 'Mid LAD occlusion', 'Distal LAD occlusion'], RCAS = ['Proximal RCA occlusion', 'Mid RCA occlusion', 'Distal RCA occlusion'], MAIN = ['Left main occlusion', LADS[0], 'Proximal LCx occlusion', RCAS[0], 'First diagonal occlusion', 'First obtuse marginal occlusion', 'Acute marginal (RV branch) occlusion', 'Posterior descending occlusion'];
   const NARS = MAIN.slice(0, 6).map((x) => x.replace('occlusion', 'narrowing')), AVNS = ['AV node: mild', 'AV node: moderate', 'AV node: severe', 'AV node: complete'], HISS = ['His–Purkinje: mild', 'His–Purkinje: moderate', 'His–Purkinje: severe', 'His–Purkinje: complete'], AVS = [...AVNS, ...HISS];
@@ -7474,9 +7475,16 @@ THE SOFTWARE.
   // b breaths a minute to the engine's setSinusArrhythmia. 12: ±18% of the spacing
   const BREATHS = { min: 8, max: 24, def: 12 };
   const breathing = (b) => { const n = Math.max(BREATHS.min, Math.min(BREATHS.max, Math.round(+b) || BREATHS.def)); return { amp: +(0.26 - n / 150).toFixed(3), period: Math.round(60000 / n) }; };
-  // ("sinus arrhythmia 20 breaths/min": the number belongs to the breathing, not to the heart)
+  // what a slider can say and a name cannot, read before the rest (its numbers are not the heart's rate): "sinus arrhythmia 20 breaths/min", "AV node 45%", "His–Purkinje 60%", "activity 50%"
+  const NODE = { AVN: [0, 0.3, 0.6, 0.8, 1], HIS: [0, 0.45, 0.7, 0.85, 1] };   // (the severity of each named level)
   function parse(text) {
-    let b = 0; const t = text.replace(/(?:\b(?:with|at)\s+)?\b(\d{1,2})\s*breaths?(?:\s*(?:\/|per|an?)\s*min(?:ute)?)?(?![a-z])/i, (w, n) => { b = +n; return ' '.repeat(w.length); }), p = parseLine(b ? t : text); if (!b) return p;
+    let b = 0, act = null; const nodes = [], gone = (w) => ' '.repeat(w.length);
+    const t = text.replace(/(?:\b(?:with|at)\s+)?\b(\d{1,2})\s*breaths?(?:\s*(?:\/|per|an?)\s*min(?:ute)?)?(?![a-z])/i, (w, n) => { b = +n; return gone(w); })
+      .replace(/(?:\bpatient\s+)?\bactivity\s*:?\s*(\d{1,3})\s*%/i, (w, n) => { act = Math.min(100, +n) / 100; return gone(w); })
+      .replace(/\b(av node|his(?:[ –-]+purkinje| bundle)?)\s*:?\s*(\d{1,3})\s*%/gi, (w, x, n) => { const site = /^av/i.test(x) ? 'AVN' : 'HIS', s = Math.min(100, +n) / 100, L = NODE[site]; nodes.push({ k: 'level', site, v: L.reduce((a, y, i) => (Math.abs(y - s) < Math.abs(L[a] - s) ? i : a), 0), s, name: `${site === 'AVN' ? 'AV node' : 'His–Purkinje'} ${Math.round(s * 100)}%` }); return gone(w); });
+    const p = parseLine(t); p.items.push(...nodes);
+    if (act !== null) { const d = p.items.find((x) => x.k === 'dev' && !x.off); if (d) d.act = act; else p.unknown.push('activity'); }
+    if (!b) return p;
     let a = p.items.find((x) => x.k === 'cond' && x.id === 'sinarr'); if (!a) { const e = LIST.find((x) => x.name === 'Sinus arrhythmia'); p.items.push(...e.items.filter((x) => x.k !== 'rhythm' || !p.items.some((y) => y.k === 'rhythm')).map((x) => ({ ...x, name: e.name }))); a = p.items[p.items.length - 1]; }
     a.b = Math.max(BREATHS.min, Math.min(BREATHS.max, b)); return p;
   }
@@ -7548,6 +7556,17 @@ THE SOFTWARE.
       if (x.v < 30 || x.v > 300) { tk[x.i].ok = false; continue; }
       for (let j = items.length - 1; j >= 0; j--) if (items[j].k === 'rate') items.splice(j, 1);
       items.push({ k: 'rate', v: Math.min(180, x.v) }); if (x.v > 180) notes.push('180 bpm is the fastest rate here');
+    }
+    // complete AV block is a reading, and asks where it is; beside an escape rhythm the escape says it: a ventricular one is below the His bundle, a junctional one below the AV node
+    const whole = DICT.get('complete av block'); if (esc && see.includes(whole)) {
+      for (const x of tk) if (x.see === whole) x.ok = true; see.splice(0, see.length, ...see.filter((x) => x !== whole)); if (!see.some((x) => x.note === whole.note)) notes.splice(0, notes.length, ...notes.filter((x) => x !== whole.note));
+      items.push({ k: 'block', site: /entricular/.test(esc.name) ? 'HIS' : 'AVN', type: 'complete', name: 'Complete AV block' });
+    }
+    // what this rhythm cannot show, beside it on one line: the rhythm stays (extra atrial beats in AF or flutter; extra beats in a tachycardia that sets every beat; a sinus node that skips when it does not lead)
+    const lead = items.filter((x) => x.k === 'rhythm' && !x.off).pop(); if (lead && lead.v !== 'sinus') for (let j = items.length - 1; j >= 0; j--) {
+      const x = items[j], low = ['ectopic', 'at'].includes(lead.v), slow = ['af', 'flutter', 'mat'].includes(lead.v);
+      if (x.off || !(x.k === 'ect' ? !(low || (x.v[0] === 'v' && slow)) : x.site === 'SAN' && x.type !== 'arrest' && x.v !== 4)) continue;
+      items.splice(j, 1); unknown.push(x.name); notes.push(`${x.name} cannot be seen in ${/^[A-Z][a-z]/.test(lead.name) ? lead.name[0].toLowerCase() + lead.name.slice(1) : lead.name}`);
     }
     // (a time only means something with an infarct: one typed here, or one already on the heart: the page checks)
     for (const x of tk) if (x.ok === false) unknown.push(text.slice(x.at, x.end));
@@ -13108,8 +13127,8 @@ THE SOFTWARE.
     // node goes on (so too with a rhythm typed beside it: "sinus 90, ventricular escape"): in the AV node for a junctional escape, in the His bundle for a ventricular one
     const esc = items.find((x) => x.k === 'esc' && /^(Junctional|Accelerated|Ventricular escape)/.test(x.name || ''));
     if (esc) {
-      const low = /entricular/.test(esc.name), ab = (x) => x.k === 'block' && (x.site === 'AVN' || x.site === 'HIS'), mine = (x) => x.name === esc.name && x !== esc;
-      const typed = items.some((x) => ab(x) && !mine(x) && x.type === 'complete' && !x.off), cause = typed || items.some((x) => x.k === 'rhythm' && !mine(x) && !x.off) || (sanLevel() !== 4 && ['AVN', 'HIS'].some((k) => isComplete(S.blocks[k])));
+      const low = /entricular/.test(esc.name), ab = (x) => (x.k === 'block' || x.k === 'level') && (x.site === 'AVN' || x.site === 'HIS'), mine = (x) => x.name === esc.name && x !== esc;
+      const typed = items.some((x) => ab(x) && !mine(x) && (x.type === 'complete' || x.v === 4) && !x.off), cause = typed || items.some((x) => x.k === 'rhythm' && !mine(x) && !x.off) || (sanLevel() !== 4 && ['AVN', 'HIS'].some((k) => isComplete(S.blocks[k])));
       if (cause) items = items.filter((x) => !ab(x) && !mine(x)).concat({ k: 'block', site: low ? 'HIS' : 'AVN', type: 'complete' });
       else if (!low && isComplete(S.blocks.HIS)) items = items.concat({ k: 'block', site: 'HIS', off: true });
     }
@@ -13130,7 +13149,7 @@ THE SOFTWARE.
       if (x.off) { clearBlock(x.site); continue; }
       const m = BLOCK_MENU[x.site].find((y) => y[0] === x.type); S.setBlock(x.site, x.type, (m && m[2]) || {});
     }
-    for (const x of of('level')) { blk = true; const o = { AVN: 'HIS', HIS: 'AVN' }[x.site]; if (o && !x.off && !items.some((y) => y.site === o)) S.setBlock(o, null); if (x.site === 'SAN') setSanLevel(x.off ? 0 : x.v); else setSeverity(x.site, x.off ? 0 : LEVEL_SEV[x.site][x.v]); }
+    for (const x of of('level')) { blk = true; const o = { AVN: 'HIS', HIS: 'AVN' }[x.site]; if (o && !x.off && !items.some((y) => y.site === o)) S.setBlock(o, null); if (x.site === 'SAN') setSanLevel(x.off ? 0 : x.v); else setSeverity(x.site, x.off ? 0 : x.s !== undefined ? x.s : LEVEL_SEV[x.site][x.v]); }
     for (const x of of('esc')) { ui.esc = { j: x.j !== undefined ? x.j : ui.esc.j, v: x.v !== undefined ? x.v : ui.esc.v }; applyEscape(); }
     if (blk) { renderBlockList(); interpret(true); }
     for (const x of of('dev')) {
@@ -13139,6 +13158,7 @@ THE SOFTWARE.
       const type = x.type && fits(x.type) ? x.type : !x.type && now && fits(now) ? now : x.type === 'icd' ? 'icdDual' : /^VV|^VOO/.test(x.mode || '') ? 'single' : 'dual';
       if (now !== type) { ui.act = 0; setDevice({ type }); }
       const set = { ...(x.mode ? { mode: x.mode } : {}), ...(x.lower ? { lowerRate: x.lower } : {}) }; if (Object.keys(set).length) programDevice(set);
+      if (x.act !== undefined) { ui.act = x.act; S.setDeviceActivity(ui.act); }
     }
     const rh = of('rhythm').pop(), rate = of('rate').pop(), ec = of('ect').pop();
     if (rh) {
@@ -13195,14 +13215,26 @@ THE SOFTWARE.
   // short names for the strip (the author: the pills were too long); the ECG's title and the item's tooltip have the full name
   const SHORT = { af: 'AF', flutter: 'Flutter', at: 'Atrial tach.', ectopic: 'Ectopic atrial', vt: 'VT', tdp: 'Torsades', vf: 'VF', AVN: 'AV node', HIS: 'His bundle', LBB: 'LBBB', RBB: 'RBBB', LAF: 'LAFB', LPF: 'LPFB', dual: 'Pacemaker', single: 'Pacemaker', icdDual: 'ICD' };
   const shorten = (x) => x.replace(/^(2nd-degree(, | AV block, )?)?(high-grade)( AV block)?.*$/i, 'High-grade AV block').replace(/^.*Mobitz II\b.*$/, 'Mobitz II').replace(/^.*(Mobitz I|Wenckebach)\b.*$/, 'Mobitz I').replace(/^.*\b2:1\b.*$/, '2:1 AV block').replace(/^1st-degree.*$/, '1st-degree AV block').replace(/^.*block in the His bundle$/, 'Complete His block').replace(/^3rd-degree.*$/, 'Complete AV block').replace(/^2nd-degree SA/, 'SA').replace(/^Recurrent sinus/, 'Sinus').replace(/ escape rhythm$/, ' escape').replace(/^Accelerated junctional rhythm$/, 'Accel. junctional').replace(/^Accelerated idioventricular rhythm$/, 'AIVR');
+  // the underlying rhythm, whatever leads the ventricles: the sinus node stopped is one of them (the author, 2026-12-30: an escape rhythm with any of them under it)
+  const underNow = () => (sanLevel() === 4 && currentRhythm() === 'sinus' ? 'arrest' : currentRhythm());
+  function chooseUnder(v) {
+    const B = S.blocks, low = isComplete(B.HIS);
+    if (v === 'arrest') { if (currentRhythm() !== 'sinus') chooseRhythm('sinus'); return setEscape(low, false); }
+    // (from sinus arrest: a ventricular escape keeps its His block; a junctional one gets a block at the AV node, or it would not show)
+    if (sanLevel() === 4) { if (RATE_RHYTHMS.includes(v) && !low && !isComplete(B.AVN) && ui.esc.j) setEscape(false, true); else { S.setBlock('SAN', null); renderBlockList(); } }
+    if (v !== currentRhythm()) chooseRhythm(v); interpret(true);
+  }
+  // (AF or flutter over a complete block: nothing of it reaches the ventricles, so it has no ventricular rate to set)
+  const hasRate = (c) => RATE_RHYTHMS.includes(c) && !(['af', 'flutter'].includes(c) && (isComplete(S.blocks.AVN) || isComplete(S.blocks.HIS)));
   function quickItems() {
     const out = [], cur = currentRhythm(), name = RHYTHMS.find((r) => r[0] === cur)[1];
-    if (!(sanLevel() === 4 && cur === 'sinus')) out.push({ key: 'R', full: name, text: `${SHORT[cur] || name}${RATE_RHYTHMS.includes(cur) ? ` · ${$('rate').value}` : ''}`, x: cur !== 'sinus' });
+    if (underNow() === 'arrest') out.push({ key: 'R', cls: 'blk', full: 'Sinus arrest', text: 'Sinus arrest', x: true }); else out.push({ key: 'R', full: name, text: `${SHORT[cur] || name}${hasRate(cur) ? ` · ${$('rate').value}` : ''}`, x: cur !== 'sinus' });
     if (ui.ect) out.push({ key: 'X', text: ECT[ui.ect][0], full: cap(ECT[ui.ect][1]), x: true });
     const e = quickEscape();
     if (e) out.push({ key: 'E', full: e.kind ? cap(escName(e.kind === 'j' ? 'junctional' : 'ventricular')) : '', text: !e.kind ? 'No escape' : `${e.gone ? shorten(cap(escName(e.kind === 'j' ? 'junctional' : 'ventricular'))) : `${e.kind === 'j' ? 'Junctional' : 'Ventricular'} escape beats`} · ${ui.esc[e.kind]}`, x: true });
     for (const k of ['SAN', 'AVN', 'HIS', 'RBB', 'LBB', 'LAF', 'LPF']) {
       const b = S.blocks[k]; if (!b && qb.key !== `B:${k}`) continue;
+      if (k === 'SAN' && underNow() === 'arrest' && qb.key !== 'B:SAN') continue;   // (it is the rhythm's own item)
       const lone = !(S.blocks.AVN && S.blocks.HIS), sev = b && b.type === 'severity';
       const text = !b ? `${SITE_NAME[k]}: normal` : k === 'AVN' || k === 'HIS' ? (sev ? `${k === 'AVN' ? 'AV node' : 'His–Purkinje'}: ${lone && ui.avDegree ? ui.avDegree : AV_LEVELS[levelOf(k, b.s)].toLowerCase()}` : blockLabel(k)) : k === 'SAN' ? cap(SA_DESC[sanLevel()] || blockLabel(k)) : blockLabel(k);
       out.push({ key: `B:${k}`, cls: 'blk', full: text, text: b && SHORT[k] && k !== 'AVN' && k !== 'HIS' ? (b.type === 'delay' ? 'Incomplete RBBB' : SHORT[k]) : sev && isComplete(b) ? (k === 'AVN' ? 'Complete AV block' : 'Complete His block') : sev && k === 'HIS' && levelOf(k, b.s) === 3 ? 'High-grade AV block' : shorten(text), x: !!b });
@@ -13215,7 +13247,7 @@ THE SOFTWARE.
   }
   function quickRemove(key) {
     const [t, id] = [key[0], key.slice(2)];
-    if (t === 'R') chooseRhythm('sinus');
+    if (t === 'R') { if (underNow() === 'arrest') clearBlock('SAN'); else chooseRhythm('sinus'); }
     if (t === 'E') endEscape();
     if (t === 'X') setEct(null);
     if (t === 'F') setDevFx(null);
@@ -13229,12 +13261,13 @@ THE SOFTWARE.
   }
   function drawQuick(now) {
     if (!quick()) { if (qb.key) closeQuickPop(); return; }
-    const list = quickItems(), sig = JSON.stringify(list) + qb.key;
+    const list = quickItems(); for (const x of list) x.m = /<select|<input|class="seg"/.test(popHtml(x.key));   // (m: it has settings, an arrow says so)
+    const sig = JSON.stringify(list) + qb.key;
     if (qb.key && !list.some((x) => x.key === qb.key)) closeQuickPop();
     if (sig !== qb.sig) {
       qb.sig = sig;
       const had = document.activeElement && document.activeElement.closest && document.activeElement.closest('.qchip'), hk = had && had.dataset.key;
-      $('qChips').innerHTML = list.map((x) => `<span class="qchip ${x.cls || ''}${x.key === qb.key ? ' on' : ''}" data-key="${esc(x.key)}"><button type="button" aria-haspopup="dialog" aria-expanded="${x.key === qb.key}"${x.full && !x.text.startsWith(x.full) ? ` title="${esc(x.full)}"` : ''}>${esc(x.text)}</button>${x.x ? `<button type="button" class="x" aria-label="Remove ${esc(x.text)}">✕</button>` : ''}</span>`).join('');
+      $('qChips').innerHTML = list.map((x) => `<span class="qchip ${x.cls || ''}${x.m ? ' set' : ''}${x.key === qb.key ? ' on' : ''}" data-key="${esc(x.key)}"><button type="button" aria-haspopup="dialog" aria-expanded="${x.key === qb.key}"${x.full && !x.text.startsWith(x.full) ? ` title="${esc(x.full)}"` : ''}>${esc(x.text)}</button>${x.x ? `<button type="button" class="x" aria-label="Remove ${esc(x.text)}">✕</button>` : ''}</span>`).join('');
       if (hk) { const b = [...$('qChips').children].find((c) => c.dataset.key === hk); if (b) b.firstChild.focus({ preventScroll: true }); }
     }
     if (qb.key) { syncQuickPop(); if (now) placeQuickPop(); }
@@ -13245,9 +13278,9 @@ THE SOFTWARE.
   function popHtml(key) {
     const id = key.slice(2), rm = (t = 'Remove') => `<button type="button" data-rm>${t}</button>`;
     if (key === 'R') {
-      const cur = currentRhythm(), arr = S.arrhythmia && S.arrhythmia.type;
-      return `<select data-rhythm aria-label="Rhythm">${RHYTHMS.map(([v, n]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${n}</option>`).join('')}</select>` + (RATE_RHYTHMS.includes(cur) ? mirror('rate', $('rateLab').textContent, 'rateVal') : '')
-        + (arr === 'flutter' ? segs('fvar', [['0', 'Fixed block'], ['1', 'Variable block']], ui.fVar ? '1' : '0') : '')
+      const cur = underNow(), arr = S.arrhythmia && S.arrhythmia.type;
+      return `<select data-rhythm aria-label="Rhythm">${RHYTHMS.flatMap((r) => (r[0] === 'sinus' ? [r, ['arrest', 'Sinus arrest']] : [r])).map(([v, n]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${n}</option>`).join('')}</select>` + (hasRate(cur) ? mirror('rate', $('rateLab').textContent, 'rateVal') : '')
+        + (arr === 'flutter' && hasRate(cur) ? segs('fvar', [['0', 'Fixed block'], ['1', 'Variable block']], ui.fVar ? '1' : '0') : '')
         + (['af', 'flutter', 'vt', 'tdp', 'vf'].includes(arr) ? '<button type="button" data-do="btnShock">Shock</button>' : '') + (['avnrt', 'avrt', 'antidromic'].includes(cur) ? '<button type="button" data-do="btnAdeno">Adenosine</button>' : '');
     }
     if (key[0] === 'B') {
@@ -13256,7 +13289,7 @@ THE SOFTWARE.
     }
     if (key === 'X') { const [c, n] = ui.ect || 'v0'; return (ectFits('a0', currentRhythm()) ? segs('ect', [['v', 'PVC'], ['a', 'PAC']], c) : '') + segs('every', [['0', 'Single'], ['1', 'Bigeminy'], ['2', 'Trigeminy']], n) + segs('every', [['c', 'Couplets'], ['r', 'Runs']], n) + rm(); }
     if (key === 'E') { const e = quickEscape() || {}, two = (lab, name, opts, cur) => `<div><div class="row"><span class="lab">${lab}</span></div>${segs(name, opts, cur)}</div>`;
-      return (e.set ? two('Comes from', 'from', [['j', 'Junction'], ['v', 'Ventricle']], e.low ? 'v' : 'j') + (currentRhythm() === 'sinus' ? two('Sinus node', 'sinus', [['off', 'Stopped'], ['on', 'Working']], e.own ? 'off' : 'on') : '') : '') + (e.low ? mirror('venRate', 'Rate', 'venVal') : mirror('junRate', 'Rate', 'junVal')) + rm('Restore conduction'); }
+      return (e.set ? two('Comes from', 'from', [['j', 'Junction'], ['v', 'Ventricle']], e.low ? 'v' : 'j') : '') + (e.low ? mirror('venRate', 'Rate', 'venVal') : mirror('junRate', 'Rate', 'junVal')) + rm('Restore conduction'); }
     if (key[0] === 'I') { const v = insAt(id); return segs('isch', [['narrow', 'Narrowed'], ['occlude', 'Occluded']], v && v.stenosis ? 'narrow' : 'occlude') + mirror('ischTime', S.insults.length > 1 ? 'Time since onset (all arteries)' : 'Time since onset', 'ischVal') + rm(); }
     if (key[0] === 'C' && COND[id].options) return segs('opt', COND[id].options.map((o) => [o[0], esc(o[1])]), ui.struct[id]) + rm();
     if (key === 'C:sinarr') return breathHtml() + rm();
@@ -13283,7 +13316,7 @@ THE SOFTWARE.
     const r = c.getBoundingClientRect(); $('qPop').style.left = `${Math.max(8, Math.min(p.width - 258, r.left - p.left))}px`; $('qPop').style.top = `${r.bottom - p.top + 7}px`;
   }
   function syncQuickPop() {
-    const rs = qb.key === 'R' && $('qPop').querySelector('[data-rhythm]'); if (rs && qb.rs !== currentRhythm()) { qb.rs = currentRhythm(); rs.value = qb.rs; }   // (atrial tachycardia ↔ ectopic atrial rhythm by the slider)
+    const rs = qb.key === 'R' && $('qPop').querySelector('[data-rhythm]'); if (rs && qb.rs !== underNow()) { qb.rs = underNow(); rs.value = qb.rs; }   // (atrial tachycardia ↔ ectopic atrial rhythm by the slider)
     const p = $('qPop'), sh = popShape(qb.key);
     if (sh !== qb.shape) { const f = p.contains(document.activeElement); qb.shape = sh; p.innerHTML = popHtml(qb.key); p.hidden = false; placeQuickPop(); if (f) { const el = p.querySelector('input,select,button'); if (el) el.focus({ preventScroll: true }); } }
     for (const v of p.querySelectorAll('[data-val]')) if (v.textContent !== $(v.dataset.val).textContent) v.textContent = $(v.dataset.val).textContent;
@@ -13370,7 +13403,7 @@ THE SOFTWARE.
     P.addEventListener('change', (e) => {
       const t = e.target, d = t.dataset;
       if (d.mirror) nudge(d.mirror, t.value, 'change');
-      if ('rhythm' in d) chooseRhythm(t.value);
+      if ('rhythm' in d) chooseUnder(t.value);
       if ('lower' in d) setLower(+t.value);
       if ('mode' in d) programDevice({ mode: t.value });
       if ('devtype' in d) { ui.act = 0; setDevice({ type: t.value }); interpret(true); }
@@ -13384,7 +13417,7 @@ THE SOFTWARE.
       else if (d.opt) setCondition(id, d.opt);
       else if (d.ect || d.every) setEct((d.ect || ui.ect[0]) + (d.every || ui.ect[1]));
       else if ('fvar' in d) setFlutterVar(d.fvar === '1');
-      else if (d.from || d.sinus) { const e = quickEscape(); if (e) setEscape(d.from ? d.from === 'v' : e.low, d.sinus ? d.sinus === 'on' : !e.own); }
+      else if (d.from) { const e = quickEscape(); if (e) setEscape(d.from === 'v', !e.own); }
       drawQuick();
     });
     document.addEventListener('pointerdown', (e) => { if (qb.key && !e.target.closest('#qPop, #qChips')) closeQuickPop(); }, true);

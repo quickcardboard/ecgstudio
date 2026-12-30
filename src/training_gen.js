@@ -68,6 +68,10 @@
     // (escRateBy: the escape's rate by the block's site, the textbook ranges (the author, 2026-12-12: it was always 48 or 32):
     // junctional below an AV node block, ventricular below a His block)
     chb: { w: 0.9, open: true, gateRead: true, rating: 120, rate: [60, 100], avSev: [['AVN', 1, 1], ['HIS', 1, 1]], escRateBy: { AVN: [40, 60], HIS: [25, 40] }, rateOk: (x, esc = 48) => ![1, 1.5, 2, 2.5, 3].some((q) => Math.abs(x / esc - q) < 0.04 * q), block: ['AVN', 'complete'], read: (r) => /complete AV block/.test(r) },
+    // complete AV block under AF or flutter (the author, 2026-12-30: any underlying rhythm under an escape): no P waves to march through, the clue is a slow, regular
+    // QRS under a fibrillating or fluttering baseline. Named as the atrial rhythm alone: half. above: the atrial rhythm
+    afChb: { w: 0.2, above: 'af', rating: 260, avSev: [['AVN', 1, 1], ['HIS', 1, 1]], escRateBy: { AVN: [40, 58], HIS: [28, 40] }, key: 'chb', alt: ['af'], link: 'a=af', struct: 'fib', start: (S) => { S.setAtrialFibrosis(true); S.run(2000); S.startArrhythmia('af'); }, read: () => true },
+    flutterChb: { w: 0.15, above: 'flutter', rating: 280, avSev: [['AVN', 1, 1], ['HIS', 1, 1]], escRateBy: { AVN: [40, 58], HIS: [28, 40] }, key: 'chb', alt: ['flutter'], link: 'a=flutter', start: (S) => { S.run(2000); S.startArrhythmia('flutter'); S.run(3000); }, read: () => true },
     vt: { w: 1.2, tachy: true, rating: 120, link: 'a=vt', vt: true, read: (r) => r === 'ventricular tachycardia' },
     // torsades de pointes (Round 53): polymorphic VT, the QRS axis twisting (a focus moving around the LV each beat)
     tdp: { w: 0.3, tachy: true, rating: 180, link: 'a=tdp', poly: true, start: (S) => { S.run(2000); S.startArrhythmia('tdp'); }, read: (r) => /ventricular/.test(r) },
@@ -999,6 +1003,7 @@
     // the rhythm's teaching line (AF: the ventricular rate class; fixed flutter: the conduction ratio)
     function rhythmLine(rec, rhythm, rate, flutter21) {
       if (rec.rhythm === 'avb2to1') return RHYTHM_LINE.avb2to1;
+      const over = RHYTHMS[rec.rhythm].above; if (over) return `${over === 'af' ? 'No P waves and a fibrillating baseline, but the QRS complexes are regular: atrial fibrillation' : 'Sawtooth flutter waves at about 300/min with no fixed relation to slow, regular QRS complexes: atrial flutter'} with complete AV block, and ${rec.avs.site === 'HIS' ? 'a ventricular' : 'a junctional'} escape rhythm at ${rate}/min.`;
       if (flutter21) return RHYTHM_LINE.flutter21;
       if (rec.rhythm === 'flutterVar') return RHYTHM_LINE.flutterVar;
       if (rec.rhythm === 'flutter' && rate) return `Sawtooth flutter waves at about 300/min, every ${['', '', 'second', 'third', 'fourth', 'fifth', 'sixth'][Math.max(2, Math.min(6, Math.round(290 / rate)))]} one conducted: atrial flutter with ${Math.max(2, Math.min(6, Math.round(290 / rate)))}:1 block.`;
@@ -1123,6 +1128,7 @@
         if (rate < lim[0] || rate > lim[1]) return fail(`escape rate ${rate}`, 'rhythm');
       }
       if (R.block && !R.noP && pv.share > (rec.rhythm === 'chb' ? 0.65 : 0.5)) { if (!asIs) return fail(`P hidden in ${pv.hidden}/${pv.n} beats`, 'rhythm'); asIsNotes.push(`P hidden in ${pv.hidden}/${pv.n} beats`); }
+      if (R.above) { const mu = rrs.reduce((x, y) => x + y, 0) / rrs.length; if (Math.sqrt(rrs.reduce((x, y) => x + (y - mu) ** 2, 0) / rrs.length) / mu > 0.05 || Math.abs(rate - rec.esc.rate) > 4) return fail(`escape not regular at ${rec.esc.rate}/min (${rate})`, 'rhythm'); }
       const rr = readRhythm(rec12);   // (blind rhythm read: kept for the record and the audit, not the gate, except where the rhythm asks)
       // (graded AV blocks: gated on the engine's own beats, read as the simulator's analysis reads them, and on visible P
       // waves; the blind reader takes grouped Wenckebach beating for AF when P's sit on the T)
@@ -1185,6 +1191,7 @@
       if (rhythm === 'sinusTachy' && !rec.abn.some((a) => a.k === 'avb1')) neutral.add('avb1');   // (the author: the P on the T looked like a long PR)
       if (rec.abn.some((a) => a.k === 'rbbb') && !rec.abn.some((a) => a.k === 'lafb' || a.k === 'lpfb') && b.f.axis === 'LAD') { neutral.add('lafb'); neutral.add('bifascicular'); }   // (RBBB alone past −30°: naming LAFB is neither right nor wrong)
       if (wideEsc) ['lad', 'rad', 'ead', 'lbbb', 'rbbb', 'ivcd'].forEach((x) => neutral.add(x));
+      if (R.above) ['ste', 'std', 'twi', 'qwaves', 'nsstt', 'longqt'].forEach((x) => neutral.add(x));   // (the baseline's waves lie on the ST-T)
       if (rec.abn.some((a) => a.k === 'erepol')) neutral.add('ste');   // (the ST is up, but it is no STEMI: naming it is neither right nor wrong)
       if (rec.abn.some((a) => a.k === 'lbbb')) (rec.abn.some((a) => a.hf) ? optional : neutral).add('hf');   // (heart failure behind an LBBB: true when it is there, not to be told from the ECG when it is not)
       if (rec.abn.some((a) => a.k === 'wpw')) ['rbbb', 'lbbb', 'ivcd'].forEach((x) => neutral.add(x));   // (pre-excitation: a left-lateral pathway's tall R in V1 looks like RBBB; reading batch 1, ECG 13)   // (a ventricular escape's own QRS shape and axis: describing it is neither right nor wrong)
@@ -1572,7 +1579,8 @@
       // (2:1 flutter, the author: SVT, atrial flutter and AVNRT are all correct; the narrow regular tachycardias accept each other)
       const flutter21 = rec.rhythm === 'flutter' && rate > 120;
       if (flutter21) rhythmAlt = ['svt', 'avnrt'];
-      const key = { rhythm, alt: rhythmAlt || R.alt || (SINUS.includes(rhythm) && rhythm !== 'sinus' ? ['sinus'] : []), findings, optional: [...optional] };
+      if (R.above) rhythmAlt = [R.above, rec.avs.site === 'HIS' ? 'idioventricular' : 'junctional'];   // (the atrial rhythm or the escape named alone: half of it seen)
+      const key = { rhythm, alt: rhythmAlt || R.alt || (SINUS.includes(rhythm) && rhythm !== 'sinus' ? ['sinus'] : []), findings, optional: [...optional].filter((x) => !(R.above && neutral.has(x))) };
       if (rhythmSame) key.same = rhythmSame;   // (named instead of the key's rhythm: full credit)
       if (neutral.size) key.neutral = [...neutral];
       // (as is: what was simulated but did not come out, for the result screen: { id, site, reason, detail })
@@ -1593,7 +1601,7 @@
       return {
         ok: true,
         item: { id: `${rec.rhythm}-${rec.seed}`, title, recipe: rec, hz: HZ, ms: STRIP, leads, m, read: { rhythm: rr.rhythm, dx: b.dx, checks, hiddenP: pv }, key, highlight: hl.size ? LEADS.filter((l) => hl.has(l)) : ['II'], hlBy, caliper,
-          lines: { rhythm: avPat === '2:1' || avPat === 'mixed 2:1' ? RHYTHM_LINE.avb2to1 : (rhythmLine(rhythm !== rec.rhythm && !SINUS.includes(rhythm) ? { ...rec, rhythm } : rec, rhythm, rate, flutter21) || RHYTHM_LINE[rec.rhythm]), ...lines }, link: linkOf(rec), rating, skills: Object.keys(skills), n: kept.abn.length },
+          lines: { rhythm: avPat === '2:1' || avPat === 'mixed 2:1' ? RHYTHM_LINE.avb2to1 : (rhythmLine(rhythm !== rec.rhythm && !R.above && !SINUS.includes(rhythm) ? { ...rec, rhythm } : rec, rhythm, rate, flutter21) || RHYTHM_LINE[rec.rhythm]), ...lines }, link: linkOf(rec), rating, skills: Object.keys(skills), n: kept.abn.length },
       };
     }
     // make: sample scenarios near the target until one passes the gate (or give up)

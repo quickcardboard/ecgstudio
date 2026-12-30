@@ -128,7 +128,7 @@
   const DICT = new Map(); let LONG = 1;
   const put = (p, e) => { const k = key(norm(p)); if (k && !DICT.has(k)) { DICT.set(k, e); LONG = Math.max(LONG, k.split(' ').length); } };
   for (const e of LIST) for (const p of [e.name.replace(/\(.*\)/, ''), ...e.syn]) { put(p, e); if (/\b(1st|2nd|3rd|first|second|third) degree /.test(p)) put(p.replace(/ degree /, ' '), e); }
-  for (const [w, site] of [['av', 'AVN'], ['av node', 'AVN'], ['his', 'HIS'], ['sa node', 'SAN']]) ['mild', 'moderate', 'severe'].forEach((l, i) => { for (const x of [`${l} ${w} block`, `${l} ${w} disease`]) DICT.set(x, { name: `${{ AVN: 'AV node', HIS: 'His–Purkinje', SAN: 'SA node' }[site]}: ${l}`, group: 'Blocks', items: [{ k: 'level', site, v: i + 1 }] }); });
+  for (const [w, site] of [['av', 'AVN'], ['av node', 'AVN'], ['his', 'HIS'], ['sa node', 'SAN']]) ['mild', 'moderate', 'severe'].forEach((l, i) => { for (const x of [`${l} ${w} block`, `${l} ${w} disease`, `${w} ${l}`]) DICT.set(x, { name: `${{ AVN: 'AV node', HIS: 'His–Purkinje', SAN: 'SA node' }[site]}: ${l}`, group: 'Blocks', items: [{ k: 'level', site, v: i + 1 }] }); });
   // what has no single answer: a list to choose from, never added by itself. [what is typed, a line above the list ('' none), the list]
   const LADS = ['Proximal LAD occlusion', 'Mid LAD occlusion', 'Distal LAD occlusion'], RCAS = ['Proximal RCA occlusion', 'Mid RCA occlusion', 'Distal RCA occlusion'], MAIN = ['Left main occlusion', LADS[0], 'Proximal LCx occlusion', RCAS[0], 'First diagonal occlusion', 'First obtuse marginal occlusion', 'Acute marginal (RV branch) occlusion', 'Posterior descending occlusion'];
   const NARS = MAIN.slice(0, 6).map((x) => x.replace('occlusion', 'narrowing')), AVNS = ['AV node: mild', 'AV node: moderate', 'AV node: severe', 'AV node: complete'], HISS = ['His–Purkinje: mild', 'His–Purkinje: moderate', 'His–Purkinje: severe', 'His–Purkinje: complete'], AVS = [...AVNS, ...HISS];
@@ -214,9 +214,16 @@
   // b breaths a minute to the engine's setSinusArrhythmia. 12: ±18% of the spacing
   const BREATHS = { min: 8, max: 24, def: 12 };
   const breathing = (b) => { const n = Math.max(BREATHS.min, Math.min(BREATHS.max, Math.round(+b) || BREATHS.def)); return { amp: +(0.26 - n / 150).toFixed(3), period: Math.round(60000 / n) }; };
-  // ("sinus arrhythmia 20 breaths/min": the number belongs to the breathing, not to the heart)
+  // what a slider can say and a name cannot, read before the rest (its numbers are not the heart's rate): "sinus arrhythmia 20 breaths/min", "AV node 45%", "His–Purkinje 60%", "activity 50%"
+  const NODE = { AVN: [0, 0.3, 0.6, 0.8, 1], HIS: [0, 0.45, 0.7, 0.85, 1] };   // (the severity of each named level)
   function parse(text) {
-    let b = 0; const t = text.replace(/(?:\b(?:with|at)\s+)?\b(\d{1,2})\s*breaths?(?:\s*(?:\/|per|an?)\s*min(?:ute)?)?(?![a-z])/i, (w, n) => { b = +n; return ' '.repeat(w.length); }), p = parseLine(b ? t : text); if (!b) return p;
+    let b = 0, act = null; const nodes = [], gone = (w) => ' '.repeat(w.length);
+    const t = text.replace(/(?:\b(?:with|at)\s+)?\b(\d{1,2})\s*breaths?(?:\s*(?:\/|per|an?)\s*min(?:ute)?)?(?![a-z])/i, (w, n) => { b = +n; return gone(w); })
+      .replace(/(?:\bpatient\s+)?\bactivity\s*:?\s*(\d{1,3})\s*%/i, (w, n) => { act = Math.min(100, +n) / 100; return gone(w); })
+      .replace(/\b(av node|his(?:[ –-]+purkinje| bundle)?)\s*:?\s*(\d{1,3})\s*%/gi, (w, x, n) => { const site = /^av/i.test(x) ? 'AVN' : 'HIS', s = Math.min(100, +n) / 100, L = NODE[site]; nodes.push({ k: 'level', site, v: L.reduce((a, y, i) => (Math.abs(y - s) < Math.abs(L[a] - s) ? i : a), 0), s, name: `${site === 'AVN' ? 'AV node' : 'His–Purkinje'} ${Math.round(s * 100)}%` }); return gone(w); });
+    const p = parseLine(t); p.items.push(...nodes);
+    if (act !== null) { const d = p.items.find((x) => x.k === 'dev' && !x.off); if (d) d.act = act; else p.unknown.push('activity'); }
+    if (!b) return p;
     let a = p.items.find((x) => x.k === 'cond' && x.id === 'sinarr'); if (!a) { const e = LIST.find((x) => x.name === 'Sinus arrhythmia'); p.items.push(...e.items.filter((x) => x.k !== 'rhythm' || !p.items.some((y) => y.k === 'rhythm')).map((x) => ({ ...x, name: e.name }))); a = p.items[p.items.length - 1]; }
     a.b = Math.max(BREATHS.min, Math.min(BREATHS.max, b)); return p;
   }
@@ -288,6 +295,17 @@
       if (x.v < 30 || x.v > 300) { tk[x.i].ok = false; continue; }
       for (let j = items.length - 1; j >= 0; j--) if (items[j].k === 'rate') items.splice(j, 1);
       items.push({ k: 'rate', v: Math.min(180, x.v) }); if (x.v > 180) notes.push('180 bpm is the fastest rate here');
+    }
+    // complete AV block is a reading, and asks where it is; beside an escape rhythm the escape says it: a ventricular one is below the His bundle, a junctional one below the AV node
+    const whole = DICT.get('complete av block'); if (esc && see.includes(whole)) {
+      for (const x of tk) if (x.see === whole) x.ok = true; see.splice(0, see.length, ...see.filter((x) => x !== whole)); if (!see.some((x) => x.note === whole.note)) notes.splice(0, notes.length, ...notes.filter((x) => x !== whole.note));
+      items.push({ k: 'block', site: /entricular/.test(esc.name) ? 'HIS' : 'AVN', type: 'complete', name: 'Complete AV block' });
+    }
+    // what this rhythm cannot show, beside it on one line: the rhythm stays (extra atrial beats in AF or flutter; extra beats in a tachycardia that sets every beat; a sinus node that skips when it does not lead)
+    const lead = items.filter((x) => x.k === 'rhythm' && !x.off).pop(); if (lead && lead.v !== 'sinus') for (let j = items.length - 1; j >= 0; j--) {
+      const x = items[j], low = ['ectopic', 'at'].includes(lead.v), slow = ['af', 'flutter', 'mat'].includes(lead.v);
+      if (x.off || !(x.k === 'ect' ? !(low || (x.v[0] === 'v' && slow)) : x.site === 'SAN' && x.type !== 'arrest' && x.v !== 4)) continue;
+      items.splice(j, 1); unknown.push(x.name); notes.push(`${x.name} cannot be seen in ${/^[A-Z][a-z]/.test(lead.name) ? lead.name[0].toLowerCase() + lead.name.slice(1) : lead.name}`);
     }
     // (a time only means something with an infarct: one typed here, or one already on the heart: the page checks)
     for (const x of tk) if (x.ok === false) unknown.push(text.slice(x.at, x.end));

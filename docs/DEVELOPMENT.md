@@ -7595,3 +7595,16 @@ At 72/min the longest and shortest RR are about 342 ms apart at 8, 275 at 12, 13
 - `breathing(b)` and `BREATHS` in `src/quickparse.js`, so that the classroom's generator has the same; the engine is unchanged (`setSinusArrhythmia`). Training still draws its own (10–15 breaths, ±15–22%).
 - The slider is under the chip over the heart (computers) and under the active condition in the Conditions tab (phones too). Typed: "sinus arrhythmia 20 breaths/min".
 - Share links carry it (`sar=`); a sinus arrhythmia opened from Training now has its chip too (it had none).
+
+## Round 103: any rhythm under an escape, and what a rhythm cannot show (2026-12-30)
+
+The author: "sinus rhythm, complete AV block, ventricular escape rhythm" on one typed line, each rate set by itself, and any underlying rhythm (flutter, AF…) under an escape; in Training, the classroom and the simulator.
+
+- Simulator (`src/quickparse.js`, `src/app.js`): that line is understood; an escape typed alone still stops the sinus node, and that is now a "Sinus arrest" chip whose list offers every rhythm: choosing one keeps the escape and
+  puts a complete AV block between them. The rhythm always has its chip; chips with settings have an arrow. AF and flutter over a complete block show no ventricular rate of their own. Read as text too: "AV node 45%", "activity 50%".
+- What a rhythm cannot show is said and left out when both are typed together: extra atrial beats in AF or flutter, any extra beat in AVNRT, AVRT or VT, SA block when the sinus node does not lead. Before, the line was taken and the rhythm quietly
+  became sinus.
+- Training: `afChb` and `flutterChb` (`src/training_gen.js`), complete AV block over AF and flutter with a junctional (40–58) or ventricular (28–40) escape; rare (weights 0.2 and 0.15). The key is complete AV block; the atrial
+  rhythm or the escape named alone is half. 16 of 16 built.
+- Open: Training takes one rhythm in an answer, so AF and complete AV block cannot both be named.
+- Checked: quickcheck 181/181, parsecheck, barcheck 1440x900 and 1280x720, a small key audit (4 items, no flags). Phones have no chips over the heart; the Rhythm tab was not checked under an escape.
