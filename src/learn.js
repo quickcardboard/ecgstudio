@@ -1406,6 +1406,7 @@ body.learn.lay-E #learn .l-time, body.learn.lay-S #learn .l-time, body.learn.lay
       }
       function endRegion() { R.phase = 'answer'; R.cur = null; frow.hidden = false; kbd.hidden = false; rp.hidden = true; if (top12) { delete top12.regions; delete top12.picked; delete top12.onLead; redraw(); } update(); }
       const typing = R.typed.length > 0;
+      frow.lastElementChild.style.opacity = rhythmOf() ? '' : 0.5;   // (Submit)
       field.querySelector('.typed').textContent = R.typed;
       field.querySelector('.ph').textContent = typing ? '' : !R.hasFind && !rhythmOf() ? 'Type the rhythm' : !R.picked.length ? 'What do you see?' : !rhythmOf() ? 'Add a rhythm to submit' : R.hasFind ? 'Add more, or Submit' : 'Submit, or type to change it';
       slot.innerHTML = '';
