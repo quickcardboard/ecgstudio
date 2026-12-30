@@ -210,7 +210,17 @@
     return out;
   }
   // text → { items, unknown: [words], notes, toks (with ok: understood) }
+  // sinus arrhythmia's breathing (the author: one slider; faster breathing is harder breathing, so the spacing of the beats varies more):
+  // b breaths a minute to the engine's setSinusArrhythmia. 12: ±18% of the spacing
+  const BREATHS = { min: 8, max: 24, def: 12 };
+  const breathing = (b) => { const n = Math.max(BREATHS.min, Math.min(BREATHS.max, Math.round(+b) || BREATHS.def)); return { amp: +(0.06 + n / 100).toFixed(2), period: Math.round(60000 / n) }; };
+  // ("sinus arrhythmia 20 breaths/min": the number belongs to the breathing, not to the heart)
   function parse(text) {
+    let b = 0; const t = text.replace(/(?:\b(?:with|at)\s+)?\b(\d{1,2})\s*breaths?(?:\s*(?:\/|per|an?)\s*min(?:ute)?)?(?![a-z])/i, (w, n) => { b = +n; return ' '.repeat(w.length); }), p = parseLine(b ? t : text); if (!b) return p;
+    let a = p.items.find((x) => x.k === 'cond' && x.id === 'sinarr'); if (!a) { const e = LIST.find((x) => x.name === 'Sinus arrhythmia'); p.items.push(...e.items.filter((x) => x.k !== 'rhythm' || !p.items.some((y) => y.k === 'rhythm')).map((x) => ({ ...x, name: e.name }))); a = p.items[p.items.length - 1]; }
+    a.b = Math.max(BREATHS.min, Math.min(BREATHS.max, b)); return p;
+  }
+  function parseLine(text) {
     const tk = tokens(text), items = [], unknown = [], notes = [], see = [], flut = tk.some((x) => x.t === 'flutter' || x.t === 'afl' || x.t === 'aflutter');
     let neg = false, narrowNext = null, nums = [], segMi = [];
     const say = (i, n, ok) => { for (let k = 0; k < n; k++) tk[i + k].ok = ok; };
@@ -358,6 +368,6 @@
   function merge(items) { const d = items.filter((x) => x.k === 'dev' && !x.off); if (d.length < 2) return items; const m = Object.assign({}, ...d.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== null && v !== undefined)))); return items.filter((x) => !d.includes(x)).concat(m); }
   // the modes each device can be programmed to (as the programmer's list, src/programmer.js)
   const MODES = { dual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'AAI', 'AAIR', 'VVI', 'VVIR', 'DOO', 'AOO', 'VOO'], single: ['VVI', 'VVIR', 'VOO'], crtp: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR', 'DOO', 'VOO'], icd: ['VVI', 'VVIR'], icdDual: ['DDD', 'DDDR', 'AAI-DDD', 'AAIR-DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR'], crtd: ['DDD', 'DDDR', 'DDI', 'DDIR', 'VDD', 'VVI', 'VVIR'] };
-  const api = { LIST, MODES, parse: (t) => { const p = parse(t); p.items = merge(p.items); return p; }, suggest: (t, m) => suggest(t, m).map((x) => ({ ...x, items: merge(x.items) })), summary, label, timeText };
+  const api = { LIST, MODES, BREATHS, breathing, parse: (t) => { const p = parse(t); p.items = merge(p.items); return p; }, suggest: (t, m) => suggest(t, m).map((x) => ({ ...x, items: merge(x.items) })), summary, label, timeText };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.ECGQuickParse = api;
 })(this);

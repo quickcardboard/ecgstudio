@@ -7586,3 +7586,13 @@ The author: a friendlier, more colourful app, with dark mode still there. In the
 
 In the device's settings over the heart (its chip), the lower rate's number stayed at the old value while the slider moved (the author): it was redrawn from the device's settings, which changed only when the slider was let go.
 The device is now programmed at each step, as the rate slider does it (`setLower`, `src/app.js`). Checked with a real mouse and the arrow keys, DDD in sinus rhythm and VVI in complete AV block.
+
+## Round 102: how fast the breathing is, in sinus arrhythmia (2026-12-30)
+
+The author: one slider on the sinus arrhythmia chip, and the spacing of the beats to vary more the faster the breathing (faster is also harder breathing). 8 to 24 breaths a minute, 12 as before (±18%); the swing is 6% plus 1% for
+each breath a minute (±14% at 8, ±30% at 24). At 72/min the longest and shortest RR are about 230 ms apart at 8, 275 at 12, 495 at 24.
+
+- `breathing(b)` and `BREATHS` in `src/quickparse.js`, so that the classroom's generator has the same; the engine is unchanged (`setSinusArrhythmia`). Training still draws its own (10–15 breaths, ±15–22%).
+- The slider is under the chip over the heart (computers) and under the active condition in the Conditions tab (phones too). Typed: "sinus arrhythmia 20 breaths/min".
+- Share links carry it (`sar=`); a sinus arrhythmia opened from Training now has its chip too (it had none).
+- (Measured respiratory sinus arrhythmia is largest with slow, deep breaths; the slider's rule is the author's choice.)
