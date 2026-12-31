@@ -15,6 +15,9 @@ shaped them are in `docs/archive/APP_PLAN.md`, `docs/archive/PREMIUM_PLAN.md`, `
 - **Next release: 1.2.1** (the author's number; set in `app/package.json`; Android run 94, version code 94, from Round 86; run 92 is the same but for the extreme axis label): the new heart, the new
   layout and tutorials, reminders, CRT at the nominal 100/130: everything since Android run 78 (2026-12-22, a9861a2), the 1.2.0 build. Runs 88
   and 90 (2026-12-26) say 1.2.0: do not upload them.
+- **Then 1.2.2** (2026-12-31, set in `app/package.json`; the Android run on `milestone-1` with "release" ticked): Rounds 87 to 108. Compare with normal, light and dark
+  look, two rhythms in one answer, sinus arrest, the escape rhythm named, breathing rate, pacing dependent tachy patients, links into Training
+  (iPhone: the Associated Domains step below first).
 - **Website:** the simulator is free at ecgstudio.app. `ecgstudio.app/training` is the app's page (what the app adds, the
   Google Play link). Training and the course are not on the website (the author, 2026-12-28): `ecgstudio.app/app/training.html`,
   `ecgstudio.app/app/` (the app shell as a web page, the app's exact look in a browser) and `ecgstudio.app/?learn` go to the app's page unless the
