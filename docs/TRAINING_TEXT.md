@@ -58,7 +58,8 @@ Source: `src/training_vocab.txt`. Name shown on the chip, then what the user can
 | Extreme axis deviation | EAD, northwest axis, no man's land axis, extreme axis, indeterminate axis, extreme right axis |  |
 | Premature ventricular contractions | PVC, PVCs, premature ventricular complex, premature ventricular complexes, premature ventricular contraction, VPC, VE, VEB, ventricular ectopic, ventricular ectopics, ventricular premature beats, ectopics |  |
 | Premature atrial contractions | PAC, PACs, premature atrial complex, premature atrial complexes, premature atrial contraction, APC, atrial ectopic, atrial ectopics, atrial premature beats, SVE |  |
-| Sinus pause | sinus arrest, SA arrest, pause, sinus pauses |  |
+| Sinus pause | pause, sinus pauses |  |
+| Sinus arrest | SA arrest, sinoatrial arrest, sinus node arrest, sinus standstill |  |
 | Junctional escape beat | escape beat, junctional escape beat, nodal escape beat, escape |  |
 | SA exit block | sinoatrial block, SA block, sinoatrial exit block, SAB, sinus exit block |  |
 | Long QT | prolonged QT, QT prolongation, long QTc, LQT, LQTS, QTc prolonged |  |

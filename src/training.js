@@ -759,13 +759,18 @@
   // finding's share); optional findings +5% each; a finding not present −10%; clamped to 0–100%. With no
   // abnormality besides the rhythm, the rhythm is 100% and a finding not present −20%.
   // answers that count as the key's own (full credit): a more specific or more serious reading of the same thing
-  const SAME_FINDING = { lvh: ['lvhStrain'], rbbb: ['bifascicular'], lafb: ['bifascicular'], lpfb: ['bifascicular'] };
+  const SAME_FINDING = { lvh: ['lvhStrain'], rbbb: ['bifascicular'], lafb: ['bifascicular'], lpfb: ['bifascicular'], sinusPause: ['sinusArrest'] };
   const SAME_RHYTHM = { avb2to1: ['mobitz2'] };
   const PART_UNDER = { mat: ['wap'], wap: ['mat'], atrialTach: ['ectopicAtrial', 'svt'], ectopicAtrial: ['atrialTach'] }, SINUS_UNDER = ['mobitz1', 'mobitz2', 'avb2to1', 'chb', 'standstill'];
+  // (the sinus node stopped for a moment or for the whole strip: on an ECG with a pause, or with the sinus node silent, either name is true of it)
+  const TWIN = { sinusPause: 'sinusArrest', sinusArrest: 'sinusPause' };
   // half credit for a finding: the single ectopic beats named for a pattern of them (the beats seen, the pattern missed)
-  const PART_FINDING = { vbigeminy: ['pvc'], vtrigeminy: ['pvc'], nsvt: ['pvc', 'couplet'], couplet: ['pvc'], abigeminy: ['pac'], atrigeminy: ['pac'], svtrun: ['pac', 'acouplet'], acouplet: ['pac'] };   // (2:1 block: go with the more serious reading, Mobitz II)
+  const PART_FINDING = { vbigeminy: ['pvc'], vtrigeminy: ['pvc'], nsvt: ['pvc', 'couplet'], couplet: ['pvc'], abigeminy: ['pac'], atrigeminy: ['pac'], svtrun: ['pac', 'acouplet'], acouplet: ['pac'], sinusArrest: ['sinusPause'] };   // (2:1 block: go with the more serious reading, Mobitz II)
   // advanced findings (f.adv, a rating): below that rating in the finding's skill they are shown but not asked: no
   // miss for leaving one out, credited (as a true extra) when named
+  // a visible escape rhythm has to be named (the author, 2026-12-31): the one behind a complete AV block (its key has it among the equal, half or also true answers; one that may be either is not known). In sinus rhythm the block and
+  // the escape are half each; over AF or flutter the escape says the block as well, so the block alone is what is half
+  const escOf = (key) => { const l = key.rhythm === 'chb' ? ['junctional', 'idioventricular'].filter((x) => [...(key.same || []), ...(key.alt || []), ...(key.also || [])].includes(x)) : []; return l.length === 1 ? l[0] : null; };
   function score(key, picked, ratingOf = () => 9999) {
     const out = { rows: [], total: 0, skill: {} }, fs = {};
     const credit = (f, v) => { const k = f.skill || 'conditions'; (fs[k] = fs[k] || []).push(v); };
@@ -773,13 +778,16 @@
     // The rhythm. An ECG can have two (key.under: the atria's own under an AV block, AF under a complete one): each is half of the rhythm's share.
     // Every rhythm named is taken once: first where it is right, then where it is half right. One left over is fine if it is true of
     // this ECG (key.also: sinus rhythm under a block, the escape), else it stands for a rhythm missed, or costs what a wrong finding does
-    const also = key.also || (!key.under && SINUS_UNDER.includes(key.rhythm) ? ['sinus', 'sinusBrady', 'sinusTachy'] : []), need = [{ id: key.rhythm, same: [...(SAME_RHYTHM[key.rhythm] || []), ...(key.same || [])], part: key.alt || [] }, ...(key.under ? [{ id: key.under, same: [], part: PART_UNDER[key.under] || [] }] : [])];
+    const esc = escOf(key), but = (l) => (l || []).filter((x) => x !== esc), also = [...(key.also || (!key.under && SINUS_UNDER.includes(key.rhythm) ? ['sinus', 'sinusBrady', 'sinusTachy'] : [])), ...(esc ? [key.rhythm] : [])], main = { id: key.rhythm, same: [...(SAME_RHYTHM[key.rhythm] || []), ...but(key.same)], part: but(key.alt) };
+    const need = [...(esc && key.under ? [{ id: esc, same: but(key.same), part: [key.rhythm, ...main.part] }] : esc ? [main, { id: esc, same: [], part: [] }] : [main]), ...(key.under ? [{ id: key.under, same: [], part: PART_UNDER[key.under] || [] }] : [])];
     const rps = picked.filter((p) => BY_ID[p.id].kind === 'rhythm').map((p) => ({ id: p.id })), take = (n, ids, v) => { const p = n.v === undefined && rps.find((x) => !x.used && ids.includes(x.id)); if (p) { p.used = true; n.v = v; n.by = p.id; } };
     for (const n of need) take(n, [n.id], 1); for (const n of need) take(n, n.same, 1); for (const n of need) take(n, n.part, 0.5);
     const left = rps.filter((p) => !p.used), stray = left.filter((p) => !also.includes(p.id)), rv = need.reduce((x, n) => x + (n.v || 0), 0) / need.length;
-    for (const n of need) if (n.v) out.rows.push({ id: n.by, rhythm: true, cls: n.v === 1 ? 'ok' : 'part', label: BY_ID[n.by].name, ...(n.v === 1 ? {} : { tag: `more exactly: ${BY_ID[n.id].name}` }) });
-    for (const p of left) out.rows.push(stray.includes(p) ? { id: p.id, rhythm: true, cls: 'bad', label: BY_ID[p.id].name } : (key.same || []).includes(p.id) ? { id: p.id, rhythm: true, cls: 'ok', label: BY_ID[p.id].name } : { id: p.id, rhythm: true, cls: 'info', label: BY_ID[p.id].name, tag: 'also true' });   // (an equal answer named besides, the escape and its block: right too)
+    for (const n of need) if (n.v && n.id === esc && n.by === key.rhythm) out.rows.push({ id: n.by, rhythm: true, cls: 'ok', label: BY_ID[n.by].name }, { id: esc, rhythm: true, cls: 'miss', label: BY_ID[esc].name });   // (the block named, its escape not)
+    else if (n.v) out.rows.push({ id: n.by, rhythm: true, cls: n.v === 1 ? 'ok' : 'part', label: BY_ID[n.by].name, ...(n.v === 1 ? {} : { tag: `more exactly: ${BY_ID[n.id].name}` }) });
+    for (const p of left) out.rows.push(stray.includes(p) ? { id: p.id, rhythm: true, cls: 'bad', label: BY_ID[p.id].name } : (key.same || []).includes(p.id) || (esc && p.id === key.rhythm) ? { id: p.id, rhythm: true, cls: 'ok', label: BY_ID[p.id].name } : { id: p.id, rhythm: true, cls: 'info', label: BY_ID[p.id].name, tag: 'also true' });   // (an equal answer named besides, the escape and its block: right too)
     for (const n of need) if (!n.v) out.rows.push({ id: n.id, rhythm: true, cls: 'miss', label: BY_ID[n.id].name });
+    if (esc && out.rows.some((r) => r.id === esc && r.cls === 'miss') && need.every((n) => n.id === esc || n.v === 1)) out.escMiss = esc;
     out.rhythm = rv === 1 ? 'ok' : rv ? 'part' : 'bad'; if (stray.length) out.wrongRhythm = stray[0].id; wrong += Math.max(0, stray.length - need.filter((n) => !n.v).length); s += 0.4 * rv;
     const later = key.findings.filter((f) => f.adv && ratingOf(f.skill) < f.adv), req = key.findings.filter((f) => !later.includes(f));
     const share = req.length ? 0.6 / req.length : 0, opt = key.optional || [];
@@ -806,7 +814,7 @@
     }
     for (const p of fp) {
       if (p.matched || req.some((f) => f.id === p.id)) { delete p.matched; continue; }
-      if (opt.includes(p.id)) { s += 0.05; out.rows.push({ id: p.id, cls: 'ok', label: chipLabel(p), tag: 'also true' }); continue; }
+      if (opt.includes(p.id) || opt.includes(TWIN[p.id]) || key.findings.some((f) => f.id === TWIN[p.id])) { s += 0.05; out.rows.push({ id: p.id, cls: 'ok', label: chipLabel(p), tag: 'also true' }); continue; }
       if ((key.neutral || []).includes(p.id)) { out.rows.push({ id: p.id, cls: 'info', label: chipLabel(p), tag: 'cannot be judged here', neutral: true }); continue; }
       wrong++; out.rows.push({ id: p.id, cls: 'bad', label: chipLabel(p) }); out.wrong = out.wrong || p;
     }
@@ -836,13 +844,14 @@
     if (sc.rhythm === 'bad' && sc.wrongRhythm) { const n = BY_ID[sc.wrongRhythm].name; return `Not ${/^[A-Z][a-z]/.test(n) ? n[0].toLowerCase() + n.slice(1) : n}. ${L.rhythm}`; }
     if (sc.missed) return L[sc.missed.id] || top;
     if (sc.regionMiss) return L[sc.regionMiss.id] || top;
+    if (sc.escMiss && !sc.wrongRhythm) return `Name the escape rhythm too: ${BY_ID[sc.escMiss].name.toLowerCase()}. ${L.rhythm}`;
     if (sc.rhythm !== 'ok' || sc.wrongRhythm) return L.rhythm;
     if (sc.wrong) return `${chipLabel(sc.wrong)}: not present. ${top}`;
     return `Correct. ${top}`;
   }
   // a readable name for the history: the key's rhythm and findings
   function itemTitle(key) {
-    return [...(key.under ? [BY_ID[key.under].name] : []), BY_ID[key.rhythm].name, ...key.findings.map((f) => (f.regions ? `${BY_ID[f.id].name} ${regionText(f.regions)}` : BY_ID[f.id].name))].join(' · ');
+    return [...(key.under ? [BY_ID[key.under].name] : []), BY_ID[key.rhythm].name, ...(escOf(key) ? [BY_ID[escOf(key)].name] : []), ...key.findings.map((f) => (f.regions ? `${BY_ID[f.id].name} ${regionText(f.regions)}` : BY_ID[f.id].name))].join(' · ');
   }
   function renderResult() {
     const sc = st.score, pct = Math.round(sc.total * 100);

@@ -91,23 +91,23 @@
     atrialTach: { w: 0.6, open: true, pRhythm: true, gateRead: true, rating: 170, rate: [112, 150], link: 'a=ectopic', alt: ['svt'], notWith: ['rae', 'lae', 'bae', 'wpw', 'peri'],
       start: (S, rec, M) => { S.run(2000); S.startArrhythmia('ectopic', { cell: atrialFocusCell(M, rec.focus) }); S.setRate(rec.rate); }, read: (r) => /ectopic atrial|atrial tachycardia/.test(r) },   // (no left-atrial focus: at 112–150/min its P sits on the T)
     junctional: { w: 0.8, open: true, noP: true, notWith: ['lbbb', 'rbbb', 'nsstt'],   // (a wide QRS would pass for a ventricular escape; the retrograde P sits on the ST-T)
-      rating: 140, block: ['SAN', 'arrest'], optional: ['sinusPause'], read: () => true, escRate: [41, 59], escLim: [40, 60] },
+      rating: 140, block: ['SAN', 'arrest'], optional: ['sinusArrest'], read: () => true, escRate: [41, 59], escLim: [40, 60] },
     // accelerated junctional rhythm (the author, 2026-11-25: the faster escapes of the simulator's escape sliders): the same
     // junctional focus at 65–100/min, faster than an escape and below a tachycardia; a junctional escape rhythm partly right
-    accelJunctional: { w: 0.5, open: true, noP: true, notWith: ['lbbb', 'rbbb', 'nsstt'], rating: 170, block: ['SAN', 'arrest'], optional: ['sinusPause'], read: () => true,
+    accelJunctional: { w: 0.5, open: true, noP: true, notWith: ['lbbb', 'rbbb', 'nsstt'], rating: 170, block: ['SAN', 'arrest'], optional: ['sinusArrest'], read: () => true,
       escRate: [65, 100], escLim: [60, 105], alt: ['junctional'] },
     // (2026-11-18, the author: the escape rate varies, 40–60 junctional and 20–40 ventricular, and the ventricular escape
     // comes from one of five sites, each with its own QRS shape: escapeCell)
-    idioventricular: { w: 0.5, noP: true, wide: true, rating: 160, block: ['SAN', 'arrest'], block2: ['HIS', 'complete'], optional: ['sinusPause'], read: () => true, escRate: [22, 38], escLim: [20, 40], escFoci: ['rv', 'apex'] },
+    idioventricular: { w: 0.5, noP: true, wide: true, rating: 160, block: ['SAN', 'arrest'], block2: ['HIS', 'complete'], optional: ['sinusArrest'], read: () => true, escRate: [22, 38], escLim: [20, 40], escFoci: ['rv', 'apex'] },
     // (escape foci: the right ventricle and the apex only, the author 2026-12-08: the fascicular sites (lpf, laf) give a
     // narrow-looking QRS with an rsR′ in V1 and the lateral LV wall an M-shaped V1, both read as RBBB)
     // accelerated idioventricular rhythm (AIVR): the ventricular focus at 50–100/min, from the same sites; an
     // idioventricular rhythm partly right
-    aivr: { w: 0.4, noP: true, wide: true, rating: 190, block: ['SAN', 'arrest'], block2: ['HIS', 'complete'], optional: ['sinusPause'], read: () => true, escRate: [50, 100], escLim: [45, 105],
+    aivr: { w: 0.4, noP: true, wide: true, rating: 190, block: ['SAN', 'arrest'], block2: ['HIS', 'complete'], optional: ['sinusArrest'], read: () => true, escRate: [50, 100], escLim: [45, 105],
       escFoci: ['rv', 'apex'], alt: ['idioventricular'] },
     // no escape at all (the author: sinus arrest with the escapes off): asystole, a flat line; P-wave asystole (ventricular
     // standstill): complete block with P waves and no escape
-    asystole: { w: 0.15, noQrs: true, vf: true, tachy: true, rating: 60, block: ['SAN', 'arrest'], escOff: true, read: () => true },
+    asystole: { w: 0.15, noQrs: true, vf: true, tachy: true, rating: 60, block: ['SAN', 'arrest'], escOff: true, optional: ['sinusArrest'], read: () => true },
     // pacemakers (Round 74, the author: normal pacing and its failures; src/device.js steps with the engine, Device.STRIPS holds
     // the settings and the lead faults). pace: the strip; low: the lower rate; chb: over a complete His block; fail: the finding,
     // asked when the engine's own pulses show it (paceRead). Answered on their own: no other abnormality is added
