@@ -23,7 +23,9 @@ author; this file is the current state. Other documents, only when the task need
 - **Round 99 (2026-12-29), live:** the page for educators (`/educators/`) and the website's header on computers: For Educators and
   Get the app in colour, Help and Contact behind a menu, Share an icon beside Save PNG.
 - **Round 100 (2026-12-29), in the code, not on phones yet:** the app's new look, light and dark (`src/look.css`, `src/theme.js`), with Dark mode in every ⋯ menu. App only; phones get it with the next app build.
-- **Round 102 (2026-12-30), on the branch, waiting for the author:** a breathing slider for sinus arrhythmia, in the simulator and the classroom.
+- **Round 107 (2026-12-31), live 2026-12-31:** behind a complete AV block the escape rhythm has to be named too, junctional or ventricular (Training, classroom).
+- **Round 106 (2026-12-31), live 2026-12-31:** sinus arrest is a finding of its own (Training, course, classroom).
+- **Round 102 (2026-12-30), live 2026-12-31:** a breathing slider for sinus arrhythmia, in the simulator and the classroom.
 - **Round 105 (2026-12-30), live 2026-12-31:** the audit of every rhythm with every finding: LPFB no longer silences a ventricular escape, LVH keeps the rhythm, blocks and occlusions, what is typed never overwrites the rhythm.
 - **Round 104 (2026-12-30), live 2026-12-31:** answers with two rhythms, rhythms and findings in any order (Training, classroom, course); five test ECGs at `app/training.html?test`.
 - **Round 103 (2026-12-30), live 2026-12-31:** any rhythm under an escape with its own rate (simulator, classroom, Training).

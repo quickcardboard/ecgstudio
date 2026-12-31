@@ -57,7 +57,8 @@ rad | Right axis deviation | RAD, right axis, axis right
 ead | Extreme axis deviation | EAD, northwest axis, no man's land axis, extreme axis, indeterminate axis, extreme right axis
 pvc | Premature ventricular contractions | PVC, PVCs, premature ventricular complex, premature ventricular complexes, premature ventricular contraction, VPC, VE, VEB, ventricular ectopic, ventricular ectopics, ventricular premature beats, ectopics
 pac | Premature atrial contractions | PAC, PACs, premature atrial complex, premature atrial complexes, premature atrial contraction, APC, atrial ectopic, atrial ectopics, atrial premature beats, SVE
-sinusPause | Sinus pause | sinus arrest, SA arrest, pause, sinus pauses
+sinusPause | Sinus pause | pause, sinus pauses
+sinusArrest | Sinus arrest | SA arrest, sinoatrial arrest, sinus node arrest, sinus standstill
 escape | Junctional escape beat | escape beat, junctional escape beat, nodal escape beat, escape
 saBlock | SA exit block | sinoatrial block, SA block, sinoatrial exit block, SAB, sinus exit block
 longqt | Long QT | prolonged QT, QT prolongation, long QTc, LQT, LQTS, QTc prolonged
