@@ -160,6 +160,7 @@
     'vtl': [[0, 171], [0, 165], [0, 177]],
     'vtl-va': [[0, 171], [0, 165], [0, 177]],
     'vtl-crt': [[0, 171], [0, 164], [0, 177]],
+    'vtl-chb': [[0, 171], [0, 165], [0, 177]],
     'myo': [[2730, 265], [3980, 262], [2320, 299]],
     'svt-chb': [[2000, 180], [1540, 195], [1600, 188]],
     'nsvt': [[2700, 200], [3630, 182], [3850, 172]],
@@ -1248,7 +1249,7 @@
             leadProps: { ventricle: { threshold: thrV, impedance: impV, myo: { mv: step(r, 6, 8, 1), every: step(r, 30000, 45000, 1000), len: step(r, 4500, 5500, 500) } } },
             history: { batt: bat.last, thr: { V: thrV }, imp: { V: impV + step(r, -30, 30, 10) }, diag } },
           findings: { ok: ['inapp', 'myo'], neutral: ['normal'] }, steps: { ok: ['reassure'], neutral: ['fu3', 'remote', 'referCard'] },
-          truth: `${n} episode${n > 1 ? 's' : ''} in the VF zone with a shock, both while the patient was using the arms. The stored EGMs show continuous low, ragged noise on the RV channel, with the patient's own beats visible through it — pectoral myopotentials, picked up because RV sensing is programmed unipolar (the lead itself is normal: impedance ${impV} Ω, threshold ${thrV.toFixed(2)} V). Asking the patient to press the palms together reproduces it on the live EGM. The fix is bipolar RV sensing, then provoke again to confirm the noise is gone.`,
+          truth: `${n} episode${n > 1 ? 's' : ''} in the VF zone with a shock, ${n > 1 ? 'both ' : ''}while the patient was using the arms. The stored EGMs show continuous low, ragged noise on the RV channel, with the patient's own beats visible through it — pectoral myopotentials, picked up because RV sensing is programmed unipolar (the lead itself is normal: impedance ${impV} Ω, threshold ${thrV.toFixed(2)} V). Asking the patient to press the palms together reproduces it on the live EGM. The fix is bipolar RV sensing, then provoke again to confirm the noise is gone.`,
           goal: (f) => {
             if (vfOff(f)) return { ok: false, harm: true, why: 'Therapy off leaves a patient who needs the ICD unprotected: the noise, not the device, was the problem.' };
             return String(f.vPolarity).toLowerCase() === 'bipolar'
@@ -1474,8 +1475,8 @@
     },
     {
       id: 'icdDualZone', level: 1, tachy: true, name: 'Dual chamber ICD: VT below the zones',
-      make(r) {
-        const months = step(r, 14, 66, 1), q = std(r, months), n = step(r, 3, 6, 1), zone1 = step(r, 200, 215, 5), va = r() < 0.5;
+      make(r, dep) {
+        const months = step(r, 14, 66, 1), q = std(r, months), n = step(r, 3, 6, 1), zone1 = step(r, 200, 215, 5), va = r() < 0.5 && !dep;   // (dep: complete AV block, no conduction back to the atria either)
         const diag = diagFor(r, { days: step(r, 100, 300, 1), sinus: [55, 110], lower: 40, aPaced: 0.03, vPaced: step(r, 0.01, 0.05, 0.01), vhr: { n, kind: va ? 'vtl-va' : 'vtl' } });
         const fastest = Math.max(...diag.eps.filter((e) => e.type === 'vhr').map((e) => e.max)), slowest = Math.min(...diag.eps.filter((e) => e.type === 'vhr').map((e) => e.max)), longest = Math.max(...diag.eps.filter((e) => e.type === 'vhr').map((e) => e.len)) / 1000;
         return {
@@ -1661,8 +1662,8 @@
     const ca = CASES.find((x) => x.id === ida), cb = CASES.find((x) => x.id === idb); if (!ca || !cb) return null;
     return {
       id: `${ida}+${idb}`, level: 2, name: `${ca.name} + ${cb.name}`, ...(ca.tachy ? { tachy: true } : {}),
-      make(r) {
-        const a = ca.make(r), b = cb.make(r); if (ca.tachy && b.inIcd) { b.patient.reason = b.inIcd.reason; b.say = b.inIcd.say; b.truth = b.inIcd.truth; }
+      make(r, dep) {
+        const a = ca.make(r, dep), b = cb.make(r); if (ca.tachy && b.inIcd) { b.patient.reason = b.inIcd.reason; b.say = b.inIcd.say; b.truth = b.inIcd.truth; }
         const oa = OWN[ida] || {}, o = OWN[idb] || {}, m = JSON.parse(JSON.stringify({ ...a, goal: null, walkSay: null }));
         if (a.walkSay) m.walkSay = a.walkSay;
         const LK = { A: 'atrium', V: 'ventricle', L: 'lv' }, ha = m.set.history, hb = b.set.history;
@@ -2163,6 +2164,57 @@ body.clinic-visit header.top, body.clinic-visit .simctl, body.clinic-visit #cont
     if (!/pacing dependent/.test(t)) t += ` The patient is pacing dependent: no escape rhythm faster than 30/min${h.esc.v ? ` (a ventricular escape at about ${h.esc.v}/min)` : ''}, so pacing must never stop — care with threshold tests and with anything that inhibits pacing.`;
     spec.truth = t;
   }
+  // ---- pacing dependence in the Tachy clinic (Round 108, the author 2026-12-31: "use the same dependency ratio for tachy
+  // patients. Allow for no escape rhythms on dependent patients"). About 20% of its patients: ICD_DEP_P of those in a case
+  // that can be one (9 of 14: not the fast AF and sinus tachycardia cases, which need the patient's own conduction, nor T-wave
+  // oversensing and the far-field R case, whose stories are about their own beats on exertion). A single chamber ICD:
+  // permanent AF in complete AV block, VVIR 60; a dual chamber one or a CRT-D: sinus rhythm in complete AV block, tracked.
+  // The escape as in the Brady clinic: none in half of them, a ventricular one at 20–28/min in the others. Their stored
+  // episodes are recorded with paced beats (kinds '-dep', 'vtl-chb').
+  const ICD_DEP = ['icdVt', 'icdVf', 'icdAtp', 'icdMon', 'icdMyo', 'icdFx', 'icdDualVt', 'icdDualZone', 'crtdZone'], ICD_DEP_P = 0.31;
+  // (?clinic&dep=1 or 0: every such patient dependent, or none, for previews and checks)
+  function icdDependent(c, seed, q) {
+    if (!ICD_DEP.includes(c.id.split('+')[0])) return false;
+    if (/^[01]$/.test(q.get('dep') || '')) return q.get('dep') === '1';
+    const r = rng(seed ^ 0x2d2d); r(); return r() < ICD_DEP_P;
+  }
+  function icdDependence(spec, id, seed) {
+    const r = rng(seed ^ 0x2d2d); r(); r();   // (going on from the draw that chose the patient: a seed of its own came out linked to it, and no dependent patient was without an escape)
+    const h = spec.heart, S = spec.set, D = S.history.diag, single = spec.type === 'icd', LV = S.leadProps.ventricle, p = spec.patient;
+    const say = (o, k, a, b) => { o[k] = String(o[k]).replace(a, () => b); };
+    h.blocks = { ...(h.blocks || {}), AVN: 'complete' }; h.esc = { j: 0, v: r() < 0.5 ? 0 : step(r, 20, 28, 4) };
+    if (single) h.rhythm = 'af';
+    S.lowerRate = 60; if (single) S.mode = 'VVIR';
+    p.indication += single ? (r() < 0.5 ? '; permanent atrial fibrillation, AV node ablated' : '; permanent atrial fibrillation with complete heart block') : '; complete heart block';
+    // the device's memory: paced on nearly every beat, and the episodes with paced beats around them
+    for (const e of D.icdEps) e.kind += '-dep';
+    for (const e of D.eps) if (/^vtl(-va)?$/.test(e.clip.kind)) e.clip.kind = 'vtl-chb';
+    if (spec.type !== 'crtd') { const d = diagFor(r, { days: D.days, sinus: single ? [40, 90] : [56, 112], lower: 60, aPaced: single ? 0 : step(r, 0.03, 0.12, 0.01), vPaced: step(r, 0.98, 0.995, 0.005) }); D.hist = d.hist; D.pct = d.pct; }
+    if (id === 'icdVt') say(spec, 'truth', "quite unlike the patient's own beats", 'quite unlike the paced beats after it');
+    if (id === 'icdMyo') {
+      LV.myo.len = step(r, 1800, 2400, 200);   // (during the visit: a pause that is felt, not a faint)
+      p.reason = p.reason.replace('A shock while lifting boxes at work, wide awake. It happened once before while doing press-ups.', 'Passed out while lifting boxes at work and came round with a shock. Nearly fainted once before while doing press-ups.');
+      say(spec, 'truth', ", with the patient's own beats visible through it — pectoral", ', and lead II no ventricular beat until the noise stops or the shock comes, because noise sensed as R waves also holds back the pacing: that is why the patient fainted. These are pectoral');
+    }
+    if (id === 'icdFx') {
+      LV.ringFx.lose = 0.12;   // (during the visit; about half in the stored episodes, the evening it broke)
+      p.reason = p.reason.replace('Shocks in one evening, sitting still and feeling well, with a whining noise from the device in between.', 'Fainted several times in one evening, sitting still, with shocks and a whining noise from the device in between.');
+      say(spec, 'truth', ", and the patient's own beats still marching through underneath: the lead is sensing its own fracture, not a rhythm.", ', and lead II long pauses with no ventricular beat: the lead is sensing its own fracture, not a rhythm. The noise also holds back the pacing, and some pulses are lost at the break, so this patient faints.');
+      say(spec, 'truth', 'Nothing is wrong with the heart. ', '');
+      say(spec, 'truth', '(the patient should not be left alone and unmonitored)', '(this patient must be admitted, on a monitor and with temporary pacing ready, and the lead replaced at once)');
+    }
+    spec.findings.ok = [...new Set([...spec.findings.ok, 'depend'])]; spec.findings.neutral = (spec.findings.neutral || []).filter((x) => x !== 'depend');
+    if (single) { spec.findings.neutral.push('permAF'); spec.steps.neutral = [...(spec.steps.neutral || []), 'anticoag']; }
+    spec.truth += ` The patient is pacing dependent: ${single ? 'permanent atrial fibrillation' : 'sinus rhythm'} in complete heart block with no escape rhythm${h.esc.v ? ` faster than 30/min (a ventricular escape at about ${h.esc.v}/min)` : ' at all'}, so pacing must never stop — care with threshold tests and with anything that inhibits pacing.`;
+    const goal = spec.goal;
+    spec.goal = (f, res) => {
+      const g = goal(f, res), m = baseMode(f.mode);
+      if (!(PACES[m] || '').includes('V')) return { ok: false, harm: true, why: `${f.mode} does not pace the ventricles, and this patient has no rhythm of their own to fall back on.` };
+      if (f.lowerRate < 50) return { ok: false, why: `Lower rate ${f.lowerRate}/min: this patient is paced on every beat, so that is the rate they would live at.` };
+      if (spec.type === 'icdDual') { const a = goalAvBlock(f); if (!a.ok) return a; }
+      return g;
+    };
+  }
   function newPatient(force) {
     // (?clinic&case=rvThr: one case, for previews and checks; &seed=N: the same patient again, as in a problem report)
     const pickId = typeof force === 'string' ? force : null;   // (the developer console's choice: always new random values)
@@ -2175,11 +2227,11 @@ body.clinic-visit header.top, body.clinic-visit .simctl, body.clinic-visit #cont
     // (a battery or wound problem goes with almost anything: those pairs at half weight, so they do not crowd out the rest)
     const wpick = (a) => { const w = a.map((p) => (OWN[p[1]].fam === '*' ? 0.5 : 1)); let x = r() * w.reduce((s, v) => s + v, 0); for (let i = 0; i < a.length; i++) { x -= w[i]; if (x < 0) return a[i]; } return a[a.length - 1]; };
     const any = visitsOf(clinicKind).length >= 3 && r() < 0.25 && pairs.length ? combo(...wpick(pairs)) : pick(r, pool.length ? pool : mine);
-    const c = cp || CASES.find((x) => x.id === qc) || any, spec = c.make(r);
+    const c = cp || CASES.find((x) => x.id === qc) || any, dep = icdDependent(c, seed, q), spec = c.make(r, dep);
     if (c !== any) clinicKind = kindOf(c);   // (a named case: its own clinic)
     spec.type = spec.type || 'dual';
     incidental(spec, seed, c.id);
-    dependence(spec, seed);
+    dependence(spec, seed); if (dep) icdDependence(spec, c.id.split('+')[0], seed);
     if (spec.set.history) spec.set.history.months = spec.patient.months;   // (the trends' time axis: implant to today)
     // (the author, 2026-12-17: the sensed P and R vary from patient to patient, down to the usual lower limits: P 1.5–4 mV,
     // R 5–15 mV; a case that sets its own lead gain keeps it. The engine's heart gives about P 2.1 mV, R 12 mV at the RV apex

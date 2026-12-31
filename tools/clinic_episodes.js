@@ -73,6 +73,7 @@ ADD('myo', { chb: true }); ADD('myob', { chb: true, rate: 70 });
 // enough that a correctly programmed zone would have treated it (the VT-below-the-zones cases): vtl with the atria
 // dissociated (no VA conduction while it runs), vtl-va with 1:1 retrograde conduction, vtl-crt on a CRT patient
 for (const kind of ['vtl', 'vtl-va', 'vtl-crt']) for (const [seed, k] of T3) EXTRA.push({ kind, seed, k, rate: [64, 70, 60][k], vaBlock: kind !== 'vtl-va', crt: kind === 'vtl-crt' });
+for (const [seed, k] of T3) EXTRA.push({ kind: 'vtl-chb', seed, k, rate: [64, 70, 60][k], chb: true });   // (Round 108: a pacing dependent ICD patient)
 for (const [seed, k] of T3) EXTRA.push({ kind: 'ffr', seed, k, rate: [100, 96, 104][k], chb: true });
 ADD('afx', { chb: true });
 // (Round 75: afx also needs an AHR strip of its own, a burst too short to switch modes)
