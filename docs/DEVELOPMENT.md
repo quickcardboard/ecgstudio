@@ -7645,3 +7645,13 @@ The author: "Why is sinus arrest not a finding I could add for typed answers?" I
 - On an ECG with a pause, "sinus arrest" is fully right, as before (`SAME_FINDING`). With the sinus node silent for the whole strip (junctional, accelerated junctional, idioventricular, AIVR, now also asystole) it is true and never needed; "sinus pause" still counts there too (`TWIN`), so ECGs whose key was made before are marked as they were.
 - Where a teacher asks sinus arrest and "sinus pause" is typed: half. Over AF, flutter or conducted sinus rhythm without a pause it is wrong.
 - The simulator already said "Sinus arrest"; nothing changed there. No engine change: the recordings stay.
+
+## Round 107: a visible escape rhythm has to be named, and rightly (2026-12-31)
+
+The author: "A visible escape rhythm should be required", "differentiating between junctional and ventricular escape should also be needed". Behind a complete AV block it was only "also true".
+
+- Complete AV block in sinus rhythm: the block and its escape are half of the rhythm each. Only one of them, or the block with the wrong escape: half. Sinus rhythm stays "also true".
+- Over AF or flutter the escape is the second rhythm and says the block as well (Round 104 stays: AF with junctional rhythm is complete). AF with the block alone: three quarters, the escape listed as missed.
+- `escOf` (`src/training.js`; the same in the classroom, proven equal by its random answers) finds the escape in the key as it always was, so ECGs made before follow the rule too. A key that does not know the escape (a teacher's own picture named only "complete AV block") does not ask it.
+- They can be told apart on the ECGs (measured): junctional 84-86 ms at 44-56/min, ventricular 131-161 ms at 28-38/min. Junctional with a bundle branch block is wide (127-133 ms at 46/min): the rate and the typical block shape tell.
+- The course: its "complete AV block" question now takes the escape named besides (it was marked wrong); the block alone stays right there, as the question only teaches the block.
