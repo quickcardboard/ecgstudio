@@ -759,11 +759,13 @@
   // finding's share); optional findings +5% each; a finding not present −10%; clamped to 0–100%. With no
   // abnormality besides the rhythm, the rhythm is 100% and a finding not present −20%.
   // answers that count as the key's own (full credit): a more specific or more serious reading of the same thing
-  const SAME_FINDING = { lvh: ['lvhStrain'], rbbb: ['bifascicular'], lafb: ['bifascicular'], lpfb: ['bifascicular'] };
+  const SAME_FINDING = { lvh: ['lvhStrain'], rbbb: ['bifascicular'], lafb: ['bifascicular'], lpfb: ['bifascicular'], sinusPause: ['sinusArrest'] };
   const SAME_RHYTHM = { avb2to1: ['mobitz2'] };
   const PART_UNDER = { mat: ['wap'], wap: ['mat'], atrialTach: ['ectopicAtrial', 'svt'], ectopicAtrial: ['atrialTach'] }, SINUS_UNDER = ['mobitz1', 'mobitz2', 'avb2to1', 'chb', 'standstill'];
+  // (the sinus node stopped for a moment or for the whole strip: on an ECG with a pause, or with the sinus node silent, either name is true of it)
+  const TWIN = { sinusPause: 'sinusArrest', sinusArrest: 'sinusPause' };
   // half credit for a finding: the single ectopic beats named for a pattern of them (the beats seen, the pattern missed)
-  const PART_FINDING = { vbigeminy: ['pvc'], vtrigeminy: ['pvc'], nsvt: ['pvc', 'couplet'], couplet: ['pvc'], abigeminy: ['pac'], atrigeminy: ['pac'], svtrun: ['pac', 'acouplet'], acouplet: ['pac'] };   // (2:1 block: go with the more serious reading, Mobitz II)
+  const PART_FINDING = { vbigeminy: ['pvc'], vtrigeminy: ['pvc'], nsvt: ['pvc', 'couplet'], couplet: ['pvc'], abigeminy: ['pac'], atrigeminy: ['pac'], svtrun: ['pac', 'acouplet'], acouplet: ['pac'], sinusArrest: ['sinusPause'] };   // (2:1 block: go with the more serious reading, Mobitz II)
   // advanced findings (f.adv, a rating): below that rating in the finding's skill they are shown but not asked: no
   // miss for leaving one out, credited (as a true extra) when named
   function score(key, picked, ratingOf = () => 9999) {
@@ -806,7 +808,7 @@
     }
     for (const p of fp) {
       if (p.matched || req.some((f) => f.id === p.id)) { delete p.matched; continue; }
-      if (opt.includes(p.id)) { s += 0.05; out.rows.push({ id: p.id, cls: 'ok', label: chipLabel(p), tag: 'also true' }); continue; }
+      if (opt.includes(p.id) || opt.includes(TWIN[p.id]) || key.findings.some((f) => f.id === TWIN[p.id])) { s += 0.05; out.rows.push({ id: p.id, cls: 'ok', label: chipLabel(p), tag: 'also true' }); continue; }
       if ((key.neutral || []).includes(p.id)) { out.rows.push({ id: p.id, cls: 'info', label: chipLabel(p), tag: 'cannot be judged here', neutral: true }); continue; }
       wrong++; out.rows.push({ id: p.id, cls: 'bad', label: chipLabel(p) }); out.wrong = out.wrong || p;
     }

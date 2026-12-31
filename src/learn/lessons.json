@@ -702,7 +702,7 @@
     },
     {
       "id": 7, "title": "Sinus pauses and escape rhythms",
-      "vocab": ["junctional", "idioventricular", "sinusPause", "saBlock", "escape"],
+      "vocab": ["junctional", "idioventricular", "sinusPause", "sinusArrest", "saBlock", "escape"],
       "lessons": [
         {
           "id": "7.1", "title": "When the sinus node stops",

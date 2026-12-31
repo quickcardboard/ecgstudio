@@ -7637,3 +7637,11 @@ The author asked for an audit of the combinations: what is overwritten, what can
 - Text bar and classroom: early atrial beats cannot be seen in a ventricular escape rhythm or AIVR (silent atria) or a junctional rhythm of 110/min or more; named so. The classroom's keys ask an extra beat only if it came, no Q waves beside a narrowing alone, failure to capture when the lead lies in scar (proximal RCA); antidromic AVRT is started first and the condition added after.
 - Classroom, from the last audit: a pause behind a pacemaker is asked only where it shows; a slow sinus node's pause waits for a later escape (30/min), as the junction at 48/min covered it. Checks: reader 57/57, scorecard 66/66, devicecheck 16/16, crtcheck 31/31, icdcheck 10/10, disccheck 11/11, the clinic play-through.
 - `rhythmLine` crashed when an ECG was read as a rhythm that is not in `RHYTHMS` (since Round 104; found by the classroom's topic check before it was published). Run its `test/topics.js` after a change to the generator.
+
+## Round 106: sinus arrest, a finding of its own (2026-12-31)
+
+The author: "Why is sinus arrest not a finding I could add for typed answers?" It was only another name of "Sinus pause". Now a term of its own (`sinusArrest`, `src/training_vocab.txt`), in Training, the course and the classroom.
+
+- On an ECG with a pause, "sinus arrest" is fully right, as before (`SAME_FINDING`). With the sinus node silent for the whole strip (junctional, accelerated junctional, idioventricular, AIVR, now also asystole) it is true and never needed; "sinus pause" still counts there too (`TWIN`), so ECGs whose key was made before are marked as they were.
+- Where a teacher asks sinus arrest and "sinus pause" is typed: half. Over AF, flutter or conducted sinus rhythm without a pause it is wrong.
+- The simulator already said "Sinus arrest"; nothing changed there. No engine change: the recordings stay.
