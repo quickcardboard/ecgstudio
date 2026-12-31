@@ -198,7 +198,7 @@ header.mbar #menuBtn, #etMenuBtn { width: 42px; height: 34px; padding: 0; border
 .chips { display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 12px 6px; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { font: 500 12px/1 var(--font-data); font-variant-numeric: tabular-nums; padding: 5px 7px; border-radius: 5px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; }
-#meas { justify-content: space-between; }
+#meas { justify-content: space-between; flex: none; }   /* (never squeezed on a short screen: its text was cut) */
 #meas .chip { padding: 5px 6px; }
 .chip em { font-style: normal; color: var(--muted); margin-right: 4px; font-family: var(--font-ui); }
 
@@ -248,8 +248,6 @@ header.mbar #menuBtn, #etMenuBtn { width: 42px; height: 34px; padding: 0; border
 #field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font-size: 16px; }
 #field .typed { white-space: pre; }
 #field .caret { width: 2px; height: 20px; background: var(--accent); animation: blink 1s steps(1) infinite; margin-left: -6px; }
-#field .steptag { flex: none; font-size: 12px; font-weight: 600; line-height: 1; padding: 6px 8px; margin-left: -5px; border-radius: 6px; background: var(--accent); color: var(--accent-fg, #160a0d); white-space: nowrap; }
-#field .steptag.done { background: var(--raised, #1b2834); color: var(--fg); }
 #suggest .hint.first { color: var(--fg); font-weight: 500; }
 #field .ph { white-space: nowrap;  color: var(--muted); font-size: 14px; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -343,6 +341,7 @@ body.tabl #picked, body.tabl #picked[hidden] { display: flex !important; order: 
 body.tabl #picked::before { content: "Your answer"; flex: 0 0 100%; font: 600 11px/1 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
 body.tabl #picked .prompt { flex: 0 0 100%; color: var(--muted); font-size: 14px; line-height: 1.4; }
 body.tabl #picked .achip { font-size: 14px; padding: 8px 12px; }
+#submit.wait { opacity: 0.5; }
 #picked .steps { display: none; }
 body.tabl #picked .steps { display: block; flex: 0 0 100%; margin: 14px 0 0; padding-left: 20px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 body.tabl #picked .steps li { margin-bottom: 6px; } body.tabl #picked .steps b { color: var(--fg); font-weight: 600; }
@@ -453,7 +452,7 @@ body.fsforced #fsClose { display: none; }
 
   <div id="answer">
     <div id="slot"><div id="picked"></div><div id="suggest" hidden></div></div>
-    <div id="fieldRow"><div id="field"><span class="steptag" id="stepTag">1 Rhythm</span><span class="typed" id="typed"></span><span class="caret"></span><span class="ph" id="ph">Name the rhythm</span></div><button type="button" class="primary" id="submit">Submit</button></div>
+    <div id="fieldRow"><div id="field"><span class="typed" id="typed"></span><span class="caret"></span><span class="ph" id="ph">what do you see?</span></div><button type="button" class="primary" id="submit">Submit</button></div>
   </div>
   <div id="kbd" aria-label="Keyboard"></div>
 
@@ -538,7 +537,7 @@ body.fsforced #fsClose { display: none; }
         <button type="button" role="tab" data-page="train" aria-selected="true">Train</button><button type="button" role="tab" data-page="progress" aria-selected="false">Progress</button><button type="button" role="tab" data-page="about" aria-selected="false">About</button>
       </nav>
       <section class="hpage" data-page="train">
-        <p>Read the ECG and type what you see. <b>Always name the rhythm first</b>, even when it is normal; findings are accepted only after it. Then add every abnormality, and press <b>Submit</b>.</p>
+        <p>Read the ECG and type what you see. Name one thing at a time, <b>in any order</b>: the rhythm, even when it is normal, and every abnormality. An ECG can have two rhythms (atrial fibrillation with complete AV block): name both. Every answer needs at least one rhythm before you can <b>Submit</b>.</p>
         <h3>The ECG</h3>
         <ul>
           <li><b>Swipe</b> left or right on the ECG to scroll.</li>
@@ -555,7 +554,7 @@ body.fsforced #fsClose { display: none; }
       <section class="hpage" data-page="progress" hidden>
         <h3>Scoring</h3>
         <ul>
-          <li>The rhythm is 40% of the score; the findings share the other 60% (the location is half of a finding). When the rhythm is the only abnormality, it is the whole score.</li>
+          <li>The rhythm is 40% of the score; the findings share the other 60% (the location is half of a finding). When the rhythm is the only abnormality, it is the whole score. Two rhythms are half of it each.</li>
           <li>True but secondary findings earn a small bonus; findings that are not there cost 10%.</li>
           <li>Advanced findings (Wellens pattern, the Osborn waves of hypothermia, a STEMI read through LBBB by the Sgarbossa criteria, hypo- and hypercalcemia, early repolarization, the digoxin effect, a pericardial effusion) can appear at any level, but are asked only from a rating of 1700 in their skill. Before that, naming one earns the bonus and leaving it out costs nothing.</li>
           <li><b>Reviews</b>: ECGs you missed or got partly right come back after 1, 3, 7, 16 and 35 days.</li>

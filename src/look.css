@@ -27,7 +27,7 @@ html.lt{--Y:#ffcc33;--P:#f58ca2;--B:#7fa6f8;--G:#5ccc93;--sh:0 1px 0 #d5d8ea,0 4
 .lt .hub .simcard{background:var(--Y)!important}.lt .hub .clinic{background:var(--G)!important}
 /* a question and its result */
 .lt #kbd,.lt #learn .l-kbd,.lt #region{background:#e3e6f6;border-top:0}.lt #kbd button,.lt #learn .l-kbd button{border:0;box-shadow:0 1px 0 #c3c9e2}.lt #kbd .fn,.lt #kbd .space{background:#eef0fb}.lt #kbd .add{background:#fbd9e0;color:#8f1c38}.lt #kbd .space{background:#fff}
-.lt #field{border:1.5px solid #6a9cf0}.lt #field .steptag{background:var(--B);color:#13202b}.lt .achip.rhythm{border-color:#6a9cf0}
+.lt #field{border:1.5px solid #6a9cf0}.lt .achip.rhythm{border-color:#6a9cf0}
 .lt .achip.ok{background:#dbf5e7;border-color:#1f9d63}.lt .achip.part{background:#fff0dc}.lt .achip.bad{background:#fde3e8}
 .lt #rline{background:#fff;border-left:4px solid var(--B)}.lt .scorebar .bar{background:#dfe2f2}.lt .pager i{background:#c3c9dc}.lt .pager i.on{background:#13202b}.lt #ecgView{box-shadow:0 0 0 1px #d5d8ea}
 /* the simulator: the heart keeps its dark stage */
@@ -64,7 +64,7 @@ html.dk header.top{--mod:var(--Y)}html.dk header.mbar,html.dk .phead,html.dk .ph
 .dk .hub .hcard,.dk #learn .l-cont{border:0!important;border-radius:18px!important;color:#f2f5fa!important}.dk .hub .hcard .k,.dk #learn .l-cont .k{color:var(--c)!important}.dk .hub .hcard .hs,.dk .hub .hcard .w,.dk .hub .hcard>.go,.dk .hub .hrow .go{color:#c9d3dc!important}
 .dk .hub .hcard,.dk #learn .l-cont{background:color-mix(in srgb,var(--c) 26%,#0f1822)!important}.dk .hcard.course,.dk #learn .l-cont{--c:var(--P)}.dk .hub .etcard{--c:var(--B)}.dk .hub .simcard{--c:var(--Y)}.dk .hub .clinic{--c:var(--G)}
 .dk .hcard.course .go,.dk #learn .l-cont .go{background:var(--P)!important}.dk .hcard.course .bar i,.dk #learn .l-cont .bar i{background:var(--P)}
-.dk #field{border:1.5px solid var(--B)}.dk #field .steptag{background:var(--B);color:#13202b}.dk .achip.rhythm{border-color:var(--B)}.dk #kbd .add{color:var(--P)}
+.dk #field{border:1.5px solid var(--B)}.dk .achip.rhythm{border-color:var(--B)}.dk #kbd .add{color:var(--P)}
 .dk #rline{border-left-color:var(--B)}.dk #learn .l-ver{display:none}.dk #learn .l-kind{display:inline-block;align-self:flex-start;background:color-mix(in srgb,var(--P) 28%,#0f1822);color:#ffc6d2;padding:5px 8px;border-radius:7px}.dk #learn .l-prog{background:var(--P);height:4px}
 .dk #learn .l-sheet{background:#0f1822;border-top:0}
 .dk #clinic{background:#0f1822;--c-surface:#1b2834;--c-raised:#22313f}.dk #clinic .big.clin{background:color-mix(in srgb,var(--G) 30%,#0f1822);color:#f2f5fa;border-radius:18px}.dk #clinic .big.clin~.big.clin{background:color-mix(in srgb,var(--B) 30%,#0f1822)}.dk #clinic .big.clin *{color:#f2f5fa}

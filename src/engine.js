@@ -239,6 +239,7 @@
     // notches (1 mm, no sawtooth). The ECG only: the EGMs and the 3D view keep the cells' own voltage
     sinusWarmN: 3, sinusWarmCl: 600,   // warm-up after a start from standstill (step)
     flutterRaGain: 0.2, flutterLaGain: 2.5,
+    afBlockGain: [3, 1.5],   // the atria's weight on the ECG (right, left) in AF with a complete AV block or its pacemaker: without the irregular beats the fibrillating baseline is all that shows the AF, and at 1 it is 0.2 mm in V1
     ectopicDist: 25,        // ectopic atrial focus: distance (mm) from the AV node, low in the right atrium
     vtCl: 330,
     // scar-related VT (claude/pacemaker round 59): once an occlusion's infarct has healed (ischaemia time above scarVtH hours),
@@ -2360,6 +2361,7 @@
     // Brugada type 1: the right-ventricular outflow-tract epicardium loses the
     // dome of its action potential (Ito-mediated) and repolarises late: coved
     // ST elevation in V1–V2 descending into a negative T wave.
+    _afBlocked() { if (!this.arrhythmia || this.arrhythmia.type !== 'af') return false; const { AVN: a, HIS: h } = this.blocks, P = this.P; return !!((a && (a.type === 'complete' || (a.type === 'severity' && a.s >= P.avnSevComplete))) || (h && (h.type === 'complete' || (h.type === 'severity' && h.s >= P.hisSevComplete)))); }
     // Atrial fibrosis: a structural condition (it stays through a shock, unlike the rhythm). Conduction in
     // the working atrial muscle slows (fibCv) and refractoriness varies cell to cell (fibHet, a fixed
     // pattern from the Sim's seed). Flutter's own slowing is saved on top of it and restored to it.
@@ -3259,8 +3261,8 @@
       }
       this.tAct[c] = ta; this.apd[c] = apd;
       // (flutter: this activation's weight on the ECG, held until the cell's next one, so it changes without a step)
-      if (this.M.kind[c] === KIND.ATRIAL && (this._flutterGate || this._ecgG)) {
-        const fg = this._flutterGate, g = fg && c < this.M.nVox ? (fg.side[c] > 0 ? P.flutterRaGain : P.flutterLaGain) : 1;
+      if (this.M.kind[c] === KIND.ATRIAL && (this._flutterGate || this._ecgG || this._afBlocked())) {
+        const fg = this._flutterGate, g = c >= this.M.nVox ? 1 : fg ? (fg.side[c] > 0 ? P.flutterRaGain : P.flutterLaGain) : this._afBlocked() ? P.afBlockGain[this.M.A.label[c] === LAB.RA ? 0 : 1] : 1;
         (this._ecgG || (this._ecgG = new Float32Array(this.tAct.length).fill(1)))[c] = g;
       }
       // The atrial repolarisation (Ta wave) grows more synchronous at fast rates: a share of the atrial cells, from none at
@@ -3529,7 +3531,10 @@
       // 1. automaticity: a pacemaker fires when its cycle length has elapsed
       //    since it was last activated (being activated resets it: overdrive suppression)
       for (const pm of this.pacemakers) {
-        if (pm.cl <= 0 || this.blocked[pm.cell]) continue;
+        if (pm.cl <= 0) continue;
+        // (the ventricular escape sits in the left posterior fascicle; with that fascicle blocked it comes from the Purkinje focus under it. It fell silent: LPFB beside a complete block was a standstill)
+        const at = pm.name === 'ventricular' && this.blocked[pm.cell] ? this.M.idioCell : pm.cell;
+        if (this.blocked[at]) continue;
         // (armed by a partial block only: overdrive suppression. A focus slower than the sinus node, last activated by a conducted
         // beat, first fires after escapeSuppression × its cycle, so a single dropped beat (Mobitz I or II, 2:1) does not bring it
         // out; once it is firing on its own, or when it is faster than the sinus node, its own cycle)
@@ -3537,7 +3542,7 @@
         if (pm.armed && !pm.armed()) {
           if (!(this.escapePartial && pm.armedPartial && pm.armedPartial())) continue;
           const sinus = this.pacemakers.find((x) => x.name === 'sinus');
-          if (sinus && pm.cl > sinus.cl && !(pm.lastFire !== undefined && Math.abs(this.tAct[pm.cell] - pm.lastFire) < 5)) suppress = this.P.escapeSuppression;
+          if (sinus && pm.cl > sinus.cl && !(pm.lastFire !== undefined && Math.abs(this.tAct[at] - pm.lastFire) < 5)) suppress = this.P.escapeSuppression;
         }
         if (pm.name === 'sinus' && (this.sinusArrest || t < this.sinusPauseUntil || (this.arrhythmia && (this.arrhythmia.type === 'ectopic' || this.arrhythmia.type === 'mat')))) continue;
         // (respiratory sinus arrhythmia: the sinus cycle follows breathing, shorter in inspiration)
@@ -3546,13 +3551,13 @@
         // standstill has the longest refractoriness: a second one at 130/min or more broke up at the border of an old
         // anterior infarct into a lasting ventricular re-entry; Round 73)
         if (pm.name === 'sinus' && (this._sinusN || 0) <= this.P.sinusWarmN) cl = Math.max(cl, this.P.sinusWarmCl);
-        if (t - this.tAct[pm.cell] >= cl && t >= this.refEnd[pm.cell]) {
+        if (t - this.tAct[at] >= cl && t >= this.refEnd[at]) {
           // SA exit block: the node keeps its rhythm, but every nth impulse fails to exit
           if (pm.name === 'sinus' && this.saExit && ++this.saExit.count % this.saExit.n === 0) {
             this.tAct[pm.cell] = t; this.fireLog.push({ name: 'sinus-blocked', t });
             continue;
           }
-          this.schedule(pm.cell, t); pm.lastFire = t;
+          this.schedule(at, t); pm.lastFire = t;
           if (pm.name === 'sinus') { this._sinusFireT = t; this._sinusN = (this._sinusN || 0) + 1; }
           this.fireLog.push({ name: pm.name, t }); if (this.fireLog.length > 40) this.fireLog.shift();
         }

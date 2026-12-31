@@ -151,13 +151,13 @@
     fullOpen: 'Turn your phone sideways to read it. Double tap again to go back.',
     look: 'Look over the whole ECG before you answer.',
     meas: 'The rate, PR, QRS, QTc and axis are measured for you.',
-    typeRhythm: 'Always name the rhythm first, even when it is normal. Findings come after. This is sinus rhythm: type S, I.',
+    typeRhythm: 'Name the rhythm, even when it is normal. This is sinus rhythm: type S, I.',
     tapSinus: 'Tap Sinus rhythm.',
-    typeSte: 'The rhythm is in. Now type each abnormality you see. Here the ST is raised in the chest leads: type S, T.',
+    typeSte: 'Now type everything else you see, in any order. Here the ST is raised in the chest leads: type S, T.',
     tapSte: 'Tap ST elevation.',
     where: 'Where is it? Tap Anterior, here or on the ECG.',
     regionDone: 'Then tap Done.',
-    chips: 'This is your answer. Tap an item to remove it. On other ECGs, keep adding until you have named everything you see.',
+    chips: 'This is your answer. Tap an item to remove it. On other ECGs, keep adding until you have named everything you see. Some have two rhythms: name both.',
     submit: 'Tap Submit.',
     score: 'Your score. The rhythm counts for 40%, the findings for the rest. Naming something that is not there costs points.',
     tapRow: 'Tap a finding to see its leads and an explanation.',
@@ -168,7 +168,7 @@
     sim: 'This opens the 3D heart. The icons at the top switch between it and Training too.',
     clinic: 'The Device clinic: check patients with pacemakers and ICDs.',
     welcomeShort: 'Let’s read one ECG together. It is not rated.',
-    typeSteShort: 'Now type each abnormality you see. Here the ST is raised in the chest leads: type S, T.',
+    typeSteShort: 'Now type everything else you see, in any order. Here the ST is raised in the chest leads: type S, T.',
     endTitle: 'You’re ready',
     end: 'Replay it any time: ••• → Help → Full tutorial.',
     endShort: 'Your turn: tap Train or Daily ECG and read one on your own. The full tutorial is in ••• → Help.',
@@ -733,11 +733,11 @@
       step({ view: () => ({ target: R($('meas'), 0), under: $('ecgView').getBoundingClientRect(), text: TTEXT.meas, buttons: NEXT() }) }),
       step({ short: true, view() {
         if (!st.item) return { text: TTEXT.preparing };
-        if (rhythm()) { run.next(); return {}; }
+        if (rhythm() || finding() || st.phase === 'region') { run.next(); return {}; }   // (the ST elevation first: the rhythm is asked for before Submit)
         return type('sinus', TTEXT.tapSinus, TTEXT.typeRhythm);
       } }),
       step({ short: true, enter() { TR.setPage(1); }, view() {
-        if (finding()) { run.next(); return {}; }
+        if (finding() || st.phase === 'region') { run.next(); return {}; }
         return type('ste', TTEXT.tapSte, full ? TTEXT.typeSte : TTEXT.typeSteShort);
       } }),
       step({ short: true, view() {

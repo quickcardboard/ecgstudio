@@ -27,6 +27,10 @@ const T = [
   ['VER', 'Ventricular escape rhythm'], ['JER 45', 'Junctional rhythm|45 bpm'], ['SSS', 'Sinus pauses'], ['SB', 'Sinus bradycardia'], ['asys', 'Asystole'], ['RVR', 'Rapid atrial fibrillation'],
   ['MMVT', 'Ventricular tachycardia'], ['PMVT', 'Torsades de pointes'], ['VEB', 'PVCs'], ['SVEB', 'PACs'], ['BFB', 'Bifascicular block'], ['LQT1', 'Long QT'], ['DIG', 'Digoxin effect'],
   ['PCE', 'Pericardial effusion'], ['BRS', 'Brugada syndrome'], ['ERP', 'Early repolarization'], ['DCCV', 'Shock'], ['diag occlusion', 'First diagonal occlusion'], ['AM occlusion', 'Acute marginal (RV branch) occlusion'],
+  // the underlying rhythm, a complete block and the escape on one line; what the sliders say
+  ['sinus rhythm, complete AV block, and ventricular escape rhythm', 'Sinus rhythm|Ventricular escape rhythm|Complete AV block'], ['sinus 90, complete heart block, ventricular escape 35', 'Sinus rhythm|Ventricular escape rhythm|35 bpm|90 bpm|Complete AV block'], ['AF, 3rd degree AV block, VER 30', 'Atrial fibrillation|Ventricular escape rhythm|30 bpm|Complete AV block'], ['complete AV block, junctional escape 50', 'Junctional rhythm|50 bpm|Complete AV block'],
+  ['AF, PACs', 'Atrial fibrillation', 'PACs'], ['VT with PVCs', 'Ventricular tachycardia', 'PVCs'], ['flutter, SA exit block', 'Atrial flutter', 'SA exit block'], ['MAT, PVCs', 'Multifocal atrial tachycardia|PVCs'], ['ectopic atrial rhythm, PACs', 'Ectopic atrial rhythm|PACs'],
+  ['AV node 45%', 'AV node 45%'], ['LBBB, His–Purkinje 60%', 'Left bundle branch block|His–Purkinje 60%'], ['DDDR 60, activity 50%', 'DDDR 60'], ['sinus arrhythmia 20 breaths/min', 'Sinus arrhythmia'],
   ['RPDA occlusion', 'Posterior descending occlusion'], ['LAA', 'Left atrial enlargement'], ['ORT', 'Orthodromic AVRT'], ['narrowed AM', 'Acute marginal (RV branch) narrowing'],
 ];
 for (const [t, want, unk = ''] of T) { const p = Q.parse(t), got = Q.summary(p.items).join('|'), u = p.unknown.join('|'); if (got !== want || u !== unk) { bad++; console.log('BAD ', t, '→', got, u && `[? ${u}]`, '· wanted', want); } }

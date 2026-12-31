@@ -7586,3 +7586,53 @@ The author: a friendlier, more colourful app, with dark mode still there. In the
 
 In the device's settings over the heart (its chip), the lower rate's number stayed at the old value while the slider moved (the author): it was redrawn from the device's settings, which changed only when the slider was let go.
 The device is now programmed at each step, as the rate slider does it (`setLower`, `src/app.js`). Checked with a real mouse and the arrow keys, DDD in sinus rhythm and VVI in complete AV block.
+
+## Round 102: how fast the breathing is, in sinus arrhythmia (2026-12-30)
+
+The author: one slider on the sinus arrhythmia chip, most pronounced with slow breathing, as in people. 8 to 24 breaths a minute, 12 as before (±18%); ±21% at 8, ±10% at 24.
+At 72/min the longest and shortest RR are about 342 ms apart at 8, 275 at 12, 139 at 24.
+
+- `breathing(b)` and `BREATHS` in `src/quickparse.js`, so that the classroom's generator has the same; the engine is unchanged (`setSinusArrhythmia`). Training still draws its own (10–15 breaths, ±15–22%).
+- The slider is under the chip over the heart (computers) and under the active condition in the Conditions tab (phones too). Typed: "sinus arrhythmia 20 breaths/min".
+- Share links carry it (`sar=`); a sinus arrhythmia opened from Training now has its chip too (it had none).
+
+## Round 103: any rhythm under an escape, and what a rhythm cannot show (2026-12-30)
+
+The author: "sinus rhythm, complete AV block, ventricular escape rhythm" on one typed line, each rate set by itself, and any underlying rhythm (flutter, AF…) under an escape; in Training, the classroom and the simulator.
+
+- Simulator (`src/quickparse.js`, `src/app.js`): that line is understood; an escape typed alone still stops the sinus node, and that is now a "Sinus arrest" chip whose list offers every rhythm: choosing one keeps the escape and
+  puts a complete AV block between them. The rhythm always has its chip; chips with settings have an arrow. AF and flutter over a complete block show no ventricular rate of their own. Read as text too: "AV node 45%", "activity 50%".
+- What a rhythm cannot show is said and left out when both are typed together: extra atrial beats in AF or flutter, any extra beat in AVNRT, AVRT or VT, SA block when the sinus node does not lead. Before, the line was taken and the rhythm quietly
+  became sinus.
+- Training: `afChb` and `flutterChb` (`src/training_gen.js`), complete AV block over AF and flutter with a junctional (40–58) or ventricular (28–40) escape; rare (weights 0.2 and 0.15). The key is complete AV block; the atrial
+  rhythm or the escape named alone is half. 16 of 16 built.
+- (Training took one rhythm in an answer; two since Round 104.)
+- Checked: quickcheck 181/181, parsecheck, barcheck 1440x900 and 1280x720, a small key audit (4 items, no flags). Phones have no chips over the heart; the Rhythm tab was not checked under an escape.
+
+## Round 104: answers with two rhythms, in any order (2026-12-30)
+
+The author: an audit of the rhythm and finding combinations, scored correctly in Training and the classroom; then "the student can enter anything they want at any time, one finding/rhythm at a time", with at least one rhythm before Submit and a small
+hint while there is none.
+
+- Training, the classroom and the course's typed questions: no steps "1 Rhythm" and "2 Findings". One box takes rhythms and findings in any order, by the best match; Submit is dimmed and the box says "add a rhythm to submit" until there is one.
+  Help and the tutorial's cards say so.
+- An answer key may have a second rhythm, `under`: the atria's own under an AV block or a pacemaker (AF under a complete block). Each is half of the rhythm's 40%. `also`: rhythms true of the ECG but not asked (sinus rhythm under a block, the escape, SVT
+  for AVNRT): neither credited nor counted. Any other rhythm costs what a wrong finding does, unless it only stands in for one that was missed. `alsoOf` in `src/training_gen.js`; `score` in `src/training.js`. The classroom's scorer is proven equal
+  by its own test (19,000 random answers).
+- Over AF or flutter the escape and the complete block are equal answers (the author, after trying the test ECGs): AF with junctional rhythm is 100%, and naming all three too (`same`). In sinus rhythm the escape alone is still half.
+- New in Training: ectopic atrial rhythm with Mobitz I (`ectMobitz1`) and atrial tachycardia with 2:1 block (`atBlock`), weight 0.35 each.
+- `app/training.html?test`: five fixed ECGs with two rhythms, one after the other, not rated and not kept (`TEST`), to try them without waiting for one.
+
+## Round 105 — every rhythm with every finding (2026-12-30)
+
+The author asked for an audit of the combinations: what is overwritten, what cannot be asked or marked. Every rhythm was put together with every finding (1,617 pairs) as typed ECGs, and pairs typed one after the other on the simulator's page.
+
+- Engine: the ventricular escape sits in the left posterior fascicle, so LPFB beside a complete block silenced it (standstill). With that fascicle blocked it fires from the Purkinje focus under it (`_step`, `at`).
+- Simulator: hypertrophy, RV strain and heart failure rebuild the heart, which lost the rhythm, the blocks and the occlusions. `heartNow`/`heartBack` (app.js) carry them over (arteries by branch and how far along: the hearts' vessels have other node numbers).
+- Simulator: what is typed is checked against what is on the heart already (`qNow`, `fit` in quickparse.js), by the same rules as a whole line. PACs typed onto AF no longer end the AF: they are named as not visible. An escape typed onto AF, flutter or another atrial rhythm keeps it and adds the complete block. Not visible either: an AV block in AVNRT and AVRT, a partial AV or SA block under an escape with the sinus node stopped.
+- Training: PVCs, couplets and non-sustained VT also with an ectopic atrial rhythm; PVCs also with junctional and accelerated junctional rhythm (`LOW`). After a couplet in a junctional rhythm a P wave returns, so not there.
+- Readable (the author: "ensure that new combinations remain readable"): every new combination drawn on Training's page and with the classroom's drawing and looked at. AF with a complete block shows coarser f waves (`afBlockGain`; ordinary AF is unchanged): II 0.6 → 1.5 mm, V1 0.2 → 0.55 mm. Flutter with a complete block avoids escape rates at a whole ratio to its 290/min (Training; the classroom's usual escape there is 45 or 34). An ectopic atrial rhythm with extra beats has the low right focus. The classroom's keys name a dropped beat only where one shows (Mobitz I in ventricular bigeminy hides them all: a long PR), and no bundle branch block behind a ventricular escape. Training's measurements were cut on a short phone screen (`#meas`).
+- WPW with an AV block (the author: "it should just say sinus with WPW, as CHB cannot be seen"): the simulator read the block's setting and said "Complete AV block with junctional escape". With beats coming down the pathway (`byPath`, app.js) no AV block is named; the classroom's key too.
+- Engine (device.js, `noBeat`): in a heart that has only just started, the pacemaker counted the upper rate limit from a beat that had not happened: first tracked beat late (462 ms), second early (544 ms later), which began VT over an old infarct. Now 172 ms and then regular.
+- Text bar and classroom: early atrial beats cannot be seen in a ventricular escape rhythm or AIVR (silent atria) or a junctional rhythm of 110/min or more; named so. The classroom's keys ask an extra beat only if it came, no Q waves beside a narrowing alone, failure to capture when the lead lies in scar (proximal RCA); antidromic AVRT is started first and the condition added after.
+- Classroom, from the last audit: a pause behind a pacemaker is asked only where it shows; a slow sinus node's pause waits for a later escape (30/min), as the junction at 48/min covered it. Checks: reader 57/57, scorecard 66/66, devicecheck 16/16, crtcheck 31/31, icdcheck 10/10, disccheck 11/11, the clinic play-through.
