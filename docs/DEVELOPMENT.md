@@ -7655,3 +7655,14 @@ The author: "A visible escape rhythm should be required", "differentiating betwe
 - `escOf` (`src/training.js`; the same in the classroom, proven equal by its random answers) finds the escape in the key as it always was, so ECGs made before follow the rule too. A key that does not know the escape (a teacher's own picture named only "complete AV block") does not ask it.
 - They can be told apart on the ECGs (measured): junctional 84-86 ms at 44-56/min, ventricular 131-161 ms at 28-38/min. Junctional with a bundle branch block is wide (127-133 ms at 46/min): the rate and the typical block shape tell.
 - The course: its "complete AV block" question now takes the escape named besides (it was marked wrong); the block alone stays right there, as the question only teaches the block.
+
+## Round 108: pacing dependent patients in the Tachy clinic (2026-12-31)
+
+The author: "I went through about 10 scenarios and not a single patient was dependent"; "use the same dependency ratio for tachy patients. Allow for no escape rhythms on dependent patients." None could be: `dependence()` covers pacemakers only, and every ICD patient had their own conduction.
+
+- About 20% of the Tachy clinic's patients are now pacing dependent, as in the Brady clinic (20% of 3,000 generated; `ICD_DEP_P` 0.31 of the nine cases that can be). Half have no escape rhythm at all, half a ventricular one at 20-28/min (both clinics).
+- Single chamber ICD: permanent AF in complete AV block (or the AV node ablated), VVIR 60. Dual chamber ICD and CRT-D: sinus rhythm in complete AV block, tracked. The counters show about 99% ventricular pacing; "Pacing dependent" is in the answer key; a mode without ventricular pacing is harm, a lower rate under 50 is not accepted.
+- Not in the fast AF and sinus tachycardia cases (they need the patient's own conduction), T-wave oversensing and the far-field R case (their stories are about own beats on exertion; paced, the far-field recordings came out treated each time).
+- Stored episodes with paced beats: seven kinds `-dep` (`tools/clinic_icd.js`) and `vtl-chb` (`tools/clinic_episodes.js`), three each. Muscle noise and lead noise stop the pacing, so lead II shows no beat until the noise ends or the shock comes: those patients fainted, and their stories and answer keys say so. During the visit both cause short pauses (3-4 s, light-headed), not a faint; `ringFx.lose` (device.js) sets the share of pulses lost at a break.
+- `?clinic&dep=1` (or 0) makes every patient who can be dependent so, for previews; `DEP=1 node tools/clinicplay.js`.
+- Checks: clinicplay 100 for the nine cases and six combinations dependent, and for all tachy cases as before; devicecheck 16/16, icdcheck 10/10, disccheck 11/11, clinic_strips. The older recordings were not made again.

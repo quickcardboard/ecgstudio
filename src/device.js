@@ -277,7 +277,7 @@
     }
     captures(ch, out) {
       const L = this.leadOf(ch), o = out || this.outputOf(ch), pol = this.pacePolarity(ch);
-      if (L.ringFx && pol !== 'unipolar' && hn(this.S.t * 0.917) > 0.1) return false;   // (a broken ring conductor: about half the bipolar pulses lost)
+      if (L.ringFx && pol !== 'unipolar' && hn(this.S.t * 0.917) > (L.ringFx.lose === undefined ? 0.1 : 1 - 2 * L.ringFx.lose)) return false;   // (a broken ring conductor: about half the bipolar pulses lost; ringFx.lose: another share)
       // (intermittent loss of capture, Training's strips: lead.capFx = { every, len }: a stretch of len ms in every `every` ms in
       // which no pulse captures, as with a tip that moves off the muscle)
       if (L.capFx && burstAt(this.S.t, L.capFx.every, L.capFx.len, 5.3)) return false;

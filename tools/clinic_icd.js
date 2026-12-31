@@ -71,6 +71,12 @@ const RUNS = [
   { kind: 'vf-shock', seed: 17, rate: 64, vf: true, dft: 15, ms: 35000 },
   { kind: 'vf-shock', seed: 23, rate: 76, vf: true, dft: 12, ms: 35000 },
 ];
+// (Round 108, the author 2026-12-31: pacing dependent patients in the Tachy clinic too.) The same episodes in a patient in
+// complete AV block with no escape rhythm: '-dep'. A single chamber ICD (VVI 60): permanent AF, which goes on under the
+// tachycardia and after every therapy; a dual chamber one (DDD 60): sinus rhythm, tracked. Noise on the RV lead holds back
+// the pacing, so the ventricles stand still while it lasts.
+for (const k of ['vt-atp', 'vt-shock', 'vt-mon', 'vf-shock', 'fx-shock', 'myo-shock', 'dvt-atp'])   // (not dvt-ffr: its story, treated late or not at all, comes out otherwise when the sinus beats are paced)
+  for (const run of RUNS.filter((x) => x.kind === k)) RUNS.push({ ...run, kind: k + '-dep', dep: true, vaBlock: false, afUnder: !run.dual });
 const b64 = (a) => Buffer.from(new Int16Array(Array.from(a, (x) => Math.max(-32000, Math.min(32000, Math.round(x * 1000))))).buffer).toString('base64');
 const ONLY = process.argv[2] ? process.argv[2].split(',') : null;
 const out = ONLY && fs.existsSync(R + 'src/clinic_icd.json') ? JSON.parse(fs.readFileSync(R + 'src/clinic_icd.json')) : {};
@@ -78,25 +84,28 @@ if (ONLY) for (const k of ONLY) delete out[k];
 for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
   const S = new LH.Sim(M, { seed: run.seed }); S.setRate(run.rate);
   if (run.chb) { S.setBlock('AVN', 'complete'); S.setEscapeRates({ junctional: 40, ventricular: 30 }); }
-  S.run(1500);
+  if (run.dep) { S.setBlock('AVN', 'complete'); S.setEscapeRates({ junctional: 0, ventricular: 0 }); if (run.afUnder) S.startArrhythmia('af'); }
+  S.run(run.dep ? 300 : 1500);
   if (run.dft) S.dftJ = run.dft;
   const icd = { disc: JSON.parse(JSON.stringify(Device.ICD_NOMINAL.disc)) };   // (the device merges icd shallowly: send the whole disc)
   for (const k of run.off || []) icd.disc[k].on = false;
   if (run.icdSet) Object.assign(icd, run.icdSet);
   if (run.zone0) icd.zones = Device.ICD_NOMINAL.zones.map((z, i) => Object.assign(JSON.parse(JSON.stringify(z)), i === 0 ? run.zone0 : {}));
   const leadProps = { ventricle: { ...(run.ringFx ? { ringFx: run.ringFx } : {}), ...(run.myo ? { myo: run.myo } : {}), ...(run.tw ? { gain: run.tw.gain, twave: { mv: run.tw.mv, w: run.tw.w, from: run.tw.from } } : {}) } };
-  const dev = new Device(S, run.dual ? { mode: 'DDD', lowerRate: 40, upperTrackRate: 140, icd, leadProps, ...(run.pvab ? { pvab: run.pvab } : {}), ...(run.aSens ? { aSens: run.aSens } : {}) } : { mode: 'VVI', lowerRate: 40, icd, ...(run.uni ? { vPolarity: 'unipolar' } : {}), leadProps });
+  const dev = new Device(S, run.dual ? { mode: 'DDD', lowerRate: run.dep ? 60 : 40, upperTrackRate: 140, icd, leadProps, ...(run.pvab ? { pvab: run.pvab } : {}), ...(run.aSens ? { aSens: run.aSens } : {}) } : { mode: 'VVI', lowerRate: run.dep ? 60 : 40, icd, ...(run.uni ? { vPolarity: 'unipolar' } : {}), leadProps });
   // (every marker: the device keeps only its last 400, and a long run of fast AF would lose the first window's)
   const allM = [], mark0 = dev.mark.bind(dev); dev.mark = (t, code, lab) => { allM.push(lab ? { t, code, lab } : { t, code }); return mark0(t, code, lab); };
-  S.device = dev; S.run(2500);
+  S.device = dev; S.run(run.dep ? 3700 : 2500);
   const t0 = S.t, n = run.ms, rec = { A: new Float32Array(n), V: new Float32Array(n), II: new Float32Array(n) };
   let i = 0;
   S.onSample((t, v) => { if (i < n && t >= t0) { rec.A[i] = dev.egm.A.shown; rec.V[i] = dev.egm.V.shown; rec.II[i] = v[II]; i++; } });
   S.run(3000);
   if (run.af) { S.startArrhythmia('af'); S.setVentricularResponse(run.af); }
   if (run.vaBlock) S.setBlock('AVN', 'complete');
+  const under = run.afUnder ? S.drivers.slice() : [];   // (the AF of a dependent patient, kept under the VT or VF)
   if (run.vt) S.startArrhythmia('vt', { circuit: true, cell: exitCell(run.exit || 'lateral'), ...run.vt });
   if (run.vf) S.startArrhythmia('vf');
+  if (run.vt || run.vf) S.drivers.push(...under);
   // (quietAt: the noise stops (the arm is put down, the conductor settles), so the device closes the episode: a stored
   // episode is one that has ended)
   while (S.t < t0 + n) {
@@ -104,7 +113,9 @@ for (const run of RUNS.filter((x) => !ONLY || ONLY.includes(x.kind))) {
     const el = Math.round(S.t - t0);
     if (run.slowAt && el === run.slowAt) { if (run.af) S.setVentricularResponse(95); else S.setRate(95); }
     if (run.quietAt && el === run.quietAt) { dev.leads.ventricle.ringFx = null; dev.leads.ventricle.myo = null; }
-    if (run.stopAt && el === run.stopAt) S.stopArrhythmia();   // (a VT that stops by itself: a monitored episode)
+    if (run.stopAt && el === run.stopAt) { S.stopArrhythmia(); if (run.afUnder) S.startArrhythmia('af'); }   // (a VT that stops by itself: a monitored episode)
+    // (afUnder: once the VT or VF has ended, by ATP or a shock, the AF is all that is left)
+    if (run.afUnder && (!S.arrhythmia || (S.arrhythmia.type !== 'af' && S.drivers.every((d) => under.includes(d))))) S.startArrhythmia('af');
     // (ramp: after the therapies, the rate drifts down out of the zone over ramp.over ms, the author 2026-12-19: an abrupt
     // fall right after a shock reads as a shock that worked, which it cannot be in AF or sinus tachycardia)
     // (af: a shock does not end this AF, the author 2026-12-19: the AF goes on at once, and the rate starts to drift down
