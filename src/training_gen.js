@@ -1019,7 +1019,7 @@
     // the rhythm's teaching line (AF: the ventricular rate class; fixed flutter: the conduction ratio)
     function rhythmLine(rec, rhythm, rate, flutter21) {
       if (rec.rhythm === 'avb2to1') return RHYTHM_LINE.avb2to1;
-      const over = RHYTHMS[rec.rhythm].above; if (over === 'ectopicAtrial') return 'P waves inverted in II, III and aVF (a low atrial focus), with a PR that lengthens until one is not conducted: ectopic atrial rhythm with Mobitz I.';
+      const over = (RHYTHMS[rec.rhythm] || {}).above; if (over === 'ectopicAtrial') return 'P waves inverted in II, III and aVF (a low atrial focus), with a PR that lengthens until one is not conducted: ectopic atrial rhythm with Mobitz I.';
       if (over === 'atrialTach') return `P waves inverted in II, III and aVF at ${rec.rate}/min, only every second one conducted: atrial tachycardia with 2:1 AV block.`;
       if (over) return `${over === 'af' ? 'No P waves and a fibrillating baseline, but the QRS complexes are regular: atrial fibrillation' : 'Sawtooth flutter waves at about 300/min with no fixed relation to slow, regular QRS complexes: atrial flutter'} with complete AV block, and ${rec.avs.site === 'HIS' ? 'a ventricular' : 'a junctional'} escape rhythm at ${rate}/min.`;
       if (flutter21) return RHYTHM_LINE.flutter21;
