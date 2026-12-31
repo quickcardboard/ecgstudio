@@ -50,7 +50,7 @@
 <title>ECG Studio · Training</title>
 <meta name="description" content="ECG Studio Training (prototype): read simulated 12-lead ECGs, name the rhythm and findings, and see why.">
 <meta name="robots" content="noindex">
-<meta name="version" content="2026-12-31 (6756c31)">
+<meta name="version" content="2026-12-31 (0e0ec1f)">
 <meta name="premium" content="1">
 <meta name="report-form" content="https://docs.google.com/forms/d/e/1FAIpQLSetVzP-Z7mmuXei1t2xiYNW8xS-BRA8OwHJpIG1QbCST0vcGw/viewform?usp=pp_url&amp;entry.1607561368=">
 <meta name="theme-color" content="#0b131a">
@@ -5116,7 +5116,7 @@ html.lk body.m.sheet-full #controls,.lk body.m.sheet-full #controls .shead{borde
     }
     captures(ch, out) {
       const L = this.leadOf(ch), o = out || this.outputOf(ch), pol = this.pacePolarity(ch);
-      if (L.ringFx && pol !== 'unipolar' && hn(this.S.t * 0.917) > 0.1) return false;   // (a broken ring conductor: about half the bipolar pulses lost)
+      if (L.ringFx && pol !== 'unipolar' && hn(this.S.t * 0.917) > (L.ringFx.lose === undefined ? 0.1 : 1 - 2 * L.ringFx.lose)) return false;   // (a broken ring conductor: about half the bipolar pulses lost; ringFx.lose: another share)
       // (intermittent loss of capture, Training's strips: lead.capFx = { every, len }: a stretch of len ms in every `every` ms in
       // which no pulse captures, as with a tip that moves off the muscle)
       if (L.capFx && burstAt(this.S.t, L.capFx.every, L.capFx.len, 5.3)) return false;

@@ -1,6 +1,7 @@
 // node tools/clinicplay.js out.json [id,id+id,…]: the Device clinic's play-through (claude/pacemaker round 68). Every case
 // (2 seeds) and every combination (1 seed) in Chromium: the case's goal on the settings as found, on each single programmable
 // change and on pairs of changes, and the best grade a perfect visit can reach (tests right, EGMs opened, the exact key).
+// DEP=1 (or 0): every Tachy patient who can be pacing dependent is (or none is).
 const { chromium } = require('playwright'), fs = require('fs');
 const OUT = process.argv[2] || 'play.json', ONLY = process.argv[3] ? process.argv[3].split(',') : null;
 (async () => {
@@ -8,7 +9,7 @@ const OUT = process.argv[2] || 'play.json', ONLY = process.argv[3] ? process.arg
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(() => { localStorage.setItem('ecgstudio.devicesPreview', '1'); localStorage.setItem('ecgstudio.owned.devices', '1'); });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
-  await p.goto('file://' + require('path').resolve(__dirname, '../index.html') + '?clinic'); await p.waitForSelector('#c_tachy:not([disabled])', { timeout: 90000 }); await p.waitForTimeout(1500);
+  await p.goto('file://' + require('path').resolve(__dirname, '../index.html') + '?clinic' + (process.env.DEP ? '&dep=' + process.env.DEP : '')); await p.waitForSelector('#c_tachy:not([disabled])', { timeout: 90000 }); await p.waitForTimeout(1500);
   let ids = await p.evaluate(() => { const C = window.ECGClinic, P = C.pairs(); return [...C.CASES.filter((c) => c.level === 1).flatMap((c) => [c.id, c.id]), ...P.brady, ...P.tachy]; });
   if (ONLY) ids = ONLY;
   const out = [];
