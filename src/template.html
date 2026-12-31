@@ -178,6 +178,7 @@ body.qbar:not(.m) #condSum { display: none; }
 #pane3d .pane-head .qchip:has(.x) button:first-child { padding-right: 5px; }
 #pane3d .pane-head .qchip button:hover { color: #fff; } #pane3d .pane-head .qchip button.x:hover { color: #ff8f8f; }
 .qchip.blk { border-color: rgba(224,48,63,0.75); } .qchip.isch { border-color: rgba(163,112,224,0.8); } .qchip.dev { border-color: rgba(90,162,255,0.75); }
+.qchip.set button:first-child::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 1px 3px 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); opacity: 0.75; } .qchip.set.on button:first-child::after { margin-bottom: -1px; transform: rotate(225deg); }
 .qchip.on { background: rgba(255,255,255,0.16); }
 .qpop { position: absolute; z-index: 6; width: 250px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 11px; background: var(--viewport); border: 1px solid var(--panel-line); border-radius: 10px; color: var(--viewport-fg); box-shadow: 0 10px 30px rgba(0,0,0,0.5); font-size: 13px; }
 .qpop[hidden] { display: none; }
@@ -262,6 +263,7 @@ body.m #controls .rlist button { padding: 12px 10px; font-size: 14.5px; }
 .note { font-size: 11.5px; color: var(--panel-muted); line-height: 1.4; }
 .blocklist { display: flex; flex-direction: column; gap: 5px; }
 .bchip { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; padding: 5px 6px 5px 9px; border-radius: 6px; background: rgba(224,48,63,0.16); border: 1px solid rgba(224,48,63,0.5); }
+.breath .row { display: flex; justify-content: space-between; gap: 8px; } .blocklist .breath { padding: 2px 4px 6px; font-size: 12px; } .breath input { width: 100%; }
 .bchip.isch { background: rgba(143,92,204,0.18); border-color: rgba(143,92,204,0.6); }
 .bchip.partial { background: rgba(255,138,31,0.14); border-color: rgba(255,138,31,0.5); }
 .bchip.cond { background: rgba(255,255,255,0.07); border-color: var(--panel-line); }

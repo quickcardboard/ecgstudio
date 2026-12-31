@@ -129,6 +129,7 @@
     reset() {
       const t = this.S.t;
       this.lastA = t; this.lastV = t;           // last atrial / ventricular event (either chamber starts its cycle now)
+      this.noBeat = t < 50;                     // (a heart that has only just started: no beat yet for the upper rate limit to count from, which made the first paced beat late and the second early; over a scar that began VT)
       this.aKind = null;                        // the last atrial event: 'AS' or 'AP'
       this.vDue = null;                         // a ventricular pulse scheduled (end of the AV delay, or tracking)
       this.egm = this.channels();
@@ -353,10 +354,10 @@
       if (this.mode() === 'AAI' || this.mode() === 'AOO') { this.aRefUntil = t + this.set.arp; return; }
       if (!m.pace.includes('V')) return;
       if (kind === 'AP') { this.vBlankUntil = t + this.set.vBlankAfterAP; this.vDue = t + this.set.pav; }
-      else if (m.track) this.vDue = Math.max(t + this.set.sav, this.lastV + this.uri());   // (tracking, no faster than the upper rate)
+      else if (m.track) this.vDue = Math.max(t + this.set.sav, (this.noBeat ? -Infinity : this.lastV) + this.uri());   // (tracking, no faster than the upper rate)
     }
     ventricularEvent(t) {
-      this.lastV = t; this.vDue = null;
+      this.lastV = t; this.vDue = null; this.noBeat = false;
       this.vRefUntil = t + this.set.vrp;
       if (MODES[this.mode()].sense.includes('A') || MODES[this.mode()].pace.includes('A')) { this.aRefUntil = t + this.set.pvarp; this.aBlankUntil = t + this.set.pvab; }
     }
@@ -418,7 +419,7 @@
       const tv = this.sense('V', t);
       if (tv !== null && tv >= this.vBlankUntil) {
         if (tv < this.vRefUntil) this.mark(tv, 'VR');
-        else { this.mark(tv, 'VS'); this.lastV = tv; this.vRefUntil = tv + this.set.vrp; this.adm.vSeen = true; }
+        else { this.mark(tv, 'VS'); this.lastV = tv; this.noBeat = false; this.vRefUntil = tv + this.set.vrp; this.adm.vSeen = true; }
       }
       if (t - this.lastA >= this.lri()) this.pace('A', t);
     }

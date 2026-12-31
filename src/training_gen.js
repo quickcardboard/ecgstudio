@@ -68,6 +68,16 @@
     // (escRateBy: the escape's rate by the block's site, the textbook ranges (the author, 2026-12-12: it was always 48 or 32):
     // junctional below an AV node block, ventricular below a His block)
     chb: { w: 0.9, open: true, gateRead: true, rating: 120, rate: [60, 100], avSev: [['AVN', 1, 1], ['HIS', 1, 1]], escRateBy: { AVN: [40, 60], HIS: [25, 40] }, rateOk: (x, esc = 48) => ![1, 1.5, 2, 2.5, 3].some((q) => Math.abs(x / esc - q) < 0.04 * q), block: ['AVN', 'complete'], read: (r) => /complete AV block/.test(r) },
+    // complete AV block under AF or flutter (the author, 2026-12-30: any underlying rhythm under an escape): no P waves to march through, the clue is a slow, regular
+    // QRS under a fibrillating or fluttering baseline. above: the atrial rhythm, the key's second one (key.under): both are asked, each half of the rhythm's share
+    afChb: { w: 0.2, above: 'af', rating: 260, avSev: [['AVN', 1, 1], ['HIS', 1, 1]], escRateBy: { AVN: [40, 58], HIS: [28, 40] }, key: 'chb', link: 'a=af', struct: 'fib', start: (S) => { S.setAtrialFibrosis(true); S.run(2000); S.startArrhythmia('af'); }, read: () => true },
+    flutterChb: { w: 0.15, above: 'flutter', rating: 280, avSev: [['AVN', 1, 1], ['HIS', 1, 1]], escRateBy: { AVN: [40, 58], HIS: [28, 40] }, key: 'chb', link: 'a=flutter', start: (S) => { S.run(2000); S.startArrhythmia('flutter'); S.run(3000); }, read: () => true },
+    // an AV block under a low atrial focus (the author, 2026-12-30): the P waves inverted in II, III and aVF, and some of them not conducted. The severity for the
+    // pattern lies on the same diagonal as Mobitz I's in sinus rhythm; atrial tachycardia with 2:1 block, the classic one, is answered as every 2:1 block (Mobitz II), Mobitz I as right
+    ectMobitz1: { w: 0.35, above: 'ectopicAtrial', avPattern: 'mobitz1', rating: 230, rate: [65, 92], avSev: [['AVN', 0.45, 0.72]], avSevAt: (rate) => 0.66 - 0.0053 * (rate - 65), block: ['AVN', 'wenckebach'], key: 'mobitz1', link: 'a=ectopic',
+      start: (S, rec, M) => { S.run(2000); S.startArrhythmia('ectopic', { cell: atrialFocusCell(M, 'ra') }); S.setRate(rec.rate); }, read: () => true },
+    atBlock: { w: 0.35, above: 'atrialTach', avPattern: '2:1', rating: 260, rate: [122, 150], avSev: [['AVN', 0.5, 0.6]], block: ['AVN', 'two-to-one'], key: 'mobitz2', link: 'a=ectopic',
+      start: (S, rec, M) => { S.run(2000); S.startArrhythmia('ectopic', { cell: atrialFocusCell(M, 'ra') }); S.setRate(rec.rate); }, read: () => true },
     vt: { w: 1.2, tachy: true, rating: 120, link: 'a=vt', vt: true, read: (r) => r === 'ventricular tachycardia' },
     // torsades de pointes (Round 53): polymorphic VT, the QRS axis twisting (a focus moving around the LV each beat)
     tdp: { w: 0.3, tachy: true, rating: 180, link: 'a=tdp', poly: true, start: (S) => { S.run(2000); S.startArrhythmia('tdp'); }, read: (r) => /ventricular/.test(r) },
@@ -315,7 +325,7 @@
   // not be told from RBBB + LAFB (about −63°). Since claude/redesign-1 round 13 the live heart's RBBB is −28°, with LAFB −64°)
   const BIFASC = [['rbbb', 'lpfb'], ['rbbb', 'lafb']];   // (LAFB + Brugada passed the checks but looks too much like pericarditis or an acute MI by eye: out, the author 2026-11-23)
   const HF_SHARE = 0.3;   // (heart failure: no ECG change of its own (0.3 mm at most); it shows as a very wide LBBB, so this share of the LBBBs has it: a.hf)
-  const VENT_ECT = ['pvc', 'couplet', 'nsvt'], ATR_ECT = ['pac', 'acouplet', 'arun'], ATRIAL = [...ATR_ECT, 'abig', 'atrig'], AF_FL = ['af', 'flutter', 'flutterVar'];
+  const VENT_ECT = ['pvc', 'couplet', 'nsvt'], ATR_ECT = ['pac', 'acouplet', 'arun'], ATRIAL = [...ATR_ECT, 'abig', 'atrig'], AF_FL = ['af', 'flutter', 'flutterVar'], LOW = ['junctional', 'accelJunctional', 'ectopicAtrial'];
   // mix: also atrial and ventricular extra beats on one ECG (Round 96; for quizzes whose keys a teacher can change, not drawn in Training)
   const bothEct = (x, y) => (ATR_ECT.includes(x) && VENT_ECT.includes(y)) || (VENT_ECT.includes(x) && ATR_ECT.includes(y));
   function compatible(rh, list, k, mix = false) {
@@ -329,9 +339,9 @@
     // author's report 2026-11-27, AF 136/min with LAFB: "hypokalemia unreadable")
     if (rh === 'af' && (k === 'hypoK')) return false;
     if (a.cold && rh !== 'sinusBrady') return false;   // (hypothermia slows the sinus node)
-    // (ectopy and pauses are timed from sinus beats; PVCs, couplets and NSVT also in AF and flutter (the author, 2026-11-23),
+    // (ectopy and pauses are timed from sinus beats; PVCs, couplets and NSVT also in AF and flutter (the author, 2026-11-23) and in a junctional or a low atrial rhythm (the audit, 2026-12-30),
     // timed from the last QRS)
-    if ((a.ectopy || a.pause || a.sinusNode) && !['sinus', 'sinusBrady'].includes(rh) && !(VENT_ECT.includes(k) && AF_FL.includes(rh))) return false;
+    if ((a.ectopy || a.pause || a.sinusNode) && !['sinus', 'sinusBrady'].includes(rh) && !(VENT_ECT.includes(k) && (AF_FL.includes(rh) || rh === 'ectopicAtrial' || (k === 'pvc' && LOW.includes(rh))))) return false;
     // (pericarditis: with P waves (PR depression read), or in AF (diffuse concave ST elevation alone))
     if (k === 'peri' && !(R.pRhythm || rh === 'af' || rh === 'junctional' || rh === 'accelJunctional')) return false;
     if (has('wpw') && all.some((x) => ABN[x].pause || ABN[x].sinusNode)) return false;   // (pauses; ectopic beats allowed with WPW: the author, 2026-11-23)
@@ -354,6 +364,14 @@
   const siteOk = (site, list, k) => (!MI_SITES[site].kinds || MI_SITES[site].kinds.includes(k))
     && !(list.includes('lafb') && /RCA|LCx/.test(famOf(site)) && ['oldmi', 'recent', 'evolving'].includes(k)) && !(list.includes('lpfb') && famOf(site) === 'RCA' && ['oldmi', 'recent', 'evolving'].includes(k))
     && !(list.includes('wpw') && famOf(site) === 'LCx');   // (the left-lateral pathway inserts in circumflex territory: an infarct there removes the pre-excitation)   // (first-degree block with an RCA infarct allowed again, 2026-11-23: the P stays visible at the proximal and mid RCA)
+  // what is true of the rhythm besides its name in the key, neither asked nor wrong when a student names it too: the sinus rhythm under an AV block (by the
+  // atrial rate), the escape of a complete one, SVT for a named one, the block behind a pacemaker (also for the classroom's typed ECGs)
+  function alsoOf(rhythm, { under, atrial = 72, wide, chb, sinus } = {}) {
+    const AV = ['mobitz1', 'mobitz2', 'avb2to1', 'chb', 'standstill'], own = atrial < 60 ? 'sinusBrady' : atrial > 100 ? 'sinusTachy' : 'sinus', l = [];
+    if ((AV.includes(rhythm) && !under) || sinus) l.push('sinus', own); if (rhythm === 'chb') l.push(wide ? 'idioventricular' : 'junctional'); if (rhythm === 'standstill') l.push('chb');
+    if (['avnrt', 'avrt', 'antidromic', 'atrialTach'].includes(rhythm) || under === 'atrialTach') l.push('svt'); if (under === 'atrialTach') l.push('ectopicAtrial'); if (rhythm === 'tdp') l.push('vt'); if (/paced$/.test(rhythm) && chb) l.push('chb'); if (rhythm === 'sinusArr') l.push('sinus', own);
+    return [...new Set(l)].filter((x) => x !== rhythm && x !== under);
+  }
   function itemRating(rec) {
     return Math.round(ITEM_BASE + ITEM_SCALE * (RHYTHMS[rec.rhythm].rating + rec.abn.reduce((s, a) => s + PER_ABN + ABN[a.k].rating + (a.sev && a.sev < 1 ? 60 : 0) + (a.h === 12 ? 30 : 0), 0))) + artBonus(rec.art);
   }
@@ -409,7 +427,9 @@
     let rate = 72;
     const band = R.rateBands ? pickW(rand, R.rateBands.map((b) => [b, b[2]])) : R.rate;
     const avs = R.avSev ? (([site, lo, hi]) => ({ site, s: +(lo + rand() * (hi - lo)).toFixed(2) }))(R.avSev[Math.floor(rand() * R.avSev.length)]) : null;
-    const escBy = R.escRateBy && avs ? R.escRateBy[avs.site] : null, escR = escBy ? Math.round(escBy[0] + rand() * (escBy[1] - escBy[0])) : null;
+    const escBy = R.escRateBy && avs ? R.escRateBy[avs.site] : null; let escR = escBy ? Math.round(escBy[0] + rand() * (escBy[1] - escBy[0])) : null;
+    // (the flutter waves, about 290/min, must march through the QRS complexes: at a whole ratio the block looks like a fixed 5:1 or 6:1)
+    if (rhythm === 'flutterChb') while (Math.abs(290 / escR - Math.round(290 / escR)) < 0.2) escR += escR > (escBy[0] + escBy[1]) / 2 ? -1 : 1;
     const esc = escR || (avs && avs.site === 'HIS' ? 32 : 48);
     if (R.rate) for (let i = 0; i < 50; i++) { rate = Math.round(band[0] + rand() * (band[1] - band[0])); if (!R.rateOk || R.rateOk(rate, esc)) break; }
     if (AF_FL.includes(rhythm) && abn.some((a) => VENT_ECT.includes(a.k)) && rate > 105) rate = Math.round(65 + rand() * 40);   // (a PVC is told by its pause; at fast rates there is none to see)
@@ -421,7 +441,7 @@
     if (avs) rec.avs = avs;
     for (const a of abn) if (ABN[a.k].avSev) { const [site, lo, hi] = ABN[a.k].avSev[0]; a.avs = { site, s: +(lo + rand() * (hi - lo)).toFixed(2) }; }
     if (R.variable) rec.fv = R.variable[Math.floor(rand() * R.variable.length)];
-    if (R.atrialFoci) rec.focus = R.atrialFoci[Math.floor(rand() * R.atrialFoci.length)];
+    if (R.atrialFoci) { rec.focus = R.atrialFoci[Math.floor(rand() * R.atrialFoci.length)]; if (abn.some((a) => ABN[a.k].ectopy)) rec.focus = 'ra'; }   // (a left atrial focus shows in I and aVL only, too few beats there beside extra ones)
     if (escR) rec.esc = { rate: escR };
     if (R.escRate) { rec.esc = { rate: Math.round(R.escRate[0] + rand() * (R.escRate[1] - R.escRate[0])) }; if (R.escFoci) rec.esc.focus = R.escFoci[Math.floor(rand() * R.escFoci.length)]; }
     // VT: its exit site (claude/pacemaker round 59, engine VT_EXITS), a named site at random, so VT items show the range of
@@ -586,7 +606,7 @@
       const ects = rec.abn.filter((a) => ABN[a.k].ectopy);
       let repeat = null, ectCell = null;
       for (const [nth, ect] of ects.entries()) {   // (a second kind: at its own times, between the first one's)
-        const er = LH.rng((rec.seed ^ (0xec70 + 977 * nth)) >>> 0), A = M.A, kind = ABN[ect.k].ectopy, rr = 60000 / (R.rate ? rec.rate : 72), afl = AF_FL.includes(rec.rhythm);
+        const er = LH.rng((rec.seed ^ (0xec70 + 977 * nth)) >>> 0), A = M.A, kind = ABN[ect.k].ectopy, low = LOW.includes(rec.rhythm), rr = 60000 / (R.rate ? rec.rate : (low && rec.esc && rec.esc.rate) || 72), afl = AF_FL.includes(rec.rhythm) || low;
         const pickCell = (f) => { const pool = []; for (let c = 0; c < M.nVox; c++) if (f(c)) pool.push(c); return pool[Math.floor(er() * pool.length)]; };
         const cell = ATRIAL.includes(kind) ? pickCell((c) => M.kind[c] === LH.KIND.ATRIAL && !M.seg[c]) : pickCell((c) => M.kind[c] === LH.KIND.VENT && A.epi[c]);
         if (ectCell === null || !ATRIAL.includes(kind)) ectCell = cell;   // (the ventricular one: its ventricle is named)
@@ -999,6 +1019,9 @@
     // the rhythm's teaching line (AF: the ventricular rate class; fixed flutter: the conduction ratio)
     function rhythmLine(rec, rhythm, rate, flutter21) {
       if (rec.rhythm === 'avb2to1') return RHYTHM_LINE.avb2to1;
+      const over = RHYTHMS[rec.rhythm].above; if (over === 'ectopicAtrial') return 'P waves inverted in II, III and aVF (a low atrial focus), with a PR that lengthens until one is not conducted: ectopic atrial rhythm with Mobitz I.';
+      if (over === 'atrialTach') return `P waves inverted in II, III and aVF at ${rec.rate}/min, only every second one conducted: atrial tachycardia with 2:1 AV block.`;
+      if (over) return `${over === 'af' ? 'No P waves and a fibrillating baseline, but the QRS complexes are regular: atrial fibrillation' : 'Sawtooth flutter waves at about 300/min with no fixed relation to slow, regular QRS complexes: atrial flutter'} with complete AV block, and ${rec.avs.site === 'HIS' ? 'a ventricular' : 'a junctional'} escape rhythm at ${rate}/min.`;
       if (flutter21) return RHYTHM_LINE.flutter21;
       if (rec.rhythm === 'flutterVar') return RHYTHM_LINE.flutterVar;
       if (rec.rhythm === 'flutter' && rate) return `Sawtooth flutter waves at about 300/min, every ${['', '', 'second', 'third', 'fourth', 'fifth', 'sixth'][Math.max(2, Math.min(6, Math.round(290 / rate)))]} one conducted: atrial flutter with ${Math.max(2, Math.min(6, Math.round(290 / rate)))}:1 block.`;
@@ -1123,6 +1146,7 @@
         if (rate < lim[0] || rate > lim[1]) return fail(`escape rate ${rate}`, 'rhythm');
       }
       if (R.block && !R.noP && pv.share > (rec.rhythm === 'chb' ? 0.65 : 0.5)) { if (!asIs) return fail(`P hidden in ${pv.hidden}/${pv.n} beats`, 'rhythm'); asIsNotes.push(`P hidden in ${pv.hidden}/${pv.n} beats`); }
+      if (R.above && !R.avPattern) { const mu = rrs.reduce((x, y) => x + y, 0) / rrs.length; if (Math.sqrt(rrs.reduce((x, y) => x + (y - mu) ** 2, 0) / rrs.length) / mu > 0.05 || Math.abs(rate - rec.esc.rate) > 4) return fail(`escape not regular at ${rec.esc.rate}/min (${rate})`, 'rhythm'); }
       const rr = readRhythm(rec12);   // (blind rhythm read: kept for the record and the audit, not the gate, except where the rhythm asks)
       // (graded AV blocks: gated on the engine's own beats, read as the simulator's analysis reads them, and on visible P
       // waves; the blind reader takes grouped Wenckebach beating for AF when P's sit on the T)
@@ -1135,6 +1159,7 @@
           asIsNotes.push(`AV pattern ${pat}, not ${R.avPattern}`);
           if (pat === 'mixed 2:1') rhythmAlt = ['mobitz1'];
           if (pat === 'high') rhythmAlt = ['chb'];   // (advanced second degree: several P's blocked in a row; read as complete AV block by many)   // (the author: 2:1 conduction is always Mobitz II; Wenckebach cycles between the 2:1 stretches: Mobitz I half)
+          if (R.above) return fail(`AV pattern ${pat}, not ${R.avPattern}`, 'rhythm');   // (its line says the pattern)
           if (AV_KEY[pat]) rhythm = AV_KEY[pat]; else { rhythm = rate < 60 ? 'sinusBrady' : rate > 100 ? 'sinusTachy' : 'sinus'; avFirst = pat === 'first'; }
         }
         if (pv.share > (rec.rhythm === 'chb' ? 0.65 : 0.2)) { if (!asIs) return fail(`P hidden in ${pv.hidden}/${pv.n} beats`, 'rhythm'); asIsNotes.push(`P hidden in ${pv.hidden}/${pv.n} beats`); }
@@ -1185,6 +1210,7 @@
       if (rhythm === 'sinusTachy' && !rec.abn.some((a) => a.k === 'avb1')) neutral.add('avb1');   // (the author: the P on the T looked like a long PR)
       if (rec.abn.some((a) => a.k === 'rbbb') && !rec.abn.some((a) => a.k === 'lafb' || a.k === 'lpfb') && b.f.axis === 'LAD') { neutral.add('lafb'); neutral.add('bifascicular'); }   // (RBBB alone past −30°: naming LAFB is neither right nor wrong)
       if (wideEsc) ['lad', 'rad', 'ead', 'lbbb', 'rbbb', 'ivcd'].forEach((x) => neutral.add(x));
+      if (R.above && !R.avPattern) ['ste', 'std', 'twi', 'qwaves', 'nsstt', 'longqt'].forEach((x) => neutral.add(x));   // (the baseline's waves lie on the ST-T)
       if (rec.abn.some((a) => a.k === 'erepol')) neutral.add('ste');   // (the ST is up, but it is no STEMI: naming it is neither right nor wrong)
       if (rec.abn.some((a) => a.k === 'lbbb')) (rec.abn.some((a) => a.hf) ? optional : neutral).add('hf');   // (heart failure behind an LBBB: true when it is there, not to be told from the ECG when it is not)
       if (rec.abn.some((a) => a.k === 'wpw')) ['rbbb', 'lbbb', 'ivcd'].forEach((x) => neutral.add(x));   // (pre-excitation: a left-lateral pathway's tall R in V1 looks like RBBB; reading batch 1, ECG 13)   // (a ventricular escape's own QRS shape and axis: describing it is neither right nor wrong)
@@ -1572,8 +1598,11 @@
       // (2:1 flutter, the author: SVT, atrial flutter and AVNRT are all correct; the narrow regular tachycardias accept each other)
       const flutter21 = rec.rhythm === 'flutter' && rate > 120;
       if (flutter21) rhythmAlt = ['svt', 'avnrt'];
-      const key = { rhythm, alt: rhythmAlt || R.alt || (SINUS.includes(rhythm) && rhythm !== 'sinus' ? ['sinus'] : []), findings, optional: [...optional] };
-      if (rhythmSame) key.same = rhythmSame;   // (named instead of the key's rhythm: full credit)
+      const key = { rhythm, alt: rhythmAlt || R.alt || (SINUS.includes(rhythm) && rhythm !== 'sinus' ? ['sinus'] : []), findings, optional: [...optional].filter((x) => !(R.above && neutral.has(x))) };
+      if (R.above) key.under = R.above; if (rec.rhythm === 'atBlock') key.same = ['mobitz1'];
+      const ar = A.length > 2 ? 60000 * (A.length - 1) / (A[A.length - 1].on - A[0].on) : 72, also = alsoOf(rhythm, { under: key.under, atrial: ar, wide: !!rec.avs && rec.avs.site === 'HIS', chb: !!R.chb, sinus: rec.rhythm === 'paceTrack' });
+      if (also.length) key.also = also; if (rhythm === 'chb' && !R.pace) { const e = rec.avs && rec.avs.site === 'HIS' ? 'idioventricular' : 'junctional'; if (key.under) key.same = [e]; else if (!key.alt.includes(e)) key.alt = [...key.alt, e]; }   // (over AF or flutter the regular escape says the block as well: either is the whole answer (the author, 2026-12-30))
+      if (rhythmSame) key.same = [...(key.same || []), ...rhythmSame];   // (named instead of the key's rhythm: full credit)
       if (neutral.size) key.neutral = [...neutral];
       // (as is: what was simulated but did not come out, for the result screen: { id, site, reason, detail })
       const WHAT = { hyper: (x) => `an occlusion of the ${x} 15 minutes old (hyperacute T waves)`, stemi: (x) => `an acute ${x} occlusion (STEMI)`, evolving: (x) => `an evolving ${x} STEMI`,
@@ -1593,7 +1622,7 @@
       return {
         ok: true,
         item: { id: `${rec.rhythm}-${rec.seed}`, title, recipe: rec, hz: HZ, ms: STRIP, leads, m, read: { rhythm: rr.rhythm, dx: b.dx, checks, hiddenP: pv }, key, highlight: hl.size ? LEADS.filter((l) => hl.has(l)) : ['II'], hlBy, caliper,
-          lines: { rhythm: avPat === '2:1' || avPat === 'mixed 2:1' ? RHYTHM_LINE.avb2to1 : (rhythmLine(rhythm !== rec.rhythm && !SINUS.includes(rhythm) ? { ...rec, rhythm } : rec, rhythm, rate, flutter21) || RHYTHM_LINE[rec.rhythm]), ...lines }, link: linkOf(rec), rating, skills: Object.keys(skills), n: kept.abn.length },
+          lines: { rhythm: !R.above && (avPat === '2:1' || avPat === 'mixed 2:1') ? RHYTHM_LINE.avb2to1 : (rhythmLine(rhythm !== rec.rhythm && !R.above && !SINUS.includes(rhythm) ? { ...rec, rhythm } : rec, rhythm, rate, flutter21) || RHYTHM_LINE[rec.rhythm]), ...lines }, link: linkOf(rec), rating, skills: Object.keys(skills), n: kept.abn.length },
       };
     }
     // make: sample scenarios near the target until one passes the gate (or give up)
@@ -1626,6 +1655,6 @@
     }
     return { make, build, sample, simulate, model, itemRating, artifactLeads, ART_MAX, setEctMm: (x) => { ECT_MM = x; }, setHyperShape: (x) => { HYPER_SHAPE = !!x; }, setTwinFast: (x) => { TWIN_FAST = !!x; }, setAsIs: (x) => { AS_IS = !!x; } };
   }
-  TrainGen.RHYTHMS = RHYTHMS; TrainGen.ABN = ABN; TrainGen.SKILLS = SKILLS; TrainGen.itemRating = itemRating; TrainGen.sample = sample;
+  TrainGen.alsoOf = alsoOf; TrainGen.RHYTHMS = RHYTHMS; TrainGen.ABN = ABN; TrainGen.SKILLS = SKILLS; TrainGen.itemRating = itemRating; TrainGen.sample = sample;
   if (typeof module !== 'undefined' && module.exports) module.exports = TrainGen; else root.TrainGen = TrainGen;
 })(typeof self !== 'undefined' ? self : this);
