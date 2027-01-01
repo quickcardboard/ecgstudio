@@ -7667,7 +7667,7 @@ The author: "I went through about 10 scenarios and not a single patient was depe
 - `?clinic&dep=1` (or 0) makes every patient who can be dependent so, for previews; `DEP=1 node tools/clinicplay.js`.
 - Checks: clinicplay 100 for the nine cases and six combinations dependent, and for all tachy cases as before; devicecheck 16/16, icdcheck 10/10, disccheck 11/11, clinic_strips. The older recordings were not made again.
 
-## claude/zealous-volta-oms8gc round 2: the audit of Training's rhythm answers (2027-01-01)
+## Round 109: the audit of Training's rhythm answers (2027-01-01)
 
 The author: "can we run an audit of training's reader and answers? Since the changes to how rhythms can be simulated there's a lot more variety now". The answer-key self-test (`keyaudit_*.js`) looks at ST, Q and T only and leaves out the wide rhythms; nothing checked the rhythm answers.
 
