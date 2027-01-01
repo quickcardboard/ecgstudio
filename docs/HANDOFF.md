@@ -23,6 +23,7 @@ author; this file is the current state. Other documents, only when the task need
 - **Round 99 (2026-12-29), live:** the page for educators (`/educators/`) and the website's header on computers: For Educators and
   Get the app in colour, Help and Contact behind a menu, Share an icon beside Save PNG.
 - **Round 100 (2026-12-29), in the code, not on phones yet:** the app's new look, light and dark (`src/look.css`, `src/theme.js`), with Dark mode in every ⋯ menu. App only; phones get it with the next app build.
+- **Audit of Training's rhythm answers (2027-01-01), on `claude/zealous-volta-oms8gc`, waiting for the author:** wrong names, numbers and explanations put right; new tools `rhythmaudit_gen.js` and `rhythmaudit_check.js`. Open: Wenckebach 3:2 with a 2:1 pair now and then is keyed Mobitz II (Mobitz I half).
 - **Round 107 (2026-12-31), live 2026-12-31:** behind a complete AV block the escape rhythm has to be named too, junctional or ventricular (Training, classroom).
 - **Round 108 (2026-12-31), live 2026-12-31:** about 20% of the Tachy clinic's patients are pacing dependent, half of them with no escape rhythm; stored episodes with paced beats.
 - **Round 106 (2026-12-31), live 2026-12-31:** sinus arrest is a finding of its own (Training, course, classroom).
