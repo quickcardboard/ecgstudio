@@ -79,8 +79,9 @@ Run the relevant checks before and after an engine change and compare. Baselines
   mark wrong, named leads that do not clearly show their change, and unasked ischaemia still on the ECG. Baseline on
   2026-12-26, 240 items: 0 errors in 223 readable items (paced, VT/VF and AVNRT items are not measured); 1 flag that is not an
   error (ST depression inside an LBBB; flutter waves can be flagged as ST elevation).
-- `node tools/rhythmaudit_gen.js out.json N part/of [rhythm,…]` (four in parallel, ~4 s per ECG) then `node tools/rhythmaudit_check.js out*.json`: Training's rhythm answers, numbers and explanations against the engine's own beats. Baseline on 2027-01-01,
-  15 of each rhythm: no flag but the blind reader's own misreadings (39 of 550).
+- **`node tools/trainingcheck.js`: Training's answers, ~3 min; "all ok" before any change to the engine, the generator (`src/training_gen.js`) or its readers goes live.** It makes again the ECGs that once had a
+  wrong answer (`tools/data/rhythmaudit_saved.json`; add one for every new mistake found) and 2 new ones of each of the 37 rhythms, and checks rhythm, numbers and explanation against the engine's own beats
+  (`rhythmaudit_gen.js`, `rhythmaudit_check.js`) and ST, Q and T (`keyaudit_check.js`). After a change to rhythms or blocks: `node tools/trainingcheck.js 15` (~12 min). The blind reader's own misreadings are listed, not counted.
 - Training: build items with the generator directly (`require('./src/training_gen.js')(LH, { read, readRhythm },
   anatomy)`, then `G.setAsIs(true)`, `G.make({...})` or `G.build(recipe)`).
 

@@ -1,5 +1,5 @@
 // Training's rhythm audit, part 2: each answer key against what the heart did (tools/rhythmaudit_gen.js) and what is measured on the ECG, by this checker's own rules.
-//   node tools/rhythmaudit_check.js files…      (V=1: every flag; W=kind: that kind only)
+//   node tools/rhythmaudit_check.js files…      (V=1: every flag; W=kind: that kind only; exit code 1 with any flag but the blind reader's)
 const fs = require('fs'), F = process.argv.slice(2).map((f) => JSON.parse(fs.readFileSync(f))), items = F.flatMap((f) => f.items), fails = F.flatMap((f) => f.fails), flags = {};
 const med = (l) => l.slice().sort((a, b) => a - b)[l.length >> 1], flag = (kind, it, why) => (flags[kind] = flags[kind] || []).push({ it, why }), sd = (l) => { const m = l.reduce((a, b) => a + b, 0) / l.length; return Math.sqrt(l.reduce((a, b) => a + (b - m) ** 2, 0) / l.length); };
 const SIN = ['sinus', 'sinusBrady', 'sinusTachy', 'sinusArr'], table = {};
@@ -24,7 +24,7 @@ for (const it of items) {
   if (r === 'flutter') { const q = mrr * 290 / 60000, n = (it.lines.rhythm.match(/(\d):1/) || [])[1]; if (n && it.k === 'flutter' && Math.round(q) !== +n) flag('flutter ratio in the line', it, `says ${n}:1, is ${q.toFixed(2)}`); if (n && it.k === 'flutterVar') flag('flutter: one ratio said, beats irregular', it, `says ${n}:1, CV ${cv.toFixed(2)}, waves a beat ${[...new Set(rr.map((x) => Math.round(x * 290 / 60000)))].join('/')}`); }
   if (['mobitz1', 'mobitz2'].includes(r)) {
     const P = A.filter((a) => a.on > 300 && a.on < 9200), c = P.map((a) => { const v = V.find((x) => [...used].includes(a) && A.filter((q) => x.on - q.on > 50 && x.on - q.on < 480).pop() === a); return v ? v.on - a.on : null; }), d = c.filter((x) => x === null).length; if (!d) flag('second degree without a dropped beat', it, c.join(' '));
-    const st = c.map((x, i) => (x === null && c[i - 1] && c[i + 1] ? c[i - 1] - c[i + 1] : null)).filter((x) => x !== null), two = c.filter((x) => x === null).length >= c.length * 0.45; if (r === 'mobitz2' && !two && st.length && med(st) > 25) flag('Mobitz II with a lengthening PR', it, c.join(' ')); if (r === 'mobitz1' && st.length && med(st) < 25) flag('Mobitz I with a fixed PR', it, c.join(' '));
+    const st = c.map((x, i) => (x === null && c[i - 1] && c[i + 1] ? c[i - 1] - c[i + 1] : null)).filter((x) => x !== null), two = c.filter((x) => x === null).length >= c.length * 0.45; if (r === 'mobitz2' && !two && st.length && med(st) > 25) flag('Mobitz II with a lengthening PR', it, c.join(' ')); if (r === 'mobitz1' && !c.some((x, i) => i && x !== null && c[i - 1] !== null && x - c[i - 1] > 15)) flag('Mobitz I, no PR seen to lengthen', it, c.join(' ')); if (r === 'mobitz1' && st.length && med(st) < 25) flag('Mobitz I with a fixed PR', it, c.join(' '));
   }
   if (r === 'chb' && !reg) flag('complete block, escape irregular', it, rr.join(' ')); if (r === 'chb' && !key.under && free.length + lead.length < 5) flag('complete block, few P waves', it, A.length);
   if (r === 'chb') { const vent = it.recipe.avs.site === 'HIS'; if (vent !== w >= 110 && !ab.some((x) => ['lbbb', 'rbbb'].includes(x))) flag('escape width', it, `${vent ? 'ventricular' : 'junctional'}, ${w} ms`); }
@@ -49,5 +49,8 @@ for (const it of items) {
   const b = it.read.rhythm, same = { af: /fibrillation$/, flutter: /flutter/, mobitz1: /Mobitz I \(/, mobitz2: /Mobitz II |2:1/, vt: /ventricular tach/, avnrt: /AVNRT/, avrt: /AVRT/, ectopicAtrial: /ectopic atrial/, atrialTach: /ectopic atrial|atrial tach/ }[r] || (SIN.includes(r) ? /sinus (rhythm|brady|tachy)[a-z]*( with pauses.*| \(irreg.*)?$/ : null);
   if (same && !pace && !same.test(b) && !key.under) flag('blind reader sees another rhythm', it, `${r} ← ${b}; rate ${rate.toFixed(0)}, CV ${cv.toFixed(2)}${it.read.hiddenP.n ? `, P hidden ${it.read.hiddenP.hidden}/${it.read.hiddenP.n}` : ''}`);
 }
+for (const x of fails) if (/^ERROR/.test(x.why)) flag('the generator stopped with an error', { k: x.k, id: x.k, title: JSON.stringify(x.rec).slice(0, 200) }, x.why);
+for (const it of items) if (it.expect && it.expect !== it.key.rhythm) flag('another answer than it had', it, `${it.key.rhythm}, was ${it.expect}`);
 console.log('ECGs', items.length, 'discarded by the generator', fails.length); if (process.env.T) for (const k in table) console.log(k.padEnd(16), JSON.stringify(table[k]));
 for (const [k, l] of Object.entries(flags).sort((a, b) => b[1].length - a[1].length)) { if (process.env.W && !k.includes(process.env.W)) continue; console.log(`\n== ${k}: ${l.length}`, JSON.stringify(l.reduce((o, x) => (o[x.it.k] = (o[x.it.k] || 0) + 1, o), {}))); for (const x of l.slice(0, process.env.V ? 200 : 4)) console.log('  ', x.it.id, '|', x.it.title, '|', x.why); }
+process.exit(Object.keys(flags).some((k) => !/^blind reader/.test(k)) ? 1 : 0);

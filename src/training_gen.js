@@ -1040,7 +1040,7 @@
     // the AV conduction pattern of a strip from the engine's beats (as the simulator's analysis reads a graded AV block):
     // each P conducted if a QRS follows within 650 ms and before the next P; none conducted: complete; alternate P's
     // blocked: 2:1; two in a row: high grade; a single conducted beat between two blocked P's (a 2:1 stretch) among longer
-    // cycles: mixed (not asked); the PR before a blocked P > 25 ms longer than after it: Mobitz I; else Mobitz II;
+    // cycles: mixed (Mobitz I or II by the PR of the longer cycles); the PR before a blocked P > 25 ms longer than after it: Mobitz I; else Mobitz II;
     // all conducted: first degree when the PR is over 200 ms
     function avPattern(A, V) {
       const As = A.filter((a) => a.on > 300 && a.on < STRIP - 700);
@@ -1051,9 +1051,9 @@
       if (!drops.length) return Math.min(...pr) > 200 ? 'first' : 'normal';
       if (drops.length >= 2 && pr.every((x, i) => (x === null) === ((i - drops[0]) % 2 === 0))) return '2:1';
       if (drops.some((i, k) => k > 0 && i - drops[k - 1] === 1)) return 'high';
-      // (2:1 stretches between Wenckebach cycles (3:2, 2:1, 3:2 …): read by eye as 2:1 block (problem report 2026-11-22), so
-      // neither Mobitz I nor II is asked: not used)
-      if (drops.some((i, k) => k > 0 && i - drops[k - 1] === 2)) return 'mixed 2:1';
+      // (2:1 stretches between longer cycles (3:2, 2:1, 3:2 …): Mobitz II, Mobitz I half (problem report 2026-11-22); but where the PR is seen to lengthen before the dropped beat in two cycles
+      // or more, and in most of them, Mobitz I, Mobitz II half (the author, 2027-01-01). 2:1 throughout stays Mobitz II)
+      if (drops.some((i, k) => k > 0 && i - drops[k - 1] === 2)) { const grow = drops.filter((i) => i > 1 && pr[i - 1] !== null && pr[i - 2] !== null).map((i) => pr[i - 1] - pr[i - 2] > 25), seen = grow.filter((x) => x).length; return seen >= 2 && seen > grow.length / 2 ? 'mobitz1 2:1' : 'mixed 2:1'; }
       const steps = drops.filter((i) => pr[i - 1] != null && pr[i + 1] != null).map((i) => pr[i - 1] - pr[i + 1]);
       return steps.length && steps.reduce((x, y) => x + y, 0) / steps.length > 25 ? 'mobitz1' : 'mobitz2';
     }
@@ -1094,7 +1094,7 @@
       '1st-degree AVB': 'avb1', 'long QT': 'longqt', 'T inversion': 'twi', 'Brugada type 1': 'brugada', pericarditis: 'pericarditis', 'WPW pattern': 'wpw', 'poor R progression': 'poorR' };
     const dxId = (dx) => DX_ID[dx] || (/^STEMI posterior/.test(dx) ? 'posteriorMI' : /^STEMI/.test(dx) ? 'ste' : /^old MI/.test(dx) ? 'qwaves' : /^ST depression/.test(dx) ? 'std' : null);
     // the rhythm key for an AV conduction pattern the engine produced (graded AV block)
-    const AV_KEY = { complete: 'chb', '2:1': 'mobitz2', mobitz1: 'mobitz1', mobitz2: 'mobitz2', 'mixed 2:1': 'mobitz2', high: 'mobitz2' };   // (high grade: complete AV block half, reading batch 2)
+    const AV_KEY = { complete: 'chb', '2:1': 'mobitz2', mobitz1: 'mobitz1', mobitz2: 'mobitz2', 'mixed 2:1': 'mobitz2', 'mobitz1 2:1': 'mobitz1', high: 'mobitz2' };   // (high grade: complete AV block half, reading batch 2)
     function build(rec, opts = {}) {
       const fail = (why, stage) => ({ ok: false, why, stage });
       const asIs = AS_IS && !opts.strict, loose = asIs && !!opts.loose, dropped = new Map(), asIsNotes = [], asQ = new Set();
@@ -1165,6 +1165,7 @@
           // (as is: the conduction that happened names the rhythm; first degree or normal: a sinus rhythm, with a long PR)
           asIsNotes.push(`AV pattern ${pat}, not ${R.avPattern}`);
           if (pat === 'mixed 2:1') rhythmAlt = ['mobitz1'];
+          if (pat === 'mobitz1 2:1') rhythmAlt = ['mobitz2'];
           if (pat === 'high') rhythmAlt = ['chb'];   // (advanced second degree: several P's blocked in a row; read as complete AV block by many)   // (the author: 2:1 conduction is always Mobitz II; Wenckebach cycles between the 2:1 stretches: Mobitz I half)
           if (R.above) return fail(`AV pattern ${pat}, not ${R.avPattern}`, 'rhythm');   // (its line says the pattern)
           if (AV_KEY[pat]) rhythm = AV_KEY[pat]; else { rhythm = rate < 60 ? 'sinusBrady' : rate > 100 ? 'sinusTachy' : 'sinus'; avFirst = pat === 'first'; }

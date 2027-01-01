@@ -12,11 +12,11 @@ const AGAIN = process.env.AGAIN ? JSON.parse(fs.readFileSync(process.env.AGAIN))
 const keys = Object.keys(T.RHYTHMS).filter((k) => !only || only.split(',').includes(k)), jobs = []; if (AGAIN) AGAIN.forEach((x) => jobs.push(x)); else for (let n = 0; n < N; n++) for (const k of keys) jobs.push([k, n]);
 const items = [], fails = [];
 for (let j = part[0]; j < jobs.length; j += part[1]) {
-  const [k, n] = jobs[j], rand = LH.rng(+(process.env.SEED || 777001) + j * 7919), adjust = Object.fromEntries(Object.keys(T.RHYTHMS).map((x) => [x, x === k ? 1 : 0]));
+  const [k, n, expect] = jobs[j], rand = LH.rng(+(process.env.SEED || 777001) + j * 7919), adjust = Object.fromEntries(Object.keys(T.RHYTHMS).map((x) => [x, x === k ? 1 : 0]));
   for (let t = 0; t < (AGAIN ? 1 : 8); t++) {
     const rec = AGAIN ? n : T.sample(rand, 900 + ((n * 5) % 16) * 75, null, 4, adjust), t1 = Date.now(); reads = []; truth = null; let b; try { b = G.build(rec); } catch (e) { b = { ok: false, why: 'ERROR ' + e.stack.split('\n').slice(0, 3).join(' ') }; }
     if (!b.ok) { fails.push({ k, rec, why: b.why }); continue; }
-    const it = b.item, main = reads.find((x) => x.opts.minOff !== undefined); items.push({ k, id: it.id, title: it.title, recipe: it.recipe, key: it.key, lines: it.lines, hlBy: it.hlBy, m: it.m, read: it.read, link: it.link, leads: it.leads, hz: it.hz, truth, L: main ? main.r.L : null, rm: main ? main.r.m : null, ms: Date.now() - t1 }); break;
+    const it = b.item, main = reads.find((x) => x.opts.minOff !== undefined); items.push({ k, expect, id: it.id, title: it.title, recipe: it.recipe, key: it.key, lines: it.lines, hlBy: it.hlBy, m: it.m, read: it.read, link: it.link, leads: it.leads, hz: it.hz, truth, L: main ? main.r.L : null, rm: main ? main.r.m : null, ms: Date.now() - t1 }); break;
   }
   fs.writeFileSync(out, JSON.stringify({ items, fails })); console.log(j, k, items.length ? items[items.length - 1].title : '', items.length ? items[items.length - 1].ms + ' ms' : '');
 }
