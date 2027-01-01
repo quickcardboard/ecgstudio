@@ -7666,3 +7666,21 @@ The author: "I went through about 10 scenarios and not a single patient was depe
 - Stored episodes with paced beats: seven kinds `-dep` (`tools/clinic_icd.js`) and `vtl-chb` (`tools/clinic_episodes.js`), three each. Muscle noise and lead noise stop the pacing, so lead II shows no beat until the noise ends or the shock comes: those patients fainted, and their stories and answer keys say so. During the visit both cause short pauses (3-4 s, light-headed), not a faint; `ringFx.lose` (device.js) sets the share of pulses lost at a break.
 - `?clinic&dep=1` (or 0) makes every patient who can be dependent so, for previews; `DEP=1 node tools/clinicplay.js`.
 - Checks: clinicplay 100 for the nine cases and six combinations dependent, and for all tachy cases as before; devicecheck 16/16, icdcheck 10/10, disccheck 11/11, clinic_strips. The older recordings were not made again.
+
+## Round 109: the audit of Training's rhythm answers (2027-01-01)
+
+The author: "can we run an audit of training's reader and answers? Since the changes to how rhythms can be simulated there's a lot more variety now". The answer-key self-test (`keyaudit_*.js`) looks at ST, Q and T only and leaves out the wide rhythms; nothing checked the rhythm answers.
+
+- New: `tools/rhythmaudit_gen.js` (N ECGs of every rhythm Training can draw, with the engine's own atrial and ventricular beats; about 4 s each; `SEED=`, `AGAIN=`) and `tools/rhythmaudit_check.js` (the key, the numbers shown and the explanation against those beats by its own rules; `V=1` lists all, `T=1` the blind reader's names). First run: 30 of each of the 37 rhythms, 1,110 ECGs, samples of each rhythm looked at. About one ECG in ten, as Training draws them, had something wrong, mostly a number or an explanation.
+- Fixed (`src/training_gen.js`):
+  - Sinus rhythm beside extra beats was named by the average rate: a sinus bradycardia of 55/min with a run of VT was "sinus rhythm", 92/min with atrial bigeminy "sinus tachycardia". Now by the sinus beats; the name by the average is right too.
+  - Torsades showed 100-130/min; it is about 260 (the engine logs every second or third beat of it). No RR interval is marked on it.
+  - Irregular flutter was explained as "3:1 block", and with a run of VT the ratio came from the average rate. Flutter waves are no longer taken into the QRS (128 ms for 86), nor read as WPW, IVCD or a QTc; the ST and T on them are neither right nor wrong.
+  - The PR of an atrial tachycardia showed 400 ms for 145, and first-degree block was credited for it. Where the reader is more than 25 ms from the engine, the engine's PR is shown.
+  - Naming first-degree block where the conducted beats have a long PR (most 2:1 blocks) cost points: now also true.
+  - Long QT: with a QTc shown of 480 or more behind a wide QRS neither right nor wrong; not credited under 450.
+  - Beats dropped only at the very end of the strip: another ECG is made.
+- No engine change: the recordings stay. The blind rhythm reader names another rhythm in about one ECG in eight (extra beats, coarse AF, low P waves); it does not decide the answers, except that a flutter it cannot see is made again.
+- Checked after: the flagged ECGs made again and 555 new ones (15 of each rhythm) have none of these left; `keyaudit_check` on them 0 flags in 327 readable; reader 57/57, scorecard 66/66.
+- The author: "Make it Mobitz 1. Do we need to update our standard checks?" Wenckebach with 2:1 pairs between (PR 240, 400, drop): Mobitz I, Mobitz II half, where the PR lengthens before the dropped beat in two cycles or more and in most of them; 2:1 throughout stays Mobitz II, and so does a mix with a fixed PR (the ruling of 2026-11-22).
+- The standard checks missed all this: the reader and the scorecard read the engine, not the answers, and the answer-key self-test looks at ST, Q and T only. `tools/trainingcheck.js` runs both audits over 32 saved ECGs that had a wrong answer and 2 new ones of every rhythm, and ends with exit code 1 when something is wrong.
