@@ -7685,7 +7685,7 @@ The author: "can we run an audit of training's reader and answers? Since the cha
 - The author: "Make it Mobitz 1. Do we need to update our standard checks?" Wenckebach with 2:1 pairs between (PR 240, 400, drop): Mobitz I, Mobitz II half, where the PR lengthens before the dropped beat in two cycles or more and in most of them; 2:1 throughout stays Mobitz II, and so does a mix with a fixed PR (the ruling of 2026-11-22).
 - The standard checks missed all this: the reader and the scorecard read the engine, not the answers, and the answer-key self-test looks at ST, Q and T only. `tools/trainingcheck.js` runs both audits over 32 saved ECGs that had a wrong answer and 2 new ones of every rhythm, and ends with exit code 1 when something is wrong.
 
-## claude/zealous-volta-oms8gc round 110: the audit of the simulator's own reading (2027-01-02)
+## Round 110: the audit of the simulator's own reading (2027-01-02)
 
 The author: "Audit the simulator". The reading over the ECG (rhythm line, numbers, findings) was written for sinus rhythm first; combinations came later and nothing checked them.
 
