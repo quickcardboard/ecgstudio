@@ -7703,3 +7703,14 @@ The author: "Audit the simulator". The reading over the ECG (rhythm line, number
 - Left as they are: pericarditis is not read in a junctional rhythm (the P in the ST hides it); LVH is not read where an old infarct took the R waves.
 - Checked after: the whole set again, then the 158 hearts touched by the last fixes; what remains marked is right when looked at (the rate crosses a limit, a tachycardia that does not start in an inferior infarct).
 - Standard check: `tools/readingcheck.js`, 49 hearts, ~1.5 min.
+
+## Round 111: a copy of the simulator for signed-in instructors (2027-01-02)
+
+The author: "I want to give edu instructors their own copy of the model, devices and programmer", then "Build it". `window.ECGEdu`, set before the page's scripts by whoever makes that copy, switches on the programmer
+(`PG`, `progOwned()`), and switches off the course, the Device clinic, For Educators, Get the app and the service worker; its share links lead to ecgstudio.app. The course's and the clinic's scripts have ids
+(`learn-js`, `clinic-js`) so that the copy can leave them out. The public website and the app are as they were: the programmer is still not on ecgstudio.app.
+
+## Round 112: the instructors' copy says what is on the heart (2027-01-02)
+
+`ECGStudioApp.link()` gives the link of the present scenario (`scenarioLink()`), so that the page around the instructors' copy can open the heart again as it was. Nothing changes on the website. Checked: parsecheck 0 errors,
+phonecheck a, barcheck 1440x900 0 failures.

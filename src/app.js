@@ -5,14 +5,15 @@
   'use strict';
   const LH = window.ECGStudio;
   const $ = (id) => document.getElementById(id);
+  const EDU = !!window.ECGEdu;   // (the copy for signed-in instructors: with the programmer, without the course, the Device clinic and the website's links)
   const INAPP = !!(window.ECGInApp && window.ECGInApp.active);   // (a module inside the app shell: src/inapp.js)
   // the programmer in the simulator comes with the Rhythm Devices Module (store product 'devices', the author 2026-12-19;
   // src/clinic.js): the same switches. The clinic's own page (?clinic) always has it (its free visit needs it); in the app
   // what the store says; elsewhere the preview's stand-in purchase (?key=, src/previewkey.js), or open on branch previews and local files
-  const PROG_PREMIUM = /*__PREMIUM__*/false, PROG_CLINIC = /(^|[?&])clinic\b/.test(location.search.slice(1));
+  const PROG_PREMIUM = /*__PREMIUM__*/false, PROG_CLINIC = !EDU && /(^|[?&])clinic\b/.test(location.search.slice(1));
   const progShop = { app: false, dev: false, ents: {} };
   function progOwned() {
-    if (PROG_CLINIC || !PROG_PREMIUM) return true;
+    if (EDU || PROG_CLINIC || !PROG_PREMIUM) return true;
     if (progShop.app) return progShop.dev || !!progShop.ents.devices;
     let pv = false, own = false; try { pv = localStorage.getItem('ecgstudio.devicesPreview') === '1'; own = localStorage.getItem('ecgstudio.owned.devices') === '1'; } catch (e) { /* no storage */ }
     return pv ? own : /(^|\.)githack\.com$/.test(location.hostname) || location.protocol === 'file:';
@@ -36,7 +37,7 @@
     ischemic: [0.56, 0.36, 0.80], necrotic: [0.40, 0.33, 0.37],
     artery: [0.84, 0.17, 0.20], occluded: [0.30, 0.24, 0.32], narrowed: [0.95, 0.55, 0.20], fibrosis: [0.62, 0.55, 0.47],
   };
-  const LEARN = /(^|[?&])learn\b/.test(location.search.slice(1));   // the course (src/learn.js): solid arrows, its own views
+  const LEARN = !EDU && /(^|[?&])learn\b/.test(location.search.slice(1));   // the course (src/learn.js): solid arrows, its own views
   const STATIC = { 5: 0xb86e60, 6: 0x6f82ad, 7: 0xe8dcc0, 8: 0xe8dcc0, 9: 0xe8dcc0, 10: 0xe8dcc0, 11: 0x7d6f9c };
 
   let A, M, S;
@@ -78,6 +79,7 @@
         segmentName: (id) => segmentName(id),
       },
       interpret: () => interpret(),
+      link: () => scenarioLink(),   // (the copy for instructors: the heart is as it was when they come back to it)
       device: (d) => setDevice(d), get deviceState() { return ui.device; }, get programmer() { return PG; }, deviceTip: (ch) => g3.devTips && g3.devTips[ch] && screenPt(g3.devTips[ch]), leadSiteScreen: (k) => screenPt(new THREE.Vector3(...M.egmPoint(M.leadSites()[k].tip, 0.5))),
       screenOf(id) {
         const p = new THREE.Vector3(M.x[id], M.y[id], M.z[id]).applyMatrix4(g3.inner.matrixWorld).project(g3.camera);
@@ -365,7 +367,7 @@
   function reloadHeart() {
     try {
       if (window.ECGLearn && window.ECGLearn.where) sessionStorage.setItem('learnResume', JSON.stringify(window.ECGLearn.where()));
-      else if (!LEARN) history.replaceState(null, '', scenarioLink());
+      else if (!LEARN) history.replaceState(null, '', scenarioLink().replace(/^[^#]*/, ''));
     } catch (e) { /* (a reload all the same) */ }
     location.reload();
   }
@@ -4026,7 +4028,7 @@
     const st = STRUCT_KEYS.filter((k) => ui.struct[k]);
     if (st.length) q.set('s', st.join(','));
     for (const c of CONDITIONS) if (c.options && ui.struct[c.id]) q.set(c.id, ui.struct[c.id]);
-    return `${INAPP ? window.ECGInApp.site : location.origin + location.pathname}#${q.toString()}`;
+    return `${INAPP ? window.ECGInApp.site : EDU ? 'https://ecgstudio.app/' : location.origin + location.pathname}#${q.toString()}`;
   }
   // Parse (and validate: links come from anywhere) the scenario in the address,
   // applying what has to be known before the heart is built.
@@ -4092,7 +4094,7 @@
   }
   async function shareScenario() {
     const url = scenarioLink();
-    if (!INAPP) history.replaceState(null, '', url);
+    if (!INAPP) history.replaceState(null, '', url.replace(/^[^#]*/, ''));
     try { await navigator.clipboard.writeText(url); toast('Link copied: it reopens this scenario (rhythm, blocks, ischemia and conditions).'); }
     catch (e) {                                                   // no clipboard access (http, some browsers): show the link to copy by hand
       toast('Copy this link to share the scenario:<input readonly>', 12000);
@@ -5450,8 +5452,9 @@ body.only .chips { margin-top: 0; }
   // app adds, and the Google Play link).
   const ALPHA_URL = 'training/';
   function initAlpha() {
-    if (/^https?:$/.test(location.protocol) && !INAPP && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* offline use unavailable */ });
+    if (/^https?:$/.test(location.protocol) && !INAPP && !EDU && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* offline use unavailable */ });
     const join = () => { if (hasLayer('menu')) closeLayer('menu'); location.href = ALPHA_URL; };
+    if (EDU) document.documentElement.classList.add('edu');
     $('mAlpha').addEventListener('click', join); $('btnAlpha').addEventListener('click', join);
   }
 
@@ -5623,7 +5626,7 @@ body.only .chips { margin-top: 0; }
     // with the Devices preview on this browser, ?key=: the author's testing and demonstrations; src/clinic.js)
     const devPreview = (() => { const q = null /* (the old ?premium=1 and ?devices=1 went, the author 2026-12-19: the private ?key=, src/previewkey.js) */; try { if (q) { if (q[1] === '1') localStorage.setItem('ecgstudio.devicesPreview', '1'); else localStorage.removeItem('ecgstudio.devicesPreview'); } return localStorage.getItem('ecgstudio.devicesPreview') === '1'; } catch (e) { return false; } })();
     const devHost = /(^|\.)githack\.com$/.test(location.hostname) || location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-    if (window.ECGProgrammer && (INAPP || (/(^|[?&])(prog|clinic)\b/.test(location.search.slice(1)) && (devHost || devPreview)) || /(^|\.)githack\.com$/.test(location.hostname))) {   // (and on the branch previews)
+    if (window.ECGProgrammer && (EDU || INAPP || (/(^|[?&])(prog|clinic)\b/.test(location.search.slice(1)) && (devHost || devPreview)) || /(^|\.)githack\.com$/.test(location.hostname))) {   // (and on the branch previews)
       PG = window.ECGProgrammer({
         device: () => ui.device && { type: ui.device.type, name: DEV_TYPES[ui.device.type].name, leads: ui.device.leads, cfg: { ...JSON.parse(JSON.stringify(window.ECGDevice.NOMINAL)), ...devCfg(ui.device) } },
         program: programDevice, rev: () => ui.devRev,
