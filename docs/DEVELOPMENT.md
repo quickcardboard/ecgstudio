@@ -6687,3 +6687,11 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
 - `--v afibfun`: the same loop as a joke for the author's colleagues (a group chat): a Santa hat on the left atrium, the gaps read
   ho / ho ho / ho ho ho by their length, "Diagnosis: Holiday Heart"; cropped to 966x1600, as nothing covers it there. Rendered 2026-12-25.
 - `--title "Line one|Line two"` replaces the title (a greeting for a group; kept out of the code).
+
+## claude/gallant-gates-oigqmh round: "Why does your heart skip a beat?" (2027-01-02)
+
+- The author: the last videos do poorly (AFib 87 views, LBBB 138; the seven before atrial flutter 522-655, flutter 479). To test another opening:
+  `tools/promo_slow.js --v skip`, the PVC asked as a question. 7.4 s at 5× slower, a seamless loop that opens with the extra beat already
+  spreading (55 ms in), one caption at a time in larger type, a larger heart. The strip still reads normal beat, PVC, pause from
+  left to right, so the pen starts part of the way along (`sweep`).
+- Stills made; not rendered yet. To be posted after the holidays and compared with the usual 520-655.

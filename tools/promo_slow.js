@@ -3,7 +3,7 @@
 // plain words. After promo_beat.js (one heartbeat, WPW) and promo_avnrt.js; new here: everything that must be read keeps
 // clear of TikTok's own controls (SAFE: its tabs at the top, the buttons on the right, the caption at the bottom), and the
 // trace is scaled to its strip, so no wave is cut off. Each loop is a whole number of cycles of the simulation.
-//   node tools/promo_slow.js <outdir> --v lbbb|pvc|flutter|afib|afibfun [--lead III] [--skip-take]
+//   node tools/promo_slow.js <outdir> --v lbbb|pvc|skip|flutter|afib|afibfun [--lead III] [--skip-take]
 //   SLOW_PREVIEW=0.5,2,4 node tools/promo_slow.js <outdir> --v lbbb     (stills, with the title; SLOW_SAFE=1 shades SAFE)
 const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process'), { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..'), out = path.resolve(process.argv[2] || '.'), SKIP = process.argv.includes('--skip-take');
@@ -32,6 +32,11 @@ let V = {
       { from: PVC_AT + 169, to: PVC_AT + 306, at: PVC_AT + 235, name: '', text: 'the atria fire backwards', col: ORANGE, lab: [110, 1] }, { from: PVC_AT + 420, to: 1370, at: 1160, name: '', text: 'then a pause', col: GREY, lab: [298, 1] }],
     rule: ['Early + wide + a pause = PVC', PVC_AT + 520, 1362], stills: '0,2.9,7.2,8.6,12' },
   flutter: { title: 'Atrial flutter, slowed down 10×', lead: 0, heart: { rhythm: { type: 'flutter', vr: 75 }, leads: { show: [], vector: false } }, cycle: null, laps: 4, waves: [], stills: '0.8,3,5.2,7,8' },
+  // the PVC asked as a question: it opens on the extra beat already spreading (zero: the PVC; `sweep`: the strip still reads
+  // normal beat, PVC, pause from left to right, so the pen starts part of the way along), one caption at a time (say: name, text, from, to)
+  skip: { title: 'Why does your heart skip a beat?', small: 'From ECG Studio · slowed down 5×', lead: -55, slow: 0.2, sweep: PVC_AT + 120, view: 'translate(-16px, 41px) scale(1.04)', heart: { leads: { show: ['II'] } }, cycle: null, waves: [],
+    sect: [{ from: -PVC_AT, to: 213 - PVC_AT, col: GREEN }, { from: 0, to: 177, col: PINK }, { from: 420, to: 836, col: '#f0b429' }],
+    say: [['An extra beat', 'fires early', -45, 285, PINK, 1], ['Then a pause', 'That’s the “skip”', 300, 590, '#f0b429', 2], ['It didn’t skip.', 'It beat too early.', 605, 940, '#f0b429', 2], ['Then', 'back to normal', 955, 1430, GREEN, 0]], stills: '0,0.6,2.2,3.9,5.6' },
   // Christmas: red for the blue, the resting heart snow white, 5× slower; `at`: where in the seeded run (ms) the loop begins; no loop in AF itself, so the
   // end is cross-faded into the start (FADE s), the sweep's pen being at the same place in both
   afib: { title: 'AFib, Christmas edition', small: 'From ECG Studio · slowed down 5×', lead: 40, slow: 0.2, xmas: true, fade: 0.7, at: 15351, heart: { rhythm: { type: 'af', vr: 100 }, leads: { show: [], vector: false } }, cycle: 2600, waves: [],
@@ -41,6 +46,7 @@ let V = {
 if (VARIANT === 'afibfun') Object.assign(V, { title: 'An irregularly irregular Christmas', small: 'Season’s greetings', titleTop: 56, crop: [966, 1600], fun: true, rule: ['Diagnosis: Holiday Heart', -1e6, 1e6],
   say: [['Atria:', 'had the mulled wine'], ['AV node:', 'the only one on call'], ['Ventricles:', 'just trying to keep up'], ['Plan:', 'rate control in January']], stills: '1.5,5,8,12' });
 if (!V) throw new Error('no variant ' + VARIANT);
+V.cell = PVC_SITE;
 const LINES = (process.argv.find((a, i) => process.argv[i - 1] === '--title') || '').split('|').filter(Boolean).length ? process.argv[process.argv.indexOf('--title') + 1].split('|') : null;   // (--title "Line one|Line two": another title, not kept in the code)
 const SPEED = V.slow || 0.1, CROP = V.crop ? `,crop=${V.crop[0]}:${V.crop[1]}:0:0` : '';   // (crop: the space kept for TikTok's buttons and caption cut away)
 V.leadName = process.argv.find((a, i) => process.argv[i - 1] === '--lead') || 'II'; V.leadNo = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF'].indexOf(V.leadName); if (V.leadNo < 0 || V.leadNo !== 1 && VARIANT !== 'flutter') throw new Error('--lead: a limb lead, flutter only');
@@ -51,7 +57,7 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
   cv.width = 432 * dpr; cv.height = 768 * dpr; cv.style.cssText = 'position:fixed;left:0;top:0;width:432px;height:768px;z-index:2147483646;pointer-events:none';
   document.body.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const buf = []; S.onSample((t, v) => { buf.push([t, v[V.leadNo]]); if (buf.length > 16000) buf.splice(0, 4000); });
-  const X0 = 14, X1 = 372, LOW = V.laps || V.xmas, TOP = LOW ? 466 : 476, H = 612 - TOP, ROW0 = LOW ? 438 : 398, ROWH = 39, TAB = LOW ? 28 : 0, FOOT = LOW ? 18 : 0;   // (flutter: the laps' names along the top of the strip, II at its foot)   // (inside SAFE: up to x 940 and y 1530 of the video)
+  const X0 = 14, X1 = 372, LOW = V.laps || V.xmas || V.sweep, TOP = LOW ? 466 : 476, H = 612 - TOP, ROW0 = LOW ? 438 : 398, ROWH = 39, TAB = V.sweep ? 0 : LOW ? 28 : 0, FOOT = V.sweep ? 0 : LOW ? 18 : 0;   // (flutter: the laps' names along the top of the strip, II at its foot)   // (inside SAFE: up to x 940 and y 1530 of the video)
   const NAME = "700 18px 'IBM Plex Sans Condensed'", BODY = "600 14.5px 'IBM Plex Sans'";
   const box = (x, y, name, text, col, a, solid) => {
     g.font = NAME; const w1 = name ? g.measureText(name + (text ? ' ' : '')).width : 0; g.font = BODY; const w2 = text ? g.measureText(text).width : 0, tw = w1 + w2 + 20, bx = Math.min(Math.max(x - tw / 2, 10), 374 - tw);
@@ -77,7 +83,7 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
     return { mid: [Math.round(cx), Math.round(cy)], diff: pts.map((p) => { const d = ((phOf(p.b) - p.ph - off + 1.5) % 1 + 1) % 1 - 0.5; return p.ang + ':' + d.toFixed(2); }).join(' ') };
   };
   window.__overlay = (st) => {
-    const now = S.t, C = st.cycle, ws = st.zero - V.lead, WIN = C, PX = (X1 - X0) / WIN, MM = PX * 40, xOf = (t) => X0 + (((t - ws) % WIN) + WIN) % WIN * PX, ph = now - st.zero;
+    const now = S.t, C = st.cycle, s0 = st.zero - (V.sweep || V.lead), ws = V.sweep ? s0 + Math.floor((now - s0) / C) * C : s0, WIN = C, PX = (X1 - X0) / WIN, MM = PX * 40, xOf = (t) => X0 + (((t - ws) % WIN) + WIN) % WIN * PX, ph = now - st.zero;
     if (!scale) { let lo = 0, hi = 0; for (const [t, v] of buf) if (t > now - WIN) { lo = Math.min(lo, v); hi = Math.max(hi, v); } for (const [, v] of GHOST || []) { lo = Math.min(lo, v); hi = Math.max(hi, v); } const h = H - TAB - FOOT, k = Math.min((h - (TAB ? 14 : 30)) / (hi - lo), 62); scale = { k, base: TOP + TAB + h / 2 + (hi + lo) / 2 * k }; }
     const BASE = scale.base, yOf = (v) => BASE - v * scale.k, sect = V.laps ? st.laps : V.waves;
     const rl = st.rule, ra = rl ? sm(Math.min((ph - rl[1]) / 25, (rl[2] - ph) / 25)) : 0, dim = LOW ? 1 : 1 - ra;   // (the rule takes the labels' place)
@@ -89,6 +95,8 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
     for (let i = -60; i <= 60; i++) { const y = BASE + i * MM; if (y < TOP || y > TOP + H) continue; g.strokeStyle = i % 5 ? '#f6c9d1' : '#eb8d9f'; g.lineWidth = i % 5 ? 0.6 : 1.2; g.beginPath(); g.moveTo(X0, y); g.lineTo(X1, y); g.stroke(); }
     const lit = (from) => ph < from ? 0.32 + 0.68 * (1 - sm(ph + V.lead > 0 ? (ph + V.lead) / Math.max(40, Math.min(110, from + V.lead)) : 0)) : 0.32 + 0.68 * sm(Math.min(1, (ph - from) / 22) + (1 - sm((ph + V.lead) / Math.max(40, Math.min(110, from + V.lead)))));
     for (const w of sect) { g.fillStyle = w.col; g.globalAlpha = V.laps ? 0.14 + 0.2 * lit(w.from) : 0.06 + 0.13 * lit(w.from); const a = xOf(st.zero + w.from); g.fillRect(a, TOP, (w.to - w.from) * PX, H); g.globalAlpha = 1; }
+    const say = V.sweep ? V.say.map((w) => { const d = w[3] > C - 50 ? ph : ph > C - 50 ? ph - C : ph; return sm(Math.min((d - w[2]) / 35, (w[3] - d) / 35)); }) : [];   // (how much each caption shows; the first comes in just before the loop's end, so it is there on the first frame)
+    if (V.sweep) for (const [i, w] of V.sect.entries()) { const on = i === 0 ? say[3] : i === 1 ? say[0] : Math.max(say[1], say[2]); g.globalAlpha = 0.1 + 0.22 * on; g.fillStyle = w.col; g.fillRect(xOf(st.zero + w.from), TOP, (w.to - w.from) * PX, H); g.globalAlpha = 1; }
     // AFib: each gap between two beats its own section, red and green in turn, as wide as it lasted; its length counting up
     if (V.xmas) { const E = 10 / PX; g.textAlign = 'center'; for (const [lo, hi, off] of [[ws, now, 0], [now - WIN + E, ws, WIN]]) { const B = off ? V.own.B.map((b) => b - WIN) : S.log.vent.map((v) => v.on); B.forEach((b, i) => {
       const e = B[i + 1] || 1e9, a = Math.max(b, lo), z = Math.min(e, hi); if (z <= a) return; const col = i % 2 ? '#d3222f' : '#16934a', x = X0 + (a - ws + off) * PX, w = (z - a) * PX; g.fillStyle = col; g.globalAlpha = 0.17; g.fillRect(x, TOP, w, H); g.globalAlpha = 1; g.fillRect(x, TOP, w, TAB - 3);
@@ -97,7 +105,7 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
     g.strokeStyle = '#141414'; g.lineWidth = 2.4; g.lineJoin = 'round'; const ERASE = 10 / PX;
     for (const [lo, hi, off] of [[ws, now, 0], [now - WIN + ERASE, ws - 1, WIN]]) { if (hi <= lo) continue; g.beginPath(); let f = true; for (const [t0, v] of off && V.own ? V.own.tr : buf) { const t = off && V.own ? t0 - WIN : t0; if (t < lo || t > hi) continue; const x = X0 + (t - ws + off) * PX; f ? g.moveTo(x, yOf(v)) : g.lineTo(x, yOf(v)); f = false; } g.stroke(); }
     g.fillStyle = 'rgba(194,48,79,0.4)'; g.fillRect(xOf(now) - 1, TOP, 3, H); g.restore();
-    g.fillStyle = '#5b2430'; g.font = NAME; g.textAlign = 'left'; g.fillText(V.leadName, X0 + 9, LOW ? TOP + H - 8 : TOP + 21);
+    g.fillStyle = '#5b2430'; g.font = NAME; g.textAlign = 'left'; g.fillText(V.leadName, X0 + 9, LOW && !V.sweep ? TOP + H - 8 : TOP + 21);
     if (GHOST) { g.font = "600 12.5px 'IBM Plex Sans'"; g.fillStyle = '#5a6473'; g.textAlign = 'right'; g.fillText('- - normal beat', X1 - 9, TOP + H - 9); }
     // the labels' lines, then the labels
     if (!V.laps) for (const pass of [0, 1]) for (const w of V.waves) {
@@ -106,6 +114,13 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
       const sx = Math.min(Math.max(xw, bx + 12), bx + tw - 12), my = TOP - 14 + (row ? 0 : -4); g.globalAlpha = a; g.strokeStyle = w.col; g.lineWidth = 2.2; g.beginPath(); g.moveTo(sx, ly + 14); g.lineTo(sx, my); g.lineTo(xw, my); g.lineTo(xw, TOP - 3); g.stroke(); g.fillStyle = w.col; g.beginPath(); g.arc(xw, TOP - 3, 3.5, 0, 7); g.fill();
       if (w.cell !== undefined && ph >= w.from - 12 && ph < rl[1] + 25) { const p = app.screenOf(w.cell), u = (ph - w.from) / 60; g.beginPath(); g.moveTo(Math.min(bx + tw - 14, p.x), ly - 17); g.lineTo(p.x, p.y + 8); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, 7, 0, 7); g.fill(); g.fillStyle = w.col; g.beginPath(); g.arc(p.x, p.y, 5, 0, 7); g.fill(); if (u > 0 && u < 1) { g.globalAlpha = 1 - u; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 7 + u * 34, 0, 7); g.stroke(); } }
       g.globalAlpha = 1;
+    }
+    // one caption at a time, larger than the other videos' labels, with a line down to its part of the strip; where the extra beat starts
+    if (V.sweep) {
+      const dd = ph > C - 50 ? ph - C : ph; if (dd > -10 && dd < 285) { const p = app.screenOf(V.cell), u = dd / 90, a = sm(Math.min((dd + 10) / 12, (285 - dd) / 40)); g.globalAlpha = a; g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, 8, 0, 7); g.fill(); g.fillStyle = V.sect[1].col; g.beginPath(); g.arc(p.x, p.y, 5.6, 0, 7); g.fill(); if (u > 0 && u < 1) { g.globalAlpha = 1 - u; g.strokeStyle = V.sect[1].col; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 8 + u * 36, 0, 7); g.stroke(); } g.globalAlpha = 1; }
+      V.say.forEach((w, i) => { const a = say[i]; if (a < 0.01) return; const F1 = "700 24px 'IBM Plex Sans Condensed'", F2 = "600 20px 'IBM Plex Sans'"; g.font = F1; const w1 = g.measureText(w[0] + ' ').width + 2; g.font = F2; const tw = w1 + g.measureText(w[1]).width + 30, c = V.sect[w[5]], xs = xOf(st.zero + (c.from + c.to) / 2), bx = Math.min(Math.max(xs - tw / 2, 14), 372 - tw), y = 417;
+        g.globalAlpha = a; g.strokeStyle = w[4]; g.lineWidth = 2.5; g.beginPath(); g.moveTo(xs, y + 38); g.lineTo(xs, TOP - 1); g.stroke(); g.fillStyle = 'rgba(11,19,26,0.95)'; g.beginPath(); g.roundRect(bx, y, tw, 39, 12); g.fill(); g.stroke();
+        g.textAlign = 'left'; g.font = F1; g.fillStyle = w[4]; g.fillText(w[0], bx + 15, y + 27); g.font = F2; g.fillStyle = '#fff'; g.fillText(w[1], bx + 15 + w1, y + 26.5); g.globalAlpha = 1; });
     }
     // the blocked bundle and branches
     for (const [seg, name, dx, dy] of V.marks || []) { const s = M.csSegments[seg], p = app.screenOf(s[Math.floor(s.length * { LBB: 0.4, LAF: 0.7, LPF: 0.6 }[seg])]); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + dx, p.y + dy); g.stroke(); cross(p, 6, 1); box(p.x + dx, p.y + dy, name, '', '#e5202f', 1, true); }
@@ -142,7 +157,7 @@ async function recordTake(browser, url, file, probe) {   // (probe: AF's own tra
   await pg.goto(url + '?learn&app&noworker'); await pg.waitForFunction(() => window.ECGLearn && window.ECGStudioApp && window.__g3, null, { timeout: 180000 });
   await pg.evaluate(() => Promise.all(["700 18px 'IBM Plex Sans Condensed'", "600 14px 'IBM Plex Sans'"].map((f) => document.fonts.load(f))));
   await pg.evaluate(([rate, heart]) => { const D = window.ECGLearn.data, l = (D.lessons || D).units.find((x) => x.id === 4).lessons.find((x) => x.id === '4.1'); l.steps[0] = { kind: 'Set-up', layout: 'A', heart: { view: 'cut', quiet: true, speed: 1, rate, ...heart }, text: ' ' }; window.ECGLearn.start('4.1', 0); }, [RATE, V.heart]);
-  await pg.addStyleTag({ content: `#learn .l-top, #learn .l-body, #learn .l-btns, #learn .l-speed, #learn .l-sheet, #learn .l-bar, #learn header { visibility: hidden !important; } #c3d .hv, .lead.hv { display: none !important; } #c3d { transform: ${HEART}; }` });
+  await pg.addStyleTag({ content: `#learn .l-top, #learn .l-body, #learn .l-btns, #learn .l-speed, #learn .l-sheet, #learn .l-bar, #learn header { visibility: hidden !important; } #c3d .hv, .lead.hv { display: none !important; } #c3d { transform: ${V.view || HEART}; }` });
   await pg.waitForTimeout(1200);
   if (V.xmas) await pg.evaluate((r) => { const L = window.ECGStudioApp.learn; L.restart(); L.rhythm('af', { rate: 80, vr: r.vr }); }, V.heart.rhythm);   // (from nothing, in fixed steps: the same beats in every take)
   await pg.evaluate(OVERLAY_JS, [V, V.ghost ? ghost() : null, V.laps ? RA : []]);
@@ -153,7 +168,7 @@ async function recordTake(browser, url, file, probe) {   // (probe: AF's own tra
     const S = window.ECGStudioApp.sim, M = window.ECGStudioApp.model; window.__fires = []; window.__av = []; let last = -1, la = -1;
     S.onSample(() => { const f = S.fireLog.filter((x) => x.name === 'sinus').pop(); if (f && f.t !== last) { last = f.t; window.__fires.push(f.t); if (pvc) S.stimulateAt(cell, f.t + wait); } const c = M.x.length && window.__near; if (c !== undefined && c >= 0 && S.tAct[c] !== la && S.tAct[c] > 0) { la = S.tAct[c]; window.__av.push(la); } });
     let best = 1e9, b = -1; for (let c = 0; c < M.nVox; c++) { if (c === M.avn[0] || M.avn.includes(c) || !M.kind[c] || (M.avnSlow || []).includes(c)) continue; const d = Math.hypot(M.x[c] - M.x[M.avn[0]], M.y[c] - M.y[M.avn[0]], M.z[c] - M.z[M.avn[0]]); if (d < best) { best = d; b = c; } } window.__near = b;
-  }, [VARIANT === 'pvc', PVC_SITE, PVC_AT]);
+  }, [VARIANT === 'pvc' || VARIANT === 'skip', PVC_SITE, PVC_AT]);
   await pg.evaluate(() => window.__step(16)); await pg.evaluate(() => { window.__nodraw = true; });   // (nothing drawn while it settles, nor in stills' unseen frames)
   const step = (dt) => pg.evaluate((dt) => window.__step(dt), dt), simT = () => pg.evaluate(() => window.ECGStudioApp.sim.t);
   for (const end = V.xmas ? (probe ? V.at + V.cycle + 60 : V.at - 700) : V.laps ? 9500 : V.cycle ? 7000 : 8500; await simT() < end;) await pg.evaluate(() => { for (let i = 0; i < 16; i++) window.__step(1000 / 32); });
@@ -163,6 +178,7 @@ async function recordTake(browser, url, file, probe) {   // (probe: AF's own tra
   let cycle = V.cycle, zero;
   if (VARIANT === 'lbbb') zero = m.fires[m.fires.length - 1];
   if (VARIANT === 'pvc') { cycle = m.fires.at(-1) - m.fires.at(-2); zero = m.fires.at(-1); }
+  if (VARIANT === 'skip') { cycle = m.fires.at(-1) - m.fires.at(-2); zero = m.fires.at(-1) + PVC_AT; }
   if (V.laps) {   // lap 2 gets through (its beat near the middle of the strip, the author): it begins as its wave nears the AV node, and its beat falls inside it
     const rr = m.v.slice(1).map((v, i) => v[0] - m.v[i][0]); cycle = rr.reduce((a, b) => a + b, 0) / rr.length; const cl = cycle / 4, von = m.v[5][0], avs = m.av.filter((t) => t < von), hit = avs[avs.length - 1] || von - 130;
     zero = Math.min(hit - 12, von - 90) - cl; st.avAt = [0, 1, 2, 3].map((i) => hit - cl - zero + i * cl); st.laps = [0, 1, 2, 3].map((i) => ({ from: i * cl, to: (i + 1) * cl - 2, col: ['#f08c00', '#22b36b', '#1c9fd0', '#8f5fe8'][i] })); console.log('  flutter: RR', rr.map(Math.round).join(' '), 'node reached', Math.round(von - hit), 'ms before the QRS; laps', cl.toFixed(1), 'ms');
@@ -174,7 +190,7 @@ async function recordTake(browser, url, file, probe) {   // (probe: AF's own tra
   while (zero - V.lead < (V.xmas ? 0 : m.t + 40)) zero += cycle;
   if (!PREVIEW && V.xmas) await pg.evaluate(() => { window.__nodraw = false; });
   // (drawn again from 130 ms before the start, so the heart vector's arrow has settled: else it flashes where the loop meets)
-  const start = zero - V.lead, d = 1000 / FPS * SPEED; for (;;) { const t = await simT(); if (t >= start - d / 2) { if (t > start + 5) throw new Error('the start was passed: ' + (t - start) + ' ms late'); break; } if (!PREVIEW && start - t < 130) await pg.evaluate(() => { window.__nodraw = false; }); await step(Math.min(1000 / 32, Math.max(1, (start - t) / SPEED))); }
+  const start = zero - V.lead, d = 1000 / FPS * SPEED; for (;;) { const t = await simT(); if (t >= start - d / 2) { if (t > start + 5) throw new Error('the start was passed: ' + (t - start) + ' ms late'); break; } if ((!PREVIEW || PREVIEW[0] < 0.4) && start - t < 130) await pg.evaluate(() => { window.__nodraw = false; }); await step(Math.min(1000 / 32, Math.max(1, (start - t) / SPEED))); }
   Object.assign(st, { zero, cycle });
   const n = Math.round(cycle / d) + (PREVIEW ? 0 : Math.round((V.fade || 0) * FPS)), cdp = await ctx.newCDPSession(pg), clip = { x: 0, y: 0, width: VW, height: VH, scale: PREVIEW ? OUT / DSF * 1 : OUT };
   const ff = PREVIEW ? null : spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-', '-vf', 'scale=1080:1920:flags=lanczos,setsar=1', '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', file], { stdio: ['pipe', 'inherit', 'inherit'] });
