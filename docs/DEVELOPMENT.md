@@ -7684,3 +7684,22 @@ The author: "can we run an audit of training's reader and answers? Since the cha
 - Checked after: the flagged ECGs made again and 555 new ones (15 of each rhythm) have none of these left; `keyaudit_check` on them 0 flags in 327 readable; reader 57/57, scorecard 66/66.
 - The author: "Make it Mobitz 1. Do we need to update our standard checks?" Wenckebach with 2:1 pairs between (PR 240, 400, drop): Mobitz I, Mobitz II half, where the PR lengthens before the dropped beat in two cycles or more and in most of them; 2:1 throughout stays Mobitz II, and so does a mix with a fixed PR (the ruling of 2026-11-22).
 - The standard checks missed all this: the reader and the scorecard read the engine, not the answers, and the answer-key self-test looks at ST, Q and T only. `tools/trainingcheck.js` runs both audits over 32 saved ECGs that had a wrong answer and 2 new ones of every rhythm, and ends with exit code 1 when something is wrong.
+
+## claude/zealous-volta-oms8gc round 110: the audit of the simulator's own reading (2027-01-02)
+
+The author: "Audit the simulator". The reading over the ECG (rhythm line, numbers, findings) was written for sinus rhythm first; combinations came later and nothing checked them.
+
+- New: `tools/readingaudit_gen.js` (types a line into the built page, runs 18 s on a clock driven by hand, keeps what the page says beside the engine's own beats; 3-6 s a line) and `tools/readingaudit_check.js` (what is said against those beats, by its own rules; `V=1` lists all, `T=1` every reading). First run: 40 rhythms with 28 partners, 66 settings of the AV sliders, 143 of the arteries: 1,324 hearts.
+- Fixed (`readEcg()`, `structFindings()`, `ischFindings()`, `qtTangent()`, `learnHTML()` in `src/app.js`; no engine change):
+  - Complete AV block in AF, flutter, ectopic atrial rhythm, WAP/MAT and atrial tachycardia is named, with its escape rhythm; the lesser blocks too, in rhythms with P waves.
+  - Findings (infarct, hypertrophy, pericarditis, hyperkalaemia, WPW...) are read in AF, ectopic atrial rhythm, WAP/MAT and atrial tachycardia too; in AF, MAT and complete block on the mean of the last six beats. Flutter and the re-entry rhythms: only hypertrophy and hyperkalaemia, as their waves lie on the ST.
+  - A bundle branch block is named behind a junctional escape, and no longer on VT, antidromic AVRT or a ventricular escape. Infarcts are not read on ventricular beats.
+  - No PR interval and no first-degree block on junctional beats; "PR dissociated" only where there are P waves; a junctional or ventricular focus running back up a pathway is no AVRT.
+  - Names by the rhythm's own beats without extra beats, held within 4/min of a limit (AF at 60 changed its name every second). Blocked PACs and P waves behind PVCs are no AV block.
+  - LBBB: no Q waves, lost R waves or T inversion read as an infarct. LBBB and LVH: only ST elevation above 25% of the S counts. RBBB: its T inversion in V1-V3 is its own. R waves are not "lost" in leads with reciprocal depression. Old distal LAD infarct (Q in V3-V5): anterior too. No Brugada beside an infarct, no atrial enlargement from severe hyperkalaemia, a P on the T or a retrograde P.
+  - Flutter with WPW: pre-excited. Torsades: no QRS width. The QT does not take the next P for the T.
+  - WAP/MAT with enlarged atria can turn into a circuit of 285/min with 2:1 conduction in the engine: read as the flutter it is.
+  - Second diagonal and posterolateral branch could be typed but did nothing (not drawn): the nearest artery is offered.
+- Left as they are: pericarditis is not read in a junctional rhythm (the P in the ST hides it); LVH is not read where an old infarct took the R waves.
+- Checked after: the whole set again, then the 158 hearts touched by the last fixes; what remains marked is right when looked at (the rate crosses a limit, a tachycardia that does not start in an inferior infarct).
+- Standard check: `tools/readingcheck.js`, 49 hearts, ~1.5 min.
