@@ -23,7 +23,7 @@ author; this file is the current state. Other documents, only when the task need
 - **Round 99 (2026-12-29), live:** the page for educators (`/educators/`) and the website's header on computers: For Educators and
   Get the app in colour, Help and Contact behind a menu, Share an icon beside Save PNG.
 - **Round 100 (2026-12-29), in the code, not on phones yet:** the app's new look, light and dark (`src/look.css`, `src/theme.js`), with Dark mode in every ⋯ menu. App only; phones get it with the next app build.
-- **Round 111 (2027-01-02), on `claude/zealous-volta-oms8gc`, not live yet:** `window.ECGEdu`, a copy of the simulator with the programmer for signed-in instructors (the public website: unchanged). Round 112: `ECGStudioApp.link()`, for the same copy.
+- **Rounds 111–112 (2027-01-02), live:** `window.ECGEdu`, a copy of the simulator with the programmer for signed-in instructors (the public website: unchanged). Round 112: `ECGStudioApp.link()`, for the same copy.
 - **Round 110 (2027-01-02), live 2027-01-02 (phones: the next app build):** the audit of the simulator's own reading (1,324 hearts): blocks named in every atrial rhythm, findings in AF and the other atrial rhythms, no false infarcts in LBBB. Standard check: `tools/readingcheck.js`.
 - **Round 109 (2027-01-01), live 2027-01-01 (phones: the next app build):** the audit of Training's rhythm answers: wrong names, numbers and explanations put right; Wenckebach with 2:1 pairs between is Mobitz I (the author). One standard check for Training's answers: `tools/trainingcheck.js`.
 - **Round 107 (2026-12-31), live 2026-12-31:** behind a complete AV block the escape rhythm has to be named too, junctional or ventricular (Training, classroom).
