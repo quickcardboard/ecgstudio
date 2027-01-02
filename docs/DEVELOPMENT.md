@@ -6694,4 +6694,4 @@ The author chose "early tall T waves in a proximal LAD blockage: they're still m
   `tools/promo_slow.js --v skip`, the PVC asked as a question. 7.4 s at 5× slower, a seamless loop that opens with the extra beat already
   spreading (55 ms in), one caption at a time in larger type, a larger heart. The strip still reads normal beat, PVC, pause from
   left to right, so the pen starts part of the way along (`sweep`).
-- Stills made; not rendered yet. To be posted after the holidays and compared with the usual 520-655.
+- The pause's second caption is the author's: "Some feel a skip, some feel palpitation." Rendered 2027-01-02 (446 frames, restart checked; the heart rests 2.7-4.2 s). To be posted after the holidays and compared with the usual 520-655.
