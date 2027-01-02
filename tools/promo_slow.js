@@ -36,7 +36,7 @@ let V = {
   // normal beat, PVC, pause from left to right, so the pen starts part of the way along), one caption at a time (say: name, text, from, to)
   skip: { title: 'Why does your heart skip a beat?', small: 'From ECG Studio · slowed down 5×', lead: -55, slow: 0.2, sweep: PVC_AT + 120, view: 'translate(-16px, 41px) scale(1.04)', heart: { leads: { show: ['II'] } }, cycle: null, waves: [],
     sect: [{ from: -PVC_AT, to: 213 - PVC_AT, col: GREEN }, { from: 0, to: 177, col: PINK }, { from: 420, to: 836, col: '#f0b429' }],
-    say: [['An extra beat', 'fires early', -45, 285, PINK, 1], ['Then a pause', 'That’s the “skip”', 300, 590, '#f0b429', 2], ['It didn’t skip.', 'It beat too early.', 605, 940, '#f0b429', 2], ['Then', 'back to normal', 955, 1430, GREEN, 0]], stills: '0,0.6,2.2,3.9,5.6' },
+    say: [['An extra beat', 'fires early', -45, 285, PINK, 1], ['Then a pause', 'That’s the “skip”', 300, 545, '#f0b429', 2], ['Some feel a skip,', 'some feel palpitation.', 560, 945, '#f0b429', 2], ['Then', 'back to normal', 955, 1430, GREEN, 0]], stills: '0,0.6,2.2,3.9,5.6' },
   // Christmas: red for the blue, the resting heart snow white, 5× slower; `at`: where in the seeded run (ms) the loop begins; no loop in AF itself, so the
   // end is cross-faded into the start (FADE s), the sweep's pen being at the same place in both
   afib: { title: 'AFib, Christmas edition', small: 'From ECG Studio · slowed down 5×', lead: 40, slow: 0.2, xmas: true, fade: 0.7, at: 15351, heart: { rhythm: { type: 'af', vr: 100 }, leads: { show: [], vector: false } }, cycle: 2600, waves: [],
@@ -118,7 +118,8 @@ const OVERLAY_JS = ([V, GHOST, RA_]) => {
     // one caption at a time, larger than the other videos' labels, with a line down to its part of the strip; where the extra beat starts
     if (V.sweep) {
       const dd = ph > C - 50 ? ph - C : ph; if (dd > -10 && dd < 285) { const p = app.screenOf(V.cell), u = dd / 90, a = sm(Math.min((dd + 10) / 12, (285 - dd) / 40)); g.globalAlpha = a; g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, 8, 0, 7); g.fill(); g.fillStyle = V.sect[1].col; g.beginPath(); g.arc(p.x, p.y, 5.6, 0, 7); g.fill(); if (u > 0 && u < 1) { g.globalAlpha = 1 - u; g.strokeStyle = V.sect[1].col; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 8 + u * 36, 0, 7); g.stroke(); } g.globalAlpha = 1; }
-      V.say.forEach((w, i) => { const a = say[i]; if (a < 0.01) return; const F1 = "700 24px 'IBM Plex Sans Condensed'", F2 = "600 20px 'IBM Plex Sans'"; g.font = F1; const w1 = g.measureText(w[0] + ' ').width + 2; g.font = F2; const tw = w1 + g.measureText(w[1]).width + 30, c = V.sect[w[5]], xs = xOf(st.zero + (c.from + c.to) / 2), bx = Math.min(Math.max(xs - tw / 2, 14), 372 - tw), y = 417;
+      V.say.forEach((w, i) => { const a = say[i]; if (a < 0.01) return; let F1, F2, w1, tw; for (let k = 1; k > 0.6; k -= 0.02) { F1 = `700 ${24 * k}px 'IBM Plex Sans Condensed'`; F2 = `600 ${20 * k}px 'IBM Plex Sans'`; g.font = F1; w1 = g.measureText(w[0] + ' ').width + 2; g.font = F2; tw = w1 + g.measureText(w[1]).width + 30; if (tw <= 358) break; }   // (a long caption a little smaller, to fit)
+        const c = V.sect[w[5]], xs = xOf(st.zero + (c.from + c.to) / 2), bx = Math.min(Math.max(xs - tw / 2, 14), 372 - tw), y = 417;
         g.globalAlpha = a; g.strokeStyle = w[4]; g.lineWidth = 2.5; g.beginPath(); g.moveTo(xs, y + 38); g.lineTo(xs, TOP - 1); g.stroke(); g.fillStyle = 'rgba(11,19,26,0.95)'; g.beginPath(); g.roundRect(bx, y, tw, 39, 12); g.fill(); g.stroke();
         g.textAlign = 'left'; g.font = F1; g.fillStyle = w[4]; g.fillText(w[0], bx + 15, y + 27); g.font = F2; g.fillStyle = '#fff'; g.fillText(w[1], bx + 15 + w1, y + 26.5); g.globalAlpha = 1; });
     }
