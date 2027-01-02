@@ -82,6 +82,8 @@ Run the relevant checks before and after an engine change and compare. Baselines
 - **`node tools/trainingcheck.js`: Training's answers, ~3 min; "all ok" before any change to the engine, the generator (`src/training_gen.js`) or its readers goes live.** It makes again the ECGs that once had a
   wrong answer (`tools/data/rhythmaudit_saved.json`; add one for every new mistake found) and 2 new ones of each of the 37 rhythms, and checks rhythm, numbers and explanation against the engine's own beats
   (`rhythmaudit_gen.js`, `rhythmaudit_check.js`) and ST, Q and T (`keyaudit_check.js`). After a change to rhythms or blocks: `node tools/trainingcheck.js 15` (~12 min). The blind reader's own misreadings are listed, not counted.
+- **`node tools/readingcheck.js`: the simulator's own reading (rhythm line, numbers, findings), ~2 min; "all ok" before a change to `interpret()`/`readEcg()` or to the engine goes live.** It types the hearts of
+  `tools/data/reading_lines.json` (one for every mistake found; add to it) into the built page and checks each reading against the beats.
 - Training: build items with the generator directly (`require('./src/training_gen.js')(LH, { read, readRhythm },
   anatomy)`, then `G.setAsIs(true)`, `G.make({...})` or `G.build(recipe)`).
 
